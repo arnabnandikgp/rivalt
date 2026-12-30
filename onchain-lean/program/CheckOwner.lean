@@ -607,7 +607,10 @@ run_cmd do
             `LaneControlTail,`LaneControlResult,`LaneControlOutcome,
             `LaneControlAliases,`LaneControlProjected,
             `LaneCashDebt,`LaneCashHealth,`LaneCashMove,
-            `LaneCashBacking,`LaneCashWire,`LaneCashAccess].contains mod do continue
+            `LaneCashBacking,`LaneCashWire,`LaneCashAccess,
+            `LaneCashPrior,`LaneCashPlan,`LaneCashSelection,
+            `LaneCashEffects,`LaneCashEvents,`LaneCashOutcome,
+            `LaneCashHost,`LaneCashReceipt,`LaneCashConservation].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3688,5 +3691,18 @@ run_cmd do
       ``Program.LaneCashBacking.journal,``Program.LaneCashBacking.balanced,
       ``Program.LaneCashBacking.fractionOnly,``Program.LaneCashAccess.admission,
       ``Program.LaneCashAccess.authority,``Program.LaneCashAccess.clear,
-      ``Program.LaneCashAccess.fresh] do
+      ``Program.LaneCashAccess.fresh,
+      ``Program.LaneCashPrior.funded,``Program.LaneCashPrior.pending,
+      ``Program.LaneCashPrior.flat,``Program.LaneCashPrior.live,
+      ``Program.LaneCashSelection.decision,``Program.LaneCashSelection.quote,
+      ``Program.LaneCashSelection.zero,``Program.LaneCashSelection.debt,
+      ``Program.LaneCashEffects.invariant,``Program.LaneCashEffects.required,
+      ``Program.LaneCashEffects.unpaid,``Program.LaneCashEvents.mandatory,
+      ``Program.LaneCashEvents.deposit,``Program.LaneCashEvents.order,
+      ``Program.LaneCashOutcome.outside,``Program.LaneCashOutcome.journalFrame,
+      ``Program.LaneCashOutcome.journalSize,``Program.LaneCashOutcome.whole,
+      ``Program.LaneCashReceipt.allows,``Program.LaneCashReceipt.accepted,
+      ``Program.LaneCashReceipt.decision,``Program.LaneCashReceipt.refused,
+      ``Program.LaneCashConservation.reconciled,``Program.LaneCashConservation.counted,
+      ``Program.LaneCashConservation.events] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

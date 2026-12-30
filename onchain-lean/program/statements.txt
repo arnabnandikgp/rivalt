@@ -85515,3 +85515,611 @@ fun e a msg =>
   Program.LaneCashWire.bound e a msg = true →
     Program.LaneCashWire.current a (Program.LaneCashWire.terms msg) = true ∧
       ((Program.LaneCashWire.terms msg).into = false ↔ Venue.Wire.read msg 16 1 = 0)
+def Program.LaneCashPrior.origin : Program.LaneCashWire.Accounts → Venue.Tick.Member :=
+fun a =>
+  Venue.Tick.contribution (Venue.Release.leg a.position) (Program.LaneCashWire.money a).cash
+    (Program.LaneCashWire.money a).fraction
+def Program.LaneCashPrior.orders : Program.LaneCashWire.Accounts → Bool :=
+fun a => Venue.Wire.read a.position.data 145 4 != 0
+def Program.LaneCashPrior.shard : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.execution.data 79 2
+def Program.LaneCashPrior.width : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.layout.data 46 8
+def Program.LaneCashPrior.generation : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.execution.data 100 8
+def Program.LaneCashPrior.available : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Bool :=
+fun e a xs =>
+  have loc := Venue.Tick.atTick (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.width a);
+  match Venue.Tick.find e a.layout (Program.LaneCashPrior.shard a) loc xs with
+  | none => false
+  | some (fst, cell) =>
+    (Venue.Tick.remove cell (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.generation a)).isSome
+def Program.LaneCashPrior.witness : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Bool :=
+fun e a xs =>
+  if Program.LaneCashPrior.orders a = true then
+    Venue.CashWire.byte a.execution 81 == 2 && Venue.Wire.read a.execution.data 92 16 == 0
+  else
+    if ((Program.LaneCashPrior.origin a).q == 0) = true then Venue.CashWire.byte a.execution 81 == 0
+    else
+      decide (0 < Program.LaneCashPrior.width a) && decide (Program.LaneCashPrior.width a ≤ 10 ^ 15) &&
+            decide (0 < Program.LaneCashPrior.generation a) &&
+          Venue.Governance.field a.execution 81 27 ==
+            Venue.Tick.location (Venue.Tick.atTick (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.width a))
+              (Program.LaneCashPrior.generation a) &&
+        Program.LaneCashPrior.available e a xs
+def Program.LaneCashPrior.valid : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Bool :=
+fun e a xs =>
+  Venue.Portfolio.validLeg (Venue.Release.leg a.position) &&
+        Program.LaneCashHealth.funded (Program.LaneCashWire.money a).cash (Program.LaneCashWire.money a).fraction &&
+      decide (Program.LaneCashPrior.shard a < Venue.Wire.read a.layout.data 54 2) &&
+    Program.LaneCashPrior.witness e a xs
+@Program.LaneCashPrior.funded : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {xs : List Venue.CashWire.Raw},
+  Program.LaneCashPrior.valid e a xs = true →
+    Venue.Portfolio.validLeg (Venue.Release.leg a.position) = true ∧
+      (Program.LaneCashWire.money a).cash ≤ Program.LaneEndCredit.limit ∧
+        (Program.LaneCashWire.money a).fraction < Program.LaneEndCredit.unit ∧
+          Program.LaneCashPrior.shard a < Venue.Wire.read a.layout.data 54 2
+@Program.LaneCashPrior.pending : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {xs : List Venue.CashWire.Raw},
+  Program.LaneCashPrior.valid e a xs = true →
+    Program.LaneCashPrior.orders a = true →
+      Venue.CashWire.byte a.execution 81 = 2 ∧ Venue.Wire.read a.execution.data 92 16 = 0
+@Program.LaneCashPrior.flat : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {xs : List Venue.CashWire.Raw},
+  Program.LaneCashPrior.valid e a xs = true →
+    Program.LaneCashPrior.orders a = false →
+      (Program.LaneCashPrior.origin a).q = 0 → Venue.CashWire.byte a.execution 81 = 0
+@Program.LaneCashPrior.live : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {xs : List Venue.CashWire.Raw},
+  Program.LaneCashPrior.valid e a xs = true →
+    Program.LaneCashPrior.orders a = false →
+      (Program.LaneCashPrior.origin a).q ≠ 0 →
+        0 < Program.LaneCashPrior.width a ∧
+          Program.LaneCashPrior.width a ≤ 10 ^ 15 ∧
+            0 < Program.LaneCashPrior.generation a ∧
+              Venue.Governance.field a.execution 81 27 =
+                  Venue.Tick.location
+                    (Venue.Tick.atTick (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.width a))
+                    (Program.LaneCashPrior.generation a) ∧
+                ∃ page cell left,
+                  Venue.Tick.find e a.layout (Program.LaneCashPrior.shard a)
+                        (Venue.Tick.atTick (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.width a)) xs =
+                      some (page, cell) ∧
+                    Venue.Tick.remove cell (Program.LaneCashPrior.origin a) (Program.LaneCashPrior.generation a) =
+                        some left ∧
+                      cell.generation = Program.LaneCashPrior.generation a ∧
+                        left.count + 1 = cell.count ∧ left.cash + (Program.LaneCashPrior.origin a).cash = cell.cash
+def Program.LaneCashPlan.snapshot : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts →
+    List Venue.CashWire.Raw → Option (Venue.Portfolio.Row × List Venue.CashAccounts.Key) :=
+fun e a xs =>
+  have id := Program.LaneCashWire.market a;
+  do
+  let __x ← e.derive [Venue.Creation.seed "market", id]
+  match __x with
+    | (marketKey, snd) => do
+      let __x ← e.derive [Venue.Creation.seed "mstate", id]
+      match __x with
+        | (state, snd) => do
+          let __x ← e.derive [Venue.Creation.seed "risk_snap", Venue.Governance.field a.domain 10 2, id]
+          match __x with
+            | (risk, snd) => do
+              let x ←
+                Venue.RiskWire.load e.runtime e.clock a.domain.account.key xs
+                    { market := marketKey, state := state, risk := risk, settlement := 0 }
+                    (UInt32.ofNat (Venue.Wire.decode id)) (Venue.Release.leg a.position)
+              pure (x, [state, risk])
+structure Program.LaneCashPlan.AccountsPaid : Type
+number of parameters: 0
+fields:
+  Program.LaneCashPlan.AccountsPaid.ledger : Venue.CashWire.Raw
+  Program.LaneCashPlan.AccountsPaid.pool : Venue.CashWire.Raw
+  Program.LaneCashPlan.AccountsPaid.allocation : Program.LaneCashBacking.Allocation
+constructor:
+  Program.LaneCashPlan.AccountsPaid.mk (ledger pool : Venue.CashWire.Raw)
+    (allocation : Program.LaneCashBacking.Allocation) : Program.LaneCashPlan.AccountsPaid
+def Program.LaneCashPlan.funds : Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneCashBacking.Allocation :=
+fun l p =>
+  { ledger := Program.LaneEndLedger.ledger l, pool := Venue.Wire.read p.data 48 16,
+    surplus := Venue.Wire.read p.data 64 16, sequence := Venue.Wire.read p.data 80 8 }
+def Program.LaneCashPlan.load : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Option (Venue.CashWire.Raw × Venue.CashWire.Raw) :=
+fun e a xs => do
+  let __x ← e.derive (Program.LaneEndWitness.ledgerSeeds a.domain)
+  match __x with
+    | (ledger, snd) => do
+      let l ← Venue.RiskWire.lookup xs ledger
+      guard
+          ((l.account.writable && Venue.RiskWire.schema e.runtime l 76 Program.LaneEndWire.ledgerTag &&
+                Venue.CashWire.key l 10 == a.domain.account.key &&
+              Venue.Wire.read l.data 42 2 == 0) =
+            true)
+      let __x ← e.derive [Venue.Creation.seed "settle", Program.LaneCashWire.market a, Venue.Creation.zeros 2]
+      match __x with
+        | (shard, snd) => do
+          let p ← Venue.RiskWire.lookup xs shard
+          guard
+              ((p.account.writable && Venue.RiskWire.schema e.runtime p 88 [26, 72, 44, 58, 203, 99, 183, 81] &&
+                      Venue.CashWire.key p 10 == a.domain.account.key &&
+                    Venue.Governance.field p 42 4 == Program.LaneCashWire.market a &&
+                  Venue.Wire.read p.data 46 2 == 0) =
+                true)
+          pure (l, p)
+def Program.LaneCashPlan.pay : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Nat → Option (Option Program.LaneCashPlan.AccountsPaid) :=
+fun e a xs d =>
+  if d = 0 then pure none
+  else do
+    let __x ← Program.LaneCashPlan.load e a xs
+    match __x with
+      | (l, p) => do
+        let y ←
+          Program.LaneCashBacking.credit (Program.LaneCashPlan.funds l p) d (Program.LaneCashWire.money a).fraction
+        pure (some { ledger := l, pool := p, allocation := y })
+structure Program.LaneCashPlan.Plan : Type
+number of parameters: 0
+fields:
+  Program.LaneCashPlan.Plan.after : Program.LaneCashMove.Funds
+  Program.LaneCashPlan.Plan.position : Rivalt.Risk.Leg
+  Program.LaneCashPlan.Plan.price : Int
+  Program.LaneCashPlan.Plan.index : Int
+  Program.LaneCashPlan.Plan.credit : Nat
+  Program.LaneCashPlan.Plan.dust : Nat
+  Program.LaneCashPlan.Plan.paid : Option Program.LaneCashPlan.AccountsPaid
+  Program.LaneCashPlan.Plan.used : List Venue.CashAccounts.Key
+constructor:
+  Program.LaneCashPlan.Plan.mk (after : Program.LaneCashMove.Funds) (position : Rivalt.Risk.Leg) (price index : Int)
+    (credit dust : Nat) (paid : Option Program.LaneCashPlan.AccountsPaid) (used : List Venue.CashAccounts.Key) :
+    Program.LaneCashPlan.Plan
+def Program.LaneCashPlan.topUp : Program.LaneCashWire.Accounts →
+  Program.LaneCashMove.Funds → Program.LaneCashPlan.Plan :=
+fun a y =>
+  { after := y, position := Venue.Release.leg a.position, price := 0, index := 0, credit := 0, dust := 0, paid := none,
+    used := [] }
+def Program.LaneCashPlan.out : Program.LaneCashWire.Accounts →
+  Venue.Portfolio.Row →
+    Program.LaneCashMove.Funds →
+      Option Program.LaneCashPlan.AccountsPaid → List Venue.CashAccounts.Key → Program.LaneCashPlan.Plan :=
+fun a x y paid keys =>
+  { after := y, position := Venue.Portfolio.settled x, price := x.price, index := x.index,
+    credit := (Venue.Portfolio.due x).toNat,
+    dust := Program.LaneCashDebt.dust (Venue.Portfolio.due x).toNat (Program.LaneCashWire.money a).fraction,
+    paid := paid, used := keys }
+def Program.LaneCashPlan.plan : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts →
+    List Venue.CashWire.Raw → Program.LaneCashWire.Request → Option Program.LaneCashPlan.Plan :=
+fun e a xs t =>
+  if t.into = true then do
+    let y ← Program.LaneCashMove.deposit (Program.LaneCashWire.money a) t.amount
+    pure (Program.LaneCashPlan.topUp a y)
+  else do
+    let __x ← Program.LaneCashPlan.snapshot e a xs
+    match __x with
+      | (x, used) => do
+        let y ← Program.LaneCashMove.release (Program.LaneCashWire.money a) t.amount x (Program.LaneCashWire.policy a)
+        let paid ← Program.LaneCashPlan.pay e a xs (Venue.Portfolio.due x).toNat
+        pure (Program.LaneCashPlan.out a x y paid used)
+def Program.LaneCashPlan.journal : Program.LaneCashPlan.Plan → List Venue.CashWire.Raw → List Venue.CashWire.Raw :=
+fun p xs =>
+  match p.paid with
+  | none => xs
+  | some t =>
+    have y := t.allocation;
+    have l := Program.LaneEndLedger.record t.ledger y.ledger;
+    have data :=
+      Venue.Wire.put t.pool.data 48
+        (Venue.Wire.encode 16 y.pool ++ Venue.Wire.encode 16 y.surplus ++ Venue.Wire.encode 8 y.sequence);
+    Venue.Tick.replace (Venue.Tick.replace xs l)
+      (have __src := t.pool;
+      { account := __src.account, signer := __src.signer, executable := __src.executable, data := data })
+def Program.LaneCashPlan.witnesses : Program.LaneCashPlan.Plan → List Venue.CashAccounts.Key :=
+fun p =>
+  match p.paid with
+  | none => p.used
+  | some t => t.ledger.account.key :: t.pool.account.key :: p.used
+def Program.LaneCashPlan.destination : Program.LaneCashPlan.Plan → Venue.Tick.Member :=
+fun p => Venue.Tick.contribution p.position p.after.cash p.after.fraction
+@Program.LaneCashSelection.decision : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p ↔
+    (t.into = true ∧
+        ∃ y,
+          Program.LaneCashMove.deposit (Program.LaneCashWire.money a) t.amount = some y ∧
+            Program.LaneCashPlan.topUp a y = p) ∨
+      t.into = false ∧
+        ∃ x ks y pair,
+          Program.LaneCashPlan.snapshot e a xs = some (x, ks) ∧
+            Program.LaneCashMove.release (Program.LaneCashWire.money a) t.amount x (Program.LaneCashWire.policy a) =
+                some y ∧
+              Program.LaneCashPlan.pay e a xs (Venue.Portfolio.due x).toNat = some pair ∧
+                Program.LaneCashPlan.out a x y pair ks = p
+@Program.LaneCashSelection.quote : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {ks : List Venue.CashAccounts.Key},
+  Program.LaneCashPlan.snapshot e a xs = some (x, ks) →
+    x.market = UInt32.ofNat (Venue.Wire.decode (Program.LaneCashWire.market a)) ∧
+      x.leg = Venue.Release.leg a.position ∧
+        ∃ st,
+          st ∈ xs ∧
+            ∃ risk,
+              risk ∈ xs ∧
+                ks = [st.account.key, risk.account.key] ∧
+                  Venue.CashWire.key risk 11 = a.domain.account.key ∧
+                    Venue.CashWire.key st 10 = Venue.CashWire.key risk 43 ∧
+                      Venue.CashWire.word risk 169 = Venue.CashWire.word st 42 ∧
+                        Venue.RiskWire.live e.clock (Venue.Wire.read risk.data 119 8)
+                              (Venue.RiskWire.signed risk.data 127 8) (Venue.RiskWire.signed risk.data 205 8) =
+                            true ∧
+                          x.price = Venue.RiskWire.signed risk.data 135 16 * Venue.Portfolio.quantum ∧
+                            x.index = Venue.RiskWire.signed risk.data 181 16
+@Program.LaneCashSelection.zero : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw}, Program.LaneCashPlan.pay e a xs 0 = some none
+@Program.LaneCashSelection.debt : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {d : Nat} {pair : Option Program.LaneCashPlan.AccountsPaid},
+  0 < d →
+    (Program.LaneCashPlan.pay e a xs d = some pair ↔
+      ∃ l pool y,
+        Program.LaneCashPlan.load e a xs = some (l, pool) ∧
+          Program.LaneCashBacking.credit (Program.LaneCashPlan.funds l pool) d (Program.LaneCashWire.money a).fraction =
+              some y ∧
+            some { ledger := l, pool := pool, allocation := y } = pair)
+@Program.LaneCashEffects.invariant : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    p.position.q = (Venue.Release.leg a.position).q ∧
+      p.position.basis = (Venue.Release.leg a.position).basis ∧
+        (Program.LaneCashPlan.destination p).q = (Program.LaneCashPrior.origin a).q ∧
+          Rivalt.Risk.claim p.position p.price p.index =
+              Rivalt.Risk.claim (Venue.Release.leg a.position) p.price p.index + ↑p.credit ∧
+            Program.LaneCashMove.units p.after + p.credit + p.dust =
+                Program.LaneCashMove.units (Program.LaneCashWire.money a) ∧
+              Program.LaneCashHealth.funded p.after.cash p.after.fraction = true ∧
+                p.after.free ≤ Program.LaneEndCredit.limit
+@Program.LaneCashEffects.required : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    0 < p.credit →
+      t.into = false ∧
+        ∃ l pool y,
+          Program.LaneCashPlan.load e a xs = some (l, pool) ∧
+            p.paid = some { ledger := l, pool := pool, allocation := y } ∧
+              Program.LaneCashBacking.credit (Program.LaneCashPlan.funds l pool) p.credit
+                    (Program.LaneCashWire.money a).fraction =
+                  some y ∧
+                Program.LaneCashMove.units p.after + y.pool + y.surplus =
+                    Program.LaneCashMove.units (Program.LaneCashWire.money a) +
+                        (Program.LaneCashPlan.funds l pool).pool +
+                      (Program.LaneCashPlan.funds l pool).surplus ∧
+                  Program.LaneEndCredit.total y.ledger =
+                    Program.LaneEndCredit.total (Program.LaneCashPlan.funds l pool).ledger
+@Program.LaneCashEffects.unpaid : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    p.credit = 0 →
+      p.paid = none ∧
+        Program.LaneCashPlan.journal p xs = xs ∧ p.dust = 0 ∧ p.after.fraction = (Program.LaneCashWire.money a).fraction
+def Program.LaneCashEvents.revision : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.execution.data 108 8 + 1
+def Program.LaneCashEvents.laneRevision : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.lane.data 166 8 + 1
+def Program.LaneCashEvents.marginRevision : Program.LaneCashWire.Accounts → Nat :=
+fun a => Venue.Wire.read a.margin.data 101 8 + 1
+def Program.LaneCashEvents.changed : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → Bool :=
+fun a p =>
+  have prev := Venue.Release.leg a.position;
+  prev.checkpoint != p.position.checkpoint || prev.trading != p.position.trading ||
+      prev.funding != p.position.funding ||
+    p.paid.isSome
+def Program.LaneCashEvents.claim : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → Venue.Wire.Bytes :=
+fun a p =>
+  [23, 183, 96, 46, 212, 238, 227, 195, 7] ++ Venue.Governance.asBytes a.domain.account.key ++
+                                  Program.LaneCashWire.market a ++
+                                Venue.Governance.asBytes a.position.account.key ++
+                              Venue.Governance.asBytes a.owner.account.key ++
+                            Venue.Wire.encode 8 (Program.LaneCashEvents.revision a) ++
+                          Venue.Governance.field a.position 129 8 ++
+                        Venue.Governance.field a.position 57 8 ++
+                      Venue.Cross.enc 16 p.price ++
+                    Venue.Cross.enc 16 p.index ++
+                  Venue.Cross.enc 16 p.position.basis ++
+                Venue.Cross.enc 16 p.position.checkpoint ++
+              Venue.Cross.enc 16 p.position.trading ++
+            Venue.Cross.enc 16 p.position.funding ++
+          Venue.Wire.encode 8 p.after.cash ++
+        Venue.Wire.encode 16 p.credit ++
+      Venue.Wire.encode 16 p.dust ++
+    match p.paid with
+    | none => [0]
+    | some pair => [1] ++ Venue.Wire.encode 8 pair.allocation.sequence
+def Program.LaneCashEvents.fraction : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → Venue.Wire.Bytes :=
+fun a p =>
+  [33, 13, 99, 71, 158, 66, 242, 163, 7] ++ Venue.Governance.asBytes a.domain.account.key ++
+              Venue.Governance.asBytes a.position.account.key ++
+            Program.LaneCashWire.market a ++
+          Venue.Governance.field a.position 129 8 ++
+        Venue.Governance.field a.position 149 8 ++
+      Venue.Wire.encode 8 p.after.fraction ++
+    Venue.Wire.encode 8 (Program.LaneCashEvents.revision a)
+def Program.LaneCashEvents.membership : Program.LaneCashWire.Accounts →
+  Program.LaneCashPlan.Plan → Venue.Wire.Bytes → List UInt8 :=
+fun a p dest =>
+  Venue.Release.changeLog a.domain a.layout a.execution (UInt64.ofNat (Program.LaneCashEvents.revision a))
+    (Program.LaneCashPrior.origin a) (Program.LaneCashPlan.destination p) dest
+def Program.LaneCashEvents.transfer : Program.LaneCashWire.Accounts →
+  Program.LaneCashWire.Request → Program.LaneCashPlan.Plan → Nat → Venue.Wire.Bytes :=
+fun a t p slot =>
+  have m := a.margin.account.key;
+  have ip := a.position.account.key;
+  Venue.CashWire.movement
+    { schema := 7, domain := a.domain.account.key, slot := UInt64.ofNat slot,
+      sequence := UInt64.ofNat (Program.LaneCashEvents.marginRevision a), kind := 2, owner := a.owner.account.key,
+      source := if t.into = true then m else ip, destination := if t.into = true then ip else m,
+      amount := UInt64.ofNat t.amount,
+      sourceAfter := UInt64.ofNat (if t.into = true then p.after.free else p.after.cash),
+      destinationAfter := UInt64.ofNat (if t.into = true then p.after.cash else p.after.free) }
+def Program.LaneCashEvents.budget : Program.LaneCashWire.Accounts →
+  Program.LaneCashPlan.Plan → Nat → Venue.Wire.Bytes :=
+fun a p slot =>
+  [214, 121, 107, 171, 3, 198, 98, 182, 7] ++ Venue.Wire.encode 8 slot ++
+                      Venue.Governance.asBytes a.domain.account.key ++
+                    Program.LaneCashWire.market a ++
+                  Venue.Governance.asBytes a.lane.account.key ++
+                Venue.Governance.asBytes a.position.account.key ++
+              Venue.Wire.encode 8 (Program.LaneCashEvents.laneRevision a) ++
+            Venue.Governance.field a.budget 52 8 ++
+          [Venue.CashWire.byte a.lane 190] ++
+        Venue.Governance.field a.lane 142 16 ++
+      Venue.Wire.encode 8 p.after.cash ++
+    Venue.Governance.field a.budget 60 8
+def Program.LaneCashEvents.first : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → List Venue.Wire.Bytes :=
+fun a p => if Program.LaneCashEvents.changed a p = true then [Program.LaneCashEvents.claim a p] else []
+def Program.LaneCashEvents.last : Program.LaneCashWire.Accounts →
+  Program.LaneCashPlan.Plan → Program.LaneCashWire.Request → Nat → List Venue.Wire.Bytes :=
+fun a p t slot =>
+  (if p.after.fraction = (Program.LaneCashWire.money a).fraction then [] else [Program.LaneCashEvents.fraction a p]) ++
+    [Program.LaneCashEvents.transfer a t p slot, Program.LaneCashEvents.budget a p slot]
+@Program.LaneCashEvents.mandatory : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    0 < p.credit → Program.LaneCashEvents.first a p = [Program.LaneCashEvents.claim a p]
+@Program.LaneCashEvents.deposit : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    t.into = true →
+      ∀ (slot : Nat),
+        Program.LaneCashEvents.first a p = [] ∧
+          Program.LaneCashEvents.last a p t slot =
+            [Program.LaneCashEvents.transfer a t p slot, Program.LaneCashEvents.budget a p slot]
+Program.LaneCashEvents.order : ∀ (a : Program.LaneCashWire.Accounts) (p : Program.LaneCashPlan.Plan)
+  (t : Program.LaneCashWire.Request) (slot : Nat) (dest : Venue.Wire.Bytes),
+  have logs :=
+    Program.LaneCashEvents.first a p ++ [Program.LaneCashEvents.membership a p dest] ++
+      Program.LaneCashEvents.last a p t slot;
+  logs.getLast? = some (Program.LaneCashEvents.budget a p slot) ∧
+    logs.length =
+      ((if Program.LaneCashEvents.changed a p = true then 1 else 0) + 1 +
+          if p.after.fraction = (Program.LaneCashWire.money a).fraction then 0 else 1) +
+        2
+def Program.LaneCashOutcome.position : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → Venue.CashWire.Raw :=
+fun a p =>
+  have x := p.position;
+  have data :=
+    Venue.Wire.put
+      (Venue.Wire.put (Venue.Wire.put a.position.data 45 (Venue.Wire.encode 8 p.after.cash)) 81
+        (Venue.Cross.enc 16 x.checkpoint ++ Venue.Cross.enc 16 x.trading ++ Venue.Cross.enc 16 x.funding))
+      149 (Venue.Wire.encode 8 p.after.fraction);
+  have __src := a.position;
+  { account := __src.account, signer := __src.signer, executable := __src.executable, data := data }
+def Program.LaneCashOutcome.margin : Program.LaneCashWire.Accounts → Program.LaneCashPlan.Plan → Venue.CashWire.Raw :=
+fun a p =>
+  Program.LaneEndWire.set (Program.LaneEndWire.set a.margin 83 8 p.after.free) 101 8
+    (Program.LaneCashEvents.marginRevision a)
+def Program.LaneCashOutcome.record : Program.LaneCashWire.Accounts → Venue.Wire.Bytes → Venue.CashWire.Raw :=
+fun a location =>
+  Program.LaneEndWire.set
+    (have __src := a.execution;
+    { account := __src.account, signer := __src.signer, executable := __src.executable,
+      data := Venue.Wire.put a.execution.data 81 location })
+    108 8 (Program.LaneCashEvents.revision a)
+def Program.LaneCashOutcome.updated : Program.LaneCashWire.Accounts →
+  Program.LaneCashPlan.Plan → Venue.Wire.Bytes → Program.LaneCashWire.Accounts :=
+fun a p location =>
+  { owner := a.owner, domain := a.domain, registration := a.registration, margin := Program.LaneCashOutcome.margin a p,
+    lane := Program.LaneEndWire.set a.lane 166 8 (Program.LaneCashEvents.laneRevision a),
+    position := Program.LaneCashOutcome.position a p, budget := a.budget, layout := a.layout,
+    execution := Program.LaneCashOutcome.record a location }
+Program.LaneCashOutcome.outside : ∀ (a : Program.LaneCashWire.Accounts) (p : Program.LaneCashPlan.Plan)
+  (loc : Venue.Wire.Bytes),
+  have b := Program.LaneCashOutcome.updated a p loc;
+  b.owner = a.owner ∧
+    b.domain = a.domain ∧
+      b.registration = a.registration ∧
+        b.budget = a.budget ∧
+          b.layout = a.layout ∧
+            List.map (fun x => x.account) (Program.LaneCashWire.roles b) =
+              List.map (fun x => x.account) (Program.LaneCashWire.roles a)
+Program.LaneCashOutcome.journalFrame : ∀ (p : Program.LaneCashPlan.Plan) (xs : List Venue.CashWire.Raw)
+  (r : Venue.CashWire.Raw),
+  r ∈ xs → ¬r.account.key ∈ Program.LaneCashPlan.witnesses p → r ∈ Program.LaneCashPlan.journal p xs
+Program.LaneCashOutcome.journalSize : ∀ (p : Program.LaneCashPlan.Plan) (xs : List Venue.CashWire.Raw),
+  (Program.LaneCashPlan.journal p xs).length = xs.length
+@Program.LaneCashOutcome.whole : ∀ {a : Program.LaneCashWire.Accounts} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {p : Program.LaneCashPlan.Plan} {t : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a xs t = some p →
+    Program.LaneCashPrior.valid e a xs = true →
+      (Program.LaneCashPrior.origin a).cash / Venue.Portfolio.unit = ↑(Program.LaneCashWire.money a).cash ∧
+        (Program.LaneCashPlan.destination p).cash / Venue.Portfolio.unit = ↑p.after.cash
+structure Program.LaneCashHost.Runtime : Type
+number of parameters: 0
+fields:
+  Program.LaneCashHost.Runtime.venue : Venue.Governance.Env
+  Program.LaneCashHost.Runtime.address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+constructor:
+  Program.LaneCashHost.Runtime.mk (venue : Venue.Governance.Env)
+    (address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Program.LaneCashHost.Runtime
+def Program.LaneCashHost.clearing : Program.LaneCashHost.Runtime → Program.FirmRule.Env :=
+fun rt =>
+  { clearing := rt.venue.runtime.clearing, address := rt.address, slot := UInt64.ofNat rt.venue.clock.slot,
+    time := UInt64.ofNat (BitVec.ofInt 64 rt.venue.clock.time).toNat }
+def Program.LaneCashHost.fixed : Program.LaneCashWire.Accounts → List Venue.CashAccounts.Key :=
+fun a => List.map (fun x => x.account.key) [a.margin, a.lane, a.position, a.execution]
+def Program.LaneCashHost.separate : Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Bool :=
+fun a xs =>
+  decide (xs.length ≤ 64) && decide (List.map (fun x => x.account.key) xs).Nodup &&
+    xs.all fun x => !(Program.LaneCashHost.fixed a).contains x.account.key
+def Program.LaneCashHost.prepare : Program.LaneCashHost.Runtime →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Venue.Wire.Bytes → Option Program.LaneCashPlan.Plan :=
+fun rt a xs msg => do
+  guard
+      ((Program.LaneCashWire.bound (Program.LaneCashHost.clearing rt) a msg && Program.LaneCashHost.separate a xs &&
+          Program.LaneCashPrior.valid rt.venue a xs) =
+        true)
+  let next ← Program.LaneCashPlan.plan rt.venue a xs (Program.LaneCashWire.terms msg)
+  guard (Program.LaneCashEvents.revision a < 2 ^ 64)
+  pure next
+def Program.LaneCashHost.placement : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Program.LaneCashPlan.Plan → Option Venue.Tick.Change :=
+fun e a xs p => do
+  guard (((Program.LaneCashWire.policy a).reservedCash == 0 || Program.LaneCashPrior.orders a) = true)
+  let result ←
+    Venue.Tick.migrate e a.layout a.execution (Program.LaneCashPlan.journal p xs) (Program.LaneCashPrior.origin a)
+        (Program.LaneCashPlan.destination p) (Program.LaneCashPrior.orders a)
+  guard (Venue.Cross.accountSet xs (result.used ++ Program.LaneCashPlan.witnesses p) = true)
+  pure result
+def Program.LaneCashHost.room : Program.LaneCashWire.Accounts → Bool :=
+fun a =>
+  decide (Program.LaneCashEvents.laneRevision a < 2 ^ 64) && decide (Program.LaneCashEvents.marginRevision a < 2 ^ 64)
+structure Program.LaneCashHost.Receipt : Type
+number of parameters: 0
+fields:
+  Program.LaneCashHost.Receipt.rows : List Venue.CashWire.Raw
+  Program.LaneCashHost.Receipt.events : List Venue.Wire.Bytes
+  Program.LaneCashHost.Receipt.committed : Bool
+constructor:
+  Program.LaneCashHost.Receipt.mk (rows : List Venue.CashWire.Raw) (events : List Venue.Wire.Bytes) (committed : Bool) :
+    Program.LaneCashHost.Receipt
+def Program.LaneCashHost.revert : List Venue.CashWire.Raw → List Venue.Wire.Bytes → Program.LaneCashHost.Receipt :=
+fun rows events => { rows := rows, events := events, committed := false }
+def Program.LaneCashHost.early : Program.LaneCashWire.Accounts →
+  Program.LaneCashPlan.Plan → Venue.Wire.Bytes → List Venue.Wire.Bytes :=
+fun a p dest => Program.LaneCashEvents.first a p ++ [Program.LaneCashEvents.membership a p dest]
+def Program.LaneCashHost.commit : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts →
+    Program.LaneCashPlan.Plan → Program.LaneCashWire.Request → Venue.Tick.Change → Program.LaneCashHost.Receipt :=
+fun e a p t c =>
+  { rows := Program.LaneCashWire.roles (Program.LaneCashOutcome.updated a p c.location) ++ c.pages,
+    events := Program.LaneCashHost.early a p c.location ++ Program.LaneCashEvents.last a p t e.clock.slot,
+    committed := true }
+def Program.LaneCashHost.attempt : Program.LaneCashHost.Runtime →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Venue.Wire.Bytes → Program.LaneCashHost.Receipt :=
+fun rt a xs msg =>
+  match Program.LaneCashHost.prepare rt a xs msg with
+  | none => Program.LaneCashHost.revert (Program.LaneCashWire.roles a ++ xs) []
+  | some y =>
+    match Program.LaneCashHost.placement rt.venue a xs y with
+    | none => Program.LaneCashHost.revert (Program.LaneCashWire.roles a ++ xs) (Program.LaneCashEvents.first a y)
+    | some c =>
+      if Program.LaneCashHost.room a = true then
+        Program.LaneCashHost.commit rt.venue a y (Program.LaneCashWire.terms msg) c
+      else Program.LaneCashHost.revert (Program.LaneCashWire.roles a ++ xs) (Program.LaneCashHost.early a y c.location)
+def Program.LaneCashHost.execute : Program.LaneCashHost.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Program.LaneCashHost.Receipt :=
+fun rt msg rows =>
+  match rows with
+  | o :: d :: r :: m :: l :: ip :: b :: layout :: rec :: xs =>
+    Program.LaneCashHost.attempt rt
+      { owner := o, domain := d, registration := r, margin := m, lane := l, position := ip, budget := b,
+        layout := layout, execution := rec }
+      xs msg
+  | x => Program.LaneCashHost.revert rows []
+def Program.LaneCashHost.logs : Program.LaneCashHost.Receipt → List Venue.Wire.Bytes :=
+fun r => if r.committed = true then r.events else []
+def Program.LaneCashReceipt.Allowed : Program.LaneCashHost.Runtime →
+  Program.LaneCashWire.Accounts →
+    List Venue.CashWire.Raw → Venue.Wire.Bytes → Program.LaneCashPlan.Plan → Venue.Tick.Change → Prop :=
+fun rt a xs msg p c =>
+  Program.LaneCashWire.bound (Program.LaneCashHost.clearing rt) a msg = true ∧
+    Program.LaneCashHost.separate a xs = true ∧
+      Program.LaneCashPrior.valid rt.venue a xs = true ∧
+        Program.LaneCashPlan.plan rt.venue a xs (Program.LaneCashWire.terms msg) = some p ∧
+          Program.LaneCashEvents.revision a < 2 ^ 64 ∧
+            ((Program.LaneCashWire.policy a).reservedCash = 0 ∨ Program.LaneCashPrior.orders a = true) ∧
+              Venue.Tick.migrate rt.venue a.layout a.execution (Program.LaneCashPlan.journal p xs)
+                    (Program.LaneCashPrior.origin a) (Program.LaneCashPlan.destination p)
+                    (Program.LaneCashPrior.orders a) =
+                  some c ∧
+                Venue.Cross.accountSet xs (c.used ++ Program.LaneCashPlan.witnesses p) = true ∧
+                  Program.LaneCashEvents.laneRevision a < 2 ^ 64 ∧ Program.LaneCashEvents.marginRevision a < 2 ^ 64
+@Program.LaneCashReceipt.allows : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {p : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes} {c : Venue.Tick.Change},
+  Program.LaneCashReceipt.Allowed rt a xs msg p c ↔
+    Program.LaneCashHost.prepare rt a xs msg = some p ∧
+      Program.LaneCashHost.placement rt.venue a xs p = some c ∧ Program.LaneCashHost.room a = true
+@Program.LaneCashReceipt.accepted : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {p : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes} {c : Venue.Tick.Change},
+  Program.LaneCashReceipt.Allowed rt a xs msg p c →
+    Program.LaneCashHost.attempt rt a xs msg =
+      Program.LaneCashHost.commit rt.venue a p (Program.LaneCashWire.terms msg) c
+@Program.LaneCashReceipt.decision : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes},
+  (Program.LaneCashHost.attempt rt a xs msg).committed = true ↔ ∃ p c, Program.LaneCashReceipt.Allowed rt a xs msg p c
+def Program.LaneCashReceipt.Refusal : Program.LaneCashHost.Runtime →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Venue.Wire.Bytes → List Venue.Wire.Bytes → Prop :=
+fun rt a xs msg events =>
+  Program.LaneCashHost.prepare rt a xs msg = none ∧ events = [] ∨
+    ∃ y,
+      Program.LaneCashHost.prepare rt a xs msg = some y ∧
+        (Program.LaneCashHost.placement rt.venue a xs y = none ∧ events = Program.LaneCashEvents.first a y ∨
+          ∃ dest,
+            Program.LaneCashHost.placement rt.venue a xs y = some dest ∧
+              Program.LaneCashHost.room a = false ∧ events = Program.LaneCashHost.early a y dest.location)
+@Program.LaneCashReceipt.refused : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes},
+  (¬∃ p c, Program.LaneCashReceipt.Allowed rt a xs msg p c) →
+    have r := Program.LaneCashHost.attempt rt a xs msg;
+    r.rows = Program.LaneCashWire.roles a ++ xs ∧
+      r.committed = false ∧ Program.LaneCashHost.logs r = [] ∧ Program.LaneCashReceipt.Refusal rt a xs msg r.events
+@Program.LaneCashConservation.reconciled : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {p : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes} {c : Venue.Tick.Change},
+  Program.LaneCashReceipt.Allowed rt a xs msg p c →
+    a.owner.signer = true ∧
+      p.position.q = (Venue.Release.leg a.position).q ∧
+        p.position.basis = (Venue.Release.leg a.position).basis ∧
+          Rivalt.Risk.claim p.position p.price p.index =
+              Rivalt.Risk.claim (Venue.Release.leg a.position) p.price p.index + ↑p.credit ∧
+            Program.LaneCashMove.units p.after + p.credit + p.dust =
+                Program.LaneCashMove.units (Program.LaneCashWire.money a) ∧
+              (p.credit = 0 →
+                  Program.LaneCashPlan.journal p xs = xs ∧ p.after.fraction = (Program.LaneCashWire.money a).fraction) ∧
+                (0 < p.credit →
+                  ∃ l pool y,
+                    p.paid = some { ledger := l, pool := pool, allocation := y } ∧
+                      Program.LaneCashMove.units p.after + y.pool + y.surplus =
+                          Program.LaneCashMove.units (Program.LaneCashWire.money a) +
+                              (Program.LaneCashPlan.funds l pool).pool +
+                            (Program.LaneCashPlan.funds l pool).surplus ∧
+                        Program.LaneEndCredit.total y.ledger =
+                          Program.LaneEndCredit.total (Program.LaneCashPlan.funds l pool).ledger)
+@Program.LaneCashConservation.counted : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {p : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes} {c : Venue.Tick.Change},
+  Program.LaneCashReceipt.Allowed rt a xs msg p c →
+    xs.length ≤ 64 ∧
+      (List.map (fun x => x.account.key) xs).Nodup ∧
+        (∀ (k : Venue.CashAccounts.Key),
+            k ∈ c.used ++ Program.LaneCashPlan.witnesses p ↔ ∃ r, r ∈ xs ∧ r.account.key = k) ∧
+          Program.LaneCashEvents.revision a < 2 ^ 64 ∧
+            Program.LaneCashEvents.marginRevision a < 2 ^ 64 ∧ Program.LaneCashEvents.laneRevision a < 2 ^ 64
+@Program.LaneCashConservation.events : ∀ {a : Program.LaneCashWire.Accounts} {xs : List Venue.CashWire.Raw}
+  {p : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime} {msg : Venue.Wire.Bytes} {c : Venue.Tick.Change},
+  Program.LaneCashReceipt.Allowed rt a xs msg p c →
+    have result := Program.LaneCashHost.attempt rt a xs msg;
+    result.rows = Program.LaneCashWire.roles (Program.LaneCashOutcome.updated a p c.location) ++ c.pages ∧
+      result.committed = true ∧
+        Program.LaneCashHost.logs result =
+            Program.LaneCashEvents.first a p ++ [Program.LaneCashEvents.membership a p c.location] ++
+              Program.LaneCashEvents.last a p (Program.LaneCashWire.terms msg) rt.venue.clock.slot ∧
+          (Program.LaneCashHost.logs result).getLast? = some (Program.LaneCashEvents.budget a p rt.venue.clock.slot) ∧
+            3 ≤ (Program.LaneCashHost.logs result).length ∧ (Program.LaneCashHost.logs result).length ≤ 5
