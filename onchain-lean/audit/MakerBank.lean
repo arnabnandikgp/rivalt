@@ -1,6 +1,7 @@
 import Lean.Data.Json
 import MakerInitPlan
 import MakerQuoteRule
+import MakerExitRequest
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -55,6 +56,11 @@ def fixture (b : Bank) : Except String Json := do
   let orig := b.accounts.map ofImage
   let some funds := b.accounts.mapM (fun a => a.lamports.toNat?) | throw "expected balances"
   let owners := b.accounts.map (·.program)
+  if b.ix.take 8 == MakerExitRule.selector then
+    let act := MakerExitRequest.execute ⟨asKey b.program,service⟩ b.ix orig
+    let post := (act.getD orig).map (·.data)
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson post),
+      ("events",toJson ([] : List Bytes)),("funds",toJson funds),("owners",toJson owners)]
   if b.ix.take 8 == MakerInitRule.selector then
     unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
     let find (seeds : List Bytes) := do

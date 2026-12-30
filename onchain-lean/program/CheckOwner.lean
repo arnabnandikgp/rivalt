@@ -472,7 +472,12 @@ run_cmd do
             `MakerQuoteOutcome,`MakerQuoteFields,`MakerQuoteComplete,
             `MakerExitRule,`MakerExitFields,
             `MakerExitWrite,
-            `MakerExitRequest].contains mod do continue
+            `MakerExitRequest,
+            `MakerExit,`MakerExitRoute,`MakerExitLookup,
+            `MakerExitHeader,`MakerExitIdentity,`MakerExitBound,
+            `MakerExitGuard,`MakerExitBank,`MakerExitAccess,
+            `MakerExitSigned,`MakerExitReadback,`MakerExitOutcome,
+            `MakerExitComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2835,5 +2840,27 @@ run_cmd do
       ``Program.MakerExitWrite.written,``Program.MakerExitWrite.agrees,
       ``Program.MakerExitRequest.admission,``Program.MakerExitRequest.refusal,
       ``Program.MakerExitRequest.limits,``Program.MakerExitRequest.retired,
-      ``Program.MakerExitRequest.afterValidation] do
+      ``Program.MakerExitRequest.afterValidation,
+      ``Program.MakerExitRoute.small,``Program.MakerExitRoute.route,
+      ``Program.MakerExitRoute.select,``Program.MakerExitRoute.dispatch,
+      ``Program.MakerExitRoute.wrong,``Program.MakerExitLookup.regLookup,
+      ``Program.MakerExitLookup.regSilent,``Program.MakerExitLookup.marginLookup,
+      ``Program.MakerExitLookup.marginSilent,``Program.MakerExitHeader.header,
+      ``Program.MakerExitHeader.regParts,``Program.MakerExitHeader.marginParts,
+      ``Program.MakerExitIdentity.registration,``Program.MakerExitIdentity.margin,
+      ``Program.MakerExitBound.equivalent,``Program.MakerExitBound.regSpec,
+      ``Program.MakerExitBound.marginSpec,``Program.MakerExitGuard.silentHeader,
+      ``Program.MakerExitGuard.silentReg,``Program.MakerExitGuard.silentMargin,
+      ``Program.MakerExitGuard.quiet,``Program.MakerExitGuard.markers,
+      ``Program.MakerExitBank.programId,``Program.MakerExitBank.table,
+      ``Program.MakerExitBank.image,``Program.MakerExitBank.original,
+      ``Program.MakerExitBank.order,``Program.MakerExitAccess.spec,
+      ``Program.MakerExitAccess.success,``Program.MakerExitSigned.ready,
+      ``Program.MakerExitSigned.output,``Program.MakerExitSigned.decision,
+      ``Program.MakerExitSigned.entered,``Program.MakerExitSigned.inner,
+      ``Program.MakerExitReadback.only,``Program.MakerExitReadback.exactRows,
+      ``Program.MakerExitReadback.committed,``Program.MakerExitOutcome.denied,
+      ``Program.MakerExitOutcome.retire,``Program.MakerExitOutcome.outcome,
+      ``Program.MakerExitComplete.complete,``Program.MakerExitComplete.accepted,
+      ``Program.MakerExitComplete.refused,``Program.MakerExitComplete.noReuse] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

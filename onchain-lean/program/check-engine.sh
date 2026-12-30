@@ -57,9 +57,11 @@ fi
   "$bin/lean-svm" build MakerInit Program.MakerInit.entry --certify -o "$out/book.so"
   "$bin/lean-svm" build MakerPublish Program.MakerPublish.entry --certify -o "$out/publish.so"
   "$bin/lean-svm" build MakerQuote Program.MakerQuote.entry --certify -o "$out/quote.so"
-  (cd "$out" && shasum -a 256 -c "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
+  "$bin/lean-svm" build MakerExit Program.MakerExit.entry --certify -o "$out/exit.so"
+  (cd "$out" && shasum -a 256 -c "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" | tee "$out/makers.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "$out/cash.so" --cash-layouts \
   | tee "$out/cash-layouts.log"
@@ -115,7 +117,7 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned MakerPublish MakerInit MakerQuote; do
+  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned MakerPublish MakerInit MakerQuote MakerExit; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
     if [[ $mod == GovernWire ]]; then name=govern; fi
@@ -129,6 +131,7 @@ if [[ ${3:-} == --kernel ]]; then
     if [[ $mod == MakerInit ]]; then name=book; fi
     if [[ $mod == MakerPublish ]]; then name=publish; fi
     if [[ $mod == MakerQuote ]]; then name=quote; fi
+    if [[ $mod == MakerExit ]]; then name=exit; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \

@@ -123,6 +123,12 @@ def progress(records, audit=AUDIT):
     with (audit / "engine.tsv").open() as f:
         signed = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "signed case group")
+    with (audit / "capital.tsv").open() as f:
+        capital = unique(((("clearing", row["instruction"]), row)
+                          for row in csv.DictReader(f, delimiter="\t")), "capital comparison")
+    equal(capital, {("clearing", "retire_maker")}, "Capital selectors")
+    require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
+    signed.update(capital)
     with (audit / "makers.tsv").open() as f:
         makers = unique((((row["identity"], row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "maker comparison")

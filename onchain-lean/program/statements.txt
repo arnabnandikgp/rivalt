@@ -65611,3 +65611,565 @@ fun s pr pm e ix o r m x =>
         Program.OwnerImage.BytesAt s pm m.data →
           UInt64.toNat pr + 215 ≤ UInt64.toNat pm →
             Program.MakerExitRequest.Output s pr pm e ix o r m (Program.MakerExitWrite.close pr pm s)
+def Program.MakerExit.header : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid size disc => do
+  LeanSVM.requireNonDup acc 2040
+  LeanSVM.requireWritable acc 2000
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen acc
+  Program.Owner.check (__do_lift == size)
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr acc)
+  Program.Owner.check (__do_lift == disc)
+def Program.MakerExit.registration : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b pid => do
+  Program.MakerExit.header a pid 215 4759695434416047335
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 491327807853
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (r + 10) 4
+  Program.Owner.seed buf 32 (r + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr a) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (r + 78) (LeanSVM.AccountView.keyPtr b) 2001
+  LeanSVM.requireKeyEq (r + 46) (LeanSVM.AccountView.keyPtr o) 2001
+  let __do_lift ← LeanSVM.loadU8 r 8
+  let __do_lift_1 ← LeanSVM.loadU8 r 214
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6014
+def Program.MakerExit.margin : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b pid => do
+  Program.MakerExit.header b pid 1698 3504297836228252056
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr b
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  have k : LeanSVM.Ptr := LeanSVM.AccountView.keyPtr o
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU64 buf 64 121398986170733
+  Program.Owner.seed buf 0 (buf + 64) 6
+  Program.Owner.seed buf 16 k 32
+  Program.Owner.seed buf 32 (r + 10) 4
+  Program.Owner.seed buf 48 (m + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 72)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 72) (LeanSVM.AccountView.keyPtr b) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (m + 42) k 2001
+  let __do_lift ← LeanSVM.loadU8 m 8
+  let __do_lift_1 ← LeanSVM.loadU8 m 79
+  let __do_lift_2 ← LeanSVM.loadU8 m 82
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1 && __do_lift_2 == 0) 6014
+  LeanSVM.requireKeyEq (m + 10) (r + 14) 6014
+  let __do_lift ← LeanSVM.loadU32 m 150
+  Program.Owner.check (decide (__do_lift ≤ 16))
+def Program.MakerExit.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse3 input
+  match __x with
+    | (o, a, b, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 6274567423465267232)
+      LeanSVM.requireSigner o
+      LeanSVM.requireNonDup b 2040
+      Program.MakerExit.registration o a b pid
+      Program.MakerExit.margin o a b pid
+      LeanSVM.SolanaM.require (count == 3) 6000
+      Program.MakerExitWrite.close a.dataPtr b.dataPtr
+def Program.MakerExitRoute.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b pid count => do
+  LeanSVM.requireSigner o
+  LeanSVM.requireNonDup b 2040
+  Program.MakerExit.registration o a b pid
+  Program.MakerExit.margin o a b pid
+  LeanSVM.SolanaM.require (count == 3) 6000
+@[reducible] def Program.MakerExitRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.MakerExitRoute.prepare (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length)
+@[reducible] def Program.MakerExitRoute.update : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p xs =>
+  Program.MakerExitWrite.close (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1))
+    (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2))
+def Program.MakerExitRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs =>
+  8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.MakerExitRule.selector
+@Program.MakerExitRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 3 → Program.MakerExit.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.MakerExitRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    3 ≤ xs.length →
+      Program.MakerExit.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 6274567423465267232)
+            Program.MakerExitRoute.gate p len xs
+            Program.MakerExitRoute.update p xs)
+          s
+@Program.MakerExitRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = 6274567423465267232 ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.MakerExitRule.selector)
+@Program.MakerExitRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      3 ≤ xs.length →
+        Program.MakerExitRoute.Select s p len xs →
+          Program.MakerExit.entry p s =
+            (Program.MakerExitRoute.gate p len xs >>= fun x => Program.MakerExitRoute.update p xs) s
+@Program.MakerExitRoute.wrong : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      3 ≤ xs.length →
+        ¬Program.MakerExitRoute.Select s p len xs → ∃ c, Program.MakerExit.entry p s = LeanSVM.SvmStep.err c s
+def Program.MakerExitLookup.regArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s a =>
+  have buf := s.stackSp - 88;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 48) 491327807853;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 48) 5;
+  have t := Program.OwnerScratch.pair t buf 16 (Program.MakerDynamic.data a + 10) 4;
+  Program.OwnerScratch.pair t buf 32 (Program.MakerDynamic.data a + 9) 1
+def Program.MakerExitLookup.regKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 491327807853
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (Program.MakerDynamic.data a + 10) 4
+  Program.Owner.seed buf 32 (Program.MakerDynamic.data a + 9) 1
+  Program.MakerAddress.verify a pid buf 3 56
+def Program.MakerExitLookup.regResult : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s a pid => Program.GovernCheck.target (Program.MakerExitLookup.regArgs s a) (s.stackSp - 88) 3 pid 56
+@Program.MakerExitLookup.regLookup : ∀ {s : LeanSVM.SvmState} {a pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name a) k →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.MakerExitLookup.regKey a pid s) 88
+        (Program.MakerExitLookup.regResult s a pid = some k)
+Program.MakerExitLookup.regSilent : ∀ (a pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExitLookup.regKey a pid)
+def Program.MakerExitLookup.marginArgs : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s o a b =>
+  have buf := s.stackSp - 104;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 64) 121398986170733;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 64) 6;
+  have t := Program.OwnerScratch.pair t buf 16 (Program.MakerDynamic.name o) 32;
+  have t := Program.OwnerScratch.pair t buf 32 (Program.MakerDynamic.data a + 10) 4;
+  Program.OwnerScratch.pair t buf 48 (Program.MakerDynamic.data b + 9) 1
+def Program.MakerExitLookup.marginKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b pid => do
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU64 buf 64 121398986170733
+  Program.Owner.seed buf 0 (buf + 64) 6
+  Program.Owner.seed buf 16 (Program.MakerDynamic.name o) 32
+  Program.Owner.seed buf 32 (Program.MakerDynamic.data a + 10) 4
+  Program.Owner.seed buf 48 (Program.MakerDynamic.data b + 9) 1
+  Program.MakerAddress.verify b pid buf 4 72
+def Program.MakerExitLookup.marginResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s o a b pid => Program.GovernCheck.target (Program.MakerExitLookup.marginArgs s o a b) (s.stackSp - 104) 4 pid 72
+@Program.MakerExitLookup.marginLookup : ∀ {s : LeanSVM.SvmState} {o a b pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name b) k →
+    104 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.MakerExitLookup.marginKey o a b pid s) 104
+        (Program.MakerExitLookup.marginResult s o a b pid = some k)
+Program.MakerExitLookup.marginSilent : ∀ (o a b pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExitLookup.marginKey o a b pid)
+def Program.MakerExitHeader.Valid : Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun reg k size disc =>
+  reg.account.writable = true ∧
+    reg.account.program = k ∧
+      List.length reg.data = UInt64.toNat size ∧ List.take 8 reg.data = Venue.Wire.encode 8 (UInt64.toNat disc)
+@Program.MakerExitHeader.header : ∀ {s : LeanSVM.SvmState} {a pid : LeanSVM.Ptr} {reg : Venue.CashWire.Raw}
+  {size disc : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.MakerHeader.Image s a reg →
+    Program.Address.Stored s pid k →
+      (s.readU8 (a + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ reg.account.writable = true) →
+        8 ≤ UInt64.toNat size →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MakerExit.header a pid size disc s = LeanSVM.SvmStep.ok () t ↔
+              Program.MakerExitHeader.Valid reg k size disc ∧ t = s
+def Program.MakerExitHeader.checkReg : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b => do
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data a + 78) (Program.MakerDynamic.name b) 2001
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data a + 46) (Program.MakerDynamic.name o) 2001
+  let __do_lift ← LeanSVM.loadU8 (Program.MakerDynamic.data a) 8
+  let __do_lift_1 ← LeanSVM.loadU8 (Program.MakerDynamic.data a) 214
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6014
+def Program.MakerExitHeader.checkMargin : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b => do
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data b + 42) (Program.MakerDynamic.name o) 2001
+  let __do_lift ← LeanSVM.loadU8 (Program.MakerDynamic.data b) 8
+  let __do_lift_1 ← LeanSVM.loadU8 (Program.MakerDynamic.data b) 79
+  let __do_lift_2 ← LeanSVM.loadU8 (Program.MakerDynamic.data b) 82
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1 && __do_lift_2 == 0) 6014
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data b + 10) (Program.MakerDynamic.data a + 14) 6014
+  let __do_lift ← LeanSVM.loadU32 (Program.MakerDynamic.data b) 150
+  Program.Owner.check (decide (__do_lift ≤ 16))
+@Program.MakerExitHeader.regParts : ∀ {o a b pid : LeanSVM.Ptr},
+  Program.MakerExit.registration o a b pid = do
+    Program.MakerExit.header a pid 215 4759695434416047335
+    Program.MakerExitLookup.regKey a pid
+    Program.MakerExitHeader.checkReg o a b
+@Program.MakerExitHeader.marginParts : ∀ {o a b pid : LeanSVM.Ptr},
+  Program.MakerExit.margin o a b pid = do
+    Program.MakerExit.header b pid 1698 3504297836228252056
+    Program.MakerExitLookup.marginKey o a b pid
+    Program.MakerExitHeader.checkMargin o a b
+def Program.MakerExitIdentity.Registration : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun owner reg m =>
+  Venue.CashWire.key reg 78 = m.account.key ∧
+    Venue.CashWire.key reg 46 = owner.account.key ∧ Venue.CashWire.byte reg 8 = 7 ∧ Venue.CashWire.byte reg 214 = 1
+def Program.MakerExitIdentity.Margin : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun owner reg m =>
+  Venue.CashWire.key m 42 = owner.account.key ∧
+    Venue.CashWire.byte m 8 = 7 ∧
+      Venue.CashWire.byte m 79 = 1 ∧
+        Venue.CashWire.byte m 82 = 0 ∧
+          Venue.CashWire.key m 10 = Venue.CashWire.key reg 14 ∧ Venue.Wire.read m.data 150 4 ≤ 16
+@Program.MakerExitIdentity.registration : ∀ {s : LeanSVM.SvmState} {o a b : LeanSVM.Ptr}
+  {owner reg m : Venue.CashWire.Raw},
+  Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key →
+    Program.MakerHeader.Image s a reg →
+      Program.Address.Stored s (Program.MakerDynamic.name b) m.account.key →
+        List.length reg.data = 215 →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MakerExitHeader.checkReg o a b s = LeanSVM.SvmStep.ok () t ↔
+              Program.MakerExitIdentity.Registration owner reg m ∧ t = s
+@Program.MakerExitIdentity.margin : ∀ {s : LeanSVM.SvmState} {o a b : LeanSVM.Ptr} {owner reg m : Venue.CashWire.Raw},
+  Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key →
+    Program.MakerHeader.Image s a reg →
+      Program.MakerHeader.Image s b m →
+        List.length reg.data = 215 →
+          List.length m.data = 1698 →
+            ∀ (t : LeanSVM.SvmState),
+              Program.MakerExitHeader.checkMargin o a b s = LeanSVM.SvmStep.ok () t ↔
+                Program.MakerExitIdentity.Margin owner reg m ∧ t = s
+def Program.MakerExitBound.RegOK : Program.MakerExitRequest.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e owner reg m =>
+  Program.MakerExitHeader.Valid reg e.clearing 215 4759695434416047335 ∧
+    e.address (Program.MakerExitRequest.registrationSeeds reg) = some reg.account.key ∧
+      Program.MakerExitIdentity.Registration owner reg m
+def Program.MakerExitBound.MarginOK : Program.MakerExitRequest.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e owner reg m =>
+  Program.MakerExitHeader.Valid m e.clearing 1698 3504297836228252056 ∧
+    e.address (Program.MakerExitRequest.marginSeeds owner reg m) = some m.account.key ∧
+      Program.MakerExitIdentity.Margin owner reg m
+@Program.MakerExitBound.equivalent : ∀ {owner reg m : Venue.CashWire.Raw} {e : Program.MakerExitRequest.Env},
+  Program.MakerExitRequest.authorized e owner reg m = true ↔
+    owner.signer = true ∧ Program.MakerExitBound.RegOK e owner reg m ∧ Program.MakerExitBound.MarginOK e owner reg m
+@Program.MakerExitBound.regSpec : ∀ {s : LeanSVM.SvmState} {o a b pid : LeanSVM.Ptr} {owner reg m : Venue.CashWire.Raw}
+  {e : Program.MakerExitRequest.Env},
+  Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key →
+    Program.MakerHeader.Image s a reg →
+      Program.Address.Stored s (Program.MakerDynamic.name b) m.account.key →
+        Program.Address.Stored s pid e.clearing →
+          (s.readU8 (a + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ reg.account.writable = true) →
+            88 ≤ s.stackSp.toNat →
+              (List.length reg.data = 215 →
+                  Program.MakerExitLookup.regResult s a pid =
+                    e.address (Program.MakerExitRequest.registrationSeeds reg)) →
+                Program.GovernCheck.Spec s (Program.MakerExit.registration o a b pid s) 88
+                  (Program.MakerExitBound.RegOK e owner reg m)
+@Program.MakerExitBound.marginSpec : ∀ {s : LeanSVM.SvmState} {o a b pid : LeanSVM.Ptr}
+  {owner reg m : Venue.CashWire.Raw} {e : Program.MakerExitRequest.Env},
+  Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key →
+    Program.MakerHeader.Image s a reg →
+      Program.MakerHeader.Image s b m →
+        Program.Address.Stored s pid e.clearing →
+          (s.readU8 (b + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ m.account.writable = true) →
+            104 ≤ s.stackSp.toNat →
+              List.length reg.data = 215 →
+                (List.length m.data = 1698 →
+                    Program.MakerExitLookup.marginResult s o a b pid =
+                      e.address (Program.MakerExitRequest.marginSeeds owner reg m)) →
+                  Program.GovernCheck.Spec s (Program.MakerExit.margin o a b pid s) 104
+                    (Program.MakerExitBound.MarginOK e owner reg m)
+Program.MakerExitGuard.silentHeader : ∀ (a pid size disc : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExit.header a pid size disc)
+Program.MakerExitGuard.silentReg : ∀ (o a b pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExit.registration o a b pid)
+Program.MakerExitGuard.silentMargin : ∀ (o a b pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExit.margin o a b pid)
+Program.MakerExitGuard.quiet : ∀ (o a b pid count : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerExitRoute.prepare o a b pid count)
+@Program.MakerExitGuard.markers : ∀ {s t : LeanSVM.SvmState} {o a b pid count : LeanSVM.Ptr},
+  Program.MakerExitRoute.prepare o a b pid count s = LeanSVM.SvmStep.ok () t →
+    UInt64.toNat count = 3 ∧ s.mem a = LeanSVM.ABI.nonDupMarker ∧ s.mem b = LeanSVM.ABI.nonDupMarker
+structure Program.MakerExitBank.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Program.MakerExitRequest.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.MakerExitBank.Context.input : Program.BankObserved.Input s p xs len
+  Program.MakerExitBank.Context.serial : Program.BankAlias.Canonical xs keys
+  Program.MakerExitBank.Context.room : 192 ≤ s.stackSp.toNat
+  Program.MakerExitBank.Context.program : Program.BankWire.program s p xs len = e.clearing
+  Program.MakerExitBank.Context.registration : xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        List.length (Program.MakerWire.row s p xs 1).data = 215 →
+          Program.MakerExitLookup.regResult s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+            e.address (Program.MakerExitRequest.registrationSeeds (Program.MakerWire.row s p xs 1))
+  Program.MakerExitBank.Context.margin : xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        ∀ (t : LeanSVM.SvmState),
+          Program.MakerExit.registration (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) s =
+              LeanSVM.SvmStep.ok () t →
+            List.length (Program.MakerWire.row s p xs 2).data = 1698 →
+              Program.MakerExitLookup.marginResult t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) =
+                e.address
+                  (Program.MakerExitRequest.marginSeeds (Program.MakerWire.row s p xs 0)
+                    (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2))
+constructor:
+  Program.MakerExitBank.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env} {keys : Nat → Venue.CashAccounts.Key}
+    (input : Program.BankObserved.Input s p xs len) (serial : Program.BankAlias.Canonical xs keys)
+    (room : 192 ≤ s.stackSp.toNat) (program : Program.BankWire.program s p xs len = e.clearing)
+    (registration :
+      xs.length = 3 →
+        Program.BankOriginal.Unique xs →
+          List.length (Program.MakerWire.row s p xs 1).data = 215 →
+            Program.MakerExitLookup.regResult s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+              e.address (Program.MakerExitRequest.registrationSeeds (Program.MakerWire.row s p xs 1)))
+    (margin :
+      xs.length = 3 →
+        Program.BankOriginal.Unique xs →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MakerExit.registration (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) s =
+                LeanSVM.SvmStep.ok () t →
+              List.length (Program.MakerWire.row s p xs 2).data = 1698 →
+                Program.MakerExitLookup.marginResult t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                    (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) =
+                  e.address
+                    (Program.MakerExitRequest.marginSeeds (Program.MakerWire.row s p xs 0)
+                      (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2))) :
+    Program.MakerExitBank.Context s p xs len e keys
+def Program.MakerExitBank.Prepared : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.MakerExitRequest.Env → Prop :=
+fun s p xs e =>
+  Program.MakerExitRequest.authorized e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+      (Program.MakerWire.row s p xs 2) =
+    true
+@Program.MakerExitBank.programId : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    Program.Address.Stored s (Program.OwnerPair.program p xs len) e.clearing
+@Program.MakerExitBank.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys → Program.BankOriginal.Unique xs → Program.BankTable.Table s p xs len
+@Program.MakerExitBank.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    ∀ {i : Nat},
+      i < xs.length →
+        Program.BankOriginal.Unique xs →
+          Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.MakerExitBank.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    Program.MakerExitRoute.gate p len xs s = LeanSVM.SvmStep.ok () t → xs.length = 3 ∧ Program.BankOriginal.Unique xs
+@Program.MakerExitBank.order : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        Program.MakerExitBank.Prepared s p xs e →
+          UInt64.toNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1)) + 215 ≤
+            UInt64.toNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2))
+@Program.MakerExitAccess.spec : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        Program.GovernCheck.Spec s (Program.MakerExitRoute.gate p len xs s) 192
+          (Program.MakerExitBank.Prepared s p xs e)
+@Program.MakerExitAccess.success : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    (Program.GovernProof.Success (Program.MakerExitRoute.gate p len xs s) ↔
+      xs.length = 3 ∧ Program.BankOriginal.Unique xs ∧ Program.MakerExitBank.Prepared s p xs e)
+def Program.MakerExitSigned.Ready : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun reg m =>
+  Program.MakerExitRule.Free m ∧
+    (Venue.CashWire.word m 101).toNat + 1 < 2 ^ 64 ∧ (Venue.CashWire.word reg 206).toNat + 1 < 2 ^ 64
+def Program.MakerExitSigned.Accept : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerExitRequest.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  xs.length = 3 ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.MakerExitRoute.Select s p len xs ∧
+        Program.MakerExitBank.Prepared s p xs e ∧
+          Program.MakerExitSigned.Ready (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+@Program.MakerExitSigned.ready : ∀ {reg m : Venue.CashWire.Raw},
+  Program.MakerExitSigned.Ready reg m ↔ Program.MakerExitRule.retire reg m ≠ none
+@Program.MakerExitSigned.output : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rr mm : Venue.CashWire.Raw},
+  Program.MakerExitRequest.execute e (Program.BankWire.message s p xs len)
+        [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1, Program.MakerWire.row s p xs 2] =
+      some [Program.MakerWire.row s p xs 0, rr, mm] →
+    Program.MakerExitSigned.Ready (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+@Program.MakerExitSigned.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    (Program.MakerExitSigned.Accept s p xs len e keys ↔
+      xs.length = 3 ∧
+        Program.BankOriginal.Unique xs ∧
+          Program.MakerExitRoute.Select s p len xs ∧
+            Program.MakerExitBank.Prepared s p xs e ∧
+              Program.MakerExitSigned.Ready (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2))
+@Program.MakerExitSigned.entered : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    Program.MakerExitRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+      xs.length = 3 ∧
+        Program.BankOriginal.Unique xs ∧ Program.MakerExitBank.Prepared s p xs e ∧ Program.GovernInput.Frame s t 192
+@Program.MakerExitSigned.inner : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    Program.MakerExitRoute.Select s p len xs →
+      Program.MakerExitRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.MakerExitRequest.Output t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1))
+          (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2)) e (Program.BankWire.message s p xs len)
+          (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+          (Program.MakerExitRoute.update p xs t)
+def Program.MakerExitReadback.Writes : Nat → Prop :=
+fun i => i = 1 ∨ i = 2
+@[reducible] def Program.MakerExitReadback.Saved : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun t post p xs rr mm =>
+  Program.MakerExitWrite.Effects t post (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1))
+    (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2)) rr mm
+@Program.MakerExitReadback.only : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {post : LeanSVM.SvmState} {rr mm : Venue.CashWire.Raw},
+  xs.length = 3 →
+    Program.MakerExitBank.Prepared s p xs e →
+      Program.GovernInput.Frame s t 192 →
+        Program.MakerExitReadback.Saved t post p xs rr mm →
+          Program.BankRegion.Only s post p xs Program.MakerExitReadback.Writes
+@Program.MakerExitReadback.exactRows : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {post : LeanSVM.SvmState} {rr mm : Venue.CashWire.Raw},
+  Program.MakerExitReadback.Saved t post p xs rr mm →
+    Program.MakerExitRule.retire (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) = some (rr, mm) →
+      Program.MakerExitFields.Closed (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) rr mm →
+        Program.MakerWire.row post p xs 1 = rr ∧ Program.MakerWire.row post p xs 2 = mm
+def Program.MakerExitReadback.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerExitRequest.Env → Prop :=
+fun s post p xs len e =>
+  Program.BankRetain.Preserved s post p xs len Program.MakerExitReadback.Writes ∧
+    Program.MakerReadback.Balances s post p xs ∧
+      Program.MakerExitRequest.execute e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) =
+          some (Program.BankTable.records post p xs) ∧
+        Program.MakerExitFields.Closed (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+            (Program.MakerWire.row post p xs 1) (Program.MakerWire.row post p xs 2) ∧
+          Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s
+@Program.MakerExitReadback.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {e : Program.MakerExitRequest.Env} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    ∀ {post : LeanSVM.SvmState} {rr mm : Venue.CashWire.Raw},
+      Program.MakerExitRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.MakerExitRequest.execute e (Program.BankWire.message s p xs len)
+              [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1, Program.MakerWire.row s p xs 2] =
+            some [Program.MakerWire.row s p xs 0, rr, mm] →
+          Program.MakerExitFields.Closed (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) rr mm →
+            Program.MakerExitReadback.Saved t post p xs rr mm → Program.MakerExitReadback.Output s post p xs len e
+def Program.MakerExitOutcome.Denied : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s p =>
+  ∃ code post,
+    Program.MakerExit.entry p s = LeanSVM.SvmStep.err code post ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (Program.MakerExit.entry p s) = s
+def Program.MakerExitOutcome.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerExitRequest.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  (Program.MakerExitSigned.Accept s p xs len e keys ∧
+      ∃ post,
+        Program.MakerExit.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.MakerExitReadback.Output s post p xs len e) ∨
+    ¬Program.MakerExitSigned.Accept s p xs len e keys ∧ Program.MakerExitOutcome.Denied s p
+@Program.MakerExitOutcome.denied : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {post : LeanSVM.SvmState}
+  {code : LeanSVM.Ptr},
+  Program.MakerExit.entry p s = LeanSVM.SvmStep.err code post →
+    Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s → Program.MakerExitOutcome.Denied s p
+@Program.MakerExitOutcome.retire : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    3 ≤ xs.length →
+      Program.MakerExitRoute.Select s p len xs →
+        Program.MakerExitRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.MakerExitOutcome.Receipt s p xs len e keys
+@Program.MakerExitOutcome.outcome : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys → Program.MakerExitOutcome.Receipt s p xs len e keys
+def Program.MakerExitComplete.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerExitRequest.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.MakerExitSigned.Accept s p xs len e keys ∧ Program.MakerExitReadback.Output s post p xs len e
+  | LeanSVM.SvmStep.err c post =>
+    ¬Program.MakerExitSigned.Accept s p xs len e keys ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s
+@Program.MakerExitComplete.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    Program.MakerExitComplete.Receipt s p xs len e keys (Program.MakerExit.entry p s)
+@Program.MakerExitComplete.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    (Program.MakerExitSigned.Accept s p xs len e keys ↔
+      ∃ post,
+        Program.MakerExit.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.MakerExitReadback.Output s post p xs len e)
+@Program.MakerExitComplete.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    (¬Program.MakerExitSigned.Accept s p xs len e keys ↔ Program.MakerExitOutcome.Denied s p)
+@Program.MakerExitComplete.noReuse : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {e : Program.MakerExitRequest.Env}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerExitBank.Context s p xs len e keys →
+    ∀ {post : LeanSVM.SvmState},
+      Program.MakerExit.entry p s = LeanSVM.SvmStep.ok () post →
+        (∀ (env : Program.MakerExitRequest.Env) (who other : Venue.CashWire.Raw),
+            Program.MakerExitRequest.authorized env who (Program.MakerWire.row post p xs 1) other = false) ∧
+          ∀ (env : Program.MakerExitRequest.Env) (who other : Venue.CashWire.Raw),
+            Program.MakerExitRequest.authorized env who other (Program.MakerWire.row post p xs 2) = false
