@@ -688,7 +688,9 @@ run_cmd do
             `LaneCashPartial,`LaneCashPartialBook,`LaneCashPrefix,
             `LaneCashSurplus,`LaneCashCut,`LaneCashAlias,
             `LaneCashWitnessKinds,`LaneCashPageKinds,`LaneCashProjectedKeys,
-            `LaneCashProjected].contains mod do continue
+            `LaneCashProjected,
+            `LaneCashPlacementBounds,`LaneCashPreReads,`LaneCashPreSite,
+            `LaneCashExternal,`LaneCashDependencies,`LaneCashSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4145,5 +4147,15 @@ run_cmd do
       ``Program.LaneCashProjectedKeys.unique,``Program.LaneCashProjectedKeys.rejected,
       ``Program.LaneCashProjected.predictedYes,``Program.LaneCashProjected.complete,
       ``Program.LaneCashProjected.accepted,``Program.LaneCashProjected.refused,
-      ``Program.LaneCashProjected.decision] do
+      ``Program.LaneCashProjected.decision,
+      ``Program.LaneCashPlacementBounds.pages,``Program.LaneCashPlacementBounds.ends,
+      ``Program.LaneCashPlacementBounds.tail,``Program.LaneCashPlacementBounds.above,
+      ``Program.LaneCashPlacementBounds.beforeMargin,``Program.LaneCashPreReads.stable,
+      ``Program.LaneCashPreReads.control,``Program.LaneCashPreReads.reads,
+      ``Program.LaneCashPreReads.pointers,``Program.LaneCashPreSite.program,
+      ``Program.LaneCashPreSite.domain,``Program.LaneCashPreSite.later,
+      ``Program.LaneCashPreSite.site,``Program.LaneCashDependencies.linked,
+      ``Program.LaneCashDependencies.chain,``Program.LaneCashSigned.profile,
+      ``Program.LaneCashSigned.complete,``Program.LaneCashSigned.decision,
+      ``Program.LaneCashSigned.accepted,``Program.LaneCashSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
