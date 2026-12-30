@@ -136,7 +136,7 @@ def placement(bank, instruction, slot, now, legacy):
     total = reserved_risk + fee
     if reduce or not fee or risk[213] or cash < total:
         return reject(6012)
-    exit_input = (packed, not extras, bytes(ma[:109] + rec))
+    exit_input = (packed, not extras, bytes(ma[:109] + rec), reserved_risk, total)
     # An isolated movement calculates the next execution sequence first.
     # Its log remains visible if account completion or a later advance fails.
     if packed:
@@ -173,10 +173,10 @@ def placement(bank, instruction, slot, now, legacy):
                                                          reserved_risk, fee, total))
     events.append(encoded(event))
     post = [dict(a, data=encoded(value)) for a, value in zip(bank, data, strict=True)]
-    # Inputs to the executable Lean writer use the reference's arithmetic and the pre-state.
+    # Leave both placement amounts to the independent reader and pricing stages.
     prefix = margin + financial + actor + b"L"*16
     suffix = b"R"*16 + msg
     before = prefix + b64decode(bank[9]["data"]) + suffix
-    args = [int(packed), index, ident, generation, rev+1, reserved_risk, total, dst[9]]
-    lean = (" ".join(map(str, [*args, *before])), encoded(prefix + dst + suffix), "Program data: " + events[-1])
+    args = [int(packed), index, ident, generation, rev+1]
+    lean = (args, [dst[9], *before], encoded(prefix + dst + suffix), "Program data: " + events[-1])
     return dict(error=None, post=post, events=events), lean, exit_input

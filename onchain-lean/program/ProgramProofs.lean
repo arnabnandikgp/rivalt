@@ -219,3 +219,4 @@ import PlaceBinding
 import TradeAdmission
 import CrossApproval
 import PackedApproval
+import PlacementCharge

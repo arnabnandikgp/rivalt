@@ -1,6 +1,6 @@
-import RestingBasis
+import PlacementFunding
 
-/-! Valid size, oracle, limit and leg fixtures. q is signed. Prices
+/-! Placement including preview and portfolio boundaries. q is signed. Prices
 are supplied in subatoms and account adjustments in index ticks. -/
 open Program Venue Portfolio
 
@@ -9,7 +9,7 @@ def quote (xs : List Int) : Except String String := do
       reduceOnly,otherQ,otherMark,otherLoss] := xs | throw "expected seventeen integers"
   let selected : Row := ⟨1,⟨q,q*entry*quantum,realized,0,0⟩,mark*quantum,0,im,0⟩
   let sibling : Row := ⟨2,⟨otherQ,otherQ*otherMark*quantum,-otherLoss,0,0⟩,otherMark*quantum,0,1375,0⟩
-  let result := RestingBasis.decideOrder cash frac reserved [] [sibling] selected qty
+  let result := PlacementPreview.reserve cash frac reserved [] [sibling] selected qty
     (limit*quantum) fee generation (restricted == 1) (reduceOnly == 1)
   match result with
   | some total => return s!"{total - reserved - fee} {total}"

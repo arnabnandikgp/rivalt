@@ -129,3 +129,11 @@ def check_pages(banks, snapshot_error):
           sum(v == "refuse" for _, v in visits), "refusals")
     print(len(rows), "packed pre-admission controls,", initial, "from signed inputs",
           dict(Counter(v for _, v in rows)))
+    output = run.stdout.splitlines()
+    decisions = iter(output[len(visits):len(visits)+initial])
+    prior = {}
+    for tx, visit in zip(banks, output[:len(banks)], strict=True):
+        current = next(decisions) if project(tx) is not None else "refuse"
+        prior[id(tx)] = current if visit != "refuse" else "refuse"
+    assert next(decisions, None) is None
+    return prior

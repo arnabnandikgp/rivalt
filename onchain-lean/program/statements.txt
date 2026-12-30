@@ -102191,3 +102191,187 @@ constructor:
                           Program.CollectMask.Tracked marks xs (addr :: prior)
                 else Program.CollectMask.Tracked marks xs prior) ∧
                 t = s)
+def Program.PlacementPreview.realized : Rivalt.Risk.Leg → Int → Int → Int :=
+fun l qty price =>
+  have size := ↑qty.natAbs;
+  have old := ↑l.q.natAbs;
+  have closed := min size old;
+  if l.q * qty < 0 then
+    (-(qty * price) * closed / (size * Venue.Portfolio.quantum) + -l.basis * closed / (old * Venue.Portfolio.quantum)) *
+      Venue.Portfolio.quantum
+  else 0
+def Program.PlacementPreview.proposed : Venue.Portfolio.Row → Int → Int → Venue.Portfolio.Row :=
+fun x qty price => Program.RestingPrice.preview x qty price (Program.PlacementPreview.realized x.leg qty price)
+def Program.PlacementPreview.sound : Venue.Portfolio.Row → Bool :=
+fun x =>
+  Venue.Portfolio.validLeg x.leg && decide (Venue.Portfolio.quantum ≤ x.price) &&
+                decide (x.price ≤ Venue.Portfolio.priceLimit) &&
+              x.price % Venue.Portfolio.quantum == 0 &&
+            Venue.Portfolio.within x.index Venue.Portfolio.priceLimit &&
+          decide (0 ≤ x.maintenance) &&
+        decide (x.maintenance < 10000) &&
+      decide (x.maintenance ≤ x.initial) &&
+    decide (x.initial ≤ 10000)
+def Program.PlacementPreview.dimensions : List Venue.Portfolio.Row → Int → Int → Int → Int → Int → Bool :=
+fun xs cash fraction reserved qty price =>
+  decide (0 ≤ cash) && decide (cash ≤ Program.RestingAdmission.cap) && decide (0 ≤ fraction) &&
+                          decide (fraction < Venue.Portfolio.unit) &&
+                        decide
+                          (cash * Venue.Portfolio.unit + fraction ≤
+                            Program.RestingAdmission.cap * Venue.Portfolio.unit) &&
+                      decide (0 ≤ reserved) &&
+                    decide (reserved ≤ cash) &&
+                  qty != 0 &&
+                Venue.Portfolio.within qty 100000000 &&
+              decide (Venue.Portfolio.quantum ≤ price) &&
+            decide (price ≤ Venue.Portfolio.priceLimit) &&
+          price % Venue.Portfolio.quantum == 0 &&
+        decide (xs.length ≤ 16) &&
+      Venue.Portfolio.sorted xs &&
+    xs.all Program.PlacementPreview.sound
+def Program.PlacementPreview.previewOK : Venue.Portfolio.Row → Int → Int → Bool :=
+fun x qty price =>
+  Venue.Portfolio.within (Venue.Portfolio.pending x) Venue.Portfolio.coefficientLimit &&
+    Venue.Portfolio.validLeg (Program.PlacementPreview.proposed x qty price).leg
+def Program.PlacementPreview.reserve : Int →
+  Int →
+    Int →
+      List Venue.Portfolio.Row →
+        List Venue.Portfolio.Row → Venue.Portfolio.Row → Int → Int → Int → Int → Bool → Bool → Option Int :=
+fun cash fraction reserved pre post x qty price fee gen restricted reduce => do
+  guard (Program.PlacementPreview.dimensions (pre ++ x :: post) cash fraction reserved qty price = true)
+  guard (Program.PlacementPreview.previewOK x qty price = true)
+  Program.RestingBasis.decideOrder cash fraction reserved pre post x qty price fee gen restricted reduce
+@Program.PlacementPreview.value : ∀ {x : Venue.Portfolio.Row} {qty price : Int},
+  Rivalt.Risk.claim (Program.PlacementPreview.proposed x qty price).leg x.price x.index =
+    Rivalt.Risk.claim x.leg x.price x.index + qty * (x.price - price)
+@Program.PlacementPreview.soundIff : ∀ {x : Venue.Portfolio.Row},
+  Program.PlacementPreview.sound x = true ↔ Venue.Portfolio.validLeg x.leg = true ∧ Program.CollectRow.Rates x
+@Program.PlacementPreview.scale : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash fraction reserved qty price : Int},
+  Program.PlacementPreview.dimensions (pre ++ x :: post) cash fraction reserved qty price = true →
+    qty ≠ 0 ∧
+      -100000000 ≤ qty ∧
+        qty ≤ 100000000 ∧
+          Venue.Portfolio.quantum ≤ price ∧
+            price ≤ Venue.Portfolio.priceLimit ∧
+              price % Venue.Portfolio.quantum = 0 ∧
+                0 ≤ reserved ∧
+                  reserved * Venue.Portfolio.unit ≤ cash * Venue.Portfolio.unit + fraction ∧
+                    cash * Venue.Portfolio.unit + fraction ≤ Program.RestingAdmission.cap * Venue.Portfolio.unit
+@Program.PlacementPreview.reserveIff : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash fraction reserved qty price fee gen next : Int} {restricted reduce : Bool},
+  Program.PlacementPreview.reserve cash fraction reserved pre post x qty price fee gen restricted reduce = some next ↔
+    Program.PlacementPreview.dimensions (pre ++ x :: post) cash fraction reserved qty price = true ∧
+      Program.PlacementPreview.previewOK x qty price = true ∧
+        (reduce = true → x.leg.q * qty < 0 ∧ qty.natAbs ≤ x.leg.q.natAbs) ∧
+          Program.RestingAdmission.reserve cash fraction reserved pre post x qty price fee gen restricted reduce =
+            some next
+@Program.PlacementPreview.rounding : ∀ {qty price : Int} (l : Rivalt.Risk.Leg),
+  l.q * qty < 0 →
+    have size := ↑qty.natAbs;
+    have old := ↑l.q.natAbs;
+    have closed := min size old;
+    have a := -(qty * price) * closed;
+    have b := l.basis * closed;
+    ∃ execution cost,
+      execution * (size * Venue.Portfolio.quantum) ≤ a ∧
+        a < (execution + 1) * (size * Venue.Portfolio.quantum) ∧
+          (cost - 1) * (old * Venue.Portfolio.quantum) < b ∧
+            b ≤ cost * (old * Venue.Portfolio.quantum) ∧
+              Program.PlacementPreview.realized l qty price = (execution - cost) * Venue.Portfolio.quantum
+def Program.PlacementFunding.increase : Int → Int → List Venue.Portfolio.Row → List Venue.Portfolio.Row → Int :=
+fun funded held before after =>
+  max 0 (Venue.Portfolio.initial after - Venue.Portfolio.initial before) +
+    Rivalt.Cash.atoms
+      (max 0 (Program.RestingPrice.eligible funded held before - Program.RestingPrice.eligible funded held after))
+def Program.PlacementFunding.Required : Int →
+  Int →
+    Int →
+      List Venue.Portfolio.Row →
+        List Venue.Portfolio.Row → Venue.Portfolio.Row → Int → Int → Int → Int → Bool → Bool → Int → Prop :=
+fun cash fraction held pre post x qty limit fee generation restricted reduce next =>
+  have before := pre ++ x :: post;
+  have after := pre ++ Program.PlacementPreview.proposed x qty limit :: post;
+  have funds := cash * Venue.Portfolio.unit + fraction;
+  Program.PlacementPreview.dimensions before cash fraction held qty limit = true ∧
+    Program.PlacementPreview.previewOK x qty limit = true ∧
+      (reduce = true → x.leg.q * qty < 0 ∧ qty.natAbs ≤ x.leg.q.natAbs) ∧
+        0 < generation ∧
+          0 < fee ∧
+            0 ≤ held ∧
+              next ≤ cash ∧
+                next - held = Program.PlacementFunding.increase funds held before after + fee ∧
+                  (reduce = true ∨
+                    restricted = false ∧
+                      Venue.Portfolio.initial before * Venue.Portfolio.unit ≤
+                        Program.RestingPrice.eligible funds next before)
+@Program.PlacementFunding.decision : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash fraction held qty limit fee generation next : Int} {restricted reduce : Bool},
+  Program.PlacementPreview.reserve cash fraction held pre post x qty limit fee generation restricted reduce =
+      some next ↔
+    Program.PlacementFunding.Required cash fraction held pre post x qty limit fee generation restricted reduce next
+@Program.PlacementFunding.full : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash fraction held qty limit fee generation next : Int} {restricted reduce : Bool},
+  Program.PlacementPreview.reserve cash fraction held pre post x qty limit fee generation restricted reduce =
+      some next →
+    (pre ++ x :: post).length ≤ 16 ∧
+      List.Pairwise (fun a b => a.market < b.market) (pre ++ x :: post) ∧
+        (∀ (a : Venue.Portfolio.Row),
+            a ∈ pre ++ x :: post → Venue.Portfolio.validLeg a.leg = true ∧ Program.CollectRow.Rates a) ∧
+          Venue.Portfolio.validLeg (Program.PlacementPreview.proposed x qty limit).leg = true
+@Program.PlacementFunding.bounded : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash fraction held qty limit fee generation next : Int} {restricted reduce : Bool},
+  Program.PlacementPreview.reserve cash fraction held pre post x qty limit fee generation restricted reduce =
+      some next →
+    held < next ∧
+      next ≤ Program.RestingAdmission.cap ∧
+        next < 2 ^ 64 ∧
+          0 ≤ next - held - fee ∧
+            next - held - fee ≤ Program.RestingAdmission.cap ∧
+              next - held - fee =
+                Program.PlacementFunding.increase (cash * Venue.Portfolio.unit + fraction) held (pre ++ x :: post)
+                  (pre ++ Program.PlacementPreview.proposed x qty limit :: post)
+def Program.PlacementCharge.lots : Venue.Wire.Bytes → Int :=
+fun msg =>
+  have n := ↑(Venue.Wire.read msg 68 8);
+  if Program.PlaceShape.bit msg 67 = 1 then n else -n
+def Program.PlacementCharge.limit : Venue.Wire.Bytes → Int :=
+fun msg => ↑(Venue.Wire.read msg 11 8) * Venue.Portfolio.quantum
+def Program.PlacementCharge.fee : Venue.Wire.Bytes → Int :=
+fun msg => ↑(Venue.Wire.read msg 84 8)
+def Program.PlacementCharge.reduce : Venue.Wire.Bytes → Bool :=
+fun msg => Program.PlaceShape.bit msg 10 == 1
+def Program.PlacementCharge.quote : Venue.Wire.Bytes →
+  Int → Int → List Venue.Portfolio.Row → List Venue.Portfolio.Row → Venue.Portfolio.Row → Bool → Option (Int × Int) :=
+fun msg cash held pre post x restricted =>
+  if Venue.Wire.read msg 63 4 ≠ x.market.toNat then none
+  else do
+    let total ←
+      Program.PlacementPreview.reserve cash 0 held pre post x (Program.PlacementCharge.lots msg)
+          (Program.PlacementCharge.limit msg) (Program.PlacementCharge.fee msg) (↑(Venue.Wire.read msg 108 8))
+          restricted (Program.PlacementCharge.reduce msg)
+    pure (total - held - Program.PlacementCharge.fee msg, total)
+def Program.PlacementCharge.Accepted : Venue.Wire.Bytes →
+  Int → Int → List Venue.Portfolio.Row → List Venue.Portfolio.Row → Venue.Portfolio.Row → Bool → Int → Int → Prop :=
+fun msg cash held pre post x restricted risk next =>
+  Venue.Wire.read msg 63 4 = x.market.toNat ∧
+    Program.PlacementFunding.Required cash 0 held pre post x (Program.PlacementCharge.lots msg)
+        (Program.PlacementCharge.limit msg) (Program.PlacementCharge.fee msg) (↑(Venue.Wire.read msg 108 8)) restricted
+        (Program.PlacementCharge.reduce msg) next ∧
+      risk =
+        Program.PlacementFunding.increase (cash * Venue.Portfolio.unit) held (pre ++ x :: post)
+          (pre ++
+            Program.PlacementPreview.proposed x (Program.PlacementCharge.lots msg)
+                (Program.PlacementCharge.limit msg) ::
+              post)
+@Program.PlacementCharge.exactQuote : ∀ {msg : Venue.Wire.Bytes} {pre post : List Venue.Portfolio.Row}
+  {x : Venue.Portfolio.Row} {cash held risk next : Int} {restricted : Bool},
+  Program.PlacementCharge.quote msg cash held pre post x restricted = some (risk, next) ↔
+    Program.PlacementCharge.Accepted msg cash held pre post x restricted risk next
+@Program.PlacementCharge.funded : ∀ {msg : Venue.Wire.Bytes} {pre post : List Venue.Portfolio.Row}
+  {x : Venue.Portfolio.Row} {cash held risk next : Int} {restricted : Bool},
+  Program.PlacementCharge.quote msg cash held pre post x restricted = some (risk, next) →
+    0 ≤ risk ∧
+      risk ≤ Program.RestingAdmission.cap ∧
+        next = held + risk + Program.PlacementCharge.fee msg ∧ held < next ∧ next ≤ cash ∧ next < 2 ^ 64

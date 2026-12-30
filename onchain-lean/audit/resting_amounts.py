@@ -85,6 +85,18 @@ def reserve(row):
      restricted, reduce, second, price, loss) = row
     if not generation or not fee or other > cash:
         return "refuse"
+    if not (0 <= fraction < TICKS and cash*TICKS+fraction <= 10**15*TICKS
+            and 0 < abs(qty) <= 10**8 and max(abs(q), abs(second), abs(q+qty)) <= 10**8
+            and min(limit, mark, price) > 0 and max(limit, mark, price) <= 10**15
+            and (not q or 1 <= entry <= 10**15) and 0 <= initial <= 10000
+            and max(abs(trading), abs(loss)) <= 10**32):
+        return "refuse"
+    if q*qty < 0:
+        # Both entry and execution prices in this projection are integral
+        # per lot. A close realizes the price difference on the smaller size.
+        closed = min(abs(q), abs(qty)) * (1 if q > 0 else -1)
+        if abs(trading + closed*(limit-entry)*QUANTUM) > 10**32:
+            return "refuse"
     if reduce:
         if q * qty >= 0 or abs(qty) > abs(q):
             return "refuse"
@@ -115,6 +127,22 @@ def prices():
             for held in (0, 1, 11):
                 yield (cash, 0, held, 0, 0, 0, mark, 1, 100*QUANTUM, 1, 1, 1000,
                        0, 0, 0, 100*QUANTUM, 0)
+    base = (200, 0, 0, 1, 100*QUANTUM, 0, 100*QUANTUM, -1, 100*QUANTUM, 1, 1,
+            1000, 0, 0, 0, 100*QUANTUM, 0)
+    for index, values in (
+        (0, (10**15, 10**15+1)), (1, (TICKS-1, TICKS)),
+        (3, (-10**8-1, -10**8, 10**8, 10**8+1)), (4, (0, 1, 10**15, 10**15+1)),
+        (5, (-10**32-1, -10**32, 10**32, 10**32+1)), (6, (0, 1, 10**15, 10**15+1)),
+        (7, (-10**8-1, -10**8, 0, 10**8, 10**8+1)), (8, (0, 1, 10**15, 10**15+1)),
+        (9, (MAX,)), (11, (-1, 10000, 10001)), (14, (10**8, 10**8+1)),
+        (15, (0, 1, 10**15, 10**15+1)), (16, (-10**32-1, -10**32, 10**32, 10**32+1)),
+    ):
+        for value in values:
+            yield (*base[:index], value, *base[index+1:])
+    for qty, delta, cash, frac in product((-1, 1), (-1, 1), (200, 10**15), (0, 1)):
+        row = list(base)
+        row[0], row[1], row[3], row[5], row[7], row[8] = cash, frac, -qty, 10**32, qty, base[8]+delta
+        yield tuple(row)
     rng = Random(905)
     for _ in range(4096):
         q = rng.randint(-10, 10)

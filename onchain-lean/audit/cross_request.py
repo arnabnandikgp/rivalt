@@ -97,3 +97,4 @@ def check_cross(banks, snapshot_error):
             raise ValueError(f"individual order {i} expected {prediction}, obtained {output}")
         counts[prediction] += 1
     print(len(records), "individual pre-admission controls,", original, "from signed inputs", dict(counts))
+    return {id(tx): line for tx, line in zip(banks, result.stdout.splitlines()[:original], strict=True)}
