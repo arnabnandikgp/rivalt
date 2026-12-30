@@ -721,7 +721,10 @@ run_cmd do
             `RestingRelease,`RestingSettle,`RestingPaths,
             `RestingPrice,`RestingAdmission,`RestingBasis,
             `RestingTerms,`RestingSplit,`RestingFields,
-            `RestingRows].contains mod do continue
+            `RestingRows,
+            `PlaceWire,`PlaceShape,`PlaceDecode,
+            `PlaceTerms,`RouteCheck,`RouteRule,
+            `RouteIdentity,`RouteTime,`RouteAccepted].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4322,5 +4325,19 @@ run_cmd do
       ``Program.RestingFields.earlier,``Program.RestingRows.first,
       ``Program.RestingRows.shift,``Program.RestingRows.sized,
       ``Program.RestingRows.pair,``Program.RestingRows.triple,
-      ``Program.RestingRows.complete] do
+      ``Program.RestingRows.complete,
+      ``Program.PlaceShape.fits,``Program.PlaceShape.encoded,
+      ``Program.PlaceShape.byteAt,``Program.PlaceShape.flags,
+      ``Program.PlaceShape.area,``Program.PlaceShape.locate,
+      ``Program.PlaceDecode.wide,``Program.PlaceDecode.complete,
+      ``Program.PlaceTerms.atWord,``Program.PlaceTerms.commands,
+      ``Program.PlaceTerms.both,``Program.RouteRule.result,
+      ``Program.RouteRule.chain,``Program.RouteRule.requireOnly,
+      ``Program.RouteRule.byteLoad,``Program.RouteRule.halfLoad,
+      ``Program.RouteRule.intLoad,``Program.RouteRule.wordLoad,
+      ``Program.RouteIdentity.domain,``Program.RouteIdentity.rights,
+      ``Program.RouteTime.current,``Program.RouteTime.recent,
+      ``Program.RouteTime.window,``Program.RouteAccepted.verify,
+      ``Program.RouteAccepted.part,``Program.RouteAccepted.placement,
+      ``Program.RouteAccepted.termsAndRoute] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

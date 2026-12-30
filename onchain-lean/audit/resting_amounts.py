@@ -13,6 +13,8 @@ import struct
 import subprocess
 import tempfile
 
+from route_inputs import compare_routes
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MAX = (1 << 64) - 1
@@ -178,6 +180,7 @@ def compare():
                         "-o", exe], cwd=ROOT, check=True)
         actual = output([exe], data)
         compare_prices(exe)
+        compare_routes(exe, output)
     lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
                    HERE / "RestingAmounts.lean"], data)
     counts = Counter()

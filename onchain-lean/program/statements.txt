@@ -100209,3 +100209,313 @@ Program.RestingRows.shift : ∀ (p : LeanSVM.Ptr) (i k : Nat),
       (Program.RestingTerms.candidates (Program.PackedBytes.atOffset p i) count quantity exact s =
           LeanSVM.SvmStep.ok () t ↔
         Program.RestingRows.Valid msg i quantity exact (UInt64.toNat count) ∧ t = s)
+def Program.PlaceWire.tag : Bool → UInt64 :=
+fun packed => if packed = true then 4734659446122259998 else 987391367155895064
+def Program.PlaceWire.flags : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU8 p 8
+  let __do_lift_1 ← LeanSVM.loadU8 p 9
+  let __do_lift_2 ← LeanSVM.loadU8 p 10
+  let __do_lift_3 ← LeanSVM.loadU8 p 67
+  LeanSVM.SolanaM.require
+      (decide (__do_lift ≤ 1) && decide (__do_lift_1 ≤ 1) && decide (__do_lift_2 ≤ 1) && decide (__do_lift_3 ≤ 1))
+      LeanSVM.Err.invalidInstructionData
+def Program.PlaceWire.decode : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len packed =>
+  have floor := if packed = true then 160 else 152;
+  do
+  LeanSVM.SolanaM.require (decide (floor ≤ len)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.loadU64 p
+  LeanSVM.SolanaM.require (__do_lift == Program.PlaceWire.tag packed) LeanSVM.Err.invalidInstructionData
+  Program.PlaceWire.flags p
+  let __do_lift ← LeanSVM.loadU32 p 140
+  have n : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (floor + n * 44 ≤ len)) LeanSVM.Err.invalidInstructionData
+  pure (p + 144 + n * 44)
+def Program.PlaceWire.conditions : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU8 p 19
+  let __do_lift_1 ← LeanSVM.loadU64 p 20
+  Program.RestingTerms.trigger __do_lift __do_lift_1
+  let __do_lift ← LeanSVM.loadU32 p 140
+  let __do_lift_2 ← LeanSVM.loadU64 p 68
+  let __do_lift_3 ← LeanSVM.loadU8 p 8
+  Program.RestingTerms.candidates (p + 144) __do_lift.toUInt64 __do_lift_2 (__do_lift_3 == 1)
+def Program.PlaceShape.bit : Venue.Wire.Bytes → Nat → UInt8 :=
+fun msg i => msg[i]?.getD 0
+def Program.PlaceShape.Flags : Venue.Wire.Bytes → Prop :=
+fun msg =>
+  Program.PlaceShape.bit msg 8 ≤ 1 ∧
+    Program.PlaceShape.bit msg 9 ≤ 1 ∧ Program.PlaceShape.bit msg 10 ≤ 1 ∧ Program.PlaceShape.bit msg 67 ≤ 1
+def Program.PlaceShape.rows : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 140 4
+def Program.PlaceShape.revision : Venue.Wire.Bytes → Nat :=
+fun msg => 144 + Program.PlaceShape.rows msg * 44
+def Program.PlaceShape.selector : Bool → Venue.Wire.Bytes :=
+fun packed => if packed = true then [30, 166, 144, 82, 174, 227, 180, 65] else [24, 75, 157, 141, 55, 235, 179, 13]
+def Program.PlaceShape.Format : Venue.Wire.Bytes → Bool → Prop :=
+fun msg packed =>
+  List.take 8 msg = Program.PlaceShape.selector packed ∧
+    Program.PlaceShape.Flags msg ∧ (Program.PlaceShape.revision msg + if packed = true then 16 else 8) ≤ List.length msg
+@Program.PlaceShape.fits : ∀ {packed : Bool} {msg : Venue.Wire.Bytes},
+  Program.PlaceShape.Format msg packed → 152 ≤ List.length msg
+Program.PlaceShape.encoded : ∀ (b : Bool),
+  Venue.Wire.encode 8 (Program.PlaceWire.tag b).toNat = Program.PlaceShape.selector b
+@Program.PlaceShape.byteAt : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (i : Nat), i < List.length msg → s.readU8 (p + UInt64.ofNat i) = Program.PlaceShape.bit msg i
+@Program.PlaceShape.flags : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    68 ≤ List.length msg →
+      (Program.PlaceWire.flags p s = LeanSVM.SvmStep.ok () t ↔ Program.PlaceShape.Flags msg ∧ t = s)
+Program.PlaceShape.area : ∀ (n : UInt32) (b : Bool),
+  UInt64.toNat ((if b = true then 160 else 152) + n.toUInt64 * 44) = 144 + n.toNat * 44 + if b = true then 16 else 8
+Program.PlaceShape.locate : ∀ (p : LeanSVM.Ptr) (n : UInt32),
+  p + 144 + n.toUInt64 * 44 = Program.PackedBytes.atOffset p (144 + n.toNat * 44)
+@Program.PlaceDecode.wide : ∀ {s t : LeanSVM.SvmState} {p len out : LeanSVM.Ptr} {packed : Bool}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (if packed = true then 160 else 152) ≤ len →
+        (Program.PlaceWire.decode p len packed s = LeanSVM.SvmStep.ok out t ↔
+          Program.PlaceShape.Format msg packed ∧
+            out = Program.PackedBytes.atOffset p (Program.PlaceShape.revision msg) ∧ t = s)
+@Program.PlaceDecode.complete : ∀ {s t : LeanSVM.SvmState} {p len out : LeanSVM.Ptr} {packed : Bool}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (Program.PlaceWire.decode p len packed s = LeanSVM.SvmStep.ok out t ↔
+        Program.PlaceShape.Format msg packed ∧
+          out = Program.PackedBytes.atOffset p (Program.PlaceShape.revision msg) ∧ t = s)
+def Program.PlaceTerms.word : Venue.Wire.Bytes → Nat → UInt64 :=
+fun msg i => UInt64.ofNat (Venue.Wire.read msg i 8)
+def Program.PlaceTerms.Policy : Venue.Wire.Bytes → Prop :=
+fun msg =>
+  Program.RestingSplit.Trigger (Program.PlaceShape.bit msg 19) (Program.PlaceTerms.word msg 20) ∧
+    Program.RestingRows.Valid msg 144 (Program.PlaceTerms.word msg 68) (Program.PlaceShape.bit msg 8 == 1)
+      (Program.PlaceShape.rows msg)
+@Program.PlaceTerms.atWord : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (i : Nat), i + 8 ≤ List.length msg → s.readU64 (Program.PackedBytes.atOffset p i) = Program.PlaceTerms.word msg i
+@Program.PlaceTerms.commands : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {packed : Bool} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg packed →
+      (Program.PlaceWire.conditions p s = LeanSVM.SvmStep.ok () t ↔ Program.PlaceTerms.Policy msg ∧ t = s)
+@Program.PlaceTerms.both : ∀ {s t : LeanSVM.SvmState} {p len out : LeanSVM.Ptr} {packed : Bool}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (Program.PlaceWire.decode p len packed s = LeanSVM.SvmStep.ok out t ∧
+          Program.PlaceWire.conditions p t = LeanSVM.SvmStep.ok () t ↔
+        Program.PlaceShape.Format msg packed ∧
+          Program.PlaceTerms.Policy msg ∧
+            out = Program.PackedBytes.atOffset p (Program.PlaceShape.revision msg) ∧ t = s)
+def Program.RouteCheck.domain : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix signing market => do
+  let chain ← LeanSVM.pubkeyEq ix (signing + 42)
+  let schema ← LeanSVM.loadU8 ix 32
+  let version ← LeanSVM.loadU16 ix 33
+  let configured ← LeanSVM.loadU16 signing 74
+  let wanted ← LeanSVM.loadU32 ix 35
+  let listed ← LeanSVM.loadU32 market 42
+  LeanSVM.SolanaM.require (chain && schema == 7 && version == 7 && configured == 7 && wanted == listed) 6025
+def Program.RouteCheck.rights : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun signer ma now => do
+  let owner ← LeanSVM.pubkeyEq signer (ma + 42)
+  let delegate ← LeanSVM.pubkeyEq signer (ma + 109)
+  let expiry ← LeanSVM.loadU64 ma 141
+  let flags ← LeanSVM.loadU8 ma 149
+  let kind ← LeanSVM.loadU8 ma 79
+  have mask : UInt8 := if (kind == 1) = true then 8 else 1
+  LeanSVM.SolanaM.require (owner || delegate && flags &&& mask != 0 && Program.Fund.signedLess now expiry) 6025
+def Program.RouteCheck.current : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix ma record gen => do
+  let parent ← LeanSVM.loadU64 ix 64
+  let before ← LeanSVM.loadU64 ma 101
+  let sequence ← LeanSVM.loadU64 ix 72
+  let live ← LeanSVM.loadU64 record 108
+  let generation ← LeanSVM.loadU64 ix 80
+  let nonce ← LeanSVM.loadU64 ix 88
+  let next ← LeanSVM.loadU64 record 116
+  LeanSVM.SolanaM.require (parent == before && sequence == live && generation == gen && gen != 0 && nonce == next) 6025
+def Program.RouteCheck.window : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix risk slot now => do
+  let expires ← LeanSVM.loadU64 ix 96
+  let stop ← LeanSVM.loadU64 ix 104
+  let seen ← LeanSVM.loadU64 risk 119
+  let published ← LeanSVM.loadU64 risk 127
+  let due ← LeanSVM.loadU64 risk 205
+  LeanSVM.SolanaM.require
+      (decide (slot < expires) && Program.Fund.signedLess now stop && Program.Fund.signedLess now due &&
+          decide (now < 9223372036854775808) &&
+        Program.Fund.fresh seen published slot now 4000 600)
+      6025
+def Program.RouteCheck.verify : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix signing market signer ma record risk gen slot now => do
+  Program.RouteCheck.domain ix signing market
+  Program.RouteCheck.rights signer ma now
+  Program.RouteCheck.current ix ma record gen
+  Program.RouteCheck.window ix risk slot now
+structure Program.RouteRule.Judges (s : LeanSVM.SvmState) (op : LeanSVM.SolanaM Unit) (P : Prop) : Prop
+number of parameters: 3
+fields:
+  Program.RouteRule.Judges.pass : P → op s = LeanSVM.SvmStep.ok () s
+  Program.RouteRule.Judges.deny : ¬P → op s = LeanSVM.SvmStep.err 6025 s
+constructor:
+  Program.RouteRule.Judges.mk {s : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit} {P : Prop}
+    (pass : P → op s = LeanSVM.SvmStep.ok () s) (deny : ¬P → op s = LeanSVM.SvmStep.err 6025 s) :
+    Program.RouteRule.Judges s op P
+@Program.RouteRule.result : ∀ {s t : LeanSVM.SvmState} {f : LeanSVM.SolanaM Unit} {P : Prop},
+  Program.RouteRule.Judges s f P → (f s = LeanSVM.SvmStep.ok () t ↔ P ∧ t = s)
+@Program.RouteRule.chain : ∀ {s : LeanSVM.SvmState} {f g : LeanSVM.SolanaM Unit} {P Q : Prop},
+  Program.RouteRule.Judges s f P →
+    Program.RouteRule.Judges s g Q →
+      Program.RouteRule.Judges s
+        (do
+          f
+          g)
+        (P ∧ Q)
+@Program.RouteRule.requireOnly : ∀ {s : LeanSVM.SvmState} {P : Prop} {c : Bool},
+  (c = true ↔ P) → Program.RouteRule.Judges s (LeanSVM.SolanaM.require c 6025) P
+def Program.RouteRule.Domain : Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun ix signing market =>
+  BitVec.ofNat 256 (Venue.Wire.read ix 0 32) = Venue.CashWire.key signing 42 ∧
+    Program.PlaceShape.bit ix 32 = 7 ∧
+      Venue.Wire.read ix 33 2 = 7 ∧
+        Venue.Wire.read signing.data 74 2 = 7 ∧ Venue.Wire.read ix 35 4 = Venue.Wire.read market.data 42 4
+def Program.RouteRule.Authority : Venue.CashAccounts.Key → Venue.CashWire.Raw → Int → Prop :=
+fun actor ma now =>
+  actor = Venue.CashWire.key ma 42 ∨
+    actor = Venue.CashWire.key ma 109 ∧
+      (Venue.CashWire.byte ma 149 &&& if Venue.CashWire.byte ma 79 = 1 then 8 else 1) ≠ 0 ∧
+        now < (Venue.CashWire.word ma 141).toBitVec.toInt
+def Program.RouteRule.Current : Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun ix ma record gen =>
+  Venue.Wire.read ix 64 8 = Venue.Wire.read ma.data 101 8 ∧
+    Venue.Wire.read ix 72 8 = Venue.Wire.read record.data 108 8 ∧
+      Venue.Wire.read ix 80 8 = UInt64.toNat gen ∧
+        0 < UInt64.toNat gen ∧ Venue.Wire.read ix 88 8 = Venue.Wire.read record.data 116 8
+def Program.RouteRule.Recent : Nat → Nat → Int → Int → Prop :=
+fun seen slot published now =>
+  seen ≤ slot ∧ slot - seen ≤ 4000 ∧ 0 ≤ published ∧ published ≤ now ∧ now - published ≤ 600
+def Program.RouteRule.Window : Venue.Wire.Bytes → Venue.CashWire.Raw → Nat → Int → Prop :=
+fun ix risk slot now =>
+  slot < Venue.Wire.read ix 96 8 ∧
+    now < (Program.PlaceTerms.word ix 104).toBitVec.toInt ∧
+      now < (Venue.CashWire.word risk 205).toBitVec.toInt ∧
+        Program.RouteRule.Recent (Venue.Wire.read risk.data 119 8) slot (Venue.CashWire.word risk 127).toBitVec.toInt
+          now
+def Program.RouteRule.Valid : Venue.Wire.Bytes →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → Nat → Int → Prop :=
+fun ix signing market ma record risk actor gen slot now =>
+  Program.RouteRule.Domain ix signing market ∧
+    Program.RouteRule.Authority actor ma now ∧
+      Program.RouteRule.Current ix ma record gen ∧ Program.RouteRule.Window ix risk slot now
+Program.RouteRule.byteLoad : ∀ (s : LeanSVM.SvmState) (p i : LeanSVM.Ptr),
+  LeanSVM.loadU8 p i s = LeanSVM.SvmStep.ok (s.readU8 (p + i)) s
+Program.RouteRule.halfLoad : ∀ (s : LeanSVM.SvmState) (p i : LeanSVM.Ptr),
+  LeanSVM.loadU16 p i s = LeanSVM.SvmStep.ok (s.readU16 (p + i)) s
+Program.RouteRule.intLoad : ∀ (s : LeanSVM.SvmState) (p i : LeanSVM.Ptr),
+  LeanSVM.loadU32 p i s = LeanSVM.SvmStep.ok (s.readU32 (p + i)) s
+Program.RouteRule.wordLoad : ∀ (s : LeanSVM.SvmState) (p i : LeanSVM.Ptr),
+  LeanSVM.loadU64 p i s = LeanSVM.SvmStep.ok (s.readU64 (p + i)) s
+@Program.RouteIdentity.domain : ∀ {s : LeanSVM.SvmState} {p a b : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {signing market : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ix →
+    39 ≤ List.length ix →
+      Program.OwnerImage.BytesAt s a signing.data →
+        76 ≤ List.length signing.data →
+          Program.OwnerImage.BytesAt s b market.data →
+            46 ≤ List.length market.data →
+              Program.RouteRule.Judges s (Program.RouteCheck.domain p a b) (Program.RouteRule.Domain ix signing market)
+@Program.RouteIdentity.rights : ∀ {s : LeanSVM.SvmState} {x m now : LeanSVM.Ptr} {ma : Venue.CashWire.Raw}
+  {actor : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s x actor →
+    Program.OwnerImage.BytesAt s m ma.data →
+      150 ≤ List.length ma.data →
+        Program.RouteRule.Judges s (Program.RouteCheck.rights x m now)
+          (Program.RouteRule.Authority actor ma now.toBitVec.toInt)
+@Program.RouteTime.current : ∀ {s : LeanSVM.SvmState} {p m r gen : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {ma record : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ix →
+    96 ≤ List.length ix →
+      Program.OwnerImage.BytesAt s m ma.data →
+        109 ≤ List.length ma.data →
+          Program.OwnerImage.BytesAt s r record.data →
+            124 ≤ List.length record.data →
+              Program.RouteRule.Judges s (Program.RouteCheck.current p m r gen)
+                (Program.RouteRule.Current ix ma record gen)
+Program.RouteTime.recent : ∀ (seen published slot now : LeanSVM.Ptr),
+  now < 9223372036854775808 ∧ Program.Fund.fresh seen published slot now 4000 600 = true ↔
+    Program.RouteRule.Recent (UInt64.toNat seen) (UInt64.toNat slot) published.toBitVec.toInt now.toBitVec.toInt
+@Program.RouteTime.window : ∀ {s : LeanSVM.SvmState} {p d slot now : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {risk : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ix →
+    112 ≤ List.length ix →
+      Program.OwnerImage.BytesAt s d risk.data →
+        213 ≤ List.length risk.data →
+          Program.RouteRule.Judges s (Program.RouteCheck.window p d slot now)
+            (Program.RouteRule.Window ix risk (UInt64.toNat slot) now.toBitVec.toInt)
+structure Program.RouteAccepted.Images (s : LeanSVM.SvmState) (a b x m r d : LeanSVM.Ptr)
+  (signing market ma record risk : Venue.CashWire.Raw) (actor : Venue.CashAccounts.Key) : Prop
+number of parameters: 13
+fields:
+  Program.RouteAccepted.Images.sign : Program.OwnerImage.BytesAt s a signing.data
+  Program.RouteAccepted.Images.listed : Program.OwnerImage.BytesAt s b market.data
+  Program.RouteAccepted.Images.actorKey : Program.AccountImage.KeyAt s x actor
+  Program.RouteAccepted.Images.parent : Program.OwnerImage.BytesAt s m ma.data
+  Program.RouteAccepted.Images.execution : Program.OwnerImage.BytesAt s r record.data
+  Program.RouteAccepted.Images.oracle : Program.OwnerImage.BytesAt s d risk.data
+  Program.RouteAccepted.Images.signSize : 76 ≤ List.length signing.data
+  Program.RouteAccepted.Images.marketSize : 46 ≤ List.length market.data
+  Program.RouteAccepted.Images.marginSize : 150 ≤ List.length ma.data
+  Program.RouteAccepted.Images.recordSize : 124 ≤ List.length record.data
+  Program.RouteAccepted.Images.riskSize : 213 ≤ List.length risk.data
+constructor:
+  Program.RouteAccepted.Images.mk {s : LeanSVM.SvmState} {a b x m r d : LeanSVM.Ptr}
+    {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+    (sign : Program.OwnerImage.BytesAt s a signing.data) (listed : Program.OwnerImage.BytesAt s b market.data)
+    (actorKey : Program.AccountImage.KeyAt s x actor) (parent : Program.OwnerImage.BytesAt s m ma.data)
+    (execution : Program.OwnerImage.BytesAt s r record.data) (oracle : Program.OwnerImage.BytesAt s d risk.data)
+    (signSize : 76 ≤ List.length signing.data) (marketSize : 46 ≤ List.length market.data)
+    (marginSize : 150 ≤ List.length ma.data) (recordSize : 124 ≤ List.length record.data)
+    (riskSize : 213 ≤ List.length risk.data) :
+    Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor
+@Program.RouteAccepted.verify : ∀ {s : LeanSVM.SvmState} {p a b x m r d gen slot now : LeanSVM.Ptr}
+  {ix : Venue.Wire.Bytes} {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p ix →
+    112 ≤ List.length ix →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        Program.RouteRule.Judges s (Program.RouteCheck.verify p a b x m r d gen slot now)
+          (Program.RouteRule.Valid ix signing market ma record risk actor gen (UInt64.toNat slot) now.toBitVec.toInt)
+@Program.RouteAccepted.part : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (i : Nat), i ≤ List.length msg → Program.OwnerImage.BytesAt s (Program.PackedBytes.atOffset p i) (List.drop i msg)
+@Program.RouteAccepted.placement : ∀ {s : LeanSVM.SvmState} {p a b x m r d gen slot now : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {packed : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg packed →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        Program.RouteRule.Judges s (Program.RouteCheck.verify (p + 28) a b x m r d gen slot now)
+          (Program.RouteRule.Valid (List.drop 28 msg) signing market ma record risk actor gen (UInt64.toNat slot)
+            now.toBitVec.toInt)
+@Program.RouteAccepted.termsAndRoute : ∀ {s t : LeanSVM.SvmState} {p a b x m r d gen slot now : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {packed : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg packed →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        ((Program.PlaceWire.conditions p >>= fun x_1 => Program.RouteCheck.verify (p + 28) a b x m r d gen slot now) s =
+            LeanSVM.SvmStep.ok () t ↔
+          (Program.PlaceTerms.Policy msg ∧
+              Program.RouteRule.Valid (List.drop 28 msg) signing market ma record risk actor gen (UInt64.toNat slot)
+                now.toBitVec.toInt) ∧
+            t = s)

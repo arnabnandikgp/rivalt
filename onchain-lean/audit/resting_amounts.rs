@@ -60,9 +60,67 @@ fn price(line: &str) {
     }
 }
 
+fn route(line: &str) {
+    use rivalt_v03_core::routing::{Domain, OrderGuard, OrderKind, Publication};
+    let mut row = line.split_whitespace().map(|x| x.parse::<u64>().unwrap());
+    let _packed = row.next().unwrap();
+    let now = Publication {
+        slot: row.next().unwrap(),
+        time: row.next().unwrap() as i64,
+    };
+    let generation = row.next().unwrap();
+    let buf: Vec<u8> = row.map(|x| u8::try_from(x).unwrap()).collect();
+    let half = |p| u16::from_le_bytes(buf[p..p + 2].try_into().unwrap());
+    let word = |p| u64::from_le_bytes(buf[p..p + 8].try_into().unwrap());
+    let expected = Domain {
+        genesis: buf[42..74].try_into().unwrap(),
+        clearing: [1; 32],
+        collateral_domain: [2; 32],
+        signature_version: half(74),
+        kind: if buf[672 + 8] == 1 {
+            OrderKind::Explicit
+        } else {
+            OrderKind::Best
+        },
+    };
+    let guard = OrderGuard {
+        domain: Domain {
+            genesis: buf[700..732].try_into().unwrap(),
+            signature_version: half(672 + 61),
+            ..expected
+        },
+        sequence: word(672 + 100),
+        generation: word(672 + 108),
+        nonce: word(672 + 116),
+        expiry_slot: word(672 + 124),
+        expiry_time: word(672 + 132) as i64,
+    };
+    let oracle = Publication {
+        slot: word(428 + 119),
+        time: word(428 + 127) as i64,
+    };
+    let valid = guard
+        .verify(
+            expected,
+            word(304 + 108),
+            generation,
+            word(304 + 116),
+            now,
+            oracle,
+            word(428 + 205) as i64,
+        )
+        .is_ok();
+    println!("{}", u8::from(valid));
+}
+
 fn main() {
-    let placing = std::env::args().nth(1).as_deref() == Some("place");
+    let mode = std::env::args().nth(1);
+    let placing = mode.as_deref() == Some("place");
     for line in io::stdin().lock().lines() {
+        if mode.as_deref() == Some("route") {
+            route(&line.unwrap());
+            continue;
+        }
         if placing {
             price(&line.unwrap());
             continue;
