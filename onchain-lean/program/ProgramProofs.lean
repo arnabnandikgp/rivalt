@@ -148,3 +148,5 @@ import FirmTransitions
 import FirmStructural
 import FirmTermsWrite
 import FirmWriterDecision
+import FirmReplaceComplete
+import FirmReplaceBinding

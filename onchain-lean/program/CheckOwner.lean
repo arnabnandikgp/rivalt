@@ -503,7 +503,12 @@ run_cmd do
             `FirmPrior,`FirmScrub,`FirmTermsWrite,
             `FirmBuild,`FirmStamp,`FirmHeaderWrite,
             `FirmDepthWrite,`FirmCommit,`FirmLive,
-            `FirmAfterScan,`FirmInstalledWriter,`FirmWriterDecision].contains mod do continue
+            `FirmAfterScan,`FirmInstalledWriter,`FirmWriterDecision,
+            `FirmLaneLookup,`FirmPermitHeader,`FirmPermitIdentity,
+            `FirmPermit,`FirmReplaceRoute,`FirmReplaceGuard,
+            `FirmReplaceBank,`FirmReplaceAccess,`FirmReplaceInput,
+            `FirmReplaceReadback,`FirmReplaceOutcome,`FirmReplaceComplete,
+            `FirmReplaceBinding].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2991,5 +2996,27 @@ run_cmd do
       ``Program.FirmLive.overflow,``Program.FirmLive.check,
       ``Program.FirmAfterScan.clock,``Program.FirmAfterScan.outcome,
       ``Program.FirmInstalledWriter.complete,``Program.FirmWriterDecision.accepted,
-      ``Program.FirmWriterDecision.refused] do
+      ``Program.FirmWriterDecision.refused,
+      ``Program.FirmLaneLookup.lookup,``Program.FirmLaneLookup.silent,
+      ``Program.FirmPermitHeader.header,``Program.FirmPermitHeader.both,
+      ``Program.FirmPermitHeader.marker,``Program.FirmPermitHeader.quiet,
+      ``Program.FirmPermitIdentity.regParts,``Program.FirmPermitIdentity.laneParts,
+      ``Program.FirmPermitIdentity.linked,``Program.FirmPermitIdentity.quiet,
+      ``Program.FirmPermitIdentity.registration,``Program.FirmPermitIdentity.lane,
+      ``Program.FirmPermit.sizes,``Program.FirmPermit.spec,
+      ``Program.FirmPermit.silent,``Program.FirmReplaceRoute.small,
+      ``Program.FirmReplaceRoute.route,``Program.FirmReplaceRoute.select,
+      ``Program.FirmReplaceRoute.dispatch,``Program.FirmReplaceRoute.wrong,
+      ``Program.FirmReplaceGuard.link,``Program.FirmReplaceGuard.quiet,
+      ``Program.FirmReplaceGuard.markers,``Program.FirmReplaceBank.programId,
+      ``Program.FirmReplaceBank.table,``Program.FirmReplaceBank.image,
+      ``Program.FirmReplaceBank.original,``Program.FirmReplaceAccess.last,
+      ``Program.FirmReplaceAccess.spec,``Program.FirmReplaceAccess.entered,
+      ``Program.FirmReplaceInput.suffix,``Program.FirmReplaceInput.inner,
+      ``Program.FirmReplaceReadback.rows,``Program.FirmReplaceReadback.decision,
+      ``Program.FirmReplaceReadback.committed,``Program.FirmReplaceOutcome.denied,
+      ``Program.FirmReplaceOutcome.replace,``Program.FirmReplaceOutcome.outcome,
+      ``Program.FirmReplaceComplete.complete,``Program.FirmReplaceComplete.accepted,
+      ``Program.FirmReplaceComplete.refused,``Program.FirmReplaceComplete.stale,
+      ``Program.FirmReplaceBinding.supplied,``Program.FirmReplaceBinding.bound] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
