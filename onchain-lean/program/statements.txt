@@ -64625,3 +64625,743 @@ Program.MakerQuoteGross.prior : ∀ (n m : Nat), 0 < m → UInt64.ofNat n + UInt
             if Program.MakerQuoteRule.valid x o = true then
               LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteRule.cost x o o.lots).toNat) s
             else LeanSVM.SvmStep.err 6004 s
+def Program.MakerQuoteRoom.limit : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat :=
+fun x o => if o.side = 0 then Venue.Wire.read x 225 8 else Venue.Wire.read x 217 8
+def Program.MakerQuoteRoom.credit : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Int :=
+fun x o =>
+  have room := if Venue.Wire.read x 190 1 = 3 then 0 else Program.MakerQuoteRoom.limit x o;
+  if o.side = 0 then ↑room + o.inventory else ↑room - o.inventory
+Program.MakerQuoteRoom.exact : ∀ (x : Venue.Wire.Bytes) (o : Program.MakerQuoteRule.Order),
+  Program.MakerQuoteRule.capacity x o =
+    min (Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) - o.consumed)
+      (Program.MakerQuoteRoom.credit x o).toNat
+@Program.MakerQuoteRoom.bounded : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerShape.Valid x 190 →
+    o.inventory.natAbs ≤ 100000000 →
+      -100000000 ≤ Program.MakerQuoteRoom.credit x o ∧ Program.MakerQuoteRoom.credit x o ≤ 200000000
+def Program.MakerQuoteRoom.headroom : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.Ptr :=
+fun side inventory cap mode =>
+  have bound := if (mode == 3) = true then 0 else cap;
+  if (side == 0) = true then bound + inventory else bound - inventory
+@Program.MakerQuoteRoom.amount : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order}
+  {side inventory cap : LeanSVM.Ptr} {mode : UInt8},
+  UInt64.toNat side = o.side →
+    inventory.toBitVec.toInt = o.inventory →
+      UInt64.toNat cap = Program.MakerQuoteRoom.limit x o →
+        mode.toNat = Venue.Wire.read x 190 1 →
+          Program.MakerQuoteRoom.headroom side inventory cap mode =
+            Program.MakerQuoteWord.word (Program.MakerQuoteRoom.credit x o)
+@Program.MakerQuoteRoom.permitted : ∀ {z : Int},
+  -100000000 ≤ z →
+    z ≤ 200000000 →
+      ((decide (0 < Program.MakerQuoteWord.word z) && decide (Program.MakerQuoteWord.word z ≤ 200000000)) = true ↔
+        0 < z.toNat)
+Program.MakerQuoteRoom.inventoryBound : ∀ (v : LeanSVM.Ptr),
+  v + 100000000 ≤ 200000000 ↔ v.toBitVec.toInt.natAbs ≤ 100000000
+def Program.MakerQuoteDepth.size : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 :=
+fun s p side =>
+  if (side == 0) = true then s.readU8 (Program.MakerRegionInput.ptr p 234)
+  else s.readU8 (Program.MakerRegionInput.ptr p 233)
+def Program.MakerQuoteDepth.balance : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → UInt64 :=
+fun s p side =>
+  if (side == 0) = true then s.readU64 (Program.MakerRegionInput.ptr p 225)
+  else s.readU64 (Program.MakerRegionInput.ptr p 217)
+def Program.MakerQuoteDepth.endAt : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Program.MakerQuoteRule.Order → UInt64 :=
+fun s p side o =>
+  s.readU64
+    (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o) +
+      ((Program.MakerQuoteDepth.size s p side).toUInt64 - 1) * 24)
+@Program.MakerQuoteDepth.mode : ∀ {x : Venue.Wire.Bytes} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerShape.Valid x 190 → (s.readU8 (Program.MakerRegionInput.ptr p 190)).toNat = Venue.Wire.read x 190 1
+@Program.MakerQuoteDepth.ladder : ∀ {x : Venue.Wire.Bytes},
+  Program.MakerShape.Valid x 190 →
+    ∀ (o : Program.MakerQuoteRule.Order),
+      Program.MakerShape.Ladder x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o)
+@Program.MakerQuoteDepth.fields : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {s : LeanSVM.SvmState}
+  {p side : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerShape.Valid x 190 →
+      UInt64.toNat side = o.side →
+        (Program.MakerQuoteDepth.size s p side).toNat = Program.MakerQuoteLot.count x o ∧
+          (Program.MakerQuoteDepth.balance s p side).toNat = Program.MakerQuoteRoom.limit x o
+@Program.MakerQuoteDepth.read : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {s : LeanSVM.SvmState}
+  {p side : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerShape.Valid x 190 →
+      UInt64.toNat side = o.side →
+        0 < Program.MakerQuoteLot.count x o →
+          (Program.MakerQuoteDepth.endAt s p side o).toNat =
+            Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o)
+def Program.MakerQuoteSpace.enabled : UInt8 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun mode side inv used =>
+  mode != 0 && decide (side ≤ 1) && decide (inv + 100000000 ≤ 200000000) && decide (used ≤ 100000000)
+def Program.MakerQuoteSpace.result : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Program.MakerQuoteRule.Order → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s p side inv used o =>
+  have mode := s.readU8 (Program.MakerRegionInput.ptr p 190);
+  have count := Program.MakerQuoteDepth.size s p side;
+  have depth := Program.MakerQuoteDepth.endAt s p side o;
+  have room := depth - used;
+  have left := Program.MakerQuoteRoom.headroom side inv (Program.MakerQuoteDepth.balance s p side) mode;
+  if Program.MakerQuoteSpace.enabled mode side inv used = true then
+    if (decide (0 < count) && decide (count ≤ 8)) = true then
+      if used < depth then
+        if (decide (0 < left) && decide (left ≤ 200000000)) = true then
+          LeanSVM.SvmStep.ok (if room < left then room else left) s
+        else LeanSVM.SvmStep.err 6004 s
+      else LeanSVM.SvmStep.err 6004 s
+    else LeanSVM.SvmStep.err 6004 s
+  else LeanSVM.SvmStep.err 6004 s
+@Program.MakerQuoteSpace.test : ∀ {α : Type} (b : Bool) (s : LeanSVM.SvmState) (f : Unit → LeanSVM.SolanaM α),
+  (LeanSVM.SolanaM.require b 6004 >>= f) s = if b = true then f () s else LeanSVM.SvmStep.err 6004 s
+Program.MakerQuoteSpace.run : ∀ (s : LeanSVM.SvmState) (p side inv used : LeanSVM.Ptr)
+  (o : Program.MakerQuoteRule.Order),
+  Program.MakerQuote.capacity (Program.MakerRegionInput.ptr p 190)
+      (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o)) side inv used s =
+    Program.MakerQuoteSpace.result s p side inv used o
+def Program.MakerQuoteCapacity.Eligible : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Prop :=
+fun x o => Venue.Wire.read x 190 1 ≠ 0 ∧ o.side ≤ 1 ∧ o.inventory.natAbs ≤ 100000000 ∧ o.consumed ≤ 100000000
+@Program.MakerQuoteCapacity.initial : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {s : LeanSVM.SvmState}
+  {p side inv used : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerShape.Valid x 190 →
+      UInt64.toNat side = o.side →
+        inv.toBitVec.toInt = o.inventory →
+          UInt64.toNat used = o.consumed →
+            (Program.MakerQuoteSpace.enabled (s.readU8 (Program.MakerRegionInput.ptr p 190)) side inv used = true ↔
+              Program.MakerQuoteCapacity.Eligible x o)
+Program.MakerQuoteCapacity.minWord : ∀ (a b : LeanSVM.Ptr),
+  (if a < b then a else b) = UInt64.ofNat (min (UInt64.toNat a) (UInt64.toNat b))
+@Program.MakerQuoteCapacity.complete : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order}
+  {s : LeanSVM.SvmState} {p side inv used : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerShape.Valid x 190 →
+      UInt64.toNat side = o.side →
+        inv.toBitVec.toInt = o.inventory →
+          UInt64.toNat used = o.consumed →
+            Program.MakerQuote.capacity (Program.MakerRegionInput.ptr p 190)
+                (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o)) side inv used s =
+              if Program.MakerQuoteCapacity.Eligible x o ∧ 0 < Program.MakerQuoteRule.capacity x o then
+                LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteRule.capacity x o)) s
+              else LeanSVM.SvmStep.err 6004 s
+def Program.MakerQuoteReply.reply : Venue.Wire.Bytes →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → List UInt8 :=
+fun msg seq amount remaining anchor =>
+  Program.MakerInitRule.part msg 8 134 ++ Venue.Wire.encode 8 (UInt64.toNat seq) ++
+        Venue.Wire.encode 8 (UInt64.toNat amount) ++
+      Venue.Wire.encode 8 (UInt64.toNat remaining) ++
+    Venue.Wire.encode 8 (UInt64.toNat anchor)
+def Program.MakerQuoteReply.Returned : LeanSVM.SvmState → LeanSVM.SvmState → Venue.Wire.Bytes → Prop :=
+fun s t bs =>
+  Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf
+        { mem := s.mem, logs := s.logs, stackSp := s.stackSp, slot := s.slot,
+          epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+          unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := bs, returnDataProgramId := s.callerProgramId,
+          callerProgramId := s.callerProgramId, txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+          linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+          cpiBaselineSlots := s.cpiBaselineSlots, cpiReturnDataHandler := s.cpiReturnDataHandler,
+          cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls, secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+          callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots } ∧
+    t.callerProgramId = s.callerProgramId ∧ ∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j
+@Program.MakerQuoteReply.delivery : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {bs : Venue.Wire.Bytes},
+  Program.EventBuffer.Sized 168 s t p bs →
+    p ≠ 0 →
+      List.length bs = 166 →
+        t.callerProgramId = s.callerProgramId →
+          ∃ u, LeanSVM.setReturnData p 166 t = LeanSVM.SvmStep.ok () u ∧ Program.MakerQuoteReply.Returned s u bs
+@Program.MakerQuoteReply.run : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s ix msg →
+    142 ≤ List.length msg →
+      168 < s.stackSp.toNat →
+        ∀ (seq amount remaining anchor : LeanSVM.Ptr),
+          ∃ u,
+            Program.MakerQuote.respond ix seq amount remaining anchor s = LeanSVM.SvmStep.ok () u ∧
+              Program.MakerQuoteReply.Returned s u (Program.MakerQuoteReply.reply msg seq amount remaining anchor)
+structure Program.MakerQuoteInput.Input (s : LeanSVM.SvmState) (p a ix : LeanSVM.Ptr) (b r : Venue.CashWire.Raw)
+  (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.MakerQuoteInput.Input.book : Program.OwnerImage.BytesAt s p b.data
+  Program.MakerQuoteInput.Input.price : Program.OwnerImage.BytesAt s a r.data
+  Program.MakerQuoteInput.Input.args : Program.FundBuffer.Source s ix msg
+  Program.MakerQuoteInput.Input.size : 619 ≤ List.length b.data
+  Program.MakerQuoteInput.Input.priceSize : 82 ≤ List.length r.data
+  Program.MakerQuoteInput.Input.width : 142 ≤ List.length msg
+  Program.MakerQuoteInput.Input.room : 168 < s.stackSp.toNat
+constructor:
+  Program.MakerQuoteInput.Input.mk {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+    {msg : Venue.Wire.Bytes} (book : Program.OwnerImage.BytesAt s p b.data)
+    (price : Program.OwnerImage.BytesAt s a r.data) (args : Program.FundBuffer.Source s ix msg)
+    (size : 619 ≤ List.length b.data) (priceSize : 82 ≤ List.length r.data) (width : 142 ≤ List.length msg)
+    (room : 168 < s.stackSp.toNat) : Program.MakerQuoteInput.Input s p a ix b r msg
+structure Program.MakerQuoteInput.Values (o : Program.MakerQuoteRule.Order) (side lots inv used anchor : LeanSVM.Ptr) :
+  Prop
+number of parameters: 6
+fields:
+  Program.MakerQuoteInput.Values.sideEq : UInt64.toNat side = o.side
+  Program.MakerQuoteInput.Values.lotsEq : UInt64.toNat lots = o.lots
+  Program.MakerQuoteInput.Values.invEq : inv.toBitVec.toInt = o.inventory
+  Program.MakerQuoteInput.Values.usedEq : UInt64.toNat used = o.consumed
+  Program.MakerQuoteInput.Values.anchorEq : UInt64.toNat anchor = o.anchor
+constructor:
+  Program.MakerQuoteInput.Values.mk {o : Program.MakerQuoteRule.Order} {side lots inv used anchor : LeanSVM.Ptr}
+    (sideEq : UInt64.toNat side = o.side) (lotsEq : UInt64.toNat lots = o.lots)
+    (invEq : inv.toBitVec.toInt = o.inventory) (usedEq : UInt64.toNat used = o.consumed)
+    (anchorEq : UInt64.toNat anchor = o.anchor) : Program.MakerQuoteInput.Values o side lots inv used anchor
+@Program.MakerQuoteInput.values : ∀ {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteInput.Values (Program.MakerQuoteRule.order msg r) (s.readU8 (ix + 117)).toUInt64
+      (s.readU64 (ix + 118)) (s.readU64 (ix + 126)) (s.readU64 (ix + 134)) (s.readU64 (a + 58))
+@Program.MakerQuoteInput.grid : ∀ {side lots inv used anchor : LeanSVM.Ptr} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteInput.Values o side lots inv used anchor →
+    ∀ (p : LeanSVM.Ptr),
+      (if (side == 0) = true then Program.MakerRegionInput.ptr p 190 + 237
+        else Program.MakerRegionInput.ptr p 190 + 45) =
+        Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o)
+@Program.MakerQuoteInput.distance : ∀ {s : LeanSVM.SvmState} {p a ix side lots inv used anchor : LeanSVM.Ptr}
+  {b r : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteInput.Values o side lots inv used anchor →
+      Program.MakerQuoteReady.Admitted b.data o →
+        (if (side == 0) = true then 200000000 + s.readU64 (Program.MakerRegionInput.ptr p 190 + 3) - inv
+          else 200000000 + inv - s.readU64 (Program.MakerRegionInput.ptr p 190 + 3)) =
+          UInt64.ofNat (Program.MakerQuoteReady.start b.data o)
+def Program.MakerQuoteResult.Matches : LeanSVM.SvmState →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.SvmStep Unit → Prop :=
+fun s b r msg step =>
+  if Program.MakerQuoteRule.valid b.data (Program.MakerQuoteRule.order msg r) = true then
+    ∃ post,
+      step = LeanSVM.SvmStep.ok () post ∧
+        Program.MakerQuoteReply.Returned s post (Program.MakerQuoteRule.response msg b r)
+  else step = LeanSVM.SvmStep.err 6004 s
+def Program.MakerQuoteResult.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun shape ladder a ix side lots inv used anchor avail => do
+  let target ← LeanSVM.loadU64 shape 3
+  have x : UInt64 := if (side == 0) = true then 200000000 + target - inv else 200000000 + inv - target
+  let amount ← Program.MakerQuoteMath.gross ladder used lots x shape side anchor
+  let __do_lift ← LeanSVM.loadU64 a 50
+  Program.MakerQuote.respond ix __do_lift amount (avail - lots) anchor
+@Program.MakerQuoteResult.complete : ∀ {s : LeanSVM.SvmState} {p a ix side lots inv used anchor : LeanSVM.Ptr}
+  {b r : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteInput.Values (Program.MakerQuoteRule.order msg r) side lots inv used anchor →
+      Program.MakerQuoteReady.Admitted b.data (Program.MakerQuoteRule.order msg r) →
+        Program.MakerQuoteResult.Matches s b r msg
+          (Program.MakerQuoteResult.finish (Program.MakerRegionInput.ptr p 190)
+            (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base (Program.MakerQuoteRule.order msg r))) a ix
+            side lots inv used anchor
+            (UInt64.ofNat (Program.MakerQuoteRule.capacity b.data (Program.MakerQuoteRule.order msg r))) s)
+def Program.MakerQuoteCalculate.offer : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun shape a ix side lots inv used anchor => do
+  LeanSVM.SolanaM.require (decide (0 < anchor) && decide (anchor ≤ 1000000)) 6004
+  have ladder : LeanSVM.Ptr := if (side == 0) = true then shape + 237 else shape + 45
+  let available ← Program.MakerQuote.capacity shape ladder side inv used
+  LeanSVM.SolanaM.require (decide (0 < lots) && decide (lots ≤ available)) 6004
+  Program.MakerQuoteResult.finish shape ladder a ix side lots inv used anchor available
+Program.MakerQuoteCalculate.start : ∀ (p a ix : LeanSVM.Ptr),
+  Program.MakerQuote.calculate (Program.MakerRegionInput.ptr p 190) a ix = do
+    Program.MakerCurve.validate (Program.MakerRegionInput.ptr p 190)
+    let __do_lift ← LeanSVM.loadU8 ix 117
+    have side : UInt64 := __do_lift.toUInt64
+    let lots ← LeanSVM.loadU64 ix 118
+    let inv ← LeanSVM.loadU64 ix 126
+    let used ← LeanSVM.loadU64 ix 134
+    let anchor ← LeanSVM.loadU64 a 58
+    Program.MakerQuoteCalculate.offer (Program.MakerRegionInput.ptr p 190) a ix side lots inv used anchor
+@Program.MakerQuoteCalculate.refused : ∀ {s : LeanSVM.SvmState} {b r : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  ¬Program.MakerQuoteReady.Admitted b.data (Program.MakerQuoteRule.order msg r) →
+    Program.MakerQuoteResult.Matches s b r msg (LeanSVM.SvmStep.err 6004 s)
+@Program.MakerQuoteCalculate.offered : ∀ {s : LeanSVM.SvmState} {p a ix side lots inv used anchor : LeanSVM.Ptr}
+  {b r : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteInput.Values (Program.MakerQuoteRule.order msg r) side lots inv used anchor →
+      Program.MakerShape.Valid b.data 190 →
+        Program.MakerQuoteResult.Matches s b r msg
+          (Program.MakerQuoteCalculate.offer (Program.MakerRegionInput.ptr p 190) a ix side lots inv used anchor s)
+@Program.MakerQuoteCalculate.complete : ∀ {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteResult.Matches s b r msg
+      (Program.MakerQuote.calculate (Program.MakerRegionInput.ptr p 190) a ix s)
+Program.MakerQuoteIdentity.same : ∀ (xs ys : Venue.Wire.Bytes) (i k n : Nat),
+  i + n ≤ List.length xs →
+    k + n ≤ List.length ys →
+      (Program.MakerInitRule.part xs i n = Program.MakerInitRule.part ys k n ↔
+        Venue.Wire.read xs i n = Venue.Wire.read ys k n)
+Program.MakerQuoteIdentity.split : ∀ (xs ys : Venue.Wire.Bytes) (i k n : Nat),
+  i + 32 ≤ List.length xs →
+    k + 32 ≤ List.length ys →
+      (Program.MakerInitRule.part xs i (32 + n) = Program.MakerInitRule.part ys k (32 + n) ↔
+        Program.FundReportInput.key32 xs i = Program.FundReportInput.key32 ys k ∧
+          Program.MakerInitRule.part xs (i + 32) n = Program.MakerInitRule.part ys (k + 32) n)
+@Program.MakerQuoteIdentity.fields : ∀ {b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  142 ≤ List.length msg →
+    619 ≤ List.length b.data →
+      (Program.MakerQuoteRule.identity msg b = true ↔
+        Venue.Wire.read msg 8 1 = 1 ∧
+          Program.FundReportInput.key32 msg 9 = Program.FundReportInput.key32 b.data 42 ∧
+            Program.FundReportInput.key32 msg 41 = Program.FundReportInput.key32 b.data 74 ∧
+              Program.FundReportInput.key32 msg 73 = Program.FundReportInput.key32 b.data 106 ∧
+                Venue.Wire.read msg 105 4 = Venue.Wire.read b.data 138 4)
+@Program.MakerQuoteIdentity.check : ∀ {s : LeanSVM.SvmState} {xs ys : Venue.Wire.Bytes} {u v : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s u xs →
+    Program.OwnerImage.BytesAt s v ys →
+      ∀ (i k : Nat),
+        i + 32 ≤ List.length xs →
+          k + 32 ≤ List.length ys →
+            LeanSVM.requireKeyEq (u + UInt64.ofNat i) (v + UInt64.ofNat k) 6001 s =
+              if (Program.FundReportInput.key32 xs i == Program.FundReportInput.key32 ys k) = true then
+                LeanSVM.SvmStep.ok () s
+              else LeanSVM.SvmStep.err 6001 s
+def Program.MakerQuoteTime.fresh : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun slot atSlot time atTime ttl =>
+  decide (slot ≥ atSlot) && decide (slot - atSlot ≤ ttl) &&
+      decide (time ^^^ 9223372036854775808 ≥ atTime ^^^ 9223372036854775808) &&
+    decide (time - atTime ≤ 120)
+Program.MakerQuoteTime.age : ∀ (slot atSlot time atTime ttl : LeanSVM.Ptr),
+  Program.MakerQuoteTime.fresh slot atSlot time atTime ttl = true ↔
+    UInt64.toNat atSlot ≤ UInt64.toNat slot ∧
+      UInt64.toNat slot ≤ UInt64.toNat atSlot + UInt64.toNat ttl ∧
+        atTime.toBitVec.toInt ≤ time.toBitVec.toInt ∧ time.toBitVec.toInt ≤ atTime.toBitVec.toInt + 120
+def Program.MakerQuoteTime.current : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun s p a ix =>
+  s.readU64 (a + 50) != 0 && s.readU64 (ix + 109) == s.readU64 (p + 182) && s.readU64 (a + 42) == s.readU64 (p + 182)
+def Program.MakerQuoteTime.recent : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun s p a clk =>
+  Program.MakerQuoteTime.fresh (s.readU64 clk) (s.readU64 (a + 66)) (s.readU64 (clk + 32)) (s.readU64 (a + 74))
+    (s.readU16 (p + 191)).toUInt64
+@Program.MakerQuoteTime.live : ∀ {s : LeanSVM.SvmState} {p a ix clk : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.MakerRule.Env},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.ObserveTime.Values s clk { slot := e.slot.toNat, time := e.unix } →
+      ((Program.MakerQuoteTime.current s p a ix && Program.MakerQuoteTime.recent s p a clk) = true ↔
+        Program.MakerQuoteRule.live e msg b r = true)
+def Program.MakerQuoteMeta.identity : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p ix => do
+  let __do_lift ← LeanSVM.loadU8 ix 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+  LeanSVM.requireKeyEq (ix + 9) (p + 42) 6001
+  LeanSVM.requireKeyEq (ix + 41) (p + 74) 6001
+  LeanSVM.requireKeyEq (ix + 73) (p + 106) 6001
+  let __do_lift ← LeanSVM.loadU32 ix 105
+  let __do_lift_1 ← LeanSVM.loadU32 p 138
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6001
+def Program.MakerQuoteMeta.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p a ix clk => do
+  let epoch ← LeanSVM.loadU64 p 182
+  let __do_lift ← LeanSVM.loadU64 a 50
+  let __do_lift_1 ← LeanSVM.loadU64 ix 109
+  let __do_lift_2 ← LeanSVM.loadU64 a 42
+  LeanSVM.SolanaM.require (__do_lift != 0 && __do_lift_1 == epoch && __do_lift_2 == epoch) 6003
+  let slot ← LeanSVM.loadU64 clk
+  let atSlot ← LeanSVM.loadU64 a 66
+  let time ← LeanSVM.loadU64 clk 32
+  let atTime ← LeanSVM.loadU64 a 74
+  let __do_lift ← LeanSVM.loadU16 p 191
+  LeanSVM.SolanaM.require (Program.MakerQuoteTime.fresh slot atSlot time atTime __do_lift.toUInt64) 6003
+@Program.MakerQuoteMeta.time : ∀ {s : LeanSVM.SvmState} {p a ix clk : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.MakerRule.Env},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.ObserveTime.Values s clk { slot := e.slot.toNat, time := e.unix } →
+      Program.MakerQuoteMeta.check p a ix clk s =
+        if Program.MakerQuoteRule.live e msg b r = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6003 s
+@Program.MakerQuoteMeta.gate : ∀ {s : LeanSVM.SvmState} {a b c d f : Bool} {l m n z : LeanSVM.SolanaM Unit},
+  (l s = if b = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s) →
+    (m s = if c = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s) →
+      (n s = if d = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s) →
+        (z s = if f = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s) →
+          (LeanSVM.SolanaM.require a 6001 >>= fun __r => do
+                l
+                m
+                n
+                z)
+              s =
+            if (a && b && c && d && f) = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s
+@Program.MakerQuoteMeta.fields : ∀ {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteInput.Input s p a ix b r msg →
+    Program.MakerQuoteMeta.identity p ix s =
+      if Program.MakerQuoteRule.identity msg b = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6001 s
+structure Program.MakerQuoteClock.Context (s : LeanSVM.SvmState) (p a ix : LeanSVM.Ptr) (b r : Venue.CashWire.Raw)
+  (msg : Venue.Wire.Bytes) (e : Program.MakerRule.Env) : Prop
+number of parameters: 8
+fields:
+  Program.MakerQuoteClock.Context.input : Program.MakerQuoteInput.Input s p a ix b r msg
+  Program.MakerQuoteClock.Context.above : s.stackSp.toNat ≤ UInt64.toNat p
+  Program.MakerQuoteClock.Context.high : s.stackSp.toNat ≤ UInt64.toNat a
+  Program.MakerQuoteClock.Context.room : 208 < s.stackSp.toNat
+  Program.MakerQuoteClock.Context.aligned : s.stackSp.toNat % 8 = 0
+  Program.MakerQuoteClock.Context.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.MakerQuoteClock.Context.slot : s.slot = e.slot
+  Program.MakerQuoteClock.Context.time : s.unixTimestamp.toBitVec.toInt = e.unix
+constructor:
+  Program.MakerQuoteClock.Context.mk {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+    {msg : Venue.Wire.Bytes} {e : Program.MakerRule.Env} (input : Program.MakerQuoteInput.Input s p a ix b r msg)
+    (above : s.stackSp.toNat ≤ UInt64.toNat p) (high : s.stackSp.toNat ≤ UInt64.toNat a) (room : 208 < s.stackSp.toNat)
+    (aligned : s.stackSp.toNat % 8 = 0) (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (slot : s.slot = e.slot)
+    (time : s.unixTimestamp.toBitVec.toInt = e.unix) : Program.MakerQuoteClock.Context s p a ix b r msg e
+@Program.MakerQuoteClock.returned : ∀ {s t u : LeanSVM.SvmState} {msg : Venue.Wire.Bytes} {n : Nat},
+  Program.GovernInput.Frame s t n →
+    t.callerProgramId = s.callerProgramId →
+      Program.MakerQuoteReply.Returned t u msg → Program.MakerQuoteReply.Returned s u msg
+@Program.MakerQuoteClock.clock : ∀ {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.MakerRule.Env},
+  Program.MakerQuoteClock.Context s p a ix b r msg e →
+    LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+        LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40 ∧
+        Program.ObserveTime.Values (Program.MakerClock.stamp s) (Program.MakerClock.ptr s)
+            { slot := e.slot.toNat, time := e.unix } ∧
+          Program.MakerQuoteInput.Input (Program.MakerClock.stamp s) p a ix b r msg
+@Program.MakerQuoteClock.run : ∀ {s t : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr},
+  LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) = LeanSVM.SvmStep.ok 0 t →
+    Program.MakerQuote.read p a ix s =
+      (Program.MakerQuoteMeta.identity p ix >>= fun __r => do
+          Program.MakerQuoteMeta.check p a ix (Program.MakerClock.ptr s)
+          Program.MakerQuote.calculate (p + 190) a ix)
+        t
+def Program.MakerQuoteRead.status : Program.MakerRule.Env →
+  Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun e msg b r =>
+  if Program.MakerQuoteRule.identity msg b = true then
+    if Program.MakerQuoteRule.live e msg b r = true then
+      if Program.MakerQuoteRule.valid b.data (Program.MakerQuoteRule.order msg r) = true then none else some 6004
+    else some 6003
+  else some 6001
+@Program.MakerQuoteRead.failed : ∀ {s t : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α} {code : LeanSVM.Ptr},
+  op s = LeanSVM.SvmStep.err code t → ∀ (k : α → LeanSVM.SolanaM β), (op >>= k) s = LeanSVM.SvmStep.err code t
+@Program.MakerQuoteRead.complete : ∀ {s : LeanSVM.SvmState} {p a ix : LeanSVM.Ptr} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.MakerRule.Env},
+  Program.MakerQuoteClock.Context s p a ix b r msg e →
+    (Program.MakerQuoteRead.status e msg b r = none ∧
+        ∃ post,
+          Program.MakerQuote.read p a ix s = LeanSVM.SvmStep.ok () post ∧
+            Program.MakerQuoteReply.Returned s post (Program.MakerQuoteRule.response msg b r)) ∨
+      ∃ code,
+        Program.MakerQuoteRead.status e msg b r = some code ∧
+          Program.MakerQuote.read p a ix s = LeanSVM.SvmStep.err code (Program.MakerClock.stamp s) ∧
+            Program.OwnerEvents.traceOf (Program.MakerClock.stamp s) = Program.OwnerEvents.traceOf s
+def Program.MakerQuoteRoute.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book acc pid len count => do
+  Program.MakerPublish.book book pid
+  Program.MakerPublish.price acc book pid
+  LeanSVM.SolanaM.require (decide (len ≥ 142)) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (count == 2) 6000
+@[reducible] def Program.MakerQuoteRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.MakerQuoteRoute.prepare (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (Program.OwnerPair.program p xs len) len (UInt64.ofNat xs.length)
+@[reducible] def Program.MakerQuoteRoute.update : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p xs =>
+  Program.MakerQuote.read (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 0))
+    (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1)) (Program.OwnerPair.message p xs)
+def Program.MakerQuoteRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs =>
+  8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.MakerQuoteRule.selector
+@Program.MakerQuoteRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 2 → Program.MakerQuote.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.MakerQuoteRoute.enough : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    2 ≤ xs.length →
+      LeanSVM.SolanaM.require (decide (UInt64.ofNat xs.length ≥ 2)) LeanSVM.Err.notEnoughAccountKeys s =
+        LeanSVM.SvmStep.ok () s
+@Program.MakerQuoteRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    2 ≤ xs.length →
+      Program.MakerQuote.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 8923199345078905493)
+            Program.MakerQuoteRoute.gate p len xs
+            Program.MakerQuoteRoute.update p xs)
+          s
+@Program.MakerQuoteRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = 8923199345078905493 ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.MakerQuoteRule.selector)
+@Program.MakerQuoteRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      2 ≤ xs.length →
+        Program.MakerQuoteRoute.Select s p len xs →
+          Program.MakerQuote.entry p s =
+            (Program.MakerQuoteRoute.gate p len xs >>= fun x => Program.MakerQuoteRoute.update p xs) s
+@Program.MakerQuoteRoute.wrong : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      2 ≤ xs.length →
+        ¬Program.MakerQuoteRoute.Select s p len xs → ∃ c, Program.MakerQuote.entry p s = LeanSVM.SvmStep.err c s
+Program.MakerQuoteCaller.copy : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (bs : Venue.Wire.Bytes),
+  (s.writeBytes p bs).callerProgramId = s.callerProgramId
+@Program.MakerQuoteCaller.verify : ∀ {s t : LeanSVM.SvmState} {acc pid buf n off : LeanSVM.Ptr},
+  Program.MakerAddress.verify acc pid buf n off s = LeanSVM.SvmStep.ok () t → t.callerProgramId = s.callerProgramId
+@Program.MakerQuoteCaller.record : ∀ {s t : LeanSVM.SvmState} {acc pid n tag : LeanSVM.Ptr},
+  Program.MakerPublish.record acc pid n tag s = LeanSVM.SvmStep.ok () t → t = s
+Program.MakerQuoteCaller.word : ∀ (s : LeanSVM.SvmState) (p x : LeanSVM.Ptr),
+  (s.writeU64 p x).callerProgramId = s.callerProgramId
+Program.MakerQuoteCaller.pair : ∀ (s : LeanSVM.SvmState) (p i q n : LeanSVM.Ptr),
+  (Program.OwnerScratch.pair s p i q n).callerProgramId = s.callerProgramId
+@Program.MakerQuoteCaller.bookId : ∀ {s t : LeanSVM.SvmState} {book pid : LeanSVM.Ptr},
+  Program.MakerPublish.book book pid s = LeanSVM.SvmStep.ok () t → t.callerProgramId = s.callerProgramId
+@Program.MakerQuoteCaller.priceId : ∀ {s t : LeanSVM.SvmState} {book acc pid : LeanSVM.Ptr},
+  Program.MakerPublish.price acc book pid s = LeanSVM.SvmStep.ok () t → t.callerProgramId = s.callerProgramId
+structure Program.MakerQuoteBank.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.MakerQuoteBank.Context.input : Program.BankObserved.Input s p xs len
+  Program.MakerQuoteBank.Context.serial : Program.BankAlias.Canonical xs keys
+  Program.MakerQuoteBank.Context.room : 400 < s.stackSp.toNat
+  Program.MakerQuoteBank.Context.align : s.stackSp.toNat % 8 = 0
+  Program.MakerQuoteBank.Context.program : Program.BankWire.program s p xs len = e.program
+  Program.MakerQuoteBank.Context.caller : s.callerProgramId = Venue.Governance.asBytes e.program
+  Program.MakerQuoteBank.Context.slot : s.slot = e.slot
+  Program.MakerQuoteBank.Context.time : s.unixTimestamp.toBitVec.toInt = e.unix
+  Program.MakerQuoteBank.Context.lookup : xs.length = 2 →
+      619 ≤ List.length (Program.MakerWire.row s p xs 0).data →
+        Program.MakerLookup.bookResult s (LeanSVM.Verify.accPtr p xs 0) (Program.OwnerPair.program p xs len) =
+          e.address (Program.MakerRule.bookSeeds (Program.MakerWire.row s p xs 0))
+  Program.MakerQuoteBank.Context.price : xs.length = 2 →
+      Program.BankOriginal.Unique xs →
+        ∀ (t : LeanSVM.SvmState),
+          Program.MakerPublish.book (LeanSVM.Verify.accPtr p xs 0) (Program.OwnerPair.program p xs len) s =
+              LeanSVM.SvmStep.ok () t →
+            82 ≤ List.length (Program.MakerWire.row s p xs 1).data →
+              Program.MakerLookup.priceResult t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (Program.OwnerPair.program p xs len) =
+                e.address
+                  (Program.MakerRule.priceSeeds (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1))
+constructor:
+  Program.MakerQuoteBank.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {keys : Nat → Venue.CashAccounts.Key} (input : Program.BankObserved.Input s p xs len)
+    (serial : Program.BankAlias.Canonical xs keys) (room : 400 < s.stackSp.toNat) (align : s.stackSp.toNat % 8 = 0)
+    (program : Program.BankWire.program s p xs len = e.program)
+    (caller : s.callerProgramId = Venue.Governance.asBytes e.program) (slot : s.slot = e.slot)
+    (time : s.unixTimestamp.toBitVec.toInt = e.unix)
+    (lookup :
+      xs.length = 2 →
+        619 ≤ List.length (Program.MakerWire.row s p xs 0).data →
+          Program.MakerLookup.bookResult s (LeanSVM.Verify.accPtr p xs 0) (Program.OwnerPair.program p xs len) =
+            e.address (Program.MakerRule.bookSeeds (Program.MakerWire.row s p xs 0)))
+    (price :
+      xs.length = 2 →
+        Program.BankOriginal.Unique xs →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MakerPublish.book (LeanSVM.Verify.accPtr p xs 0) (Program.OwnerPair.program p xs len) s =
+                LeanSVM.SvmStep.ok () t →
+              82 ≤ List.length (Program.MakerWire.row s p xs 1).data →
+                Program.MakerLookup.priceResult t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                    (Program.OwnerPair.program p xs len) =
+                  e.address
+                    (Program.MakerRule.priceSeeds (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1))) :
+    Program.MakerQuoteBank.Context s p xs len e keys
+Program.MakerQuoteBank.last : ∀ (len count : LeanSVM.Ptr) (s t : LeanSVM.SvmState),
+  (LeanSVM.SolanaM.require (decide (len ≥ 142)) LeanSVM.Err.invalidInstructionData >>= fun x =>
+          LeanSVM.SolanaM.require (count == 2) 6000)
+        s =
+      LeanSVM.SvmStep.ok () t ↔
+    (142 ≤ UInt64.toNat len ∧ UInt64.toNat count = 2) ∧ t = s
+Program.MakerQuoteBank.quiet : ∀ (p len : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
+  Program.BankTrace.Silent (Program.MakerQuoteRoute.gate p len xs)
+@Program.MakerQuoteBank.id : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    Program.Address.Stored s (Program.OwnerPair.program p xs len) e.program
+@Program.MakerQuoteBank.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    ∀ {i : Nat},
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.MakerQuoteBank.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    Program.MakerQuoteRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+      xs.length = 2 ∧ Program.BankOriginal.Unique xs ∧ t.callerProgramId = s.callerProgramId
+def Program.MakerQuoteAccess.Ready : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → LeanSVM.Ptr → Nat → Program.MakerRule.Env → Prop :=
+fun b a len count e =>
+  Program.MakerRule.bound e b 619 Program.MakerRule.bookTag (Program.MakerRule.bookSeeds b) = true ∧
+    (Program.MakerRule.bound e a 82 Program.MakerRule.priceTag (Program.MakerRule.priceSeeds b a) = true ∧
+        Venue.CashWire.key a 10 = b.account.key) ∧
+      142 ≤ UInt64.toNat len ∧ count = 2
+@[reducible] def Program.MakerQuoteAccess.Prepared : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s p xs len e =>
+  Program.MakerQuoteAccess.Ready (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) len xs.length e
+@Program.MakerQuoteAccess.sizes : ∀ {len : LeanSVM.Ptr} {e : Program.MakerRule.Env} {b a : Venue.CashWire.Raw}
+  {count : Nat}, Program.MakerQuoteAccess.Ready b a len count e → 619 ≤ List.length b.data ∧ 82 ≤ List.length a.data
+@Program.MakerQuoteAccess.spec : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    xs.length = 2 →
+      Program.BankOriginal.Unique xs →
+        Program.GovernCheck.Spec s (Program.MakerQuoteRoute.gate p len xs s) 192
+          (Program.MakerQuoteAccess.Prepared s p xs len e)
+@Program.MakerQuoteAccess.inputs : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    xs.length = 2 →
+      Program.BankOriginal.Unique xs →
+        Program.GovernInput.Frame s t 192 →
+          Program.MakerQuoteAccess.Prepared s p xs len e →
+            Program.MakerQuoteClock.Context t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 0))
+              (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1)) (Program.OwnerPair.message p xs)
+              (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) (Program.BankWire.message s p xs len) e
+def Program.MakerQuoteSigned.Expected : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → Venue.Wire.Bytes → Prop :=
+fun s p xs len e keys bs =>
+  Program.BankAlias.Distinct keys xs.length ∧
+    Program.MakerQuoteRule.quote e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) = some bs
+@[reducible] def Program.MakerQuoteSigned.status : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Option LeanSVM.Ptr :=
+fun s p xs len e =>
+  Program.MakerQuoteRead.status e (Program.BankWire.message s p xs len) (Program.MakerWire.row s p xs 0)
+    (Program.MakerWire.row s p xs 1)
+@[reducible] def Program.MakerQuoteSigned.bytes : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → List UInt8 :=
+fun s p xs len =>
+  Program.MakerQuoteRule.response (Program.BankWire.message s p xs len) (Program.MakerWire.row s p xs 0)
+    (Program.MakerWire.row s p xs 1)
+@Program.MakerQuoteSigned.size : ∀ {e : Program.MakerRule.Env} {bs : Venue.Wire.Bytes} {bank : List Venue.CashWire.Raw}
+  {args : Venue.Wire.Bytes}, Program.MakerQuoteRule.quote e args bank = some bs → bank.length = 2
+@Program.MakerQuoteSigned.rows : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 2 → Program.BankTable.records s p xs = [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1]
+@Program.MakerQuoteSigned.request : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {bs : Venue.Wire.Bytes},
+  xs.length = 2 →
+    (Program.MakerQuoteRule.quote e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) = some bs ↔
+      Program.MakerQuoteRoute.Select s p len xs ∧
+        Program.MakerQuoteAccess.Prepared s p xs len e ∧
+          Program.MakerQuoteSigned.status s p xs len e = none ∧ bs = Program.MakerQuoteSigned.bytes s p xs len)
+@Program.MakerQuoteSigned.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    ∀ {bs : Venue.Wire.Bytes},
+      Program.MakerQuoteSigned.Expected s p xs len e keys bs ↔
+        xs.length = 2 ∧
+          Program.BankOriginal.Unique xs ∧
+            Program.MakerQuoteRoute.Select s p len xs ∧
+              Program.MakerQuoteAccess.Prepared s p xs len e ∧
+                Program.MakerQuoteSigned.status s p xs len e = none ∧ bs = Program.MakerQuoteSigned.bytes s p xs len
+def Program.MakerQuoteOutcome.Denied : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s p =>
+  ∃ code post,
+    Program.MakerQuote.entry p s = LeanSVM.SvmStep.err code post ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (Program.MakerQuote.entry p s) = s
+def Program.MakerQuoteOutcome.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  (∃ bs post,
+      Program.MakerQuoteSigned.Expected s p xs len e keys bs ∧
+        Program.MakerQuote.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.MakerQuoteReply.Returned s post bs) ∨
+    (∀ (bs : Venue.Wire.Bytes), ¬Program.MakerQuoteSigned.Expected s p xs len e keys bs) ∧
+      Program.MakerQuoteOutcome.Denied s p
+@Program.MakerQuoteOutcome.denied : ∀ {s t : LeanSVM.SvmState} {p code : LeanSVM.Ptr},
+  Program.MakerQuote.entry p s = LeanSVM.SvmStep.err code t →
+    Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s → Program.MakerQuoteOutcome.Denied s p
+@Program.MakerQuoteOutcome.entered : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    2 ≤ xs.length →
+      Program.MakerQuoteRoute.Select s p len xs →
+        Program.MakerQuoteRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.MakerQuoteOutcome.Receipt s p xs len e keys
+@Program.MakerQuoteOutcome.outcome : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys → Program.MakerQuoteOutcome.Receipt s p xs len e keys
+def Program.MakerQuoteFields.Detail : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.Wire.Bytes → Program.MakerRule.Env → Prop :=
+fun b r msg bs e =>
+  have o := Program.MakerQuoteRule.order msg r;
+  List.length bs = 166 ∧
+    List.take 134 bs = Program.MakerInitRule.part msg 8 134 ∧
+      Venue.Wire.read bs 134 8 = Venue.Wire.read r.data 50 8 ∧
+        Venue.Wire.read bs 142 8 = (Program.MakerQuoteTotal.gross b.data o o.lots).toNat ∧
+          Venue.Wire.read bs 150 8 + o.lots = Program.MakerQuoteRule.capacity b.data o ∧
+            Venue.Wire.read bs 158 8 = o.anchor ∧
+              o.lots ≤ Venue.Wire.read bs 142 8 ∧
+                Venue.Wire.read bs 142 8 ≤ o.lots * 1000000 ∧ Program.MakerLifetime.Fresh b r e.slot.toNat e.unix
+@Program.MakerQuoteFields.fields : ∀ {e : Program.MakerRule.Env} {bs : Venue.Wire.Bytes} {b r : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerQuoteRule.quote e msg [b, r] = some bs →
+    142 ≤ List.length msg → Program.MakerQuoteFields.Detail b r msg bs e
+@Program.MakerQuoteFields.detail : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    ∀ {bs : Venue.Wire.Bytes},
+      Program.MakerQuoteSigned.Expected s p xs len e keys bs →
+        Program.MakerQuoteFields.Detail (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+          (Program.BankWire.message s p xs len) bs e
+def Program.MakerQuoteComplete.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Venue.Wire.Bytes → Prop :=
+fun s t p xs len e bs =>
+  Program.MakerQuoteReply.Returned s t bs ∧
+    t.returnData = bs ∧
+      t.returnDataProgramId = Venue.Governance.asBytes e.program ∧
+        Program.MakerQuoteFields.Detail (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+          (Program.BankWire.message s p xs len) bs e
+def Program.MakerQuoteComplete.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.MakerQuoteSigned.Expected s p xs len e keys post.returnData ∧
+      Program.MakerQuoteComplete.Output s post p xs len e post.returnData
+  | LeanSVM.SvmStep.err c post =>
+    (∀ (bs : Venue.Wire.Bytes), ¬Program.MakerQuoteSigned.Expected s p xs len e keys bs) ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s
+@Program.MakerQuoteComplete.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    Program.MakerQuoteComplete.Receipt s p xs len e keys (Program.MakerQuote.entry p s)
+@Program.MakerQuoteComplete.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    ∀ {bs : Venue.Wire.Bytes},
+      Program.MakerQuoteSigned.Expected s p xs len e keys bs ↔
+        ∃ post,
+          Program.MakerQuote.entry p s = LeanSVM.SvmStep.ok () post ∧
+            Program.MakerQuoteComplete.Output s post p xs len e bs
+@Program.MakerQuoteComplete.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerQuoteBank.Context s p xs len e keys →
+    ((∀ (bs : Venue.Wire.Bytes), ¬Program.MakerQuoteSigned.Expected s p xs len e keys bs) ↔
+      Program.MakerQuoteOutcome.Denied s p)
