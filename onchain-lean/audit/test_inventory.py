@@ -89,6 +89,9 @@ class InventoryTests(unittest.TestCase):
         table = self.audit / "makers.tsv"
         original = table.read_text()
         lines = original.splitlines()
+        table.write_text("\n".join(row for row in lines if "\tcreate_book\t" not in row) + "\n")
+        with self.assertRaisesRegex(ValueError, "Maker identities"):
+            progress(records, self.audit)
         b = next(row for row in lines if row.startswith("maker-b\tpublish\t"))
         fields = b.split("\t")
         for replacement, reason in [

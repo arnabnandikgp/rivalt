@@ -61930,3 +61930,292 @@ fun e b a =>
           Program.MakerShape.Valid (Program.MakerWire.row post p xs 1).data 190 ∧
             Program.MakerShape.Limits (Program.MakerWire.row post p xs 1) ∧
               Program.MakerLifetime.Window e (Program.MakerWire.row post p xs 1) (Program.MakerWire.row post p xs 2))
+def Program.MakerCurve.region : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base count index prior =>
+  have p := base + index * 24;
+  do
+  let stop ← LeanSVM.loadU64 p
+  let offset ← LeanSVM.loadU64 p 8
+  let slope ← LeanSVM.loadU64 p 16
+  if index ≥ count then do
+      LeanSVM.SolanaM.require (stop == 0 && offset == 0 && slope == 0) 6004
+      pure prior
+    else
+      have __do_jp := fun start => do
+        LeanSVM.SolanaM.require
+            (decide (start < stop) && decide (stop ≤ 100000000) && decide (prior ≤ offset) &&
+                decide (offset ≤ 1000000) &&
+              decide (slope ≤ 1000))
+            6004
+        have last : UInt64 := offset + slope * (stop - start - 1)
+        LeanSVM.SolanaM.require (decide (last ≤ 1000000)) 6004
+        pure last;
+      if (index == 0) = true then do
+        let start ← pure 0
+        __do_jp start
+      else do
+        let start ← LeanSVM.loadU64 (p - 24)
+        __do_jp start
+def Program.MakerCurve.ladder : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun base count => do
+  LeanSVM.SolanaM.require (decide (count ≤ 8)) 6004
+  let x1 ← Program.MakerCurve.region base count 0 0
+  let x2 ← Program.MakerCurve.region base count 1 x1
+  let x3 ← Program.MakerCurve.region base count 2 x2
+  let x4 ← Program.MakerCurve.region base count 3 x3
+  let x5 ← Program.MakerCurve.region base count 4 x4
+  let x6 ← Program.MakerCurve.region base count 5 x5
+  let x7 ← Program.MakerCurve.region base count 6 x6
+  let _ ← Program.MakerCurve.region base count 7 x7
+  pure ()
+def Program.MakerCurve.validate : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun shape => do
+  let mode ← LeanSVM.loadU8 shape
+  let ttl ← LeanSVM.loadU16 shape 1
+  let target ← LeanSVM.loadU64 shape 3
+  let step ← LeanSVM.loadU64 shape 11
+  let tick ← LeanSVM.loadU64 shape 19
+  let long ← LeanSVM.loadU64 shape 27
+  let short ← LeanSVM.loadU64 shape 35
+  let bids ← LeanSVM.loadU8 shape 43
+  let asks ← LeanSVM.loadU8 shape 44
+  LeanSVM.SolanaM.require
+      ((mode == 0 || mode == 1 || mode == 3) && decide (0 < ttl) && decide (ttl ≤ 800) &&
+                    (decide (target ≤ 100000000) || decide (target ≥ 18446744073609551616)) &&
+                  decide (0 < step) &&
+                decide (step ≤ 100000000) &&
+              decide (tick ≤ 1000) &&
+            decide (long ≤ 100000000) &&
+          decide (short ≤ 100000000) &&
+        (bids != 0 || asks != 0))
+      6004
+  Program.MakerCurve.ladder (shape + 45) bids.toUInt64
+  Program.MakerCurve.ladder (shape + 237) asks.toUInt64
+def Program.MakerCurve.updater : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun key expiry => do
+  let clk ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clk
+  Program.Owner.check (__do_lift == 0)
+  let slot ← LeanSVM.loadU64 clk
+  let live ← Program.Create.nonzero key
+  LeanSVM.SolanaM.require (live && decide (slot < expiry) || !live && expiry == 0) 6002
+def Program.MakerInit.emit : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book =>
+  have b := LeanSVM.AccountView.dataPtr book;
+  do
+  let buf ← LeanSVM.stackAlloc 664
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 646
+  LeanSVM.storeU64 e 0 898350249500123949
+  LeanSVM.storeU8 e 8 1
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.keyPtr book) 32
+  LeanSVM.memcpy (e + 41) (b + 42) 96
+  LeanSVM.memcpy (e + 137) (b + 10) 32
+  LeanSVM.memcpy (e + 169) (b + 182) 8
+  LeanSVM.memcpy (e + 177) (b + 142) 40
+  LeanSVM.memcpy (e + 217) (b + 190) 429
+  LeanSVM.sysLogData buf 1
+def Program.MakerInit.write : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun owner book price ix bb pb =>
+  have b := LeanSVM.AccountView.dataPtr book;
+  have a := LeanSVM.AccountView.dataPtr price;
+  do
+  LeanSVM.storeU64 b 0 16020779810598494841
+  LeanSVM.storeU8 b 8 1
+  LeanSVM.storeU8 b 9 bb
+  LeanSVM.memcpy (b + 10) (LeanSVM.AccountView.keyPtr owner) 32
+  LeanSVM.memcpy (b + 42) (ix + 40) 64
+  LeanSVM.memcpy (b + 106) (ix + 8) 32
+  LeanSVM.memcpy (b + 138) (ix + 104) 4
+  LeanSVM.memcpy (b + 142) (ix + 537) 40
+  LeanSVM.storeU64 b 182 1
+  LeanSVM.memcpy (b + 190) (ix + 108) 429
+  LeanSVM.storeU64 a 0 5415337016868956978
+  LeanSVM.storeU8 a 8 1
+  LeanSVM.storeU8 a 9 pb
+  LeanSVM.memcpy (a + 10) (LeanSVM.AccountView.keyPtr book) 32
+  Program.MakerInit.emit book
+def Program.MakerInit.configure : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun owner book price ix bb pb => do
+  let __do_lift ← Program.Create.nonzero (ix + 8)
+  let __do_lift_1 ← Program.Create.nonzero (ix + 40)
+  let __do_lift_2 ← Program.Create.nonzero (ix + 72)
+  LeanSVM.SolanaM.require (__do_lift && __do_lift_1 && __do_lift_2) 6001
+  Program.MakerCurve.validate (ix + 108)
+  let __do_lift ← LeanSVM.loadU64 ix 569
+  Program.MakerCurve.updater (ix + 537) __do_lift
+  Program.MakerInit.write owner book price ix bb pb
+def Program.MakerInit.derive : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun dst pid seeds count => do
+  Program.Owner.check (decide (count ≤ 5))
+  let __do_lift ← LeanSVM.tryFindProgramAddress seeds count pid (seeds + 112) (seeds + 144)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (seeds + 112) (LeanSVM.AccountView.keyPtr dst) LeanSVM.Err.invalidSeeds
+  Program.Owner.seed seeds (count * 16) (seeds + 144) 1
+  Program.Owner.seed seeds 96 seeds (count + 1)
+  LeanSVM.loadU8 seeds 144
+def Program.MakerInit.newBook : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun owner book sys pid ix => do
+  Program.Create.fresh owner book sys
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 seeds 145 1802465122
+  Program.Owner.seed seeds 0 (seeds + 145) 4
+  Program.Owner.seed seeds 16 (LeanSVM.AccountView.keyPtr owner) 32
+  Program.Owner.seed seeds 32 (ix + 8) 32
+  let bump ← Program.MakerInit.derive book pid seeds 3
+  Program.Create.invoke owner book sys pid 619 seeds
+  pure bump
+def Program.MakerInit.newPrice : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun owner book price sys pid => do
+  Program.Create.fresh owner price sys
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 seeds 145 435459551856
+  Program.Owner.seed seeds 0 (seeds + 145) 5
+  Program.Owner.seed seeds 16 (LeanSVM.AccountView.keyPtr book) 32
+  let bump ← Program.MakerInit.derive price pid seeds 2
+  Program.Create.invoke owner price sys pid 82 seeds
+  pure bump
+def Program.MakerInit.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 4)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse4 input
+  match __x with
+    | (owner, book, price, sys, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 7476559613269891759)
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 40)) LeanSVM.Err.invalidInstructionData
+      let bb ← Program.MakerInit.newBook owner book sys pid ix.ptr
+      let pb ← Program.MakerInit.newPrice owner book price sys pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 577)) LeanSVM.Err.invalidInstructionData
+      if (count == 4) = true then Program.MakerInit.configure owner book price ix.ptr bb pb
+        else Program.CreateWire.extra sys (count - 4) 1 2 0
+def Program.MakerShapeCheck.slot : Venue.Wire.Bytes → Nat → Nat → Nat → Bool :=
+fun xs base count i =>
+  have r := Program.MakerShape.region xs base i;
+  if i < count then decide (Program.MakerShape.Active xs base i) else r.stop == 0 && r.offset == 0 && r.slope == 0
+def Program.MakerShapeCheck.side : Venue.Wire.Bytes → Nat → Nat → Bool :=
+fun xs base count => decide (count ≤ 8) && (List.range 8).all (Program.MakerShapeCheck.slot xs base count)
+@Program.MakerShapeCheck.regionCheck : ∀ {xs : Venue.Wire.Bytes} {base count i : Nat},
+  Program.MakerShapeCheck.slot xs base count i = true ↔
+    if i < count then Program.MakerShape.Active xs base i
+    else Program.MakerShape.region xs base i = { stop := 0, offset := 0, slope := 0 }
+@Program.MakerShapeCheck.sideCheck : ∀ {xs : Venue.Wire.Bytes} {base count : Nat},
+  Program.MakerShapeCheck.side xs base count = true ↔ Program.MakerShape.Ladder xs base count
+def Program.MakerShapeCheck.shape : Venue.Wire.Bytes → Nat → Bool :=
+fun xs k =>
+  decide (k + 429 ≤ List.length xs) &&
+                      (Venue.Wire.read xs k 1 == 0 || Venue.Wire.read xs k 1 == 1 || Venue.Wire.read xs k 1 == 3) &&
+                    (decide (1 ≤ Venue.Wire.read xs (k + 1) 2) && decide (Venue.Wire.read xs (k + 1) 2 ≤ 800)) &&
+                  decide ((Venue.RiskWire.signed xs (k + 3) 8).natAbs ≤ 100000000) &&
+                (decide (1 ≤ Venue.Wire.read xs (k + 11) 8) && decide (Venue.Wire.read xs (k + 11) 8 ≤ 100000000)) &&
+              decide (Venue.Wire.read xs (k + 19) 8 ≤ 1000) &&
+            decide (Venue.Wire.read xs (k + 27) 8 ≤ 100000000) &&
+          decide (Venue.Wire.read xs (k + 35) 8 ≤ 100000000) &&
+        (decide (0 < Venue.Wire.read xs (k + 43) 1) || decide (0 < Venue.Wire.read xs (k + 44) 1)) &&
+      Program.MakerShapeCheck.side xs (k + 45) (Venue.Wire.read xs (k + 43) 1) &&
+    Program.MakerShapeCheck.side xs (k + 237) (Venue.Wire.read xs (k + 44) 1)
+@Program.MakerShapeCheck.valid : ∀ {xs : Venue.Wire.Bytes} {k : Nat},
+  Program.MakerShapeCheck.shape xs k = true ↔ Program.MakerShape.Valid xs k
+structure Program.MakerInitRule.Runtime : Type
+number of parameters: 0
+fields:
+  Program.MakerInitRule.Runtime.program : Venue.CashAccounts.Key
+  Program.MakerInitRule.Runtime.find : List Venue.Wire.Bytes → Option (Venue.CashAccounts.Key × UInt8)
+  Program.MakerInitRule.Runtime.slot : Nat
+  Program.MakerInitRule.Runtime.rate : Nat
+constructor:
+  Program.MakerInitRule.Runtime.mk (program : Venue.CashAccounts.Key)
+    (find : List Venue.Wire.Bytes → Option (Venue.CashAccounts.Key × UInt8)) (slot rate : Nat) :
+    Program.MakerInitRule.Runtime
+def Program.MakerInitRule.part : Venue.Wire.Bytes → Nat → Nat → List UInt8 :=
+fun ix i n => List.take n (List.drop i ix)
+def Program.MakerInitRule.selector : Venue.Wire.Bytes :=
+[175, 218, 251, 18, 91, 19, 194, 103]
+def Program.MakerInitRule.bookSeeds : Venue.CashWire.Raw → Venue.Wire.Bytes → List (List UInt8) :=
+fun owner ix => [[98, 111, 111, 107], Venue.Governance.asBytes owner.account.key, Program.MakerInitRule.part ix 8 32]
+def Program.MakerInitRule.priceSeeds : Venue.CashWire.Raw → List (List UInt8) :=
+fun book => [[112, 114, 105, 99, 101], Venue.Governance.asBytes book.account.key]
+def Program.MakerInitRule.terms : Program.MakerInitRule.Runtime → Venue.Wire.Bytes → Bool :=
+fun rt ix =>
+  have expiry := Venue.Wire.read ix 569 8;
+  have zero := Venue.Wire.read ix 537 32 == 0;
+  List.take 8 ix == Program.MakerInitRule.selector && decide (577 ≤ List.length ix) && Venue.Wire.read ix 8 32 != 0 &&
+          Venue.Wire.read ix 40 32 != 0 &&
+        Venue.Wire.read ix 72 32 != 0 &&
+      Program.MakerShapeCheck.shape ix 108 &&
+    if zero = true then expiry == 0 else decide (rt.slot < expiry)
+def Program.MakerInitRule.bookData : Venue.CashWire.Raw → Venue.Wire.Bytes → UInt8 → Venue.Wire.Bytes :=
+fun who ix bump =>
+  Program.MakerRule.bookTag ++ [1, bump] ++ Venue.Governance.asBytes who.account.key ++
+              Program.MakerInitRule.part ix 40 64 ++
+            Program.MakerInitRule.part ix 8 32 ++
+          Program.MakerInitRule.part ix 104 4 ++
+        Program.MakerInitRule.part ix 537 40 ++
+      Venue.Wire.encode 8 1 ++
+    Program.MakerInitRule.part ix 108 429
+def Program.MakerInitRule.priceData : Venue.CashWire.Raw → UInt8 → Venue.Wire.Bytes :=
+fun book bump =>
+  Program.MakerRule.priceTag ++ [1, bump] ++ Venue.Governance.asBytes book.account.key ++ List.replicate 40 0
+def Program.MakerInitRule.configured : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun who book ix =>
+  [45, 163, 86, 209, 202, 148, 119, 12, 1] ++ Venue.Governance.asBytes book.account.key ++
+              Program.MakerInitRule.part ix 40 64 ++
+            Program.MakerInitRule.part ix 8 32 ++
+          Venue.Governance.asBytes who.account.key ++
+        Venue.Wire.encode 8 1 ++
+      Program.MakerInitRule.part ix 537 40 ++
+    Program.MakerInitRule.part ix 108 429
+def Program.MakerInitRule.fresh : Venue.CashWire.Raw → Bool :=
+fun a => a.account.writable && a.account.program == 0 && !a.executable && List.isEmpty a.data
+def Program.MakerInitRule.rent : Program.MakerInitRule.Runtime → Nat → Nat :=
+fun rt space => (space + 128) * rt.rate
+def Program.MakerInitRule.create : Program.MakerInitRule.Runtime →
+  Venue.Wire.Bytes →
+    List Venue.CashWire.Raw → List Nat → Option (List Venue.Wire.Bytes × List Nat × List Venue.Wire.Bytes) :=
+fun rt ix accounts funds =>
+  match accounts with
+  | [owner, book, price, sys] =>
+    match funds with
+    | [balance, 0, 0, system] => do
+      guard
+          ((owner.signer && owner.account.writable && Program.MakerInitRule.fresh book &&
+                  Program.MakerInitRule.fresh price &&
+                sys.account.key == 0 &&
+              sys.executable) =
+            true)
+      let __x ← rt.find (Program.MakerInitRule.bookSeeds owner ix)
+      match __x with
+        | (b, bb) => do
+          let __x ← rt.find (Program.MakerInitRule.priceSeeds book)
+          match __x with
+            | (p, pb) => do
+              guard
+                  ((b == book.account.key && p == price.account.key && b != p && owner.account.key != b &&
+                      owner.account.key != p) =
+                    true)
+              have cost : Nat := Program.MakerInitRule.rent rt 619 + Program.MakerInitRule.rent rt 82
+              guard
+                  ((decide (cost ≤ balance) &&
+                      (balance == cost || decide (cost + Program.MakerInitRule.rent rt 0 ≤ balance))) =
+                    true)
+              guard (Program.MakerInitRule.terms rt ix = true)
+              pure
+                  ([owner.data, Program.MakerInitRule.bookData owner ix bb, Program.MakerInitRule.priceData book pb,
+                      sys.data],
+                    [balance - cost, Program.MakerInitRule.rent rt 619, Program.MakerInitRule.rent rt 82, system],
+                    [Program.MakerInitRule.configured owner book ix])
+    | x => none
+  | x => none
+@Program.MakerInitRule.lengths : ∀ {ix : Venue.Wire.Bytes},
+  577 ≤ List.length ix →
+    ∀ (who book : Venue.CashWire.Raw) (bb pb : UInt8),
+      List.length (Program.MakerInitRule.bookData who ix bb) = 619 ∧
+        List.length (Program.MakerInitRule.priceData book pb) = 82 ∧
+          List.length (Program.MakerInitRule.configured who book ix) = 646

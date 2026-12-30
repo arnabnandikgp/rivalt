@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import MakerRule
+import MakerInitRule
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -19,6 +19,7 @@ structure Image where
   signer : Bool
   executable : Bool
   data : Bytes
+  lamports : String
   deriving FromJson
 
 structure Witness where
@@ -33,6 +34,8 @@ structure Bank where
   pdas : List Witness
   slot : String
   time : String
+  rate : Nat
+  base : Nat
   deriving FromJson
 
 def asKey (b : Bytes) := BitVec.ofNat 256 (decode b)
@@ -49,10 +52,24 @@ def fixture (b : Bank) : Except String Json := do
   let service (seeds : List Bytes) := (b.pdas.find? (·.seeds == seeds)).map (fun x => asKey x.address)
   let e : MakerRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,time⟩
   let orig := b.accounts.map ofImage
+  let some funds := b.accounts.mapM (fun a => a.lamports.toNat?) | throw "expected balances"
+  let owners := b.accounts.map (·.program)
+  if b.ix.take 8 == MakerInitRule.selector then
+    unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
+    let find (seeds : List Bytes) := do
+      let hit ← b.pdas.find? (fun x => x.seeds.dropLast == seeds)
+      let some [bump] := hit.seeds.getLast? | none
+      return (asKey hit.address,bump)
+    let rt : MakerInitRule.Runtime := ⟨asKey b.program,find,slot,b.rate⟩
+    let action := MakerInitRule.create rt b.ix orig funds
+    let (post,balances,logs) := action.getD (orig.map (·.data),funds,[])
+    let programs := if action.isSome then (owners.set 1 b.program).set 2 b.program else owners
+    return Json.mkObj [("accepted",toJson action.isSome),("post",toJson post),
+      ("events",toJson logs),("funds",toJson balances),("owners",toJson programs)]
   let action := MakerRule.publish e b.ix orig
   let (post,logs) := action.getD (orig,[])
   return Json.mkObj [("accepted",toJson action.isSome),("post",toJson (post.map (·.data))),
-    ("events",toJson logs)]
+    ("events",toJson logs),("funds",toJson funds),("owners",toJson owners)]
 
 def main : IO Unit := do
   let input ← IO.getStdin

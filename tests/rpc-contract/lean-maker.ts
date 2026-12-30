@@ -1,4 +1,4 @@
-/** Identical signed v1 publications on two fresh local pricing banks. */
+/** Identical signed v1 book creation and publication calls on two fresh local pricing banks. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -36,10 +36,12 @@ function artifact(path: string, table: string, name: string) {
   );
   return code;
 }
+const create = process.argv[4] === "--book";
+const moduleName = create ? "book" : "publish";
 const lean = artifact(
   process.argv[3],
-  "onchain-lean/program/publish.sha256",
-  "publish",
+  "onchain-lean/program/" + moduleName + ".sha256",
+  moduleName,
 );
 const key = (n: number) =>
   getAddressDecoder().decode(new Uint8Array(32).fill(n));
@@ -101,6 +103,11 @@ type Case = {
   ttlSlots?: number;
   bidEnd?: bigint;
   mode?: number;
+  fields?: Partial<typeof shape>;
+  noDomain?: boolean;
+  noMarket?: boolean;
+  noCapital?: boolean;
+  rent?: "short book" | "short price" | "exact";
 };
 
 const cases: [string, Case][] = [
@@ -152,6 +159,98 @@ for (const bookSize of [618, 620, 627])
 for (const priceSize of [81, 83, 90])
   cases.push(["price width " + priceSize, { priceSize }]);
 
+const empty = ladder.map(() => ({ endLots: 0n, offset: 0n, slope: 0n }));
+const full = ladder.map((_, i) => ({
+  endLots: BigInt(i + 1),
+  offset: BigInt(i),
+  slope: 1n,
+}));
+function regions(endLots: bigint, offset: bigint, slope: bigint) {
+  return [
+    { ...ladder[0], slope: 1n },
+    { endLots, offset, slope },
+    ...empty.slice(2),
+  ];
+}
+const createCases: [string, Case][] = [
+  ["create", {}],
+  ["one short of book", { rent: "short book" }],
+  ["one short of price", { rent: "short price" }],
+  ["exact creation rent", { rent: "exact" }],
+  ["no updater", { noUpdater: true }],
+  ["first valid expiry", { expiry: now + 1n }],
+  ["expiry now", { expiry: now }],
+  ["expiry past", { expiry: now - 1n }],
+  ["zero updater live expiry", { noUpdater: true, expiry: 1n }],
+  ["zero domain", { noDomain: true }],
+  ["zero market", { noMarket: true }],
+  ["zero capital", { noCapital: true }],
+  ["disabled", { mode: 0 }],
+  ["reduce only", { mode: 3 }],
+  ["unsupported mode", { mode: 2 }],
+  ["minimum ttl", { ttlSlots: 1 }],
+  ["maximum ttl", { ttlSlots: 800 }],
+  ["zero ttl", { ttlSlots: 0 }],
+  ["long ttl", { ttlSlots: 801 }],
+  ["maximum depth", { bidEnd: 100000000n }],
+  ["too deep", { bidEnd: 100000001n }],
+  ["negative target", { fields: { target: -100000000n } }],
+  ["positive target", { fields: { target: 100000000n } }],
+  ["target below", { fields: { target: -100000001n } }],
+  ["target above", { fields: { target: 100000001n } }],
+  ["minimum int", { fields: { target: -(1n << 63n) } }],
+  ["zero step", { fields: { skewStep: 0n } }],
+  ["large step", { fields: { skewStep: max } }],
+  ["tick limit", { fields: { skewTick: 1000n } }],
+  ["tick above", { fields: { skewTick: 1001n } }],
+  ["long cap", { fields: { longCap: 100000001n } }],
+  ["short cap", { fields: { shortCap: 100000001n } }],
+  ["empty", { fields: { bidCount: 0, askCount: 0, bids: empty, asks: empty } }],
+  ["one side", { fields: { bidCount: 0, bids: empty } }],
+  ["unused region", { fields: { bidCount: 0 } }],
+  ["ninth region", { fields: { askCount: 9 } }],
+  [
+    "all regions",
+    { fields: { askCount: 8, bidCount: 8, asks: full, bids: full } },
+  ],
+  [
+    "repeated endpoint",
+    { fields: { askCount: 2, asks: regions(10n, 0n, 0n) } },
+  ],
+  [
+    "offset below prior",
+    { fields: { askCount: 2, asks: regions(11n, 8n, 0n) } },
+  ],
+  ["offset at prior", { fields: { askCount: 2, asks: regions(11n, 9n, 0n) } }],
+  [
+    "end price limit",
+    { fields: { askCount: 2, asks: regions(12n, 999000n, 1000n) } },
+  ],
+  [
+    "end price above",
+    { fields: { askCount: 2, asks: regions(12n, 999001n, 1000n) } },
+  ],
+  [
+    "offset above",
+    { fields: { askCount: 2, asks: regions(11n, 1000001n, 0n) } },
+  ],
+  ["slope above", { fields: { askCount: 2, asks: regions(11n, 9n, 1001n) } }],
+  [
+    "wide region",
+    { fields: { askCount: 2, asks: regions(100000000n, 9n, 1000n) } },
+  ],
+  ["wrong book", { wrongBook: true }],
+  ["wrong price", { wrongPrice: true }],
+  ["no signature", { signer: false }],
+  ["extra account", { count: 5 }],
+];
+for (const len of [
+  8, 39, 40, 107, 108, 536, 537, 568, 569, 576, 577, 578, 1040,
+])
+  createCases.push(["length " + len, { len }]);
+for (const count of [0, 1, 2, 3])
+  createCases.push(["count " + count, { count }]);
+
 function resize(data: ArrayLike<number>, size: number) {
   const buf = Buffer.alloc(size, 0xa5);
   Buffer.from(data).copy(buf);
@@ -165,15 +264,16 @@ for (const [index, program] of programs.entries()) {
     "onchain-lean/pilots/rust.sha256",
     name,
   );
-  const [bound, bump] = await getProgramDerivedAddress({
-    programAddress: program,
-    seeds: [
-      "book",
-      new Uint8Array(bytes(owner.address)),
-      new Uint8Array(bytes(capital)),
-    ],
-  });
-  for (const [label, o] of cases) {
+  for (const [label, o] of create ? createCases : cases) {
+    const cap = o.noCapital ? zero : capital;
+    const [bound, bump] = await getProgramDerivedAddress({
+      programAddress: program,
+      seeds: [
+        "book",
+        new Uint8Array(bytes(owner.address)),
+        new Uint8Array(bytes(cap)),
+      ],
+    });
     const book = o.wrongBook ? key(61) : bound;
     const [valid, pb] = await getProgramDerivedAddress({
       programAddress: program,
@@ -185,6 +285,15 @@ for (const [index, program] of programs.entries()) {
       time = o.time ?? now;
     const epoch = o.epoch ?? 2n,
       sequence = o.sequence ?? 4n;
+    const curve = {
+      ...shape,
+      mode: o.mode ?? shape.mode,
+      ttlSlots: o.ttlSlots ?? shape.ttlSlots,
+      bids: ladder.map((r, i) =>
+        i === 0 ? { ...r, endLots: o.bidEnd ?? r.endLots } : r,
+      ),
+      ...o.fields,
+    };
     const bookData = resize(
       maker.getBookEncoder().encode({
         version: o.staleBook ? 2 : 1,
@@ -197,14 +306,7 @@ for (const [index, program] of programs.entries()) {
         updater: o.noUpdater ? zero : updater.address,
         expirySlot: o.noUpdater ? 0n : (o.expiry ?? now + 50n),
         structuralEpoch: epoch,
-        shape: {
-          ...shape,
-          mode: o.mode ?? shape.mode,
-          ttlSlots: o.ttlSlots ?? shape.ttlSlots,
-          bids: ladder.map((r, i) =>
-            i === 0 ? { ...r, endLots: o.bidEnd ?? r.endLots } : r,
-          ),
-        },
+        shape: curve,
       }),
       o.bookSize ?? 619,
     );
@@ -224,12 +326,23 @@ for (const [index, program] of programs.entries()) {
     function bank(elf: Buffer) {
       const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
       svm.addProgram(program, elf);
-      for (const wallet of [payer, actor])
-        fundLocalWallet(svm, wallet.address, lamports(1000000000n));
+      const bookRent = svm.minimumBalanceForRentExemption(619n);
+      const cost = bookRent + svm.minimumBalanceForRentExemption(82n);
+      const balance =
+        o.rent === "short book"
+          ? bookRent - 1n
+          : o.rent === "short price"
+            ? cost - 1n
+            : o.rent === "exact"
+              ? cost
+              : 1000000000n;
+      fundLocalWallet(svm, payer.address, lamports(1000000000n));
+      fundLocalWallet(svm, actor.address, lamports(balance));
       const clock = svm.getClock();
       clock.slot = slot;
       clock.unixTimestamp = time;
       svm.setClock(clock);
+      if (create) return svm;
       for (const [address, data] of [
         [book, bookData],
         [price, priceData],
@@ -248,27 +361,45 @@ for (const [index, program] of programs.entries()) {
     }
     const a = bank(rust),
       b = bank(lean);
-    const publish = maker.getPublishInstruction(
-      {
-        actor,
-        book,
-        price,
-        expectedEpoch: o.expectedEpoch ?? epoch,
-        expectedSequence: o.expectedSequence ?? sequence,
-        anchor: o.anchor ?? 1000n,
-      },
-      { programAddress: program },
-    );
+    const action = create
+      ? maker.getCreateBookInstruction(
+          {
+            owner,
+            book,
+            price,
+            domain: o.noDomain ? zero : domain,
+            market: o.noMarket ? zero : market,
+            capital: cap,
+            id: 1,
+            shape: curve,
+            updater: o.noUpdater ? zero : updater.address,
+            expiry: o.expiry ?? (o.noUpdater ? 0n : now + 50n),
+          },
+          { programAddress: program },
+        )
+      : maker.getPublishInstruction(
+          {
+            actor,
+            book,
+            price,
+            expectedEpoch: o.expectedEpoch ?? epoch,
+            expectedSequence: o.expectedSequence ?? sequence,
+            anchor: o.anchor ?? 1000n,
+          },
+          { programAddress: program },
+        );
     const accounts: NonNullable<Instruction["accounts"]>[number][] = [
-      ...publish.accounts,
+      ...action.accounts,
     ];
-    if (o.count === 4) accounts.push({ address: domain, role: 0 });
-    if (o.signer === false) accounts[0] = { address: actor.address, role: 0 };
+    if (o.count === (create ? 5 : 4))
+      accounts.push({ address: domain, role: 0 });
+    if (o.signer === false)
+      accounts[0] = { address: actor.address, role: create ? 1 : 0 };
     if (o.writable === false) accounts[2] = { address: price, role: 0 };
     const ix: Instruction = {
       programAddress: program,
-      accounts: accounts.slice(0, o.count ?? 3),
-      data: resize(publish.data, o.len ?? 32),
+      accounts: accounts.slice(0, o.count ?? accounts.length),
+      data: resize(action.data, o.len ?? action.data.length),
     };
     const signed = await signCanonicalInstructions(
       {
@@ -325,10 +456,20 @@ for (const [index, program] of programs.entries()) {
       const failed = tx instanceof FailedTransactionMetadata;
       const meta = failed ? tx.meta() : tx;
       const error = failed ? svmInstructionError(tx) : null;
-      const calls = meta.innerInstructions().flat().length;
+      const calls = meta
+        .innerInstructions()
+        .flat()
+        .map((inner) => {
+          const ins = inner.instruction();
+          return {
+            program: bytes(keys[ins.programIdIndex()]),
+            accounts: Array.from(ins.accounts(), (i) => bytes(keys[i])),
+            data: Array.from(ins.data()),
+          };
+        });
       const cu = Number(meta.computeUnitsConsumed());
       assert(cu > 0 && cu <= budget.computeUnitLimit);
-      assert.equal(calls, 0);
+      if (!create) assert.equal(calls.length, 0);
       const events = meta
         .logs()
         .filter((x) => x.startsWith("Program data: "))
@@ -337,13 +478,13 @@ for (const [index, program] of programs.entries()) {
         );
       const post = images(svm);
       if (failed) assert.deepEqual(post, initial, label);
-      return { cu, error, post, events };
+      return { cu, error, post, events, calls };
     }
     const first = run(a),
       second = run(b);
     assert.deepEqual(
-      [second.error, second.post, second.events],
-      [first.error, first.post, first.events],
+      [second.error, second.post, second.events, second.calls],
+      [first.error, first.post, first.events, first.calls],
       name + " " + label + " " + JSON.stringify([first.error, second.error]),
     );
     console.log(
@@ -360,7 +501,7 @@ for (const [index, program] of programs.entries()) {
             seeds: [
               [...Buffer.from("book")],
               bytes(owner.address),
-              bytes(capital),
+              bytes(cap),
               [bump],
             ],
             address: bytes(bound),
@@ -370,6 +511,12 @@ for (const [index, program] of programs.entries()) {
             address: bytes(valid),
           },
         ],
+        calls: first.calls,
+        base: Number(a.minimumBalanceForRentExemption(0n)),
+        rate: Number(
+          a.minimumBalanceForRentExemption(1n) -
+            a.minimumBalanceForRentExemption(0n),
+        ),
         post: first.post,
         error: first.error,
         events: first.events,

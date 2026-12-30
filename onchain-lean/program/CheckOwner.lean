@@ -439,7 +439,9 @@ run_cmd do
             `MakerOriginal,`MakerEntered,`MakerSigned,
             `MakerOutcome,`MakerReadback,`MakerFields,
             `MakerComplete,
-            `MakerShape,`MakerLifetime].contains mod do continue
+            `MakerShape,`MakerLifetime,
+            `MakerCurve,`MakerInit,`MakerShapeCheck,
+            `MakerInitRule].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2661,5 +2663,7 @@ run_cmd do
       ``Program.MakerComplete.committed,``Program.MakerComplete.complete,
       ``Program.MakerComplete.accepted,``Program.MakerComplete.refused,
       ``Program.MakerShape.bounded,``Program.MakerShape.limits,
-      ``Program.MakerLifetime.window,``Program.MakerLifetime.inherited] do
+      ``Program.MakerLifetime.window,``Program.MakerLifetime.inherited,
+      ``Program.MakerShapeCheck.regionCheck,``Program.MakerShapeCheck.sideCheck,
+      ``Program.MakerShapeCheck.valid,``Program.MakerInitRule.lengths] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

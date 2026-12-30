@@ -436,3 +436,11 @@ The updated [row receipt](../program/ReleaseCollectRow.lean) retains the actual 
 The [signed driver](../../tests/rpc-contract/lean-maker.ts) adds six cases per maker ID to the original 114. Disabled mode, lifetimes 0, 800 and 801, and final bid depths of 100,000,000 and 100,000,001 all preserve the supplied book on commit. Both Rust and Lean banks and both references agreed. These fixtures characterize publication in isolation. They make no claim that a normal writer can initialize the out-of-range examples.
 
 [The source theorem](../program/MakerLifetime.lean) proves preservation and conditional bounds. [Book writers](../../programs/maker/src/lib.rs) validate the shape with an 800-slot limit. The quote handler checks both elapsed slots and elapsed seconds. The writer and quote proofs remain separate obligations. No production rule changed.
+
+## F057 · Maker creation address errors
+
+**Corrected the comparison program.** With four accounts and valid arguments, supply a book address different from the derived key. Rust refuses with `InvalidSeeds` before the first allocation. The first Lean build `ae006f1c` used the shared initialization helper and returned `InvalidAccountData`. The [maker-specific lookup](../program/MakerInit.lean) now returns `InvalidSeeds` for a key mismatch. A price address mismatch refuses after one attempted allocation. Both cases preserve the original bank on each identity. The original financial creation helper remains unchanged.
+
+## F058 · Maker creation binary
+
+**Open.** The [maker creation binary](../program/book.sha256) at `891e3195` used 8,944 bytes, a 56-byte frame and no heap under compiler `bfc8ff5a`. Lowering, 52 optimization steps and refinement passed. The kernel certificate refused the combined check for separation from the stack cell or placement of CPI account information. Data-length read bounds remain uncertified. The [signed results](../PHASE2.md#maker-book-creation) cover the exercised programs and messages only.
