@@ -640,7 +640,10 @@ run_cmd do
             `LaneCashOracle,`LaneCashProbe,`LaneCashSite,
             `LaneCashMissing,`LaneCashInspect,`LaneCashWidths,
             `LaneCashSnapshot,`LaneCashTerms,`LaneCashRelease,
-            `LaneCashPointers,`LaneCashServices].contains mod do continue
+            `LaneCashPointers,`LaneCashServices,
+            `LaneCashDeposit,`LaneCashTopUp,`LaneCashReplica,
+            `LaneCashIncoming,`LaneCashDepositLimit,`LaneCashReady,
+            `LaneCashDirection].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3870,5 +3873,18 @@ run_cmd do
       ``Program.LaneCashTerms.priceWord,``Program.LaneCashTerms.inputs,
       ``Program.LaneCashRelease.carry,``Program.LaneCashRelease.decision,
       ``Program.LaneCashPointers.required,``Program.LaneCashPointers.moved,
-      ``Program.LaneCashServices.addresses,``Program.LaneCashServices.decision] do
+      ``Program.LaneCashServices.addresses,``Program.LaneCashServices.decision,
+      ``Program.LaneCashDeposit.model,``Program.LaneCashDeposit.sameBytes,
+      ``Program.LaneCashDeposit.unchanged,``Program.LaneCashDeposit.size,
+      ``Program.LaneCashDeposit.claims,``Program.LaneCashDeposit.exactPosition,
+      ``Program.LaneCashTopUp.rule,``Program.LaneCashTopUp.action,
+      ``Program.LaneCashTopUp.model,``Program.LaneCashTopUp.unavailable,
+      ``Program.LaneCashReplica.span,``Program.LaneCashReplica.equal,
+      ``Program.LaneCashReplica.withdrawal,``Program.LaneCashReplica.image,
+      ``Program.LaneCashIncoming.action,``Program.LaneCashIncoming.carry,
+      ``Program.LaneCashDepositLimit.room,``Program.LaneCashDepositLimit.denied,
+      ``Program.LaneCashDepositLimit.stop,``Program.LaneCashReady.incoming,
+      ``Program.LaneCashReady.outgoing,``Program.LaneCashDirection.early,
+      ``Program.LaneCashDirection.incoming,``Program.LaneCashDirection.outgoing,
+      ``Program.LaneCashDirection.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
