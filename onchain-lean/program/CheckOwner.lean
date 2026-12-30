@@ -719,7 +719,9 @@ run_cmd do
             `RestingCalc,`RestingSlot,`RestingCreation,
             `RestingBook,`RestingShare,`RestingFill,
             `RestingRelease,`RestingSettle,`RestingPaths,
-            `RestingPrice,`RestingAdmission,`RestingBasis].contains mod do continue
+            `RestingPrice,`RestingAdmission,`RestingBasis,
+            `RestingTerms,`RestingSplit,`RestingFields,
+            `RestingRows].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4314,5 +4316,11 @@ run_cmd do
       ``Program.RestingAdmission.positive,``Program.RestingAdmission.accepted,
       ``Program.RestingAdmission.bounded,``Program.RestingAdmission.fundedAdmission,
       ``Program.RestingAdmission.replace,``Program.RestingBasis.exactDirection,
-      ``Program.RestingBasis.decision,``Program.RestingBasis.flatBuy] do
+      ``Program.RestingBasis.decision,``Program.RestingBasis.flatBuy,
+      ``Program.RestingSplit.triggerIff,``Program.RestingSplit.checked,
+      ``Program.RestingFields.word,``Program.RestingFields.live,
+      ``Program.RestingFields.earlier,``Program.RestingRows.first,
+      ``Program.RestingRows.shift,``Program.RestingRows.sized,
+      ``Program.RestingRows.pair,``Program.RestingRows.triple,
+      ``Program.RestingRows.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

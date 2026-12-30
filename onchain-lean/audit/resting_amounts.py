@@ -4,10 +4,12 @@ Run from the repo with the Phase 2 LEAN_PATH. No signed or VM results here.
 """
 from collections import Counter
 from fractions import Fraction
+from itertools import product
 import json
 from math import ceil
 from pathlib import Path
 from random import Random
+import struct
 import subprocess
 import tempfile
 
@@ -142,6 +144,25 @@ def compare_prices(exe):
     print(len(rows), "unsigned financial-core placement controls", dict(counts))
 
 
+def compare_terms():
+    # Compare exact lot totals and positive epoch fields on decoded candidate slices.
+    cases = {}
+    for exact, n in product((0, 1), range(5)):
+        for lots in product((0, 1, 2, MAX), repeat=n if n <= 3 else 0):
+            for ordered, epochs, qty in product((True, False), (1, 0), (2, 3, MAX)):
+                data = b"".join(struct.pack("<IQQQQQ", i+1 if ordered else 1, 1, 2, 3, epochs, v)
+                                for i, v in enumerate(lots))
+                split = sum(lots) == qty and sum(x > 0 for x in lots) <= 2
+                valid = 1 <= n <= 3 and (ordered or n == 1) and epochs and (split if exact else not any(lots))
+                cases[" ".join(map(str, [n, qty, exact, *data]))] = str(int(valid))
+    answers = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                      HERE / "RestingTermsCheck.lean"], "\n".join(cases) + "\n")
+    for (row, expected), got in zip(cases.items(), answers, strict=True):
+        if got != expected:
+            raise ValueError(f"candidate slice {row}, expected {expected}, Lean {got}")
+    print(len(cases), "unsigned candidate slices", answers.count("1"), "accepted")
+
+
 def compare():
     rows = list(dict.fromkeys(samples()))
     data = "".join(" ".join(str(int(x)) for x in row) + "\n" for row in rows)
@@ -174,3 +195,4 @@ def compare():
 
 if __name__ == "__main__":
     compare()
+    compare_terms()

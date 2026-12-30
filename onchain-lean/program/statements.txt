@@ -100068,3 +100068,144 @@ Program.RestingBasis.flatBuy : ∀ (p : Int),
       { market := 1, leg := { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 },
         price := p * Venue.Portfolio.unit, index := 0, initial := 1000, maintenance := 500 };
     Program.RestingAdmission.hold [] [] x 1 (100 * Venue.Portfolio.unit) 1 = (p + 9) / 10 + max 0 (100 - p) + 1
+def Program.RestingTerms.trigger : UInt8 → UInt64 → LeanSVM.SolanaM Unit :=
+fun kind price =>
+  LeanSVM.SolanaM.require
+    (kind == 0 && price == 0 || (kind == 1 || kind == 2) && decide (price > 0) && decide (price ≤ 1000000000000000))
+    6025
+def Program.RestingTerms.epochs : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU64 p 4
+  let __do_lift_1 ← LeanSVM.loadU64 p 12
+  let __do_lift_2 ← LeanSVM.loadU64 p 20
+  let __do_lift_3 ← LeanSVM.loadU64 p 28
+  LeanSVM.SolanaM.require (__do_lift != 0 && __do_lift_1 != 0 && __do_lift_2 != 0 && __do_lift_3 != 0) 6025
+def Program.RestingTerms.ascending : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q => do
+  let __do_lift ← LeanSVM.loadU32 p
+  let __do_lift_1 ← LeanSVM.loadU32 q
+  LeanSVM.SolanaM.require (decide (__do_lift < __do_lift_1)) 6025
+def Program.RestingTerms.splitLots : Bool → UInt64 → UInt64 → UInt64 → UInt64 → LeanSVM.SolanaM Unit :=
+fun exact quantity a b c => do
+  LeanSVM.SolanaM.require (decide (b ≤ 18446744073709551615 - a)) 6010
+  have first : UInt64 := a + b
+  LeanSVM.SolanaM.require (decide (c ≤ 18446744073709551615 - first)) 6010
+  have total : UInt64 := first + c
+  if exact = true then LeanSVM.SolanaM.require (total == quantity && (a == 0 || b == 0 || c == 0)) 6025
+    else LeanSVM.SolanaM.require (total == 0) 6025
+def Program.RestingTerms.single : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p quantity exact => do
+  Program.RestingTerms.epochs p
+  let __do_lift ← LeanSVM.loadU64 p 36
+  Program.RestingTerms.splitLots exact quantity __do_lift 0 0
+def Program.RestingTerms.pair : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p quantity exact => do
+  Program.RestingTerms.ascending p (p + 44)
+  Program.RestingTerms.epochs p
+  Program.RestingTerms.epochs (p + 44)
+  let __do_lift ← LeanSVM.loadU64 p 36
+  let __do_lift_1 ← LeanSVM.loadU64 p 80
+  Program.RestingTerms.splitLots exact quantity __do_lift __do_lift_1 0
+def Program.RestingTerms.triple : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p quantity exact => do
+  Program.RestingTerms.ascending p (p + 44)
+  Program.RestingTerms.ascending (p + 44) (p + 88)
+  Program.RestingTerms.epochs p
+  Program.RestingTerms.epochs (p + 44)
+  Program.RestingTerms.epochs (p + 88)
+  let __do_lift ← LeanSVM.loadU64 p 36
+  let __do_lift_1 ← LeanSVM.loadU64 p 80
+  let __do_lift_2 ← LeanSVM.loadU64 p 124
+  Program.RestingTerms.splitLots exact quantity __do_lift __do_lift_1 __do_lift_2
+def Program.RestingTerms.candidates : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p count quantity exact =>
+  if (count == 1) = true then Program.RestingTerms.single p quantity exact
+  else
+    if (count == 2) = true then Program.RestingTerms.pair p quantity exact
+    else
+      if (count == 3) = true then Program.RestingTerms.triple p quantity exact else LeanSVM.SolanaM.require false 6025
+def Program.RestingSplit.Trigger : UInt8 → UInt64 → Prop :=
+fun kind price => kind = 0 ∧ price = 0 ∨ (kind = 1 ∨ kind = 2) ∧ 0 < price.toNat ∧ price.toNat ≤ 1000000000000000
+@Program.RestingSplit.triggerIff : ∀ {s t : LeanSVM.SvmState} {price : LeanSVM.Ptr} {kind : UInt8},
+  Program.RestingTerms.trigger kind price s = LeanSVM.SvmStep.ok () t ↔ Program.RestingSplit.Trigger kind price ∧ t = s
+def Program.RestingSplit.Split : Bool → Nat → Nat → Nat → Nat → Prop :=
+fun exact qty a b c => if exact = true then a + b + c = qty ∧ (a = 0 ∨ b = 0 ∨ c = 0) else a = 0 ∧ b = 0 ∧ c = 0
+@Program.RestingSplit.checked : ∀ {s t : LeanSVM.SvmState} {quantity a b c : LeanSVM.Ptr} {exact : Bool},
+  Program.RestingTerms.splitLots exact quantity a b c s = LeanSVM.SvmStep.ok () t ↔
+    Program.RestingSplit.Split exact (UInt64.toNat quantity) (UInt64.toNat a) (UInt64.toNat b) (UInt64.toNat c) ∧ t = s
+def Program.RestingFields.Live : Venue.Wire.Bytes → Nat → Prop :=
+fun msg i =>
+  0 < Venue.Wire.read msg (i + 4) 8 ∧
+    0 < Venue.Wire.read msg (i + 12) 8 ∧ 0 < Venue.Wire.read msg (i + 20) 8 ∧ 0 < Venue.Wire.read msg (i + 28) 8
+def Program.RestingFields.Earlier : Venue.Wire.Bytes → Nat → Nat → Prop :=
+fun msg i j => Venue.Wire.read msg i 4 < Venue.Wire.read msg j 4
+@Program.RestingFields.word : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (j : Nat) (off : LeanSVM.Ptr),
+      j + UInt64.toNat off + 8 ≤ List.length msg →
+        (s.readU64 (Program.PackedBytes.atOffset p j + off)).toNat = Venue.Wire.read msg (j + UInt64.toNat off) 8
+@Program.RestingFields.live : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {i : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 44 ≤ List.length msg →
+      (Program.RestingTerms.epochs (Program.PackedBytes.atOffset p i) s = LeanSVM.SvmStep.ok () t ↔
+        Program.RestingFields.Live msg i ∧ t = s)
+@Program.RestingFields.earlier : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {i j : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 4 ≤ List.length msg →
+      j + 4 ≤ List.length msg →
+        (Program.RestingTerms.ascending (Program.PackedBytes.atOffset p i) (Program.PackedBytes.atOffset p j) s =
+            LeanSVM.SvmStep.ok () t ↔
+          Program.RestingFields.Earlier msg i j ∧ t = s)
+def Program.RestingRows.lots : Venue.Wire.Bytes → Nat → Nat :=
+fun msg i => Venue.Wire.read msg (i + 36) 8
+def Program.RestingRows.Valid : Venue.Wire.Bytes → Nat → UInt64 → Bool → Nat → Prop :=
+fun msg i quantity exact x =>
+  match x with
+  | 1 =>
+    Program.RestingFields.Live msg i ∧
+      Program.RestingSplit.Split exact quantity.toNat (Program.RestingRows.lots msg i) 0 0
+  | 2 =>
+    Program.RestingFields.Earlier msg i (i + 44) ∧
+      Program.RestingFields.Live msg i ∧
+        Program.RestingFields.Live msg (i + 44) ∧
+          Program.RestingSplit.Split exact quantity.toNat (Program.RestingRows.lots msg i)
+            (Program.RestingRows.lots msg (i + 44)) 0
+  | 3 =>
+    Program.RestingFields.Earlier msg i (i + 44) ∧
+      Program.RestingFields.Earlier msg (i + 44) (i + 88) ∧
+        Program.RestingFields.Live msg i ∧
+          Program.RestingFields.Live msg (i + 44) ∧
+            Program.RestingFields.Live msg (i + 88) ∧
+              Program.RestingSplit.Split exact quantity.toNat (Program.RestingRows.lots msg i)
+                (Program.RestingRows.lots msg (i + 44)) (Program.RestingRows.lots msg (i + 88))
+  | x => False
+@Program.RestingRows.first : ∀ {s t : LeanSVM.SvmState} {f g : LeanSVM.SolanaM Unit} {P Q : Prop},
+  (∀ (u : LeanSVM.SvmState), f s = LeanSVM.SvmStep.ok () u ↔ P ∧ u = s) →
+    (g s = LeanSVM.SvmStep.ok () t ↔ Q ∧ t = s) → ((f >>= fun x => g) s = LeanSVM.SvmStep.ok () t ↔ (P ∧ Q) ∧ t = s)
+Program.RestingRows.shift : ∀ (p : LeanSVM.Ptr) (i k : Nat),
+  Program.PackedBytes.atOffset p i + UInt64.ofNat k = Program.PackedBytes.atOffset p (i + k)
+@Program.RestingRows.sized : ∀ {s t : LeanSVM.SvmState} {p quantity : LeanSVM.Ptr} {exact : Bool}
+  {msg : Venue.Wire.Bytes} {i : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 44 ≤ List.length msg →
+      (Program.RestingTerms.single (Program.PackedBytes.atOffset p i) quantity exact s = LeanSVM.SvmStep.ok () t ↔
+        Program.RestingRows.Valid msg i quantity exact 1 ∧ t = s)
+@Program.RestingRows.pair : ∀ {s t : LeanSVM.SvmState} {p quantity : LeanSVM.Ptr} {exact : Bool}
+  {msg : Venue.Wire.Bytes} {i : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 88 ≤ List.length msg →
+      (Program.RestingTerms.pair (Program.PackedBytes.atOffset p i) quantity exact s = LeanSVM.SvmStep.ok () t ↔
+        Program.RestingRows.Valid msg i quantity exact 2 ∧ t = s)
+@Program.RestingRows.triple : ∀ {s t : LeanSVM.SvmState} {p quantity : LeanSVM.Ptr} {exact : Bool}
+  {msg : Venue.Wire.Bytes} {i : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 132 ≤ List.length msg →
+      (Program.RestingTerms.triple (Program.PackedBytes.atOffset p i) quantity exact s = LeanSVM.SvmStep.ok () t ↔
+        Program.RestingRows.Valid msg i quantity exact 3 ∧ t = s)
+@Program.RestingRows.complete : ∀ {s t : LeanSVM.SvmState} {p count quantity : LeanSVM.Ptr} {exact : Bool}
+  {msg : Venue.Wire.Bytes} {i : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    (UInt64.toNat count ≤ 3 → i + UInt64.toNat count * 44 ≤ List.length msg) →
+      (Program.RestingTerms.candidates (Program.PackedBytes.atOffset p i) count quantity exact s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.RestingRows.Valid msg i quantity exact (UInt64.toNat count) ∧ t = s)
