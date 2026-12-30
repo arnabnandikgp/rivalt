@@ -675,7 +675,11 @@ run_cmd do
             `LaneCashSample,`LaneCashBody,`LaneCashAccounted,
             `LaneCashBodyResult,`LaneCashZone,`LaneCashAllocate,
             `LaneCashSerial,`LaneCashBoot,`LaneCashGeometry,
-            `LaneCashSerialInput].contains mod do continue
+            `LaneCashSerialInput,
+            `LaneCashMetadata,`LaneCashWriteSet,`LaneCashReadback,
+            `LaneCashSerialOutput,`LaneCashBankResult,`LaneCashScan,
+            `LaneCashDistinct,`LaneCashWitnesses,`LaneCashCurrent,
+            `LaneCashOpen,`LaneCashOriginal].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4060,5 +4064,25 @@ run_cmd do
       ``Program.LaneCashBoot.booted,``Program.LaneCashBoot.witnessBank,
       ``Program.LaneCashBoot.started,``Program.LaneCashGeometry.sizes,
       ``Program.LaneCashGeometry.geometry,``Program.LaneCashSerialInput.image,
-      ``Program.LaneCashSerialInput.signed,``Program.LaneCashSerialInput.inputs] do
+      ``Program.LaneCashSerialInput.signed,``Program.LaneCashSerialInput.inputs,
+      ``Program.LaneCashMetadata.same,``Program.LaneCashMetadata.nodup,
+      ``Program.LaneCashMetadata.journal,``Program.LaneCashMetadata.page,
+      ``Program.LaneCashMetadata.pages,``Program.LaneCashWriteSet.tail,
+      ``Program.LaneCashWriteSet.noJournal,``Program.LaneCashWriteSet.fixed,
+      ``Program.LaneCashWriteSet.only,``Program.LaneCashReadback.overwrite,
+      ``Program.LaneCashReadback.segmentRead,``Program.LaneCashReadback.readTail,
+      ``Program.LaneCashSerialOutput.lengthM,``Program.LaneCashSerialOutput.lengthL,
+      ``Program.LaneCashSerialOutput.front,``Program.LaneCashSerialOutput.readback,
+      ``Program.LaneCashBankResult.host,``Program.LaneCashBankResult.decision,
+      ``Program.LaneCashBankResult.body,``Program.LaneCashScan.smaller,
+      ``Program.LaneCashScan.tag,``Program.LaneCashScan.scan,
+      ``Program.LaneCashDistinct.advance,``Program.LaneCashDistinct.unique,
+      ``Program.LaneCashWitnesses.numbers,``Program.LaneCashWitnesses.decision,
+      ``Program.LaneCashWitnesses.clear,``Program.LaneCashWitnesses.original,
+      ``Program.LaneCashCurrent.agreement,``Program.LaneCashCurrent.necessary,
+      ``Program.LaneCashCurrent.check,``Program.LaneCashOpen.parts,
+      ``Program.LaneCashOpen.fields,``Program.LaneCashOpen.revisionCheck,
+      ``Program.LaneCashOpen.rejected,``Program.LaneCashOpen.noCapacity,
+      ``Program.LaneCashOpen.stale,``Program.LaneCashOriginal.pass,
+      ``Program.LaneCashOriginal.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

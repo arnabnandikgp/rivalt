@@ -94422,3 +94422,429 @@ fun a => Program.LaneCashPrior.shard a < Venue.Wire.read a.layout.data 54 2
                   (LeanSVM.Verify.accPtr p xs 4) (Program.LaneCashSerialInput.data p xs 6)
                   (Program.LaneCashSerialInput.data p xs 8) (Program.LaneCashSerial.fixedRows s p xs) ∧
                 Program.LaneCashSample.Message z (Program.OwnerPair.message p xs) (Program.BankWire.message s p xs len)
+def Program.LaneCashMetadata.header : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun x => { account := x.account, signer := x.signer, executable := x.executable, data := [] }
+def Program.LaneCashMetadata.Unique : List Venue.CashWire.Raw → Prop :=
+fun xs => (List.map (fun x => x.account.key) xs).Nodup
+@Program.LaneCashMetadata.same : ∀ {rows : List Venue.CashWire.Raw} {x y : Venue.CashWire.Raw},
+  Program.LaneCashMetadata.Unique rows → x ∈ rows → y ∈ rows → x.account.key = y.account.key → x = y
+@Program.LaneCashMetadata.nodup : ∀ {rows xs' : List Venue.CashWire.Raw},
+  Program.LaneCashMetadata.Unique rows →
+    List.map Program.LaneCashMetadata.header xs' = List.map Program.LaneCashMetadata.header rows →
+      Program.LaneCashMetadata.Unique xs'
+@Program.LaneCashMetadata.journal : ∀ {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {e : Venue.Governance.Env} {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request},
+  Program.LaneCashMetadata.Unique rows →
+    Program.LaneCashPlan.plan e a rows req = some plan →
+      List.map Program.LaneCashMetadata.header (Program.LaneCashPlan.journal plan rows) =
+        List.map Program.LaneCashMetadata.header rows
+@Program.LaneCashMetadata.page : ∀ {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {n : Nat}
+  {item : Venue.CashWire.Raw} {loc : Venue.Tick.Location} {c : Venue.Tick.Cell} {l : Venue.CashWire.Raw},
+  Program.LaneCashMetadata.Unique rows →
+    Venue.Tick.find e l n loc rows = some (item, c) →
+      ∀ (update : Venue.Tick.Cell),
+        List.map Program.LaneCashMetadata.header (Venue.Tick.replace rows (Venue.Tick.writeCell item loc update)) =
+          List.map Program.LaneCashMetadata.header rows
+@Program.LaneCashMetadata.pages : ∀ {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {e : Venue.Governance.Env} {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request}
+  {out : Venue.Tick.Change},
+  Program.LaneCashMetadata.Unique rows →
+    Program.LaneCashPlan.plan e a rows req = some plan →
+      Program.LaneCashHost.placement e a rows plan = some out →
+        List.map Program.LaneCashMetadata.header out.pages = List.map Program.LaneCashMetadata.header rows
+def Program.LaneCashWriteSet.writes : Nat → Prop :=
+fun i => i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 8 ∨ 9 ≤ i
+def Program.LaneCashWriteSet.Excluded : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun p xs j =>
+  ∀ (i : Nat),
+    i < xs.length →
+      Program.LaneCashWriteSet.writes i →
+        ¬LeanSVM.Verify.inSpanNat (Program.LaneCashSerialInput.data p xs i)
+            (Program.BankTable.descriptor xs i).dataLen.toNat j
+@Program.LaneCashWriteSet.tail : ∀ {s : LeanSVM.SvmState} {j p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key}
+  (h : Program.LaneCashSerial.Input s p len xs keys),
+  Program.LaneCashWriteSet.Excluded p xs j →
+    0 < (Program.BankWithdrawalLayout.zone ⋯ keys).size k →
+      ¬LeanSVM.Verify.inSpanNat ((Program.BankWithdrawalLayout.zone ⋯ keys).ptr k)
+          ((Program.BankWithdrawalLayout.zone ⋯ keys).size k) j
+@Program.LaneCashWriteSet.noJournal : ∀ {j : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {D : Program.CollectPoolLocator.Layout}
+  {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a rows req = some plan →
+    Program.CollectPoolLocator.Sized D rows →
+      (∀ (k : Venue.CashAccounts.Key), 0 < D.size k → ¬LeanSVM.Verify.inSpanNat (D.ptr k) (D.size k) j) →
+        Program.LaneCashBank.outside D plan j
+@Program.LaneCashWriteSet.fixed : ∀ {s : LeanSVM.SvmState} {j p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i n : Nat},
+  Program.LaneCashWriteSet.Excluded p xs j →
+    i < xs.length →
+      Program.LaneCashWriteSet.writes i →
+        List.length (Program.BankTable.record s p xs i).data = n →
+          ¬LeanSVM.Verify.inSpanNat (Program.LaneCashSerialInput.data p xs i) n j
+@Program.LaneCashWriteSet.only : ∀ {s u z : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request} {out : Venue.Tick.Change}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat}
+  {h : Program.LaneCashSerial.Input s p len xs keys},
+  Program.LaneCashSerial.Started s z p len ctx xs keys e used h →
+    Program.LaneCashGeometry.Sizes (Program.LaneCashSerial.fixedRows s p xs) →
+      Program.LaneCashPlan.plan e (Program.LaneCashSerial.fixedRows s p xs)
+            (Program.BankWithdrawalTable.tailRows s p xs) req =
+          some plan →
+        Program.LaneCashFinalState.Committed (Program.BankWithdrawalLayout.zone ⋯ keys) z u ctx
+            (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 4)
+            (Program.LaneCashSerialInput.data p xs 8) (Program.LaneCashSerial.fixedRows s p xs)
+            (Program.BankWithdrawalTable.tailRows s p xs) plan out →
+          Program.BankRegion.Only s u p xs Program.LaneCashWriteSet.writes
+@Program.LaneCashReadback.overwrite : ∀ {x y : Venue.CashWire.Raw},
+  Program.LaneCashMetadata.header y = Program.LaneCashMetadata.header x →
+    { account := x.account, signer := x.signer, executable := x.executable, data := y.data } = y
+@Program.LaneCashReadback.segmentRead : ∀ {s u : LeanSVM.SvmState} {rows : List Venue.CashWire.Raw}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {i n : Nat}
+  (h : Program.LaneCashSerial.Input s p len xs keys),
+  9 ≤ i →
+    i + n ≤ xs.length →
+      List.map Program.LaneCashMetadata.header rows =
+          List.map Program.LaneCashMetadata.header (Program.BankWithdrawalTable.segment s p xs i n) →
+        Program.CollectPoolLocator.Sized (Program.BankWithdrawalLayout.zone ⋯ keys) rows →
+          Program.CollectPoolLocator.Data (Program.BankWithdrawalLayout.zone ⋯ keys) u rows →
+            Program.BankWithdrawalTable.segment u p xs i n = rows
+@Program.LaneCashReadback.readTail : ∀ {s u : LeanSVM.SvmState} {a : Program.LaneCashWire.Accounts}
+  {e : Venue.Governance.Env} {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request}
+  {out : Venue.Tick.Change} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} (h : Program.LaneCashSerial.Input s p len xs keys),
+  Program.LaneCashPlan.plan e a (Program.BankWithdrawalTable.tailRows s p xs) req = some plan →
+    Program.LaneCashHost.placement e a (Program.BankWithdrawalTable.tailRows s p xs) plan = some out →
+      Program.CollectPoolLocator.Sized (Program.BankWithdrawalLayout.zone ⋯ keys) out.pages →
+        Program.CollectPoolLocator.Data (Program.BankWithdrawalLayout.zone ⋯ keys) u out.pages →
+          Program.BankWithdrawalTable.tailRows u p xs = out.pages
+@Program.LaneCashSerialOutput.lengthM : ∀ {a : Program.LaneCashWire.Accounts} {plan : Program.LaneCashPlan.Plan},
+  Program.LaneCashProvisional.Shape a →
+    List.length (Program.LaneCashOutcome.margin a plan).data = List.length a.margin.data
+@Program.LaneCashSerialOutput.lengthL : ∀ {a : Program.LaneCashWire.Accounts},
+  Program.LaneCashGeometry.Sizes a → List.length (Program.LaneCashRevisions.book a).data = List.length a.lane.data
+@Program.LaneCashSerialOutput.front : ∀ {s u z : LeanSVM.SvmState} {ctx : LeanSVM.Ptr}
+  {plan : Program.LaneCashPlan.Plan} {out : Venue.Tick.Change} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key}
+  (h : Program.LaneCashSerial.Input s p len xs keys),
+  Program.LaneCashGeometry.Sizes (Program.LaneCashSerial.fixedRows s p xs) →
+    Program.BankRetain.Preserved s u p xs len Program.LaneCashWriteSet.writes →
+      Program.LaneCashFinalState.Committed (Program.BankWithdrawalLayout.zone ⋯ keys) z u ctx
+          (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 4)
+          (Program.LaneCashSerialInput.data p xs 8) (Program.LaneCashSerial.fixedRows s p xs)
+          (Program.BankWithdrawalTable.tailRows s p xs) plan out →
+        List.length out.location = 27 →
+          Program.LaneCashSerial.fixedRows u p xs =
+            Program.LaneCashOutcome.updated (Program.LaneCashSerial.fixedRows s p xs) plan out.location
+@Program.LaneCashSerialOutput.readback : ∀ {s u z : LeanSVM.SvmState} {ctx : LeanSVM.Ptr}
+  {plan : Program.LaneCashPlan.Plan} {out : Venue.Tick.Change} {rt : Program.LaneCashHost.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat}
+  {h : Program.LaneCashSerial.Input s p len xs keys},
+  Program.LaneCashSerial.Started s z p len ctx xs keys rt.venue used h →
+    Program.LaneCashReceipt.Allowed rt (Program.LaneCashSerial.fixedRows s p xs)
+        (Program.BankWithdrawalTable.tailRows s p xs) (Program.BankWire.message s p xs len) plan out →
+      Program.LaneCashFinalState.Committed (Program.BankWithdrawalLayout.zone ⋯ keys) z u ctx
+          (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 4)
+          (Program.LaneCashSerialInput.data p xs 8) (Program.LaneCashSerial.fixedRows s p xs)
+          (Program.BankWithdrawalTable.tailRows s p xs) plan out →
+        Program.BankRetain.Preserved s u p xs len Program.LaneCashWriteSet.writes ∧
+          Program.BankTable.records u p xs =
+            (Program.LaneCashHost.commit rt.venue (Program.LaneCashSerial.fixedRows s p xs) plan
+                (Program.LaneCashWire.terms (Program.BankWire.message s p xs len)) out).rows
+def Program.LaneCashBankResult.Matches : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Program.LaneCashHost.Runtime → List Venue.CashWire.Raw → LeanSVM.SvmStep Unit → Prop :=
+fun s p len xs rt accounts step =>
+  have host := Program.LaneCashHost.execute rt (Program.BankWire.message s p xs len) accounts;
+  match step with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.BankOriginal.Unique xs ∧
+      9 ≤ xs.length ∧
+        accounts = Program.BankTable.records s p xs ∧
+          (∃ plan out,
+              Program.LaneCashReceipt.Allowed rt (Program.LaneCashSerial.fixedRows s p xs)
+                (Program.BankWithdrawalTable.tailRows s p xs) (Program.BankWire.message s p xs len) plan out) ∧
+            host.committed = true ∧
+              Program.BankRetain.Preserved s post p xs len Program.LaneCashWriteSet.writes ∧
+                Program.BankTable.records post p xs = host.rows ∧
+                  Program.OwnerEvents.traceOf post =
+                    Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s host.events)
+  | LeanSVM.SvmStep.err code post =>
+    host.committed = false ∧
+      host.rows = accounts ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s ∧
+          Program.LaneCashHost.logs host = [] ∧
+            Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s host.events)
+@Program.LaneCashBankResult.host : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} (rt : Program.LaneCashHost.Runtime),
+  9 ≤ xs.length →
+    Program.LaneCashHost.execute rt msg (Program.BankTable.records s p xs) =
+      Program.LaneCashHost.attempt rt (Program.LaneCashSerial.fixedRows s p xs)
+        (Program.BankWithdrawalTable.tailRows s p xs) msg
+@Program.LaneCashBankResult.decision : ∀ {s : LeanSVM.SvmState} {rt : Program.LaneCashHost.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {step : LeanSVM.SvmStep Unit}
+  {accounts : List Venue.CashWire.Raw},
+  Program.LaneCashBankResult.Matches s p len xs rt accounts step →
+    ((Program.LaneCashHost.execute rt (Program.BankWire.message s p xs len) accounts).committed = true ↔
+      ∃ u, step = LeanSVM.SvmStep.ok () u)
+@Program.LaneCashBankResult.body : ∀ {s z : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {rt : Program.LaneCashHost.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat}
+  {h : Program.LaneCashSerial.Input s p len xs keys} {op : LeanSVM.SolanaM Unit},
+  Program.LaneCashSerial.Started s z p len ctx xs keys rt.venue used h →
+    Program.LaneCashAccounted.Result (Program.BankWithdrawalLayout.zone ⋯ keys) z ctx (LeanSVM.Verify.accPtr p xs 3)
+        (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 4) (Program.LaneCashSerialInput.data p xs 8)
+        (Program.LaneCashSerial.fixedRows s p xs) (Program.BankWithdrawalTable.tailRows s p xs) rt
+        (Program.BankWire.message s p xs len) op →
+      Program.LaneCashBankResult.Matches s p len xs rt (Program.BankTable.records s p xs) (op z)
+def Program.LaneCashScan.markers : List LeanSVM.Verify.SerializedAccSpec → Nat → Nat → List UInt8 :=
+fun xs i n => List.map (Program.BankWithdrawalCursor.marker xs) (List.range' (i + 1) n)
+def Program.LaneCashScan.safe : UInt8 → Bool :=
+fun i => i != 3 && i != 4 && i != 5 && i != 8
+@Program.LaneCashScan.smaller : ∀ {n : Nat} (count : LeanSVM.Ptr),
+  UInt64.toNat count = n + 1 → count ≠ 0 ∧ UInt64.toNat (count - 1) = n
+@Program.LaneCashScan.tag : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      i < xs.length →
+        LeanSVM.rawLoadU8 (LeanSVM.Verify.accPtr p xs i) t =
+          LeanSVM.SvmStep.ok (Program.BankWithdrawalCursor.marker xs i) t
+@Program.LaneCashScan.scan : ∀ {s t : LeanSVM.SvmState} {p len count : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i n used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      i + n < xs.length →
+        UInt64.toNat count = n →
+          Program.LaneCashGuard.scan (LeanSVM.Verify.accPtr p xs i) count t =
+            if (Program.LaneCashScan.markers xs i n).all Program.LaneCashScan.safe = true then
+              LeanSVM.SvmStep.ok (LeanSVM.Verify.accPtr p xs (i + n)) t
+            else LeanSVM.SvmStep.err 2040 t
+def Program.LaneCashDistinct.stepMask : UInt8 → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun i seen =>
+  if (i == 255) = true then pure seen
+  else do
+    LeanSVM.SolanaM.require (decide (i < 9)) 6008
+    have bit : UInt64 := 1 <<< i.toUInt64
+    LeanSVM.SolanaM.require (seen &&& bit == 0) 6008
+    pure (seen ||| bit)
+def Program.LaneCashDistinct.insert : UInt8 → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun i seen =>
+  if i = 255 then some seen
+  else if i < 9 ∧ seen &&& 1 <<< i.toUInt64 = 0 then some (seen ||| 1 <<< i.toUInt64) else none
+def Program.LaneCashDistinct.fold : List UInt8 → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun x x_1 => List.brecOn (motive := fun x => LeanSVM.Ptr → Option LeanSVM.Ptr) x Program.LaneCashDistinct.fold._f x_1
+def Program.LaneCashDistinct.outcome : LeanSVM.SvmState → Option LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s v =>
+  match v with
+  | some y => LeanSVM.SvmStep.ok y s
+  | none => LeanSVM.SvmStep.err 6008 s
+Program.LaneCashDistinct.advance : ∀ (i : UInt8) (seen : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.LaneCashDistinct.stepMask i seen s =
+    Program.LaneCashDistinct.outcome s (Program.LaneCashDistinct.insert i seen)
+@Program.LaneCashDistinct.unique : ∀ {s t : LeanSVM.SvmState} {p len count : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i n used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      i + n < xs.length →
+        UInt64.toNat count = n →
+          ∀ (seen : LeanSVM.Ptr),
+            Program.LaneCashGuard.unique (LeanSVM.Verify.accPtr p xs i) count seen t =
+              Program.LaneCashDistinct.outcome t
+                (Program.LaneCashDistinct.fold (Program.LaneCashScan.markers xs i n) seen)
+def Program.LaneCashWitnesses.answer : LeanSVM.SvmState →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s xs =>
+  have tags := Program.LaneCashScan.markers xs 8 (xs.length - 9);
+  if tags.all Program.LaneCashScan.safe = true then
+    if xs.length ≤ 73 then Program.LaneCashDistinct.outcome s (Program.LaneCashDistinct.fold tags 0)
+    else LeanSVM.SvmStep.err 6011 s
+  else LeanSVM.SvmStep.err 2040 s
+@Program.LaneCashWitnesses.numbers : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length → (UInt64.ofNat xs.length - 9).toNat = xs.length - 9 ∧ (UInt64.ofNat xs.length ≤ 73 ↔ xs.length ≤ 73)
+@Program.LaneCashWitnesses.decision : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.GovernInput.Frame s t used →
+        Program.LaneCashGuard.witnesses (LeanSVM.Verify.accPtr p xs 8) (UInt64.ofNat xs.length) t =
+          Program.LaneCashWitnesses.answer t xs
+@Program.LaneCashWitnesses.clear : ∀ {tags : List UInt8},
+  (∀ (x : UInt8), x ∈ tags → x = 255) →
+    tags.all Program.LaneCashScan.safe = true ∧ Program.LaneCashDistinct.fold tags 0 = some 0
+@Program.LaneCashWitnesses.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat},
+  Program.LaneCashSerial.Input s p len xs keys →
+    Program.GovernInput.Frame s t used →
+      Program.LaneCashGuard.witnesses (LeanSVM.Verify.accPtr p xs 8) (UInt64.ofNat xs.length) t =
+        if xs.length ≤ 73 then LeanSVM.SvmStep.ok 0 t else LeanSVM.SvmStep.err 6011 t
+def Program.LaneCashCurrent.authorized : Program.FirmRule.Env → Program.LaneCashWire.Accounts → Prop :=
+fun env a =>
+  (List.map (fun x => x.account.key) (Program.LaneCashWire.roles a)).Nodup ∧
+    a.owner.signer = true ∧
+      Program.LaneCashWire.writable a = true ∧
+        Program.LaneCashWire.issued env a = true ∧
+          Program.LaneCashWire.root env a = true ∧
+            Program.LaneCashWire.isolated env a = true ∧
+              Program.LaneCashWire.directory env a = true ∧ Program.LaneCashSerialInput.shardOK a
+def Program.LaneCashCurrent.Front : Program.FirmRule.Env → Program.LaneCashWire.Accounts → Venue.Wire.Bytes → Prop :=
+fun env a msg => Program.LaneCashWire.signed msg = true ∧ Program.LaneCashCurrent.authorized env a
+@Program.LaneCashCurrent.agreement : ∀ {a : Program.LaneCashWire.Accounts} {msg : Venue.Wire.Bytes}
+  {env : Program.FirmRule.Env},
+  Program.LaneCashCurrent.Front env a msg →
+    Program.LaneCashWire.bound env a msg = Program.LaneCashWire.current a (Program.LaneCashWire.terms msg)
+@Program.LaneCashCurrent.necessary : ∀ {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {plan : Program.LaneCashPlan.Plan} {rt : Program.LaneCashHost.Runtime},
+  Program.LaneCashHost.prepare rt a rows msg = some plan →
+    Program.LaneCashCurrent.Front (Program.LaneCashHost.clearing rt) a msg ∧
+      Program.LaneCashHost.separate a rows = true ∧
+        Program.LaneCashWire.current a (Program.LaneCashWire.terms msg) = true
+@Program.LaneCashCurrent.check : ∀ {t : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {msg : Venue.Wire.Bytes} {ma rec : LeanSVM.Ptr},
+  Program.LaneCashSample.Message t ix msg →
+    Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr ma) a.margin.data →
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr rec) a.execution.data →
+        List.length a.margin.data = 1698 →
+          List.length a.execution.data = 124 →
+            Program.LaneCashAllocate.current ma rec ix t =
+              if Program.LaneCashWire.current a (Program.LaneCashWire.terms msg) = true then LeanSVM.SvmStep.ok () t
+              else LeanSVM.SvmStep.err 6023 t
+def Program.LaneCashOpen.run : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.LaneCash.run (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 6) (LeanSVM.Verify.accPtr p xs 7)
+    (LeanSVM.Verify.accPtr p xs 8) (Program.OwnerPair.message p xs) (Program.OwnerPair.program p xs len)
+    (UInt64.ofNat xs.length)
+def Program.LaneCashOpen.check : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p xs =>
+  Program.LaneCashAllocate.current (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 8)
+    (Program.OwnerPair.message p xs)
+def Program.LaneCashOpen.beginRun : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len xs =>
+  Program.LaneCashAllocate.boot (Program.LaneCashSerial.args p xs len) (LeanSVM.Verify.accPtr p xs 8)
+    (UInt64.ofNat xs.length)
+def Program.LaneCashOpen.body : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs ctx extra =>
+  Program.LaneCashBody.run ctx (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5)
+    (LeanSVM.Verify.accPtr p xs 4) (Program.LaneCashSerialInput.data p xs 6) (Program.LaneCashSerialInput.data p xs 8)
+    (Program.LaneCashSerialInput.data p xs 7) (Program.OwnerPair.message p xs) extra
+Program.LaneCashOpen.parts : ∀ (p len : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
+  Program.LaneCashOpen.run p len xs = do
+    let extra ← Program.LaneCashGuard.witnesses (LeanSVM.Verify.accPtr p xs 8) (UInt64.ofNat xs.length)
+    Program.LaneCashOpen.check p xs
+    let ctx ← Program.LaneCashOpen.beginRun p len xs
+    Program.LaneCashOpen.body p xs ctx extra
+@Program.LaneCashOpen.fields : ∀ {a : Program.LaneCashWire.Accounts} {msg : Venue.Wire.Bytes}
+  {env : Program.FirmRule.Env},
+  Program.LaneCashCurrent.Front env a msg →
+    33 ≤ List.length msg ∧
+      List.length a.margin.data = 1698 ∧ List.length a.execution.data = 124 ∧ Program.LaneCashSerialInput.shardOK a
+@Program.LaneCashOpen.revisionCheck : ∀ {s t : LeanSVM.SvmState} {env : Program.FirmRule.Env} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat},
+  Program.LaneCashSerial.Input s p len xs keys →
+    Program.GovernInput.Frame s t used →
+      Program.LaneCashCurrent.Front env (Program.LaneCashSerial.fixedRows s p xs)
+          (Program.BankWire.message s p xs len) →
+        Program.LaneCashOpen.check p xs t =
+          if
+              Program.LaneCashWire.current (Program.LaneCashSerial.fixedRows s p xs)
+                  (Program.LaneCashWire.terms (Program.BankWire.message s p xs len)) =
+                true then
+            LeanSVM.SvmStep.ok () t
+          else LeanSVM.SvmStep.err 6023 t
+@Program.LaneCashOpen.rejected : ∀ {s t : LeanSVM.SvmState} {rt : Program.LaneCashHost.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  9 ≤ xs.length →
+    Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+      Program.LaneCashHost.prepare rt (Program.LaneCashSerial.fixedRows s p xs)
+            (Program.BankWithdrawalTable.tailRows s p xs) (Program.BankWire.message s p xs len) =
+          none →
+        ∀ (code : LeanSVM.Ptr),
+          Program.LaneCashBankResult.Matches s p len xs rt (Program.BankTable.records s p xs)
+            (LeanSVM.SvmStep.err code t)
+@Program.LaneCashOpen.noCapacity : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes} {rt : Program.LaneCashHost.Runtime}
+  {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  73 < xs.length →
+    Program.LaneCashHost.prepare rt (Program.LaneCashSerial.fixedRows s p xs)
+        (Program.BankWithdrawalTable.tailRows s p xs) msg =
+      none
+@Program.LaneCashOpen.stale : ∀ {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {rt : Program.LaneCashHost.Runtime},
+  Program.LaneCashWire.current a (Program.LaneCashWire.terms msg) = false →
+    Program.LaneCashHost.prepare rt a rows msg = none
+def Program.LaneCashOriginal.Available : {s : LeanSVM.SvmState} →
+  {p len : LeanSVM.Ptr} →
+    {xs : List LeanSVM.Verify.SerializedAccSpec} →
+      {keys : Nat → Venue.CashAccounts.Key} →
+        Program.LaneCashSerial.Input s p len xs keys → Program.LaneCashHost.Runtime → LeanSVM.SvmState → Nat → Prop :=
+fun {s} {p len} {xs} {keys} h rt t used =>
+  ∀ (z : LeanSVM.SvmState),
+    Program.LaneCashOpen.beginRun p len xs t = LeanSVM.SvmStep.ok (Program.LaneCashAllocate.base t) z →
+      Program.LaneCashSerial.Started s z p len (Program.LaneCashAllocate.base t) xs keys rt.venue used h →
+        Program.LaneCashChain.Services (Program.BankWithdrawalLayout.zone ⋯ keys) z (Program.LaneCashAllocate.base t)
+          (Program.LaneCashSerialInput.data p xs 3) (Program.LaneCashSerialInput.data p xs 5)
+          (Program.LaneCashSerialInput.data p xs 4) (Program.LaneCashSerialInput.data p xs 6)
+          (Program.LaneCashSerialInput.data p xs 8)
+          (Program.LaneCashSample.amountWord (Program.BankWire.message s p xs len))
+          (Program.LaneCashSerialInput.data p xs 7) (Program.LaneCashSerial.fixedRows s p xs)
+          (Program.BankWithdrawalTable.tailRows s p xs) rt.venue
+          (Program.LaneCashWire.terms (Program.BankWire.message s p xs len))
+structure Program.LaneCashOriginal.Context {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key}
+  (h : Program.LaneCashSerial.Input s p len xs keys) (rt : Program.LaneCashHost.Runtime) (t : LeanSVM.SvmState)
+  (used : Nat) : Prop
+number of parameters: 9
+fields:
+  Program.LaneCashOriginal.Context.frame : Program.GovernInput.Frame s t used
+  Program.LaneCashOriginal.Context.space : 3416 < t.stackSp.toNat
+  Program.LaneCashOriginal.Context.aligned : t.stackSp.toNat % 8 = 0
+  Program.LaneCashOriginal.Context.slot : s.slot.toNat = rt.venue.clock.slot
+  Program.LaneCashOriginal.Context.now : s.unixTimestamp.toBitVec.toInt = rt.venue.clock.time
+  Program.LaneCashOriginal.Context.checked : Program.LaneCashCurrent.Front (Program.LaneCashHost.clearing rt)
+      (Program.LaneCashSerial.fixedRows s p xs) (Program.BankWire.message s p xs len)
+  Program.LaneCashOriginal.Context.calls : xs.length ≤ 73 →
+      Program.LaneCashWire.current (Program.LaneCashSerial.fixedRows s p xs)
+            (Program.LaneCashWire.terms (Program.BankWire.message s p xs len)) =
+          true →
+        Program.LaneCashOriginal.Available h rt t used
+constructor:
+  Program.LaneCashOriginal.Context.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key}
+    {h : Program.LaneCashSerial.Input s p len xs keys} {rt : Program.LaneCashHost.Runtime} {t : LeanSVM.SvmState}
+    {used : Nat} (frame : Program.GovernInput.Frame s t used) (space : 3416 < t.stackSp.toNat)
+    (aligned : t.stackSp.toNat % 8 = 0) (slot : s.slot.toNat = rt.venue.clock.slot)
+    (now : s.unixTimestamp.toBitVec.toInt = rt.venue.clock.time)
+    (checked :
+      Program.LaneCashCurrent.Front (Program.LaneCashHost.clearing rt) (Program.LaneCashSerial.fixedRows s p xs)
+        (Program.BankWire.message s p xs len))
+    (calls :
+      xs.length ≤ 73 →
+        Program.LaneCashWire.current (Program.LaneCashSerial.fixedRows s p xs)
+              (Program.LaneCashWire.terms (Program.BankWire.message s p xs len)) =
+            true →
+          Program.LaneCashOriginal.Available h rt t used) :
+    Program.LaneCashOriginal.Context h rt t used
+@Program.LaneCashOriginal.pass : ∀ {s t : LeanSVM.SvmState} {rt : Program.LaneCashHost.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat}
+  {h : Program.LaneCashSerial.Input s p len xs keys},
+  Program.LaneCashOriginal.Context h rt t used →
+    xs.length ≤ 73 →
+      Program.LaneCashWire.current (Program.LaneCashSerial.fixedRows s p xs)
+            (Program.LaneCashWire.terms (Program.BankWire.message s p xs len)) =
+          true →
+        ∃ z,
+          Program.LaneCashOpen.beginRun p len xs t = LeanSVM.SvmStep.ok (Program.LaneCashAllocate.base t) z ∧
+            Program.LaneCashBankResult.Matches s p len xs rt (Program.BankTable.records s p xs)
+              (Program.LaneCashOpen.body p xs (Program.LaneCashAllocate.base t) 0 z)
+@Program.LaneCashOriginal.decision : ∀ {s t : LeanSVM.SvmState} {rt : Program.LaneCashHost.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {used : Nat}
+  {h : Program.LaneCashSerial.Input s p len xs keys},
+  Program.LaneCashOriginal.Context h rt t used →
+    Program.LaneCashBankResult.Matches s p len xs rt (Program.BankTable.records s p xs)
+      (Program.LaneCashOpen.run p len xs t)
