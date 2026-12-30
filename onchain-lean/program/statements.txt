@@ -75349,3 +75349,553 @@ fun s p xs r =>
               true →
             Program.LaneEndResponse.Response s t p xs (Program.LaneEndRowBank.rowOp s p xs i n pid k) k
               (Program.LaneEndResponse.witnesses s p xs e find)
+structure Program.LaneEndPostSetup.Context (s t : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (n pid : LeanSVM.Ptr) (used : Nat) (e : Program.FirmRule.Env)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Prop
+number of parameters: 10
+fields:
+  Program.LaneEndPostSetup.Context.frame : Program.GovernInput.Frame s t used
+  Program.LaneEndPostSetup.Context.size : 6 + UInt64.toNat n = xs.length
+  Program.LaneEndPostSetup.Context.program : Program.Address.Stored t pid e.clearing
+  Program.LaneEndPostSetup.Context.space : 904 < t.stackSp.toNat
+  Program.LaneEndPostSetup.Context.aligned : t.stackSp.toNat % 8 = 0
+  Program.LaneEndPostSetup.Context.slots : Venue.Wire.read (Program.BankTable.record s p xs 3).data 150 4 ≤ 16
+  Program.LaneEndPostSetup.Context.enabled : (Venue.CashWire.byte (Program.BankTable.record s p xs 4) 190).toNat = 1 ∨
+      (Venue.CashWire.byte (Program.BankTable.record s p xs 4) 190).toNat = 2
+  Program.LaneEndPostSetup.Context.live : Venue.CashWire.byte (Program.BankTable.record s p xs 5) 44 = 0
+  Program.LaneEndPostSetup.Context.ownerService : Program.LaneEndFind.answer (t.stackSp - 128 + 88)
+        (Program.LaneEndFind.search t (Program.LaneEndBankRows.ptr p xs 3) pid) =
+      find (Program.LaneEndWitness.residualSeeds (Program.BankTable.record s p xs 3))
+  Program.LaneEndPostSetup.Context.cashService : ∀ (u : LeanSVM.SvmState),
+      Program.GovernInput.Frame t u 128 →
+        ∀ (j : Nat),
+          5 < j →
+            j < xs.length →
+              Program.LaneEndLedgerView.cfg e (Program.BankTable.record s p xs 3) (Program.LaneEndLookup.tail s p xs) =
+                  some (Program.BankTable.record s p xs j) →
+                Program.LaneEndDomain.Service u (Program.LaneEndBankRows.ptr p xs j) pid
+                  (Program.BankTable.record s p xs j) find
+constructor:
+  Program.LaneEndPostSetup.Context.mk {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {n pid : LeanSVM.Ptr} {used : Nat} {e : Program.FirmRule.Env}
+    {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} (frame : Program.GovernInput.Frame s t used)
+    (size : 6 + UInt64.toNat n = xs.length) (program : Program.Address.Stored t pid e.clearing)
+    (space : 904 < t.stackSp.toNat) (aligned : t.stackSp.toNat % 8 = 0)
+    (slots : Venue.Wire.read (Program.BankTable.record s p xs 3).data 150 4 ≤ 16)
+    (enabled :
+      (Venue.CashWire.byte (Program.BankTable.record s p xs 4) 190).toNat = 1 ∨
+        (Venue.CashWire.byte (Program.BankTable.record s p xs 4) 190).toNat = 2)
+    (live : Venue.CashWire.byte (Program.BankTable.record s p xs 5) 44 = 0)
+    (ownerService :
+      Program.LaneEndFind.answer (t.stackSp - 128 + 88)
+          (Program.LaneEndFind.search t (Program.LaneEndBankRows.ptr p xs 3) pid) =
+        find (Program.LaneEndWitness.residualSeeds (Program.BankTable.record s p xs 3)))
+    (cashService :
+      ∀ (u : LeanSVM.SvmState),
+        Program.GovernInput.Frame t u 128 →
+          ∀ (j : Nat),
+            5 < j →
+              j < xs.length →
+                Program.LaneEndLedgerView.cfg e (Program.BankTable.record s p xs 3)
+                      (Program.LaneEndLookup.tail s p xs) =
+                    some (Program.BankTable.record s p xs j) →
+                  Program.LaneEndDomain.Service u (Program.LaneEndBankRows.ptr p xs j) pid
+                    (Program.BankTable.record s p xs j) find) :
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find
+@[reducible] def Program.LaneEndPostSetup.execute : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p xs n pid k =>
+  Program.LaneEndZero.execute (Program.LaneEndBankRows.ptr p xs 1) (LeanSVM.Verify.accPtr p xs 3)
+    (LeanSVM.Verify.accPtr p xs 4) (LeanSVM.Verify.accPtr p xs 5) n pid k
+@[reducible] def Program.LaneEndPostSetup.query : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun s p xs n pid k => do
+  let r ← Program.LaneEndLookup.run p xs n (Program.LaneEndBankRows.ptr p xs 3) pid
+  let a ← LeanSVM.inputAddr r 100
+  Program.LaneEndStages.rowStep (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5) a
+      (Program.LaneEndRowBank.fraction s p xs) n pid
+  Program.LaneEndSteps.tail (Program.LaneEndBankRows.ptr p xs 1) (LeanSVM.Verify.accPtr p xs 3)
+      (LeanSVM.Verify.accPtr p xs 4) (LeanSVM.Verify.accPtr p xs 5) k
+@Program.LaneEndPostSetup.image : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Program.LaneEndEligibility.Image t (Program.LaneEndBankRows.ptr p xs 3) (Program.LaneEndBankRows.ptr p xs 4)
+        (Program.LaneEndBankRows.ptr p xs 5) (Program.BankTable.record s p xs 3) (Program.BankTable.record s p xs 4)
+        (Program.BankTable.record s p xs 5)
+@Program.LaneEndPostSetup.owner : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Program.LaneEndLookup.Context s t p len n (Program.LaneEndBankRows.ptr p xs 3) pid xs used
+        (Program.BankTable.record s p xs 3) e find
+@Program.LaneEndPostSetup.ledgerContext : ∀ {s t u : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Program.GovernInput.Frame t u 128 →
+        Program.LaneEndLedgerView.Context s u p len n (Program.LaneEndBankRows.ptr p xs 3) pid xs (used + 128)
+          (Program.BankTable.record s p xs 3) e find
+@Program.LaneEndPostSetup.valid : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Program.LaneEndResidual.validate (LeanSVM.Verify.accPtr p xs 5) n 0 t = LeanSVM.SvmStep.ok () t
+@Program.LaneEndPostSetup.amount : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      t.readU64 (Program.LaneEndBankRows.ptr p xs 5 + 149) = Program.LaneEndRowBank.fraction s p xs
+@Program.LaneEndQuery.missing : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 ≠ 0 →
+        Program.LaneEndLookup.request e find (Program.BankTable.record s p xs 3) (Program.LaneEndLookup.tail s p xs) =
+            none →
+          ∀ (k : Bool),
+            Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.query s p xs n pid k) k
+              (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndQuery.invalid : ∀ {s t u : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+    Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 ≠ 0 →
+      Program.LaneEndLookup.request e find (Program.BankTable.record s p xs 3) (Program.LaneEndLookup.tail s p xs) =
+          some (Program.BankTable.record s p xs i) →
+        Program.LaneEndFrame.At u (Program.LaneEndBankRows.ptr p xs i) 100 (Program.BankTable.record s p xs i) →
+          ¬Venue.Wire.read (Program.BankTable.record s p xs i).data 76 16 < Program.LaneEndCredit.unit →
+            ∀ (k : Bool),
+              Program.LaneEndResponse.Response s u p xs (Program.LaneEndRowBank.rowOp s p xs i n pid k) k
+                (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndQuery.checked : ∀ {s t u : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 ≠ 0 →
+        Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k =
+            true →
+          Program.LaneEndLookup.request e find (Program.BankTable.record s p xs 3) (Program.LaneEndLookup.tail s p xs) =
+              some (Program.BankTable.record s p xs i) →
+            5 < i →
+              i < xs.length →
+                Program.GovernInput.Frame t u 128 →
+                  Program.LaneEndFrame.At u (Program.LaneEndBankRows.ptr p xs i) 100
+                      (Program.BankTable.record s p xs i) →
+                    Program.LaneEndResponse.Response s u p xs (Program.LaneEndRowBank.rowOp s p xs i n pid k) k
+                      (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndQuery.response : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 ≠ 0 →
+        Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k =
+            true →
+          Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.query s p xs n pid k) k
+            (Program.LaneEndResponse.witnesses s p xs e find)
+@[reducible] def Program.LaneEndFrontGate.gate : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM Unit :=
+fun p xs k =>
+  Program.LaneEnd.eligible (Program.LaneEndBankRows.ptr p xs 3) (Program.LaneEndBankRows.ptr p xs 4)
+    (Program.LaneEndBankRows.ptr p xs 5) k
+@[reducible] def Program.LaneEndFrontGate.release : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs n pid => Program.LaneEndPay.release (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 5) n pid
+@Program.LaneEndFrontGate.failed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Bool} {op : LeanSVM.SolanaM Unit},
+  Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k ≠ true →
+    Program.LaneEndAfterPay.Denied t op [] →
+      ∀ (choice : Option Program.LaneEndWitness.Extra), Program.LaneEndResponse.Response s t p xs op k choice
+@Program.LaneEndFrontGate.tooMany : ∀ {t : LeanSVM.SvmState} {p n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  ¬n ≤ 64 → Program.LaneEndFrontGate.release p xs n pid t = LeanSVM.SvmStep.err 6011 t
+@Program.LaneEndFrontGate.surplus : ∀ {n : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  6 + UInt64.toNat n = xs.length →
+    ¬n ≤ 64 →
+      ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (e : Program.FirmRule.Env)
+        (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key),
+        Program.LaneEndResponse.witnesses s p xs e find = none
+@Program.LaneEndFrontGate.gateStep : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      ∀ (k : Bool),
+        Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.ok () t ∨
+          Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.err 6012 t
+@Program.LaneEndFrontGate.admission : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      ∀ (k : Bool),
+        Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.ok () t ∧
+            (t.readU64 (Program.LaneEndBankRows.ptr p xs 5 + 149) = 0 ∨
+              t.readU16 (Program.LaneEndBankRows.ptr p xs 3 + 80) = 0) ↔
+          Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k =
+            true
+@Program.LaneEndFrontGate.gateRefusal : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k ≠ true →
+        Program.LaneEndAfterPay.Denied t (Program.LaneEndPostSetup.execute p xs n pid k) []
+@Program.LaneEndExecute.joined : ∀ {t : LeanSVM.SvmState} {p n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Bool},
+  Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.ok () t →
+    Program.LaneEndPostSetup.execute p xs n pid k t =
+      (Program.LaneEndFrontGate.release p xs n pid >>= fun x =>
+          Program.LaneEndSteps.tail (Program.LaneEndBankRows.ptr p xs 1) (LeanSVM.Verify.accPtr p xs 3)
+            (LeanSVM.Verify.accPtr p xs 4) (LeanSVM.Verify.accPtr p xs 5) k)
+        t
+@Program.LaneEndExecute.fail : ∀ {t : LeanSVM.SvmState} {p n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Bool} {code : LeanSVM.Ptr},
+  Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.ok () t →
+    Program.LaneEndFrontGate.release p xs n pid t = LeanSVM.SvmStep.err code t →
+      Program.LaneEndAfterPay.Denied t (Program.LaneEndPostSetup.execute p xs n pid k) []
+@Program.LaneEndExecute.positive : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      n ≤ 64 →
+        Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 ≠ 0 →
+          Program.LaneEndRule.withdrawable (Program.LaneEndResponse.forecast s p xs Program.LaneEndWitness.empty) k =
+              true →
+            Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.execute p xs n pid k) k
+              (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndExecute.noExtras : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+    Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 = 0 →
+      Program.LaneEndResponse.witnesses s p xs e find = if n = 0 then some Program.LaneEndWitness.empty else none
+@Program.LaneEndExecute.extra : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      n ≤ 64 →
+        Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 = 0 →
+          n ≠ 0 →
+            Program.LaneEndFrontGate.gate p xs k t = LeanSVM.SvmStep.ok () t →
+              Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.execute p xs n pid k) k
+                (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndExecute.noneDue : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      Venue.Wire.read (Program.BankTable.record s p xs 5).data 149 8 = 0 →
+        n = 0 →
+          ∀ (k : Bool),
+            Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.execute p xs n pid k) k
+              (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndExecute.complete : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+      ∀ (k : Bool),
+        Program.LaneEndResponse.Response s t p xs (Program.LaneEndPostSetup.execute p xs n pid k) k
+          (Program.LaneEndResponse.witnesses s p xs e find)
+def Program.LaneEndBankRead.Writes : Option Nat → Option Nat → Nat → Prop :=
+fun a c i => i = 1 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ a = some i ∨ c = some i
+@Program.LaneEndBankRead.rows : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  6 ≤ xs.length →
+    Program.BankTable.records s p xs =
+      Program.BankTable.record s p xs 0 ::
+        Program.BankTable.record s p xs 1 ::
+          Program.BankTable.record s p xs 2 ::
+            Program.BankTable.record s p xs 3 ::
+              Program.BankTable.record s p xs 4 ::
+                Program.BankTable.record s p xs 5 :: Program.LaneEndLookup.tail s p xs
+@Program.LaneEndBankRead.readAt : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat} {row : Venue.CashWire.Raw},
+  Program.LaneEndFrame.At t (Program.LaneEndBankRows.ptr p xs i) used row →
+    List.length (Program.BankTable.record s p xs i).data = used →
+      Program.BankTable.record t p xs i =
+        have __src := Program.BankTable.record s p xs i;
+        { account := __src.account, signer := __src.signer, executable := __src.executable, data := row.data }
+@Program.LaneEndBankRead.budgetSize : ∀ {ma : Venue.CashWire.Raw},
+  List.length ma.data = 76 →
+    ∀ (y : Program.LaneEndRule.State), List.length (Program.LaneEndWire.writeBudget ma y).data = 76
+@Program.LaneEndBankRead.different : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      i < xs.length →
+        j < xs.length → Program.LaneEndResponse.name s p xs i = Program.LaneEndResponse.name s p xs j → i = j
+@Program.LaneEndBankRead.nodup : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys → (List.map (fun x => x.account.key) (Program.BankTable.records s p xs)).Nodup
+@Program.LaneEndBankRead.only : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {y x : Program.LaneEndRule.State} {a c : Option Nat},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndOutput.Completed s t p xs a c x y →
+      Program.BankRegion.Only s t p xs (Program.LaneEndBankRead.Writes a c)
+@Program.LaneEndBankRead.preserve : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {y x : Program.LaneEndRule.State} {a c : Option Nat},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndOutput.Completed s t p xs a c x y →
+      Program.BankRetain.Preserved s t p xs len (Program.LaneEndBankRead.Writes a c) ∧
+        Program.MakerReadback.Balances s t p xs
+@Program.LaneEndBankRead.other : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {y x : Program.LaneEndRule.State} {a c : Option Nat},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndOutput.Completed s t p xs a c x y →
+      i < xs.length → i = 0 ∨ i = 2 → Program.BankTable.record t p xs i = Program.BankTable.record s p xs i
+@Program.LaneEndBankRead.fixed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {y x : Program.LaneEndRule.State} {a c : Option Nat},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.LaneEndOutput.Completed s t p xs a c x y →
+      Program.BankTable.records t p xs =
+        [Program.BankTable.record s p xs 0, Program.LaneEndWire.writeBudget (Program.BankTable.record s p xs 1) y,
+            Program.BankTable.record s p xs 2, Program.LaneEndWire.writeMargin (Program.BankTable.record s p xs 3) y,
+            Program.LaneEndWire.writeLane (Program.BankTable.record s p xs 4) y,
+            Program.LaneEndWire.writePos (Program.BankTable.record s p xs 5) y] ++
+          Program.LaneEndLookup.tail t p xs
+@Program.LaneEndReadExtra.selected : ∀ {ma pos : Venue.CashWire.Raw} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {z : Program.LaneEndWitness.Extra}
+  {id : Venue.CashAccounts.Key} {rows : List Venue.CashWire.Raw},
+  Program.LaneEndWitness.read e find ma pos rows = some z →
+    z.residual = some id →
+      Venue.Wire.read pos.data 149 8 ≠ 0 ∧ ∃ r, r ∈ rows ∧ r.account.key = id ∧ Venue.Wire.read r.data 92 8 = z.sequence
+@Program.LaneEndReadExtra.member : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {row : Venue.CashWire.Raw},
+  row ∈ Program.LaneEndLookup.tail s p xs → ∃ i, 5 < i ∧ i < xs.length ∧ Program.BankTable.record s p xs i = row
+@Program.LaneEndReadExtra.sequence : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {y : Program.LaneEndRule.State} {k : Bool}
+  {z : Program.LaneEndWitness.Extra} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      Program.LaneEndResponse.witnesses s p xs e find = some z →
+        Program.LaneEndRule.settle (Program.LaneEndResponse.forecast s p xs z) k = some y →
+          i < xs.length →
+            z.residual = some (Program.LaneEndResponse.name s p xs i) →
+              y.money.residualSeq = Venue.Wire.read (Program.BankTable.record s p xs i).data 92 8 + 1
+@Program.LaneEndReadExtra.lookup : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {a : Option Nat} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      (∀ (j : Nat), a = some j → j < xs.length) →
+        i < xs.length →
+          (some (Program.LaneEndResponse.name s p xs i) = Option.map (Program.LaneEndResponse.name s p xs) a ↔
+            a = some i)
+@Program.LaneEndReadExtra.projected : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {y : Program.LaneEndRule.State} {k : Bool}
+  {a c : Option Nat} {z : Program.LaneEndWitness.Extra} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      Program.LaneEndResponse.witnesses s p xs e find = some z →
+        Program.LaneEndRule.settle (Program.LaneEndResponse.forecast s p xs z) k = some y →
+          Option.map (Program.LaneEndResponse.name s p xs) a = z.residual →
+            Option.map (Program.LaneEndResponse.name s p xs) c = z.cash →
+              Program.LaneEndOutput.Completed s t p xs a c (Program.LaneEndResponse.forecast s p xs z) y →
+                5 < i →
+                  i < xs.length →
+                    Program.BankTable.record t p xs i =
+                      Program.LaneEndWitness.write z y (Program.BankTable.record s p xs i)
+@Program.LaneEndReadExtra.all : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {y : Program.LaneEndRule.State} {k : Bool}
+  {a c : Option Nat} {z : Program.LaneEndWitness.Extra} {keys : Nat → Venue.CashAccounts.Key},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      Program.LaneEndResponse.witnesses s p xs e find = some z →
+        Program.LaneEndRule.settle (Program.LaneEndResponse.forecast s p xs z) k = some y →
+          Option.map (Program.LaneEndResponse.name s p xs) a = z.residual →
+            Option.map (Program.LaneEndResponse.name s p xs) c = z.cash →
+              Program.LaneEndOutput.Completed s t p xs a c (Program.LaneEndResponse.forecast s p xs z) y →
+                Program.LaneEndLookup.tail t p xs =
+                  List.map (Program.LaneEndWitness.write z y) (Program.LaneEndLookup.tail s p xs)
+def Program.LaneEndCompare.request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → Bool → Program.LaneEndWitness.Extra → Program.LaneEndHost.Request :=
+fun s p xs k z =>
+  { owner := Program.BankTable.record s p xs 0, budget := Program.BankTable.record s p xs 1,
+    reg := Program.BankTable.record s p xs 2, margin := Program.BankTable.record s p xs 3,
+    lane := Program.BankTable.record s p xs 4, pos := Program.BankTable.record s p xs 5,
+    extra := Program.LaneEndLookup.tail s p xs, witnesses := z, keep := k }
+def Program.LaneEndCompare.allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.FirmRule.Env → Bool :=
+fun s p xs e =>
+  Program.LaneEndWire.permitted e (Program.BankTable.record s p xs 0) (Program.BankTable.record s p xs 1)
+    (Program.BankTable.record s p xs 2) (Program.BankTable.record s p xs 3) (Program.BankTable.record s p xs 4)
+    (Program.BankTable.record s p xs 5)
+@Program.LaneEndCompare.attempts : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {req : Program.LaneEndHost.Request},
+  Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) = some req →
+    Program.LaneEndRule.settle (Program.LaneEndHost.state req) req.keep = none →
+      Program.LaneEndHost.attempted e find ix (Program.BankTable.records s p xs) =
+        Program.LaneEndResponse.attempted req.margin req.pos (Program.LaneEndHost.state req) req.keep
+@Program.LaneEndCompare.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env} {k : Bool}
+  {keys : Nat → Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      List.take 8 ix = Program.LaneEndWire.selector k →
+        Program.LaneEndCompare.allowed s p xs e = true →
+          ∀ (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key),
+            Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) =
+              Option.map (Program.LaneEndCompare.request s p xs k) (Program.LaneEndResponse.witnesses s p xs e find)
+@Program.LaneEndCompare.readback : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {y : Program.LaneEndRule.State} {k : Bool}
+  {a c : Option Nat} {z : Program.LaneEndWitness.Extra} {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      Program.LaneEndResponse.witnesses s p xs e find = some z →
+        Program.LaneEndRule.settle (Program.LaneEndResponse.forecast s p xs z) k = some y →
+          Option.map (Program.LaneEndResponse.name s p xs) a = z.residual →
+            Option.map (Program.LaneEndResponse.name s p xs) c = z.cash →
+              Program.LaneEndOutput.Completed s post p xs a c (Program.LaneEndResponse.forecast s p xs z) y →
+                Program.LaneEndHost.outputs (Program.LaneEndCompare.request s p xs k z) y =
+                  Program.BankTable.records post p xs
+structure Program.LaneEndOutcome.Committed (s post : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Program.FirmRule.Env)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.LaneEndOutcome.Committed.recordsMatch : ∃ logs,
+      Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) =
+          some (Program.BankTable.records post p xs, logs) ∧
+        Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s logs)
+  Program.LaneEndOutcome.Committed.cash : Program.MakerReadback.Balances s post p xs
+  Program.LaneEndOutcome.Committed.frame : ∃ a c,
+      Program.BankRetain.Preserved s post p xs len (Program.LaneEndBankRead.Writes a c) ∧
+        (∀ (i : Nat), a = some i → 5 < i ∧ i < xs.length ∧ List.length (Program.BankTable.record s p xs i).data = 100) ∧
+          ∀ (j : Nat), c = some j → 5 < j ∧ j < xs.length ∧ List.length (Program.BankTable.record s p xs j).data = 76
+  Program.LaneEndOutcome.Committed.financial : ∃ req y,
+      Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) = some req ∧
+        Program.LaneEndRule.settle (Program.LaneEndHost.state req) req.keep = some y ∧
+          Program.LaneEndHost.outputs req y = Program.BankTable.records post p xs ∧ Program.LaneEndReceipt.Effect req y
+constructor:
+  Program.LaneEndOutcome.Committed.mk {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+    {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+    (recordsMatch :
+      ∃ logs,
+        Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) =
+            some (Program.BankTable.records post p xs, logs) ∧
+          Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s logs))
+    (cash : Program.MakerReadback.Balances s post p xs)
+    (frame :
+      ∃ a c,
+        Program.BankRetain.Preserved s post p xs len (Program.LaneEndBankRead.Writes a c) ∧
+          (∀ (i : Nat),
+              a = some i → 5 < i ∧ i < xs.length ∧ List.length (Program.BankTable.record s p xs i).data = 100) ∧
+            ∀ (j : Nat), c = some j → 5 < j ∧ j < xs.length ∧ List.length (Program.BankTable.record s p xs j).data = 76)
+    (financial :
+      ∃ req y,
+        Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) = some req ∧
+          Program.LaneEndRule.settle (Program.LaneEndHost.state req) req.keep = some y ∧
+            Program.LaneEndHost.outputs req y = Program.BankTable.records post p xs ∧
+              Program.LaneEndReceipt.Effect req y) :
+    Program.LaneEndOutcome.Committed s post p len xs e find ix
+def Program.LaneEndOutcome.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Program.FirmRule.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Venue.Wire.Bytes → LeanSVM.SvmStep Unit → Prop :=
+fun s p len xs e find ix x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post => Program.LaneEndOutcome.Committed s post p len xs e find ix
+  | LeanSVM.SvmStep.err c post =>
+    Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) = none ∧
+      Program.OwnerEvents.traceOf post =
+          Program.OwnerEvents.traceOf
+            (Program.OwnerTriple.logged s
+              (Program.LaneEndHost.attempted e find ix (Program.BankTable.records s p xs))) ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s
+@Program.LaneEndOutcome.refusal : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {logs : List Venue.Wire.Bytes} {ix : Venue.Wire.Bytes}
+  {op : LeanSVM.SolanaM Unit},
+  Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) = none →
+    Program.LaneEndAfterPay.Denied t op logs →
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+        Program.LaneEndHost.attempted e find ix (Program.BankTable.records s p xs) = logs →
+          Program.LaneEndOutcome.Receipt s p len xs e find ix (op t)
+@Program.LaneEndOutcome.success : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {y : Program.LaneEndRule.State} {k : Bool}
+  {a c : Option Nat} {z : Program.LaneEndWitness.Extra} {keys : Nat → Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {post : LeanSVM.SvmState},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      e.slot = s.slot →
+        Program.LaneEndResponse.witnesses s p xs e find = some z →
+          Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) =
+              some (Program.LaneEndCompare.request s p xs k z) →
+            Program.LaneEndRule.settle (Program.LaneEndResponse.forecast s p xs z) k = some y →
+              Option.map (Program.LaneEndResponse.name s p xs) a = z.residual →
+                Option.map (Program.LaneEndResponse.name s p xs) c = z.cash →
+                  Program.LaneEndOutput.Completed s post p xs a c (Program.LaneEndResponse.forecast s p xs z) y →
+                    Program.LaneEndOutcome.Committed s post p len xs e find ix
+@Program.LaneEndOutcome.decline : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {req : Program.LaneEndHost.Request} {op : LeanSVM.SolanaM Unit},
+  Program.LaneEndHost.prepare e find ix (Program.BankTable.records s p xs) = some req →
+    Program.LaneEndRule.settle (Program.LaneEndHost.state req) req.keep = none →
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+        Program.LaneEndAfterPay.Denied t op
+            (Program.LaneEndResponse.attempted req.margin req.pos (Program.LaneEndHost.state req) req.keep) →
+          Program.LaneEndOutcome.Receipt s p len xs e find ix (op t)
+@Program.LaneEndOutcome.complete : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool} {keys : Nat → Venue.CashAccounts.Key}
+  {ix : Venue.Wire.Bytes} {op : LeanSVM.SolanaM Unit},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      List.take 8 ix = Program.LaneEndWire.selector k →
+        Program.LaneEndCompare.allowed s p xs e = true →
+          e.slot = s.slot →
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+              Program.LaneEndResponse.Response s t p xs op k (Program.LaneEndResponse.witnesses s p xs e find) →
+                Program.LaneEndOutcome.Receipt s p len xs e find ix (op t)
+@Program.LaneEndOutcome.executeReceipt : ∀ {s t : LeanSVM.SvmState} {p len n pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : Bool} {keys : Nat → Venue.CashAccounts.Key}
+  {ix : Venue.Wire.Bytes},
+  Program.LaneEndBankRows.Prefix s p len xs →
+    Program.BankAlias.Canonical xs keys →
+      List.take 8 ix = Program.LaneEndWire.selector k →
+        Program.LaneEndCompare.allowed s p xs e = true →
+          e.slot = s.slot →
+            Program.LaneEndPostSetup.Context s t p len xs n pid used e find →
+              Program.LaneEndOutcome.Receipt s p len xs e find ix (Program.LaneEndPostSetup.execute p xs n pid k t)
+@Program.LaneEndOutcome.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes} {step : LeanSVM.SvmStep Unit},
+  Program.LaneEndOutcome.Receipt s p len xs e find ix step →
+    ((∃ rows logs, Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) = some (rows, logs)) ↔
+      ∃ post, step = LeanSVM.SvmStep.ok () post ∧ Program.LaneEndOutcome.Committed s post p len xs e find ix)
+@Program.LaneEndOutcome.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes} {step : LeanSVM.SvmStep Unit},
+  Program.LaneEndOutcome.Receipt s p len xs e find ix step →
+    (Program.LaneEndHost.run e find ix (Program.BankTable.records s p xs) = none ↔
+      ∃ c post,
+        step = LeanSVM.SvmStep.err c post ∧
+          Program.OwnerEvents.traceOf post =
+              Program.OwnerEvents.traceOf
+                (Program.OwnerTriple.logged s
+                  (Program.LaneEndHost.attempted e find ix (Program.BankTable.records s p xs))) ∧
+            Program.OwnerReceipt.visible s step = s)

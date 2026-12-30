@@ -544,7 +544,10 @@ run_cmd do
             `LaneEndLedgerView,`LaneEndCashLookup,`LaneEndSelect,
             `LaneEndBankRows,`LaneEndCharge,`LaneEndRebase,
             `LaneEndAfterPay,`LaneEndPosted,`LaneEndRowBank,
-            `LaneEndOutput,`LaneEndRowDecision,`LaneEndResponse].contains mod do continue
+            `LaneEndOutput,`LaneEndRowDecision,`LaneEndResponse,
+            `LaneEndPostSetup,`LaneEndQuery,`LaneEndFrontGate,
+            `LaneEndExecute,`LaneEndBankRead,`LaneEndReadExtra,
+            `LaneEndCompare,`LaneEndOutcome].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3247,5 +3250,29 @@ run_cmd do
       ``Program.LaneEndResponse.lift,``Program.LaneEndResponse.selected,
       ``Program.LaneEndResponse.size,``Program.LaneEndResponse.eligible,
       ``Program.LaneEndResponse.decideRows,``Program.LaneEndResponse.amountEq,
-      ``Program.LaneEndResponse.response] do
+      ``Program.LaneEndResponse.response,
+      ``Program.LaneEndPostSetup.image,``Program.LaneEndPostSetup.owner,
+      ``Program.LaneEndPostSetup.ledgerContext,``Program.LaneEndPostSetup.valid,
+      ``Program.LaneEndPostSetup.amount,``Program.LaneEndQuery.missing,
+      ``Program.LaneEndQuery.invalid,``Program.LaneEndQuery.checked,
+      ``Program.LaneEndQuery.response,``Program.LaneEndFrontGate.failed,
+      ``Program.LaneEndFrontGate.tooMany,``Program.LaneEndFrontGate.surplus,
+      ``Program.LaneEndFrontGate.gateStep,``Program.LaneEndFrontGate.admission,
+      ``Program.LaneEndFrontGate.gateRefusal,``Program.LaneEndExecute.joined,
+      ``Program.LaneEndExecute.fail,``Program.LaneEndExecute.positive,
+      ``Program.LaneEndExecute.noExtras,``Program.LaneEndExecute.extra,
+      ``Program.LaneEndExecute.noneDue,``Program.LaneEndExecute.complete,
+      ``Program.LaneEndBankRead.rows,``Program.LaneEndBankRead.readAt,
+      ``Program.LaneEndBankRead.budgetSize,``Program.LaneEndBankRead.different,
+      ``Program.LaneEndBankRead.nodup,``Program.LaneEndBankRead.only,
+      ``Program.LaneEndBankRead.preserve,``Program.LaneEndBankRead.other,
+      ``Program.LaneEndBankRead.fixed,``Program.LaneEndReadExtra.selected,
+      ``Program.LaneEndReadExtra.member,``Program.LaneEndReadExtra.sequence,
+      ``Program.LaneEndReadExtra.lookup,``Program.LaneEndReadExtra.projected,
+      ``Program.LaneEndReadExtra.all,``Program.LaneEndCompare.attempts,
+      ``Program.LaneEndCompare.prepared,``Program.LaneEndCompare.readback,
+      ``Program.LaneEndOutcome.refusal,``Program.LaneEndOutcome.success,
+      ``Program.LaneEndOutcome.decline,``Program.LaneEndOutcome.complete,
+      ``Program.LaneEndOutcome.executeReceipt,``Program.LaneEndOutcome.accepted,
+      ``Program.LaneEndOutcome.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
