@@ -441,7 +441,11 @@ run_cmd do
             `MakerComplete,
             `MakerShape,`MakerLifetime,
             `MakerCurve,`MakerInit,`MakerShapeCheck,
-            `MakerInitRule].contains mod do continue
+            `MakerInitRule,
+            `MakerShapeWire,`MakerInitImage,`MakerRegionPrice,
+            `MakerRegionStep,`MakerRegionRule,`MakerRegionInput,
+            `MakerLadderStep,`MakerLadder,`MakerShapeRead,
+            `MakerShapeFull].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2665,5 +2669,24 @@ run_cmd do
       ``Program.MakerShape.bounded,``Program.MakerShape.limits,
       ``Program.MakerLifetime.window,``Program.MakerLifetime.inherited,
       ``Program.MakerShapeCheck.regionCheck,``Program.MakerShapeCheck.sideCheck,
-      ``Program.MakerShapeCheck.valid,``Program.MakerInitRule.lengths] do
+      ``Program.MakerShapeCheck.valid,``Program.MakerInitRule.lengths,
+      ``Program.MakerShapeWire.read,``Program.MakerShapeWire.block,
+      ``Program.MakerShapeWire.first,``Program.MakerShapeWire.endPrice,
+      ``Program.MakerShapeWire.used,``Program.MakerShapeWire.ladder,
+      ``Program.MakerShapeWire.valid,``Program.MakerInitImage.prefixWidth,
+      ``Program.MakerInitImage.same,``Program.MakerInitImage.accepted,
+      ``Program.MakerInitImage.limits,``Program.MakerInitImage.initialized,
+      ``Program.MakerInitImage.rent,``Program.MakerRegionPrice.exact,
+      ``Program.MakerRegionPrice.permitted,``Program.MakerRegionStep.finish,
+      ``Program.MakerRegionStep.load,``Program.MakerRegionRule.active,
+      ``Program.MakerRegionRule.inactive,``Program.MakerRegionRule.accepted,
+      ``Program.MakerRegionRule.carried,``Program.MakerRegionInput.step,
+      ``Program.MakerRegionInput.before,``Program.MakerRegionInput.inputs,
+      ``Program.MakerLadderStep.range,``Program.MakerLadderStep.region,
+      ``Program.MakerLadderStep.checked,``Program.MakerLadder.unroll,
+      ``Program.MakerLadder.all,``Program.MakerLadder.complete,
+      ``Program.MakerShapeRead.byteAt,``Program.MakerShapeRead.shift,
+      ``Program.MakerShapeRead.target,``Program.MakerShapeRead.guard,
+      ``Program.MakerShapeFull.runShape,``Program.MakerShapeFull.both,
+      ``Program.MakerShapeFull.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -62219,3 +62219,281 @@ fun rt ix accounts funds =>
       List.length (Program.MakerInitRule.bookData who ix bb) = 619 ∧
         List.length (Program.MakerInitRule.priceData book pb) = 82 ∧
           List.length (Program.MakerInitRule.configured who book ix) = 646
+def Program.MakerShapeWire.Same : Venue.Wire.Bytes → Venue.Wire.Bytes → Nat → Nat → Prop :=
+fun x y k l => List.take 429 (List.drop k x) = List.take 429 (List.drop l y)
+@Program.MakerShapeWire.read : ∀ {x y : Venue.Wire.Bytes} {k l : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    ∀ (i n : Nat), i + n ≤ 429 → Venue.Wire.read x (k + i) n = Venue.Wire.read y (l + i) n
+@Program.MakerShapeWire.block : ∀ {x y : Venue.Wire.Bytes} {k l : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    ∀ (d : Nat),
+      d ≤ 237 → ∀ (i : Nat), i < 8 → Program.MakerShape.region x (k + d) i = Program.MakerShape.region y (l + d) i
+@Program.MakerShapeWire.first : ∀ {x y : Venue.Wire.Bytes} {k l d i : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    d ≤ 237 → i < 8 → Program.MakerShape.start x (k + d) i = Program.MakerShape.start y (l + d) i
+@Program.MakerShapeWire.endPrice : ∀ {x y : Venue.Wire.Bytes} {k l d i : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    d ≤ 237 → i < 8 → Program.MakerShape.last x (k + d) i = Program.MakerShape.last y (l + d) i
+@Program.MakerShapeWire.used : ∀ {x y : Venue.Wire.Bytes} {k l d i : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    d ≤ 237 → i < 8 → (Program.MakerShape.Active x (k + d) i ↔ Program.MakerShape.Active y (l + d) i)
+@Program.MakerShapeWire.ladder : ∀ {x y : Venue.Wire.Bytes} {k l count : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    ∀ (d : Nat), d ≤ 237 → (Program.MakerShape.Ladder x (k + d) count ↔ Program.MakerShape.Ladder y (l + d) count)
+@Program.MakerShapeWire.valid : ∀ {x y : Venue.Wire.Bytes} {k l : Nat},
+  Program.MakerShapeWire.Same x y k l →
+    k + 429 ≤ List.length x → l + 429 ≤ List.length y → (Program.MakerShape.Valid x k ↔ Program.MakerShape.Valid y l)
+def Program.MakerInitImage.header : Venue.CashWire.Raw → Venue.Wire.Bytes → UInt8 → Venue.Wire.Bytes :=
+fun who ix bump =>
+  Program.MakerRule.bookTag ++ [1, bump] ++ Venue.Governance.asBytes who.account.key ++
+            Program.MakerInitRule.part ix 40 64 ++
+          Program.MakerInitRule.part ix 8 32 ++
+        Program.MakerInitRule.part ix 104 4 ++
+      Program.MakerInitRule.part ix 537 40 ++
+    Venue.Wire.encode 8 1
+@Program.MakerInitImage.prefixWidth : ∀ {x : Venue.Wire.Bytes} {who : Venue.CashWire.Raw} {bb : UInt8},
+  577 ≤ List.length x → List.length (Program.MakerInitImage.header who x bb) = 190
+@Program.MakerInitImage.same : ∀ {x : Venue.Wire.Bytes} {who : Venue.CashWire.Raw} {bb : UInt8},
+  577 ≤ List.length x → Program.MakerShapeWire.Same x (Program.MakerInitRule.bookData who x bb) 108 190
+@Program.MakerInitImage.accepted : ∀ {x : Venue.Wire.Bytes} {who : Venue.CashWire.Raw} {bb : UInt8}
+  {rt : Program.MakerInitRule.Runtime},
+  Program.MakerInitRule.terms rt x = true → Program.MakerShape.Valid (Program.MakerInitRule.bookData who x bb) 190
+@Program.MakerInitImage.limits : ∀ {x : Venue.Wire.Bytes} {who : Venue.CashWire.Raw} {bb : UInt8}
+  {rt : Program.MakerInitRule.Runtime},
+  Program.MakerInitRule.terms rt x = true →
+    ∀ (raw : Venue.CashWire.Raw), raw.data = Program.MakerInitRule.bookData who x bb → Program.MakerShape.Limits raw
+Program.MakerInitImage.initialized : ∀ (book : Venue.CashWire.Raw) (pb : UInt8),
+  List.drop 42 (Program.MakerInitRule.priceData book pb) = List.replicate 40 0
+Program.MakerInitImage.rent : ∀ (rt : Program.MakerInitRule.Runtime) (amount : Nat),
+  Program.MakerInitRule.rent rt 619 + Program.MakerInitRule.rent rt 82 ≤ amount →
+    amount - (Program.MakerInitRule.rent rt 619 + Program.MakerInitRule.rent rt 82) +
+          Program.MakerInitRule.rent rt 619 +
+        Program.MakerInitRule.rent rt 82 =
+      amount
+def Program.MakerRegionPrice.tests : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun first stop amount slope previous =>
+  decide (first < stop) && decide (stop ≤ 100000000) && decide (previous ≤ amount) && decide (amount ≤ 1000000) &&
+    decide (slope ≤ 1000)
+def Program.MakerRegionPrice.price : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun first stop amount slope => amount + slope * (stop - first - 1)
+@Program.MakerRegionPrice.exact : ∀ {first stop amount slope previous : LeanSVM.Ptr},
+  Program.MakerRegionPrice.tests first stop amount slope previous = true →
+    UInt64.toNat (Program.MakerRegionPrice.price first stop amount slope) =
+      UInt64.toNat amount + UInt64.toNat slope * (UInt64.toNat stop - UInt64.toNat first - 1)
+@Program.MakerRegionPrice.permitted : ∀ {first stop amount slope previous : LeanSVM.Ptr},
+  Program.MakerRegionPrice.tests first stop amount slope previous = true ∧
+      Program.MakerRegionPrice.price first stop amount slope ≤ 1000000 ↔
+    UInt64.toNat first < UInt64.toNat stop ∧
+      UInt64.toNat stop ≤ 100000000 ∧
+        UInt64.toNat previous ≤ UInt64.toNat amount ∧
+          UInt64.toNat amount ≤ 1000000 ∧
+            UInt64.toNat slope ≤ 1000 ∧
+              UInt64.toNat amount + UInt64.toNat slope * (UInt64.toNat stop - UInt64.toNat first - 1) ≤ 1000000
+@[reducible] def Program.MakerRegionStep.baseWord : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun p index => p + index * 24
+def Program.MakerRegionStep.initial : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → UInt64 :=
+fun s p index => if (index == 0) = true then 0 else s.readU64 (Program.MakerRegionStep.baseWord p index - 24)
+def Program.MakerRegionStep.compute : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun first stop offset slope previous index size =>
+  if index ≥ size then if (stop == 0 && offset == 0 && slope == 0) = true then some previous else none
+  else
+    if Program.MakerRegionPrice.tests first stop offset slope previous = true then
+      have n := Program.MakerRegionPrice.price first stop offset slope;
+      if decide (n ≤ 1000000) = true then some n else none
+    else none
+def Program.MakerRegionStep.value : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun s p size index previous =>
+  have ptr := Program.MakerRegionStep.baseWord p index;
+  Program.MakerRegionStep.compute (Program.MakerRegionStep.initial s p index) (s.readU64 ptr) (s.readU64 (ptr + 8))
+    (s.readU64 (ptr + 16)) previous index size
+def Program.MakerRegionStep.result : LeanSVM.SvmState → Option LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s x =>
+  match x with
+  | none => LeanSVM.SvmStep.err 6004 s
+  | some n => LeanSVM.SvmStep.ok n s
+Program.MakerRegionStep.finish : ∀ (s : LeanSVM.SvmState) (a b : Bool) (n : LeanSVM.Ptr),
+  Program.MakerRegionStep.result s (if a = true then if b = true then some n else none else none) =
+    (LeanSVM.SolanaM.require a 6004 >>= fun __r => do
+        LeanSVM.SolanaM.require b 6004
+        pure n)
+      s
+@Program.MakerRegionStep.load : ∀ {s : LeanSVM.SvmState} {p previous index size : LeanSVM.Ptr},
+  Program.MakerCurve.region p size index previous s =
+    Program.MakerRegionStep.result s (Program.MakerRegionStep.value s p size index previous)
+def Program.MakerRegionRule.carry : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun x base i => if i = 0 then 0 else Program.MakerShape.last x base (i - 1)
+def Program.MakerRegionRule.ValidAt : Venue.Wire.Bytes → Nat → Nat → Nat → Prop :=
+fun x base count i =>
+  if i < count then Program.MakerShape.Active x base i
+  else Program.MakerShape.region x base i = { stop := 0, offset := 0, slope := 0 }
+structure Program.MakerRegionRule.Input (x : Venue.Wire.Bytes) (base count i : Nat)
+  (first stop amount slope previous index size : LeanSVM.Ptr) : Prop
+number of parameters: 11
+fields:
+  Program.MakerRegionRule.Input.pos : UInt64.toNat index = i
+  Program.MakerRegionRule.Input.width : UInt64.toNat size = count
+  Program.MakerRegionRule.Input.start : UInt64.toNat first = Program.MakerShape.start x base i
+  Program.MakerRegionRule.Input.endAt : UInt64.toNat stop = (Program.MakerShape.region x base i).stop
+  Program.MakerRegionRule.Input.offset : UInt64.toNat amount = (Program.MakerShape.region x base i).offset
+  Program.MakerRegionRule.Input.rate : UInt64.toNat slope = (Program.MakerShape.region x base i).slope
+  Program.MakerRegionRule.Input.prior : i < count → UInt64.toNat previous = Program.MakerRegionRule.carry x base i
+constructor:
+  Program.MakerRegionRule.Input.mk {x : Venue.Wire.Bytes} {base count i : Nat}
+    {first stop amount slope previous index size : LeanSVM.Ptr} (pos : UInt64.toNat index = i)
+    (width : UInt64.toNat size = count) (start : UInt64.toNat first = Program.MakerShape.start x base i)
+    (endAt : UInt64.toNat stop = (Program.MakerShape.region x base i).stop)
+    (offset : UInt64.toNat amount = (Program.MakerShape.region x base i).offset)
+    (rate : UInt64.toNat slope = (Program.MakerShape.region x base i).slope)
+    (prior : i < count → UInt64.toNat previous = Program.MakerRegionRule.carry x base i) :
+    Program.MakerRegionRule.Input x base count i first stop amount slope previous index size
+@Program.MakerRegionRule.active : ∀ {x : Venue.Wire.Bytes} {i base count : Nat}
+  {first stop amount slope previous index size : LeanSVM.Ptr},
+  Program.MakerRegionRule.Input x base count i first stop amount slope previous index size →
+    i < count →
+      (Program.MakerShape.Active x base i ↔
+        Program.MakerRegionPrice.tests first stop amount slope previous = true ∧
+          Program.MakerRegionPrice.price first stop amount slope ≤ 1000000)
+@Program.MakerRegionRule.inactive : ∀ {x : Venue.Wire.Bytes} {i base count : Nat}
+  {first stop amount slope previous index size : LeanSVM.Ptr},
+  Program.MakerRegionRule.Input x base count i first stop amount slope previous index size →
+    ((stop == 0 && amount == 0 && slope == 0) = true ↔
+      Program.MakerShape.region x base i = { stop := 0, offset := 0, slope := 0 })
+@Program.MakerRegionRule.accepted : ∀ {x : Venue.Wire.Bytes} {i base count : Nat}
+  {first stop amount slope previous index size : LeanSVM.Ptr},
+  Program.MakerRegionRule.Input x base count i first stop amount slope previous index size →
+    ((∃ n, Program.MakerRegionStep.compute first stop amount slope previous index size = some n) ↔
+      Program.MakerRegionRule.ValidAt x base count i)
+@Program.MakerRegionRule.carried : ∀ {x : Venue.Wire.Bytes} {i base count : Nat}
+  {first stop amount slope previous index size lastPrice : LeanSVM.Ptr},
+  Program.MakerRegionRule.Input x base count i first stop amount slope previous index size →
+    i < count →
+      Program.MakerRegionStep.compute first stop amount slope previous index size = some lastPrice →
+        UInt64.toNat lastPrice = Program.MakerRegionRule.carry x base (i + 1)
+@[reducible] def Program.MakerRegionInput.ptr : LeanSVM.Ptr → Nat → LeanSVM.Ptr :=
+fun p k => p + UInt64.ofNat k
+@Program.MakerRegionInput.step : ∀ {k i : Nat} {p : LeanSVM.Ptr},
+  Program.MakerRegionStep.baseWord (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i) =
+    Program.MakerRegionInput.ptr p (k + 24 * i)
+@Program.MakerRegionInput.before : ∀ {k i : Nat} {p : LeanSVM.Ptr},
+  0 < i → Program.MakerRegionInput.ptr p (k + 24 * i) - 24 = Program.MakerRegionInput.ptr p (k + 24 * (i - 1))
+@Program.MakerRegionInput.inputs : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState}
+  {p previous : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      count ≤ 8 →
+        i < 8 →
+          (i < count → UInt64.toNat previous = Program.MakerRegionRule.carry x k i) →
+            have base := Program.MakerRegionInput.ptr p k;
+            have n := UInt64.ofNat i;
+            have r := Program.MakerRegionStep.baseWord base n;
+            Program.MakerRegionRule.Input x k count i (Program.MakerRegionStep.initial s base n) (s.readU64 r)
+              (s.readU64 (r + 8)) (s.readU64 (r + 16)) previous n (UInt64.ofNat count)
+def Program.MakerLadderStep.run : LeanSVM.Ptr → LeanSVM.Ptr → Nat → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun p size i v n =>
+  Nat.brecOn (motive := fun n => Nat → LeanSVM.Ptr → LeanSVM.SolanaM Unit) n (Program.MakerLadderStep.run._f p size) i v
+def Program.MakerLadderStep.Range : Venue.Wire.Bytes → Nat → Nat → Nat → Nat → Prop :=
+fun x k count i n => ∀ (j : Nat), i ≤ j → j < i + n → Program.MakerRegionRule.ValidAt x k count j
+def Program.MakerLadderStep.Checked : LeanSVM.SvmState → LeanSVM.SvmStep Unit → Prop → Prop :=
+fun s step good => good ∧ step = LeanSVM.SvmStep.ok () s ∨ ¬good ∧ step = LeanSVM.SvmStep.err 6004 s
+@Program.MakerLadderStep.range : ∀ {x : Venue.Wire.Bytes} {k i count n : Nat},
+  Program.MakerLadderStep.Range x k count i (n + 1) ↔
+    Program.MakerRegionRule.ValidAt x k count i ∧ Program.MakerLadderStep.Range x k count (i + 1) n
+@Program.MakerLadderStep.region : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState}
+  {p previous : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      count ≤ 8 →
+        i < 8 →
+          (i < count → UInt64.toNat previous = Program.MakerRegionRule.carry x k i) →
+            have op :=
+              Program.MakerCurve.region (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) (UInt64.ofNat i)
+                previous s;
+            (Program.MakerRegionRule.ValidAt x k count i ∧
+                ∃ n,
+                  op = LeanSVM.SvmStep.ok n s ∧
+                    (i + 1 < count → UInt64.toNat n = Program.MakerRegionRule.carry x k (i + 1))) ∨
+              ¬Program.MakerRegionRule.ValidAt x k count i ∧ op = LeanSVM.SvmStep.err 6004 s
+@Program.MakerLadderStep.checked : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState}
+  {p previous : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      count ≤ 8 →
+        ∀ (n : Nat),
+          i + n ≤ 8 →
+            (i < count → UInt64.toNat previous = Program.MakerRegionRule.carry x k i) →
+              Program.MakerLadderStep.Checked s
+                (Program.MakerLadderStep.run (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) i previous n s)
+                (Program.MakerLadderStep.Range x k count i n)
+@Program.MakerLadder.unroll : ∀ {p size : LeanSVM.Ptr},
+  Program.MakerCurve.ladder p size = do
+    LeanSVM.SolanaM.require (decide (size ≤ 8)) 6004
+    Program.MakerLadderStep.run p size 0 0 8
+@Program.MakerLadder.all : ∀ {x : Venue.Wire.Bytes} {k count : Nat},
+  Program.MakerShape.Ladder x k count ↔ count ≤ 8 ∧ Program.MakerLadderStep.Range x k count 0 8
+@Program.MakerLadder.complete : ∀ {x : Venue.Wire.Bytes} {k : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      ∀ (size : LeanSVM.Ptr),
+        Program.MakerLadderStep.Checked s (Program.MakerCurve.ladder (Program.MakerRegionInput.ptr p k) size s)
+          (Program.MakerShape.Ladder x k (UInt64.toNat size))
+@Program.MakerShapeRead.byteAt : ∀ {x : Venue.Wire.Bytes} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    ∀ (i : Nat), i < List.length x → (s.readU8 (Program.MakerRegionInput.ptr p i)).toNat = Venue.Wire.read x i 1
+Program.MakerShapeRead.shift : ∀ (p : LeanSVM.Ptr) (k i : Nat),
+  Program.MakerRegionInput.ptr p k + UInt64.ofNat i = Program.MakerRegionInput.ptr p (k + i)
+Program.MakerShapeRead.target : ∀ (n : Nat),
+  n < 2 ^ 64 →
+    ((if 2 * n < 256 ^ 8 then ↑n else ↑n - 256 ^ 8).natAbs ≤ 100000000 ↔ n ≤ 100000000 ∨ 18446744073609551616 ≤ n)
+def Program.MakerShapeRead.Basic : Venue.Wire.Bytes → Nat → Prop :=
+fun x k =>
+  (Venue.Wire.read x k 1 = 0 ∨ Venue.Wire.read x k 1 = 1 ∨ Venue.Wire.read x k 1 = 3) ∧
+    (1 ≤ Venue.Wire.read x (k + 1) 2 ∧ Venue.Wire.read x (k + 1) 2 ≤ 800) ∧
+      (Venue.RiskWire.signed x (k + 3) 8).natAbs ≤ 100000000 ∧
+        (1 ≤ Venue.Wire.read x (k + 11) 8 ∧ Venue.Wire.read x (k + 11) 8 ≤ 100000000) ∧
+          Venue.Wire.read x (k + 19) 8 ≤ 1000 ∧
+            Venue.Wire.read x (k + 27) 8 ≤ 100000000 ∧
+              Venue.Wire.read x (k + 35) 8 ≤ 100000000 ∧
+                (0 < Venue.Wire.read x (k + 43) 1 ∨ 0 < Venue.Wire.read x (k + 44) 1)
+def Program.MakerShapeRead.test : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s p =>
+  have mode := s.readU8 p;
+  have ttl := s.readU16 (p + 1);
+  have target := s.readU64 (p + 3);
+  have step := s.readU64 (p + 11);
+  have tick := s.readU64 (p + 19);
+  have long := s.readU64 (p + 27);
+  have short := s.readU64 (p + 35);
+  have bids := s.readU8 (p + 43);
+  have asks := s.readU8 (p + 44);
+  (mode == 0 || mode == 1 || mode == 3) && decide (0 < ttl) && decide (ttl ≤ 800) &&
+                (decide (target ≤ 100000000) || decide (target ≥ 18446744073609551616)) &&
+              decide (0 < step) &&
+            decide (step ≤ 100000000) &&
+          decide (tick ≤ 1000) &&
+        decide (long ≤ 100000000) &&
+      decide (short ≤ 100000000) &&
+    (bids != 0 || asks != 0)
+@Program.MakerShapeRead.guard : ∀ {x : Venue.Wire.Bytes} {k : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 429 ≤ List.length x →
+      (Program.MakerShapeRead.test s (Program.MakerRegionInput.ptr p k) = true ↔ Program.MakerShapeRead.Basic x k)
+@[reducible] def Program.MakerShapeFull.bid : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun s p => Program.MakerCurve.ladder (p + 45) (s.readU8 (p + 43)).toUInt64
+@[reducible] def Program.MakerShapeFull.ask : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun s p => Program.MakerCurve.ladder (p + 237) (s.readU8 (p + 44)).toUInt64
+@Program.MakerShapeFull.runShape : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.MakerCurve.validate p s =
+    (LeanSVM.SolanaM.require (Program.MakerShapeRead.test s p) 6004 >>= fun __r => do
+        Program.MakerShapeFull.bid s p
+        Program.MakerShapeFull.ask s p)
+      s
+@Program.MakerShapeFull.both : ∀ {s : LeanSVM.SvmState} {op next : LeanSVM.SolanaM Unit} {P Q : Prop},
+  Program.MakerLadderStep.Checked s (op s) P →
+    Program.MakerLadderStep.Checked s (next s) Q → Program.MakerLadderStep.Checked s ((op >>= fun x => next) s) (P ∧ Q)
+@Program.MakerShapeFull.complete : ∀ {x : Venue.Wire.Bytes} {k : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 429 ≤ List.length x →
+      Program.MakerLadderStep.Checked s (Program.MakerCurve.validate (Program.MakerRegionInput.ptr p k) s)
+        (Program.MakerShape.Valid x k)
