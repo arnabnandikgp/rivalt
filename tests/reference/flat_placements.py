@@ -29,9 +29,10 @@ def encoded(data):
 
 def placement(bank, instruction, slot, now, legacy):
     events = []
+    exit_input = None
 
     def reject(code):
-        return dict(error={"Custom": code}, post=bank, events=events), None
+        return dict(error={"Custom": code}, post=bank, events=events), None, exit_input
 
     msg = b64decode(instruction)
     packed = msg[:8] == tag("global:place_packed_order")
@@ -115,6 +116,7 @@ def placement(bank, instruction, slot, now, legacy):
     total = reserved_risk + fee
     if reduce or not fee or risk[213] or cash < total:
         return reject(6012)
+    exit_input = (packed, not extras, bytes(ma[:109] + rec))
     # An isolated movement calculates the next execution sequence first.
     # Its log remains visible if account completion or a later advance fails.
     if packed:
@@ -157,4 +159,4 @@ def placement(bank, instruction, slot, now, legacy):
     before = prefix + b64decode(bank[9]["data"]) + suffix
     args = [int(packed), index, ident, generation, rev+1, reserved_risk, total, dst[9]]
     lean = (" ".join(map(str, [*args, *before])), encoded(prefix + dst + suffix), "Program data: " + events[-1])
-    return dict(error=None, post=post, events=events), lean
+    return dict(error=None, post=post, events=events), lean, exit_input

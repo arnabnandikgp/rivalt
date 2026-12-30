@@ -100829,3 +100829,240 @@ constructor:
                         (Program.PlaceSaved.stored packed old
                           (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump))
                         (201 + Program.PlaceShape.rows msg * 44) total
+def Program.PlaceExit.movement : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun record next => do
+  let p ← LeanSVM.stackAlloc 112
+  Program.Owner.seed p 0 (p + 16) 89
+  LeanSVM.storeU64 (p + 16) 0 7618539455007629346
+  LeanSVM.storeU8 (p + 16) 8 7
+  LeanSVM.memcpy (p + 16 + 9) (record + 42) 32
+  LeanSVM.memcpy (p + 16 + 41) (record + 75) 6
+  LeanSVM.memcpy (p + 16 + 47) (record + 10) 32
+  LeanSVM.storeU64 (p + 16) 79 next
+  LeanSVM.storeU16 (p + 16) 87 0
+  LeanSVM.sysLogData p 1
+def Program.PlaceExit.counters : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ma r seq parent nonce complete => do
+  LeanSVM.SolanaM.require complete 6028
+  LeanSVM.SolanaM.require
+      (seq != 18446744073709551615 && parent != 18446744073709551615 && nonce != 18446744073709551615) 6010
+  LeanSVM.storeU64 r 108 (seq + 1)
+  LeanSVM.storeU64 ma 101 (parent + 1)
+  LeanSVM.storeU64 r 116 (nonce + 1)
+def Program.PlaceExit.finish : LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun ma r packed complete => do
+  let seq ← LeanSVM.loadU64 r 108
+  let parent ← LeanSVM.loadU64 ma 101
+  let nonce ← LeanSVM.loadU64 r 116
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => Program.PlaceExit.counters ma r seq parent nonce complete
+  if packed = true then do
+      LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+      let __r ← Program.PlaceExit.movement r (seq + 1)
+      __do_jp __r
+    else __do_jp ()
+@[reducible] def Program.PlaceMovement.tag : LeanSVM.Ptr :=
+7618539455007629346
+def Program.PlaceMovement.event : Venue.Wire.Bytes → Nat → Venue.Wire.Bytes :=
+fun record next =>
+  Venue.Wire.encode 8 (UInt64.toNat Program.PlaceMovement.tag) ++ [7] ++ Program.MakerInitRule.part record 42 32 ++
+          Program.MakerInitRule.part record 75 6 ++
+        Program.MakerInitRule.part record 10 32 ++
+      Venue.Wire.encode 8 next ++
+    [0, 0]
+@Program.PlaceMovement.emit : ∀ {s : LeanSVM.SvmState} {r : LeanSVM.Ptr} {record : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s r record →
+    124 ≤ List.length record →
+      112 ≤ s.stackSp.toNat →
+        ∀ (next : LeanSVM.Ptr),
+          ∃ u,
+            Program.PlaceExit.movement r next s = LeanSVM.SvmStep.ok () u ∧
+              Program.GovernEmit.Emits s u (Program.PlaceMovement.event record (UInt64.toNat next))
+def Program.PlaceAdvance.written : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p r seq parent nonce =>
+  ((s.writeU64 (r + 108) (seq + 1)).writeU64 (p + 101) (parent + 1)).writeU64 (r + 116) (nonce + 1)
+def Program.PlaceAdvance.Room : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun seq parent nonce =>
+  UInt64.toNat seq + 1 < 2 ^ 64 ∧ UInt64.toNat parent + 1 < 2 ^ 64 ∧ UInt64.toNat nonce + 1 < 2 ^ 64
+Program.PlaceAdvance.can : ∀ (x : LeanSVM.Ptr), (x != 18446744073709551615) = true ↔ UInt64.toNat x + 1 < 2 ^ 64
+@Program.PlaceAdvance.valid : ∀ {seq parent nonce : LeanSVM.Ptr},
+  (seq != 18446744073709551615 && parent != 18446744073709551615 && nonce != 18446744073709551615) = true ↔
+    Program.PlaceAdvance.Room seq parent nonce
+@Program.PlaceAdvance.extra : ∀ {s : LeanSVM.SvmState} {p r seq parent nonce : LeanSVM.Ptr},
+  Program.PlaceExit.counters p r seq parent nonce false s = LeanSVM.SvmStep.err 6028 s
+@Program.PlaceAdvance.exhausted : ∀ {s : LeanSVM.SvmState} {p r seq parent nonce : LeanSVM.Ptr},
+  ¬Program.PlaceAdvance.Room seq parent nonce →
+    Program.PlaceExit.counters p r seq parent nonce true s = LeanSVM.SvmStep.err 6010 s
+@Program.PlaceAdvance.advance : ∀ {s : LeanSVM.SvmState} {p r seq parent nonce : LeanSVM.Ptr},
+  Program.PlaceAdvance.Room seq parent nonce →
+    Program.PlaceExit.counters p r seq parent nonce true s =
+      LeanSVM.SvmStep.ok () (Program.PlaceAdvance.written s p r seq parent nonce)
+structure Program.PlaceAdvance.Changed (s t : LeanSVM.SvmState) (p r seq parent nonce : LeanSVM.Ptr) : Prop
+number of parameters: 7
+fields:
+  Program.PlaceAdvance.Changed.margin : (t.readU64 (p + 101)).toNat = UInt64.toNat parent + 1
+  Program.PlaceAdvance.Changed.execution : (t.readU64 (r + 108)).toNat = UInt64.toNat seq + 1
+  Program.PlaceAdvance.Changed.order : (t.readU64 (r + 116)).toNat = UInt64.toNat nonce + 1
+  Program.PlaceAdvance.Changed.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.PlaceAdvance.Changed.frame : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat z < UInt64.toNat p + 101 ∨ UInt64.toNat p + 109 ≤ UInt64.toNat z →
+        UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 124 ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.PlaceAdvance.Changed.mk {s t : LeanSVM.SvmState} {p r seq parent nonce : LeanSVM.Ptr}
+    (margin : (t.readU64 (p + 101)).toNat = UInt64.toNat parent + 1)
+    (execution : (t.readU64 (r + 108)).toNat = UInt64.toNat seq + 1)
+    (order : (t.readU64 (r + 116)).toNat = UInt64.toNat nonce + 1)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (frame :
+      ∀ (z : LeanSVM.Ptr),
+        UInt64.toNat z < UInt64.toNat p + 101 ∨ UInt64.toNat p + 109 ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 124 ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.PlaceAdvance.Changed s t p r seq parent nonce
+@Program.PlaceAdvance.exactWrites : ∀ {s : LeanSVM.SvmState} {p r seq parent nonce : LeanSVM.Ptr},
+  Program.PlaceAdvance.Room seq parent nonce →
+    UInt64.toNat p + 109 ≤ UInt64.toNat r →
+      UInt64.toNat r + 124 ≤ 2 ^ 64 →
+        Program.PlaceAdvance.Changed s (Program.PlaceAdvance.written s p r seq parent nonce) p r seq parent nonce
+structure Program.PlaceStages.Inputs (s : LeanSVM.SvmState) (p r : LeanSVM.Ptr) (margin record : Venue.Wire.Bytes) :
+  Prop
+number of parameters: 5
+fields:
+  Program.PlaceStages.Inputs.ma : Program.FundBuffer.Source s p margin
+  Program.PlaceStages.Inputs.recBytes : Program.FundBuffer.Source s r record
+  Program.PlaceStages.Inputs.maWidth : 109 ≤ List.length margin
+  Program.PlaceStages.Inputs.recWidth : 124 ≤ List.length record
+  Program.PlaceStages.Inputs.apart : UInt64.toNat p + 109 ≤ UInt64.toNat r
+  Program.PlaceStages.Inputs.room : 112 ≤ s.stackSp.toNat
+constructor:
+  Program.PlaceStages.Inputs.mk {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes}
+    (ma : Program.FundBuffer.Source s p margin) (recBytes : Program.FundBuffer.Source s r record)
+    (maWidth : 109 ≤ List.length margin) (recWidth : 124 ≤ List.length record)
+    (apart : UInt64.toNat p + 109 ≤ UInt64.toNat r) (room : 112 ≤ s.stackSp.toNat) :
+    Program.PlaceStages.Inputs s p r margin record
+def Program.PlaceStages.seq : Venue.Wire.Bytes → UInt64 :=
+fun record => Program.PlaceTerms.word record 108
+def Program.PlaceStages.parent : Venue.Wire.Bytes → UInt64 :=
+fun margin => Program.PlaceTerms.word margin 101
+def Program.PlaceStages.nonce : Venue.Wire.Bytes → UInt64 :=
+fun record => Program.PlaceTerms.word record 116
+def Program.PlaceStages.logs : Bool → Venue.Wire.Bytes → List Venue.Wire.Bytes :=
+fun packed record =>
+  if packed = true then [Program.PlaceMovement.event record (Venue.Wire.read record 108 8 + 1)] else []
+structure Program.PlaceStages.Attempt (s t : LeanSVM.SvmState) (packed : Bool) (record : Venue.Wire.Bytes) : Prop
+number of parameters: 4
+fields:
+  Program.PlaceStages.Attempt.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s (Program.PlaceStages.logs packed record))
+  Program.PlaceStages.Attempt.keep : ∀ (z : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.PlaceStages.Attempt.mk {s t : LeanSVM.SvmState} {packed : Bool} {record : Venue.Wire.Bytes}
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s (Program.PlaceStages.logs packed record)))
+    (keep : ∀ (z : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.PlaceStages.Attempt s t packed record
+@Program.PlaceStages.loads : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes}
+  {packed complete : Bool},
+  Program.PlaceStages.Inputs s p r margin record →
+    Program.PlaceExit.finish p r packed complete s =
+      (have __do_jp := fun __r =>
+          Program.PlaceExit.counters p r (Program.PlaceStages.seq record) (Program.PlaceStages.parent margin)
+            (Program.PlaceStages.nonce record) complete;
+        if packed = true then do
+          LeanSVM.SolanaM.require (Program.PlaceStages.seq record != 18446744073709551615) 6010
+          let __r ← Program.PlaceExit.movement r (Program.PlaceStages.seq record + 1)
+          __do_jp __r
+        else __do_jp PUnit.unit)
+        s
+@Program.PlaceStages.seqRead : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes},
+  Program.PlaceStages.Inputs s p r margin record → (Program.PlaceStages.seq record).toNat = Venue.Wire.read record 108 8
+@Program.PlaceStages.before : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes}
+  {complete : Bool},
+  Program.PlaceStages.Inputs s p r margin record →
+    ¬Venue.Wire.read record 108 8 + 1 < 2 ^ 64 →
+      Program.PlaceExit.finish p r true complete s = LeanSVM.SvmStep.err 6010 s
+@Program.PlaceStages.after : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes}
+  {packed : Bool},
+  Program.PlaceStages.Inputs s p r margin record →
+    (packed = true → Venue.Wire.read record 108 8 + 1 < 2 ^ 64) →
+      ∀ (complete : Bool),
+        ∃ u,
+          Program.PlaceStages.Attempt s u packed record ∧
+            Program.PlaceExit.finish p r packed complete s =
+              Program.PlaceExit.counters p r (Program.PlaceStages.seq record) (Program.PlaceStages.parent margin)
+                (Program.PlaceStages.nonce record) complete u
+def Program.PlaceOutcome.Available : Venue.Wire.Bytes → Venue.Wire.Bytes → Prop :=
+fun margin record =>
+  Venue.Wire.read record 108 8 + 1 < 2 ^ 64 ∧
+    Venue.Wire.read margin 101 8 + 1 < 2 ^ 64 ∧ Venue.Wire.read record 116 8 + 1 < 2 ^ 64
+def Program.PlaceOutcome.Expected : Bool → Bool → Venue.Wire.Bytes → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun packed complete margin record =>
+  if packed = true ∧ 2 ^ 64 ≤ Venue.Wire.read record 108 8 + 1 then some 6010
+  else
+    if ¬complete = true then some 6028
+    else
+      if
+          Venue.Wire.read record 108 8 + 1 < 2 ^ 64 ∧
+            Venue.Wire.read margin 101 8 + 1 < 2 ^ 64 ∧ Venue.Wire.read record 116 8 + 1 < 2 ^ 64 then
+        none
+      else some 6010
+def Program.PlaceOutcome.attempted : Bool → Venue.Wire.Bytes → List Venue.Wire.Bytes :=
+fun packed record => Program.PlaceStages.logs (packed && decide (Venue.Wire.read record 108 8 + 1 < 2 ^ 64)) record
+structure Program.PlaceOutcome.Updated (s t : LeanSVM.SvmState) (p r : LeanSVM.Ptr) (packed : Bool)
+  (margin record : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.PlaceOutcome.Updated.marginSeq : (t.readU64 (p + 101)).toNat = Venue.Wire.read margin 101 8 + 1
+  Program.PlaceOutcome.Updated.recordSeq : (t.readU64 (r + 108)).toNat = Venue.Wire.read record 108 8 + 1
+  Program.PlaceOutcome.Updated.orderNonce : (t.readU64 (r + 116)).toNat = Venue.Wire.read record 116 8 + 1
+  Program.PlaceOutcome.Updated.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s (Program.PlaceOutcome.attempted packed record))
+  Program.PlaceOutcome.Updated.kept : ∀ (z : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat z →
+        UInt64.toNat z < UInt64.toNat p + 101 ∨ UInt64.toNat p + 109 ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 124 ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.PlaceOutcome.Updated.mk {s t : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {packed : Bool}
+    {margin record : Venue.Wire.Bytes} (marginSeq : (t.readU64 (p + 101)).toNat = Venue.Wire.read margin 101 8 + 1)
+    (recordSeq : (t.readU64 (r + 108)).toNat = Venue.Wire.read record 108 8 + 1)
+    (orderNonce : (t.readU64 (r + 116)).toNat = Venue.Wire.read record 116 8 + 1)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s (Program.PlaceOutcome.attempted packed record)))
+    (kept :
+      ∀ (z : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat p + 101 ∨ UInt64.toNat p + 109 ≤ UInt64.toNat z →
+            UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 124 ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.PlaceOutcome.Updated s t p r packed margin record
+@Program.PlaceOutcome.reads : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes},
+  Program.PlaceStages.Inputs s p r margin record →
+    (Program.PlaceStages.parent margin).toNat = Venue.Wire.read margin 101 8 ∧
+      (Program.PlaceStages.seq record).toNat = Venue.Wire.read record 108 8 ∧
+        (Program.PlaceStages.nonce record).toNat = Venue.Wire.read record 116 8
+@Program.PlaceOutcome.room : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes},
+  Program.PlaceStages.Inputs s p r margin record →
+    (Program.PlaceAdvance.Room (Program.PlaceStages.seq record) (Program.PlaceStages.parent margin)
+        (Program.PlaceStages.nonce record) ↔
+      Program.PlaceOutcome.Available margin record)
+@Program.PlaceOutcome.run : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes},
+  Program.PlaceStages.Inputs s p r margin record →
+    ∀ (packed complete : Bool),
+      match Program.PlaceOutcome.Expected packed complete margin record with
+      | none =>
+        ∃ t,
+          Program.PlaceExit.finish p r packed complete s = LeanSVM.SvmStep.ok () t ∧
+            Program.PlaceOutcome.Updated s t p r packed margin record
+      | some code =>
+        ∃ t,
+          Program.PlaceExit.finish p r packed complete s = LeanSVM.SvmStep.err code t ∧
+            Program.OwnerEvents.traceOf t =
+                Program.OwnerEvents.traceOf
+                  (Program.OwnerTriple.logged s (Program.PlaceOutcome.attempted packed record)) ∧
+              ∀ (z : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat z → t.mem z = s.mem z
+@Program.PlaceOutcome.completeIff : ∀ {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes}
+  {packed complete : Bool},
+  Program.PlaceStages.Inputs s p r margin record →
+    ((∃ t, Program.PlaceExit.finish p r packed complete s = LeanSVM.SvmStep.ok () t) ↔
+      complete = true ∧ Program.PlaceOutcome.Available margin record)

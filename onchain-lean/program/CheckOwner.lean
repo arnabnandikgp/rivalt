@@ -729,7 +729,9 @@ run_cmd do
             `PlaceBalance,`PlaceIntent,`PlaceWritten,
             `PlaceRow,`PlaceClear,`PlaceSaved,
             `PlaceMask,`RestingSignal,`RestingPayload,
-            `RestingEmitted,`PlaceNotify,`PlaceReceipt].contains mod do continue
+            `RestingEmitted,`PlaceNotify,`PlaceReceipt,
+            `PlaceExit,`PlaceMovement,`PlaceAdvance,
+            `PlaceStages,`PlaceOutcome].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4353,5 +4355,13 @@ run_cmd do
       ``Program.PlaceSaved.keep,``Program.PlaceSaved.save,
       ``Program.PlaceMask.bits,``Program.PlaceMask.mark,
       ``Program.RestingPayload.size,``Program.RestingPayload.fields,
-      ``Program.RestingEmitted.receipt,``Program.PlaceReceipt.complete] do
+      ``Program.RestingEmitted.receipt,``Program.PlaceReceipt.complete,
+      ``Program.PlaceMovement.emit,``Program.PlaceAdvance.can,
+      ``Program.PlaceAdvance.valid,``Program.PlaceAdvance.extra,
+      ``Program.PlaceAdvance.exhausted,``Program.PlaceAdvance.advance,
+      ``Program.PlaceAdvance.exactWrites,``Program.PlaceStages.loads,
+      ``Program.PlaceStages.seqRead,``Program.PlaceStages.before,
+      ``Program.PlaceStages.after,``Program.PlaceOutcome.reads,
+      ``Program.PlaceOutcome.room,``Program.PlaceOutcome.run,
+      ``Program.PlaceOutcome.completeIff] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
