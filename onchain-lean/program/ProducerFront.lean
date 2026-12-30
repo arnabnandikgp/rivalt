@@ -61,7 +61,17 @@ theorem check (t : SvmState) : gate p len xs s = .ok () t ↔
     exact (BankLayout.instruction h.tab.wire h.tab.below).2.2
   have cfg := FirmEnrollFront.cfgRecord (e := (runtime s env addr).env) (image h (i := 2) (by omega)) id
   have both := domainRecord (e := (runtime s env addr).env) (image h (i := 3) (by omega)) id
-  rw [gate]
+  have marker (i : Nat) (hi : i < xs.length) (err : Ptr) :
+      requireNonDup (accPtr p xs i) err s = .ok () s :=
+    (requireNonDup_ok_iff ..).mpr ⟨(BankTable.slot tab hi).info.marker,rfl⟩
+  have all : ProducerEnroll.originals (ProducerRoute.gov p xs) (payer p xs) (ProducerRoute.cfg p xs)
+      (dom p xs) (margin p xs) (reg p xs) (system p xs) s = .ok () s := by
+    unfold ProducerEnroll.originals ProducerRoute.gov payer ProducerRoute.cfg dom margin reg system
+    rw [MakerClock.bind (marker 0 (by omega) 2040),MakerClock.bind (marker 1 (by omega) 2040),
+      MakerClock.bind (marker 4 (by omega) 2040),MakerClock.bind (marker 5 (by omega) 2040),
+      MakerClock.bind (marker 2 (by omega) 2040),MakerClock.bind (marker 3 (by omega) Err.invalidAccountData)]
+    exact marker 8 (by omega) 2007
+  rw [gate,MakerClock.bind all]
   simp only [bind_ok_iff,OwnerContext.one,requireSigner_ok_iff,requireWritable_ok_iff]
   constructor
   · rintro ⟨_,⟨a,rfl⟩,_,⟨b,rfl⟩,_,⟨c,rfl⟩,_,d,f⟩

@@ -66,11 +66,23 @@ open LeanSVM Owner
   storeU64 out 206 1
   storeU8 out 214 1
 
+/-- A duplicate slot does not carry the signer's or destination's own header.
+Read the marker before the first allocation. Producer identity is checked later. -/
+@[inline] def originals (gov owner cfg dom margin reg sys : Ptr) : SolanaM Unit := do
+  requireNonDup gov 2040
+  requireNonDup owner 2040
+  requireNonDup margin 2040
+  requireNonDup reg 2040
+  requireNonDup cfg 2040
+  requireNonDup dom Err.invalidAccountData
+  requireNonDup sys 2007
+
 def entry (input : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
   let (gov,owner,cfg,dom,margin,reg,producer,code,sys,ix,pid) ← Input.parse9 input
   SolanaM.require (ix.len >= 12) Err.invalidInstructionData
   check ((← loadU64 ix.ptr 0) == 0x0be1211fea38fd94)
+  originals gov owner cfg dom margin reg sys
   requireSigner gov
   requireSigner owner
   requireWritable owner Err.missingRequiredSignature
@@ -82,8 +94,8 @@ def entry (input : Ptr) : SolanaM Unit := do
   domain dom pid
   SolanaM.require (ix.len >= 44) Err.invalidInstructionData
   SolanaM.require (count == 9) 6000
-  requireNonDup producer
-  requireNonDup code
+  requireNonDup producer 6014
+  requireNonDup code 6014
   ProducerCode.verify producer code (ix.ptr+12)
   writeMargin margin dom owner ix.ptr mb
   Create.init reg 0x420dd5c7976ac4e7 rb

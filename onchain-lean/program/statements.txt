@@ -77262,6 +77262,16 @@ fun dst margin producer code ix =>
   LeanSVM.memcpy (out + 174) (ix + 12) 32
   LeanSVM.storeU64 out 206 1
   LeanSVM.storeU8 out 214 1
+def Program.ProducerEnroll.originals : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun gov owner cfg dom margin reg sys => do
+  LeanSVM.requireNonDup gov 2040
+  LeanSVM.requireNonDup owner 2040
+  LeanSVM.requireNonDup margin 2040
+  LeanSVM.requireNonDup reg 2040
+  LeanSVM.requireNonDup cfg 2040
+  LeanSVM.requireNonDup dom
+  LeanSVM.requireNonDup sys 2007
 def Program.ProducerEnroll.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun input => do
   let count ← LeanSVM.Input.numAccounts input
@@ -77271,6 +77281,7 @@ fun input => do
       LeanSVM.SolanaM.require (decide (ix.len ≥ 12)) LeanSVM.Err.invalidInstructionData
       let __do_lift ← LeanSVM.loadU64 ix.ptr
       Program.Owner.check (__do_lift == 856001825134411156)
+      Program.ProducerEnroll.originals gov owner cfg dom margin reg sys
       LeanSVM.requireSigner gov
       LeanSVM.requireSigner owner
       LeanSVM.requireWritable owner LeanSVM.Err.missingRequiredSignature
@@ -77282,8 +77293,8 @@ fun input => do
       Program.ProducerEnroll.domain dom pid
       LeanSVM.SolanaM.require (decide (ix.len ≥ 44)) LeanSVM.Err.invalidInstructionData
       LeanSVM.SolanaM.require (count == 9) 6000
-      LeanSVM.requireNonDup producer
-      LeanSVM.requireNonDup code
+      LeanSVM.requireNonDup producer 6014
+      LeanSVM.requireNonDup code 6014
       Program.ProducerCode.verify producer code (ix.ptr + 12)
       Program.ProducerEnroll.writeMargin margin dom owner ix.ptr mb
       Program.Create.init reg 4759695434416047335 rb
@@ -77958,6 +77969,9 @@ Program.OwnerPair.message
 def Program.ProducerRoute.gate : LeanSVM.Ptr →
   LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
 fun p len xs => do
+  Program.ProducerEnroll.originals (Program.ProducerRoute.gov p xs) (Program.ProducerRoute.payer p xs)
+      (Program.ProducerRoute.cfg p xs) (Program.ProducerRoute.dom p xs) (Program.ProducerRoute.margin p xs)
+      (Program.ProducerRoute.reg p xs) (Program.ProducerRoute.system p xs)
   LeanSVM.requireSigner (Program.ProducerRoute.gov p xs)
   LeanSVM.requireSigner (Program.ProducerRoute.payer p xs)
   LeanSVM.requireWritable (Program.ProducerRoute.payer p xs) LeanSVM.Err.missingRequiredSignature
@@ -77983,8 +77997,8 @@ fun p len xs => do
   Program.ProducerEnroll.domain (Program.ProducerRoute.dom p xs) (Program.ProducerRoute.program p xs len)
   LeanSVM.SolanaM.require (decide (len ≥ 44)) LeanSVM.Err.invalidInstructionData
   LeanSVM.SolanaM.require (UInt64.ofNat xs.length == 9) 6000
-  LeanSVM.requireNonDup (Program.ProducerRoute.producer p xs)
-  LeanSVM.requireNonDup (Program.ProducerRoute.code p xs)
+  LeanSVM.requireNonDup (Program.ProducerRoute.producer p xs) 6014
+  LeanSVM.requireNonDup (Program.ProducerRoute.code p xs) 6014
   Program.ProducerCode.verify (Program.ProducerRoute.producer p xs) (Program.ProducerRoute.code p xs)
       (Program.ProducerRoute.ix p xs + 12)
 @[reducible] def Program.ProducerRoute.finish : LeanSVM.Ptr →
@@ -78384,8 +78398,8 @@ def Program.ProducerApproval.gateApproval : LeanSVM.Ptr →
 fun p len xs => do
   LeanSVM.SolanaM.require (decide (len ≥ 44)) LeanSVM.Err.invalidInstructionData
   LeanSVM.SolanaM.require (UInt64.ofNat xs.length == 9) 6000
-  LeanSVM.requireNonDup (Program.ProducerRoute.producer p xs)
-  LeanSVM.requireNonDup (Program.ProducerRoute.code p xs)
+  LeanSVM.requireNonDup (Program.ProducerRoute.producer p xs) 6014
+  LeanSVM.requireNonDup (Program.ProducerRoute.code p xs) 6014
 @[reducible] def Program.ProducerApproval.verify : LeanSVM.Ptr →
   List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
 fun p xs =>
@@ -79004,3 +79018,268 @@ fun s p xs step =>
         Program.CreateBank.funds post (Program.ProducerRoute.margin p xs) = Program.CreateBank.cost s 1698 ∧
           Program.CreateBank.funds post (Program.ProducerRoute.reg p xs) = Program.CreateBank.cost s 215 ∧
             post.logs = s.logs
+def Program.ProducerAliases.early : List Venue.CashWire.Raw → Bool :=
+fun a =>
+  have keys := List.map (fun x => x.account.key) a;
+  decide (List.take 6 keys).Nodup &&
+    match keys[8]? with
+    | some id => !(List.take 8 keys).contains id
+    | none => false
+def Program.ProducerAliases.calls : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → List (Nat × Nat) :=
+fun rt msg a funds =>
+  if Program.ProducerAliases.early a = true then Program.ProducerRegistration.attempts rt msg a funds else []
+def Program.ProducerAliases.result : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option (List Venue.CashWire.Raw × List Nat) :=
+fun rt msg a funds =>
+  if (List.map (fun x => x.account.key) a).Nodup then Program.ProducerRegistration.run rt msg a funds else none
+@Program.ProducerAliases.unique : ∀ {rt : Program.FirmWriteRule.Runtime} {msg : Venue.Wire.Bytes}
+  {a : List Venue.CashWire.Raw} {funds : List Nat},
+  (List.map (fun x => x.account.key) a).Nodup →
+    Program.ProducerAliases.result rt msg a funds = Program.ProducerRegistration.run rt msg a funds
+@Program.ProducerAliases.duplicate : ∀ {rt : Program.FirmWriteRule.Runtime} {msg : Venue.Wire.Bytes}
+  {a : List Venue.CashWire.Raw} {funds : List Nat},
+  ¬(List.map (fun x => x.account.key) a).Nodup → Program.ProducerAliases.result rt msg a funds = none
+def Program.ProducerOriginal.Early : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 6 ∨ i = 8 → (Program.BankTable.descriptor xs i).isDup = false
+@Program.ProducerOriginal.header : ∀ {s t : LeanSVM.SvmState} {q pid size disc : LeanSVM.Ptr},
+  Program.FirmPublish.header q pid size disc s = LeanSVM.SvmStep.ok () t → t = s
+@Program.ProducerOriginal.early : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.ProducerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t → Program.ProducerOriginal.Early xs ∧ t = s
+@Program.ProducerOriginal.marker : ∀ {s u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        Program.ProducerScope.Scope s u p xs →
+          6 ≤ i → i < xs.length → u.mem (LeanSVM.Verify.accPtr p xs i) = s.mem (LeanSVM.Verify.accPtr p xs i)
+@Program.ProducerOriginal.address : ∀ {s u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        Program.ProducerScope.Scope s u p xs →
+          2 ≤ i →
+            i ≤ 3 →
+              Program.Address.Stored u (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs i))
+                (Program.MakerWire.row s p xs i).account.key
+@Program.ProducerOriginal.auth : ∀ {s u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        Program.ProducerScope.Scope s u p xs →
+          208 < u.stackSp.toNat →
+            Program.ProducerLate.auth p len xs u = LeanSVM.SvmStep.ok () v → Program.GovernInput.Frame u v 160
+@Program.ProducerOriginal.unique : ∀ {s u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        Program.ProducerScope.Scope s u p xs →
+          208 < u.stackSp.toNat →
+            Program.ProducerRoute.late p len xs u = LeanSVM.SvmStep.ok () v → Program.BankOriginal.Unique xs
+structure Program.ProducerKeys.Context (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 7
+fields:
+  Program.ProducerKeys.Context.wire : Program.BankObserved.Input s p xs len
+  Program.ProducerKeys.Context.canonical : Program.BankAlias.Canonical xs keys
+  Program.ProducerKeys.Context.original : Program.BankOriginal.Unique xs →
+      9 ≤ xs.length → Program.ProducerRoute.Select s p len xs → Program.ProducerServices.Services s p len xs env addr
+  Program.ProducerKeys.Context.first : 9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        ∀ (t : LeanSVM.SvmState) (k : UInt8),
+          Program.ProducerRoute.openMargin p len xs s = LeanSVM.SvmStep.ok k t →
+            Program.BankSetupMap.Call s t (Program.ProducerRoute.payer p xs) (Program.ProducerRoute.margin p xs) 1698
+  Program.ProducerKeys.Context.second : 9 ≤ xs.length →
+      Program.ProducerOriginal.Early xs →
+        ∀ (t u : LeanSVM.SvmState) (k b : UInt8),
+          Program.ProducerRoute.openMargin p len xs s = LeanSVM.SvmStep.ok k t →
+            Program.ProducerRoute.openReg p len xs t = LeanSVM.SvmStep.ok b u →
+              Program.BankSetupMap.Call t u (Program.ProducerRoute.payer p xs) (Program.ProducerRoute.reg p xs) 215 ∧
+                208 < u.stackSp.toNat
+constructor:
+  Program.ProducerKeys.Context.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+    {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+    (wire : Program.BankObserved.Input s p xs len) (canonical : Program.BankAlias.Canonical xs keys)
+    (original :
+      Program.BankOriginal.Unique xs →
+        9 ≤ xs.length → Program.ProducerRoute.Select s p len xs → Program.ProducerServices.Services s p len xs env addr)
+    (first :
+      9 ≤ xs.length →
+        Program.ProducerOriginal.Early xs →
+          ∀ (t : LeanSVM.SvmState) (k : UInt8),
+            Program.ProducerRoute.openMargin p len xs s = LeanSVM.SvmStep.ok k t →
+              Program.BankSetupMap.Call s t (Program.ProducerRoute.payer p xs) (Program.ProducerRoute.margin p xs) 1698)
+    (second :
+      9 ≤ xs.length →
+        Program.ProducerOriginal.Early xs →
+          ∀ (t u : LeanSVM.SvmState) (k b : UInt8),
+            Program.ProducerRoute.openMargin p len xs s = LeanSVM.SvmStep.ok k t →
+              Program.ProducerRoute.openReg p len xs t = LeanSVM.SvmStep.ok b u →
+                Program.BankSetupMap.Call t u (Program.ProducerRoute.payer p xs) (Program.ProducerRoute.reg p xs) 215 ∧
+                  208 < u.stackSp.toNat) :
+    Program.ProducerKeys.Context s p len xs env addr keys
+@Program.ProducerKeys.input : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.BankOriginal.Unique xs → Program.ProducerReceipt.Input s p xs len env addr
+@Program.ProducerKeys.original : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.ok () post → Program.BankOriginal.Unique xs
+@Program.ProducerKeys.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    ¬Program.BankOriginal.Unique xs →
+      ∃ e post,
+        Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.err e post ∧
+          Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err e post) = s
+@Program.ProducerKeys.names : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      ((List.map (fun x => x.account.key) accounts).Nodup ↔ Program.BankOriginal.Unique xs)
+@Program.ProducerKeys.same : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key}
+  {keys : Nat → Venue.CashAccounts.Key} {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      Program.BankOriginal.Unique xs →
+        (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+          Program.ProducerAliases.result (Program.FirmEnrollOpen.runtime s env addr)
+              (Program.BankWire.message s p xs len) accounts cash =
+            Program.ProducerProjection.prediction s p xs len env addr
+@[reducible] def Program.ProducerProjected.host : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+            List Venue.CashWire.Raw → List Nat → Option (List Venue.CashWire.Raw × List Nat) :=
+fun s p len xs env addr accounts cash =>
+  Program.ProducerAliases.result (Program.FirmEnrollOpen.runtime s env addr) (Program.BankWire.message s p xs len)
+    accounts cash
+def Program.ProducerProjected.Refusal : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s post p len xs e =>
+  (¬Program.BankOriginal.Unique xs ∨ Program.ProducerReceipt.Failure s post p xs len e) ∧
+    Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err e post) = s
+def Program.ProducerProjected.Result : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+            List Venue.CashWire.Raw → List Nat → LeanSVM.SvmStep Unit → Prop :=
+fun s p len xs env addr accounts cash x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.BankOriginal.Unique xs ∧
+      xs.length = 9 ∧
+        Program.ProducerReceipt.Receipt s p xs len env addr (LeanSVM.SvmStep.ok () post) ∧
+          Program.ProducerProjected.host s p len xs env addr accounts cash =
+            if Program.ProducerProjection.remainder s p xs then some (Program.ProducerLedger.result s post p xs)
+            else none
+  | LeanSVM.SvmStep.err e post =>
+    Program.ProducerProjected.Refusal s post p len xs e ∧
+      Program.ProducerProjected.host s p len xs env addr accounts cash = none
+@Program.ProducerProjected.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+        Program.ProducerProjected.Result s p len xs env addr accounts cash (Program.ProducerEnroll.entry p s)
+@Program.ProducerProjected.committed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+        Program.ProducerProjected.host s p len xs env addr accounts cash =
+          Option.map (fun post => Program.ProducerLedger.result s post p xs)
+            (Program.ProducerComplete.settled s p xs (Program.ProducerEnroll.entry p s))
+@Program.ProducerProjected.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+        ((Program.ProducerProjected.host s p len xs env addr accounts cash).isSome = true ↔
+          ∃ post,
+            Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.ok () post ∧
+              (Program.CreateBank.funds post (Program.ProducerRoute.payer p xs) = 0 ∨
+                128 * s.rent.lamportsPerByteYear.toNat ≤
+                  Program.CreateBank.funds post (Program.ProducerRoute.payer p xs)))
+@Program.ProducerProjected.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+        (Program.ProducerProjected.host s p len xs env addr accounts cash = none ↔
+          (∃ e post,
+              Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.err e post ∧
+                Program.ProducerProjected.Refusal s post p len xs e) ∨
+            ∃ post,
+              Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.ok () post ∧
+                0 < Program.CreateBank.funds post (Program.ProducerRoute.payer p xs) ∧
+                  Program.CreateBank.funds post (Program.ProducerRoute.payer p xs) <
+                      128 * s.rent.lamportsPerByteYear.toNat ∧
+                    post.logs = s.logs ∧
+                      (Program.ProducerComplete.settled s p xs (LeanSVM.SvmStep.ok () post)).getD s = s)
+@Program.ProducerProjected.conservation : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      (xs.length = 9 → cash = Program.ProducerLedger.balances s p xs) →
+        ∀ {after : List Venue.CashWire.Raw} {money : List Nat},
+          Program.ProducerProjected.host s p len xs env addr accounts cash = some (after, money) →
+            cash.sum = money.sum ∧ List.map (fun x => x.account.key) accounts = List.map (fun x => x.account.key) after
+@Program.ProducerShared.signer : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    9 ≤ xs.length →
+      Program.ProducerRoute.Select s p len xs →
+        keys 0 = keys 1 → Program.ProducerEnroll.entry p s = LeanSVM.SvmStep.err 2040 s
+@Program.ProducerShared.noCalls : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.LaneEndProjected.Matches s p xs keys accounts →
+    xs.length = 9 →
+      keys 0 = keys 1 →
+        Program.ProducerAliases.calls (Program.FirmEnrollOpen.runtime s env addr) (Program.BankWire.message s p xs len)
+            accounts cash =
+          []
+@Program.ProducerShared.allOriginal : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+  {accounts : List Venue.CashWire.Raw} {cash : List Nat},
+  Program.ProducerKeys.Context s p len xs env addr keys →
+    Program.LaneEndProjected.Matches s p xs keys accounts →
+      xs.length = 9 →
+        Program.BankOriginal.Unique xs →
+          Program.ProducerAliases.calls (Program.FirmEnrollOpen.runtime s env addr)
+              (Program.BankWire.message s p xs len) accounts cash =
+            Program.ProducerRegistration.attempts (Program.FirmEnrollOpen.runtime s env addr)
+              (Program.BankWire.message s p xs len) accounts cash

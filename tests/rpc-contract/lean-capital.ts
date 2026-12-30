@@ -87,6 +87,7 @@ type Options = {
   readOnly?: 1 | 2;
   badProgram?: number;
   noGov?: boolean;
+  sharedSigner?: boolean;
   rent?: "short" | "exact" | "low" | "base" | "firstShort" | "firstOnly";
   producer?: { id: Address; elf: Buffer; linked: Address; data?: Buffer };
 };
@@ -172,7 +173,9 @@ async function compare(
     [ix],
     budget,
     [
-      ...(needsGov && !o.noGov && o.count !== 0 ? [other] : []),
+      ...(needsGov && !o.noGov && !o.sharedSigner && o.count !== 0
+        ? [other]
+        : []),
       ...(o.noSign || (o.count ?? 7) < (needsGov ? 2 : 1) ? [] : [actor]),
     ],
   );
@@ -301,10 +304,17 @@ if (register) {
     tag?: number;
     size?: number;
     governance?: Address;
+    repeatAt?: [number, number];
   };
   const cases: [string, Registration][] = [
     ["full loader account", { real: true }],
     ["minimum", { size: 46 }],
+    ["one signer for governance and owner", { sharedSigner: true, size: 46 }],
+    ["domain repeats protocol", { repeatAt: [3, 2] }],
+    ["one destination for both records", { repeatAt: [5, 4] }],
+    ["producer repeats protocol", { repeatAt: [6, 2] }],
+    ["ProgramData repeats producer", { repeatAt: [7, 6] }],
+    ["System repeats protocol", { repeatAt: [8, 2] }],
     ["zero id", { id: 0 }],
     ["maximum id", { id: 4294967295 }],
     ["incorrect digest", { wrongDigest: true }],
@@ -384,7 +394,9 @@ if (register) {
         c.getProtocolEncoder().encode({
           version: 7,
           bump: cb,
-          governance: t.governance ?? other.address,
+          governance: t.sharedSigner
+            ? owner.address
+            : (t.governance ?? other.address),
         }),
       );
       const dom = Buffer.from(
@@ -406,7 +418,7 @@ if (register) {
       const approvedHash = createHash("sha256").update(data).digest();
       if (t.wrongDigest) approvedHash[31] ^= 1;
       const action = c.getRegisterMakerInstruction({
-        governance: other,
+        governance: t.sharedSigner ? owner : other,
         owner,
         protocol,
         domain: d,
@@ -422,6 +434,7 @@ if (register) {
       ];
       if (t.noGov) accounts[0] = { address: other.address, role: 0 };
       if (t.noSign) accounts[1] = { address: owner.address, role: 1 };
+      if (t.repeatAt) accounts[t.repeatAt[0]] = accounts[t.repeatAt[1]];
       if (t.wrong !== undefined)
         accounts[t.wrong] = {
           address: key(32 + t.wrong),

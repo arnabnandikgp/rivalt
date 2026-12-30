@@ -26,6 +26,7 @@ abbrev program := OwnerPair.program
 abbrev ix := OwnerPair.message
 
 def gate (p len : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
+  ProducerEnroll.originals (gov p xs) (payer p xs) (cfg p xs) (dom p xs) (margin p xs) (reg p xs) (system p xs)
   requireSigner (gov p xs)
   requireSigner (payer p xs)
   requireWritable (payer p xs) Err.missingRequiredSignature
@@ -43,8 +44,8 @@ def late (p len : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
   ProducerEnroll.domain (dom p xs) (program p xs len)
   SolanaM.require (len >= 44) Err.invalidInstructionData
   SolanaM.require (UInt64.ofNat xs.length == 9) 6000
-  requireNonDup (producer p xs)
-  requireNonDup (code p xs)
+  requireNonDup (producer p xs) 6014
+  requireNonDup (code p xs) 6014
   ProducerCode.verify (producer p xs) (code p xs) (ix p xs+12)
 
 abbrev finish (p : Ptr) (xs : List SerializedAccSpec) :=

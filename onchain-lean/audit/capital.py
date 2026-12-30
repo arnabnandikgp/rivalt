@@ -79,6 +79,19 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
             if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
                 raise ValueError(f"Missing commit or rollback event coverage for {name}")
         if checks[name] is register_maker:
+            # Identify controls by the signed indices, independent of fixture labels.
+            aliases = defaultdict(int)
+            for case in group:
+                keys = [bytes(a["address"]) for a in case["accounts"]]
+                if len(keys) != 9 or len(set(keys)) == 9:
+                    continue
+                same = tuple((i, keys.index(k)) for i, k in enumerate(keys) if i != keys.index(k))
+                if case["error"] is None or case["post"] != case["accounts"]:
+                    raise ValueError("Repeated registration role committed a write")
+                aliases[(same, len(case["calls"]))] += 1
+            for dst, src, count in ((1, 0, 0), (3, 2, 0), (5, 4, 0), (6, 2, 2), (7, 6, 2), (8, 2, 0)):
+                if aliases[(((dst, src),), count)] < len(PRODUCERS):
+                    raise ValueError(f"Missing registration layout {dst} = {src}")
             for key in PRODUCERS:
                 records = [b for b in group if len(b["accounts"]) >= 9
                            and bytes(b["accounts"][6]["address"]) == key]

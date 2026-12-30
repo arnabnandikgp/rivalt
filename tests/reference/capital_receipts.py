@@ -422,8 +422,10 @@ def register_maker(bank):
 
     try:
         require(len(rows) >= 9, "NotEnoughAccountKeys")
-        assert len(keys) == len(set(keys))
         require(len(ix) >= 12 and ix[:8] == tag("global", "register_maker"), "InvalidInstructionData")
+        # The three writable roles must be unique before either allocation.
+        require(all(keys.count(keys[i]) == 1 for i in (1, 4, 5)), 2040)
+        require(keys[8] == bytes(32) and rows[8]["executable"], 2007)
         require(rows[0]["signer"] and rows[1]["signer"] and rows[1]["writable"], "MissingRequiredSignature")
         cfg = read(2, "Protocol", 42)
         domain = read(3, "Domain", 82)

@@ -24,8 +24,8 @@ open ProducerScope (Scope Away retained together later)
 def gateApproval (p len : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
   SolanaM.require (len >= 44) Err.invalidInstructionData
   SolanaM.require (UInt64.ofNat xs.length == 9) 6000
-  requireNonDup (producer p xs)
-  requireNonDup (code p xs)
+  requireNonDup (producer p xs) 6014
+  requireNonDup (code p xs) 6014
 
 abbrev verify (p : Ptr) (xs : List SerializedAccSpec) :=
   ProducerCode.verify (producer p xs) (code p xs) (ix p xs+12)

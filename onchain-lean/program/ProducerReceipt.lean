@@ -60,6 +60,15 @@ def Receipt (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
 
 theorem silent (p len : Ptr) (xs : List SerializedAccSpec) : BankTrace.Silent (gate p len xs) := by
   unfold gate
+  apply BankTrace.bind
+  · unfold ProducerEnroll.originals
+    exact BankTrace.bind (BankTrace.original _ _) fun _ =>
+      BankTrace.bind (BankTrace.original _ _) fun _ =>
+      BankTrace.bind (BankTrace.original _ _) fun _ =>
+      BankTrace.bind (BankTrace.original _ _) fun _ =>
+      BankTrace.bind (BankTrace.original _ _) fun _ =>
+      BankTrace.bind (BankTrace.original _ _) fun _ => BankTrace.original _ _
+  intro _
   exact BankTrace.bind (BankTrace.signature _ _) fun _ =>
     BankTrace.bind (BankTrace.signature _ _) fun _ =>
     BankTrace.bind (BankTrace.writable _ _) fun _ =>

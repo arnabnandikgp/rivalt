@@ -168,3 +168,4 @@ import ProducerBank
 import ProducerRegistrationEffect
 import ProducerRequests
 import ProducerComplete
+import ProducerShared

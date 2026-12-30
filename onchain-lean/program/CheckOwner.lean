@@ -568,7 +568,9 @@ run_cmd do
             `ProducerApproval,`ProducerLate,`ProducerLevel,
             `ProducerLayout,`ProducerPosted,`ProducerLedger,
             `ProducerDecision,`ProducerProjection,`ProducerReceipt,
-            `ProducerComplete].contains mod do continue
+            `ProducerComplete,
+            `ProducerAliases,`ProducerOriginal,`ProducerKeys,
+            `ProducerProjected,`ProducerShared].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3407,5 +3409,16 @@ run_cmd do
       ``Program.ProducerReceipt.failure,``Program.ProducerComplete.complete,
       ``Program.ProducerComplete.committed,``Program.ProducerComplete.floor,
       ``Program.ProducerComplete.accepted,``Program.ProducerComplete.refused,
-      ``Program.ProducerComplete.conserved] do
+      ``Program.ProducerComplete.conserved,
+      ``Program.ProducerAliases.unique,``Program.ProducerAliases.duplicate,
+      ``Program.ProducerOriginal.header,``Program.ProducerOriginal.early,
+      ``Program.ProducerOriginal.marker,``Program.ProducerOriginal.address,
+      ``Program.ProducerOriginal.auth,``Program.ProducerOriginal.unique,
+      ``Program.ProducerKeys.input,``Program.ProducerKeys.original,
+      ``Program.ProducerKeys.refused,``Program.ProducerKeys.names,
+      ``Program.ProducerKeys.same,``Program.ProducerProjected.complete,
+      ``Program.ProducerProjected.committed,``Program.ProducerProjected.accepted,
+      ``Program.ProducerProjected.refused,``Program.ProducerProjected.conservation,
+      ``Program.ProducerShared.signer,``Program.ProducerShared.noCalls,
+      ``Program.ProducerShared.allOriginal] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

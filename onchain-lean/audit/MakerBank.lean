@@ -5,7 +5,7 @@ import FirmRule
 import MakerManageRule
 import FirmWriteRule
 import LaneEndHost
-import ProducerRegistration
+import ProducerAliases
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -68,9 +68,9 @@ def fixture (b : Bank) : Except String Json := do
   if b.ix.take 8 == ProducerRegistration.selector then
     unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
     let ctx : FirmWriteRule.Runtime := ⟨rt,find,b.rate⟩
-    let act := ProducerRegistration.run ctx b.ix orig funds
+    let act := ProducerAliases.result ctx b.ix orig funds
     let (out,balances) := act.getD (orig,funds)
-    let calls := (ProducerRegistration.attempts ctx b.ix orig funds).map fun (dst,space) =>
+    let calls := (ProducerAliases.calls ctx b.ix orig funds).map fun (dst,space) =>
       Json.mkObj [("program",toJson (List.replicate 32 (0 : UInt8))),
         ("accounts",toJson ([1,dst].map fun i : Nat => (b.accounts[i]?.map Image.address).getD [])),
         ("data",toJson (Wire.encode 4 0 ++ Wire.encode 8 (ProducerRegistration.rent ctx space) ++
