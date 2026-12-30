@@ -494,7 +494,11 @@ run_cmd do
             `FirmInstall,`FirmPublish,`FirmEnroll,
             `FirmDecode,`FirmReplace,`FirmWriteRule,
             `FirmSuffix,`FirmImage,`FirmInstalled,
-            `FirmTransitions].contains mod do continue
+            `FirmTransitions,
+            `FirmWalk,`FirmSegment,`FirmRegion,
+            `FirmBlock,`FirmScan,`FirmCounts,
+            `FirmLengths,`FirmKind,`FirmSides,
+            `FirmEvaluate,`FirmStructural].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2948,5 +2952,23 @@ run_cmd do
       ``Program.FirmSuffix.stored,``Program.FirmImage.step,
       ``Program.FirmImage.fields,``Program.FirmInstalled.number,
       ``Program.FirmInstalled.installed,``Program.FirmTransitions.published,
-      ``Program.FirmTransitions.newSize,``Program.FirmTransitions.enrolled] do
+      ``Program.FirmTransitions.newSize,``Program.FirmTransitions.enrolled,
+      ``Program.FirmWalk.join,``Program.FirmWalk.padding,
+      ``Program.FirmWalk.suffix,``Program.FirmWalk.exactSide,
+      ``Program.FirmSegment.load,``Program.FirmSegment.price,
+      ``Program.FirmRegion.atIndex,``Program.FirmRegion.inputs,
+      ``Program.FirmRegion.rule,``Program.FirmBlock.single,
+      ``Program.FirmBlock.chain,``Program.FirmScan.block,
+      ``Program.FirmScan.full,``Program.FirmScan.complete,
+      ``Program.FirmCounts.start,``Program.FirmCounts.left,
+      ``Program.FirmCounts.position,``Program.FirmCounts.ptrAsk,
+      ``Program.FirmCounts.right,``Program.FirmCounts.combined,
+      ``Program.FirmLengths.testThen,``Program.FirmLengths.wordThen,
+      ``Program.FirmLengths.machine,``Program.FirmLengths.decode,
+      ``Program.FirmLengths.values,``Program.FirmKind.machine,
+      ``Program.FirmKind.familyEq,``Program.FirmKind.header,
+      ``Program.FirmSides.both,``Program.FirmSides.bounded,
+      ``Program.FirmSides.sum,``Program.FirmEvaluate.plan,
+      ``Program.FirmEvaluate.stop,``Program.FirmEvaluate.complete,
+      ``Program.FirmStructural.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

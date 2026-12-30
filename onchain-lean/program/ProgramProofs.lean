@@ -145,3 +145,4 @@ import FirmComplete
 import MakerManageComplete
 import FirmCached
 import FirmTransitions
+import FirmStructural

@@ -68311,3 +68311,301 @@ Program.FirmTransitions.newSize : ∀ (e : Program.FirmRule.Env) (o cap book : V
       balances.sum = [g, b, c, r, l, 0, s].sum ∧
         balances[5]? = some (Program.FirmWriteRule.rent rt) ∧
           (balances[1]? = some 0 ∨ 128 * rt.rate ≤ balances[1]?.getD 0)
+def Program.FirmWalk.firstLot : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun x k i => if i = 0 then 0 else (Program.FirmDecode.segment x (k + 12 * (i - 1))).stop
+def Program.FirmWalk.next : Venue.Wire.Bytes → Nat → Nat → Nat → Bool → Nat → Option Nat :=
+fun x k count i ladder v =>
+  if i < count then
+    have r := Program.FirmDecode.segment x (k + 12 * i);
+    if Program.FirmSurface.accept ladder (Program.FirmWalk.firstLot x k i) v r = true then
+      some (Program.FirmSurface.last r (Program.FirmWalk.firstLot x k i))
+    else none
+  else some v
+def Program.FirmWalk.walk : Venue.Wire.Bytes → Nat → Nat → Bool → Nat → Nat → Nat → Option Nat :=
+fun x k count ladder i v x_1 =>
+  Nat.brecOn (motive := fun x => Nat → Nat → Option Nat) x_1 (Program.FirmWalk.walk._f x k count ladder) i v
+@Program.FirmWalk.join : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {ladder : Bool} {v : Nat} (a b : Nat),
+  Program.FirmWalk.walk x k count ladder i v (a + b) =
+    (Program.FirmWalk.walk x k count ladder i v a).bind fun w => Program.FirmWalk.walk x k count ladder (i + a) w b
+@Program.FirmWalk.padding : ∀ {x : Venue.Wire.Bytes} {k i count n : Nat} {ladder : Bool} {v : Nat},
+  count ≤ i → Program.FirmWalk.walk x k count ladder i v n = some v
+@Program.FirmWalk.suffix : ∀ {x : Venue.Wire.Bytes} {k i count n : Nat} {ladder : Bool} {v : Nat},
+  i + n = count →
+    Program.FirmWalk.walk x k count ladder i v n =
+      Program.FirmSurface.scan ladder (Program.FirmWalk.firstLot x k i) v
+        (List.map (fun j => Program.FirmDecode.segment x (k + 12 * j)) (List.range' i n))
+@Program.FirmWalk.exactSide : ∀ {x : Venue.Wire.Bytes} {k count : Nat} {ladder : Bool},
+  count ≤ 64 →
+    Program.FirmWalk.walk x k count ladder 0 0 64 =
+      Program.FirmSurface.scan ladder 0 0 (Program.FirmDecode.side x k count)
+def Program.FirmSegment.Matches : LeanSVM.SvmState →
+  (LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr) → (Nat → Option Nat) → Prop :=
+fun s act spec =>
+  ∀ (v : LeanSVM.Ptr),
+    spec (UInt64.toNat v) = none ∧ act v s = LeanSVM.SvmStep.err 6014 s ∨
+      ∃ w, spec (UInt64.toNat v) = some (UInt64.toNat w) ∧ act v s = LeanSVM.SvmStep.ok w s
+def Program.FirmSegment.base : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun p index => p + 12 * index
+def Program.FirmSegment.initial : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → UInt32 :=
+fun s p index => if (index == 0) = true then 0 else s.readU32 (Program.FirmSegment.base p index - 12)
+def Program.FirmSegment.tests : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun a b c d v family => decide (a < b) && decide (b ≤ 100000000) && decide (v ≤ c) && (family != 1 || d == 0)
+def Program.FirmSegment.amount : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun a b c d => c + d * (b - a - 1)
+def Program.FirmSegment.cell : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool × LeanSVM.Ptr :=
+fun s p index previous family =>
+  have a := (Program.FirmSegment.initial s p index).toUInt64;
+  have q := Program.FirmSegment.base p index;
+  have b := (s.readU32 q).toUInt64;
+  have c := (s.readU32 (q + 4)).toUInt64;
+  have d := (s.readU32 (q + 8)).toUInt64;
+  (Program.FirmSegment.tests a b c d previous family, Program.FirmSegment.amount a b c d)
+@Program.FirmSegment.load : ∀ {s : LeanSVM.SvmState} {p previous index family count : LeanSVM.Ptr},
+  index < count →
+    Program.FirmInstall.segment p count index previous family s =
+      (LeanSVM.SolanaM.require (Program.FirmSegment.cell s p index previous family).fst 6014 >>= fun __r =>
+          pure (Program.FirmSegment.cell s p index previous family).snd)
+        s
+@Program.FirmSegment.price : ∀ {first stop offset slope previous family : LeanSVM.Ptr},
+  Program.FirmSegment.tests first stop offset slope previous family = true →
+    UInt64.toNat offset < 2 ^ 32 →
+      UInt64.toNat slope < 2 ^ 32 →
+        UInt64.toNat (Program.FirmSegment.amount first stop offset slope) =
+          UInt64.toNat offset + UInt64.toNat slope * (UInt64.toNat stop - 1 - UInt64.toNat first)
+@Program.FirmRegion.atIndex : ∀ {k i : Nat} {p : LeanSVM.Ptr},
+  Program.FirmSegment.base (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i) =
+    Program.MakerRegionInput.ptr p (k + 12 * i)
+@Program.FirmRegion.inputs : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        i < count →
+          have r := Program.FirmDecode.segment x (k + 12 * i);
+          have q := Program.FirmSegment.base (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i);
+          (Program.FirmSegment.initial s (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i)).toNat =
+              Program.FirmWalk.firstLot x k i ∧
+            (s.readU32 q).toNat = r.stop ∧ (s.readU32 (q + 4)).toNat = r.offset ∧ (s.readU32 (q + 8)).toNat = r.slope
+@Program.FirmRegion.rule : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        i < count →
+          ∀ (v family : LeanSVM.Ptr),
+            have r := Program.FirmDecode.segment x (k + 12 * i);
+            have res := Program.FirmSegment.cell s (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i) v family;
+            (res.fst = true ↔
+                Program.FirmSurface.accept (family == 1) (Program.FirmWalk.firstLot x k i) (UInt64.toNat v) r = true) ∧
+              (res.fst = true → UInt64.toNat res.snd = Program.FirmSurface.last r (Program.FirmWalk.firstLot x k i))
+def Program.FirmBlock.Run : LeanSVM.SvmState →
+  (LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr) → Venue.Wire.Bytes → Nat → Nat → Bool → Nat → Nat → Prop :=
+fun s act x k count ladder i n =>
+  Program.FirmSegment.Matches s act fun v => Program.FirmWalk.walk x k count ladder i v n
+@Program.FirmBlock.single : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        i < 64 →
+          ∀ (family : LeanSVM.Ptr),
+            Program.FirmBlock.Run s
+              (fun v =>
+                Program.FirmInstall.segment (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) (UInt64.ofNat i) v
+                  family)
+              x k count (family == 1) i 1
+@Program.FirmBlock.chain : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState} {ladder : Bool}
+  {op after : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr} {a b : Nat},
+  Program.FirmBlock.Run s op x k count ladder i a →
+    Program.FirmBlock.Run s after x k count ladder (i + a) b →
+      Program.FirmBlock.Run s (fun v => op v >>= after) x k count ladder i (a + b)
+@Program.FirmScan.block : ∀ {x : Venue.Wire.Bytes} {k i count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        i + 8 ≤ 64 →
+          ∀ (family : LeanSVM.Ptr),
+            Program.FirmBlock.Run s
+              (fun v =>
+                Program.FirmInstall.block (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) (UInt64.ofNat i) v
+                  family)
+              x k count (family == 1) i 8
+@Program.FirmScan.full : ∀ {x : Venue.Wire.Bytes} {k count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        ∀ (family : LeanSVM.Ptr),
+          Program.FirmBlock.Run s
+            (fun v => Program.FirmInstall.scan (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) 0 v family) x k
+            count (family == 1) 0 64
+@Program.FirmScan.complete : ∀ {x : Venue.Wire.Bytes} {k count : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 12 * count ≤ List.length x →
+      count ≤ 64 →
+        ∀ (family : LeanSVM.Ptr),
+          have op := Program.FirmInstall.scan (Program.MakerRegionInput.ptr p k) (UInt64.ofNat count) 0 0 family s;
+          have spec := Program.FirmSurface.scan (family == 1) 0 0 (Program.FirmDecode.side x k count);
+          spec = none ∧ op = LeanSVM.SvmStep.err 6014 s ∨
+            ∃ w, spec = some (UInt64.toNat w) ∧ op = LeanSVM.SvmStep.ok w s
+def Program.FirmCounts.first : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s p => (s.readU32 (p + 75)).toUInt64
+def Program.FirmCounts.location : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s p => 79 + 12 * Program.FirmCounts.first s p
+def Program.FirmCounts.second : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s p => (s.readU32 (p + Program.FirmCounts.location s p)).toUInt64
+def Program.FirmCounts.total : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s p => 83 + 12 * (Program.FirmCounts.first s p + Program.FirmCounts.second s p)
+@[reducible] def Program.FirmCounts.sizes : Venue.Wire.Bytes → Prop :=
+fun t =>
+  (Program.FirmDecode.bids t ≠ 0 ∨ Program.FirmDecode.asks t ≠ 0) ∧
+    Program.FirmDecode.bids t ≤ 64 ∧ Program.FirmDecode.asks t ≤ 64
+def Program.FirmCounts.counts : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s p =>
+  (Program.FirmCounts.first s p != 0 || Program.FirmCounts.second s p != 0) &&
+      decide (Program.FirmCounts.first s p ≤ 64) &&
+    decide (Program.FirmCounts.second s p ≤ 64)
+@Program.FirmCounts.start : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x → 83 ≤ List.length x → Program.OwnerImage.BytesAt s (p + 56) (List.drop 56 x)
+@Program.FirmCounts.left : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    83 ≤ List.length x → (Program.FirmCounts.first s p).toNat = Program.FirmDecode.bids (List.drop 56 x)
+Program.FirmCounts.position : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  (Program.FirmCounts.location s p + 4).toNat = 83 + 12 * (Program.FirmCounts.first s p).toNat
+@Program.FirmCounts.ptrAsk : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    83 ≤ List.length x →
+      p + Program.FirmCounts.location s p =
+        Program.MakerRegionInput.ptr (p + 56) (23 + 12 * Program.FirmDecode.bids (List.drop 56 x))
+@Program.FirmCounts.right : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    83 + 12 * Program.FirmDecode.bids (List.drop 56 x) ≤ List.length x →
+      (Program.FirmCounts.second s p).toNat = Program.FirmDecode.asks (List.drop 56 x)
+Program.FirmCounts.combined : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  (Program.FirmCounts.total s p).toNat =
+    83 + 12 * ((Program.FirmCounts.first s p).toNat + (Program.FirmCounts.second s p).toNat)
+def Program.FirmLengths.raw : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s p len =>
+  if 83 ≤ len then
+    if Program.FirmCounts.location s p + 4 ≤ len then
+      if Program.FirmCounts.total s p ≤ len then
+        if Program.FirmCounts.counts s p = true then LeanSVM.SvmStep.ok (Program.FirmCounts.total s p) s
+        else LeanSVM.SvmStep.err 6014 s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+    else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+  else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.FirmLengths.testThen : ∀ {s : LeanSVM.SvmState} {α : Type} (cond : Bool) (c : LeanSVM.Ptr)
+  (v : Unit → LeanSVM.SolanaM α),
+  (LeanSVM.SolanaM.require cond c >>= v) s = if cond = true then v () s else LeanSVM.SvmStep.err c s
+@Program.FirmLengths.wordThen : ∀ {s : LeanSVM.SvmState} {α : Type} (p off : LeanSVM.Ptr)
+  (rest : UInt32 → LeanSVM.SolanaM α), (LeanSVM.loadU32 p off >>= rest) s = rest (s.readU32 (p + off)) s
+Program.FirmLengths.machine : ∀ (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr),
+  Program.FirmInstall.lengths p len s = Program.FirmLengths.raw s p len
+@[reducible] def Program.FirmLengths.ready : Venue.Wire.Bytes → Prop :=
+fun x => Program.FirmDecode.size (List.drop 56 x) ≤ (List.drop 56 x).length
+@Program.FirmLengths.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    UInt64.toNat len = List.length x →
+      Program.FirmInstall.lengths p len s =
+        if Program.FirmLengths.ready x then
+          if Program.FirmCounts.sizes (List.drop 56 x) then LeanSVM.SvmStep.ok (Program.FirmCounts.total s p) s
+          else LeanSVM.SvmStep.err 6014 s
+        else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.FirmLengths.values : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    Program.FirmLengths.ready x →
+      (Program.FirmCounts.first s p).toNat = Program.FirmDecode.bids (List.drop 56 x) ∧
+        (Program.FirmCounts.second s p).toNat = Program.FirmDecode.asks (List.drop 56 x) ∧
+          (Program.FirmCounts.total s p).toNat = 56 + Program.FirmDecode.size (List.drop 56 x) ∧ 83 ≤ List.length x
+def Program.FirmKind.family : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s p => (s.readU8 (p + 56)).toUInt64
+def Program.FirmKind.ok : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s p =>
+  have ttl := s.readU16 (p + 57);
+  (Program.FirmKind.family s p == 1 || Program.FirmKind.family s p == 2) && decide (ttl > 0) && decide (ttl ≤ 800) &&
+      decide (s.readU64 (p + 59) ≤ 100000000) &&
+    decide (s.readU64 (p + 67) ≤ 100000000)
+Program.FirmKind.machine : ∀ (p : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.FirmInstall.kind p s =
+    if Program.FirmKind.ok s p = true then LeanSVM.SvmStep.ok (Program.FirmKind.family s p) s
+    else LeanSVM.SvmStep.err 6014 s
+@Program.FirmKind.familyEq : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    83 ≤ List.length x → (Program.FirmKind.family s p).toNat = (Program.FirmDecode.unpack (List.drop 56 x)).family
+@Program.FirmKind.header : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    83 ≤ List.length x →
+      (Program.FirmInterval.header (Program.FirmDecode.unpack (List.drop 56 x)) = true ↔
+        Program.FirmCounts.sizes (List.drop 56 x) ∧ Program.FirmKind.ok s p = true)
+def Program.FirmSides.bidOp : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun s p => Program.FirmInstall.scan (p + 79) (Program.FirmCounts.first s p) 0 0 (Program.FirmKind.family s p)
+def Program.FirmSides.askOp : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun s p =>
+  Program.FirmInstall.scan (p + Program.FirmCounts.location s p + 4) (Program.FirmCounts.second s p) 0 0
+    (Program.FirmKind.family s p)
+def Program.FirmSides.Result : LeanSVM.SvmState → LeanSVM.SolanaM LeanSVM.Ptr → Option Nat → Prop :=
+fun s op plan =>
+  plan = none ∧ op s = LeanSVM.SvmStep.err 6014 s ∨ ∃ w, plan = some (UInt64.toNat w) ∧ op s = LeanSVM.SvmStep.ok w s
+@Program.FirmSides.both : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    Program.FirmLengths.ready x →
+      Program.FirmCounts.sizes (List.drop 56 x) →
+        have t := Program.FirmDecode.unpack (List.drop 56 x);
+        Program.FirmSides.Result s (Program.FirmSides.bidOp s p) (Program.FirmSurface.scan (t.family == 1) 0 0 t.bids) ∧
+          Program.FirmSides.Result s (Program.FirmSides.askOp s p) (Program.FirmSurface.scan (t.family == 1) 0 0 t.asks)
+@Program.FirmSides.bounded : ∀ {rs : List Program.FirmSurface.Segment} {ladder : Bool} {first prev n : Nat},
+  Program.FirmSurface.scan ladder first prev rs = some n → prev ≤ 2 ^ 59 → n ≤ 2 ^ 59
+Program.FirmSides.sum : ∀ (bid ask : LeanSVM.Ptr),
+  UInt64.toNat bid ≤ 2 ^ 59 →
+    UInt64.toNat ask ≤ 2 ^ 59 →
+      (bid + 1 + ask ≤ 1000000000 ↔ UInt64.toNat bid + 1 + UInt64.toNat ask ≤ 1000000000) ∧
+        UInt64.toNat (bid + 1) = UInt64.toNat bid + 1
+def Program.FirmEvaluate.edges : Program.FirmInterval.Terms → Option (Nat × Nat) :=
+fun t => do
+  let bid ← Program.FirmSurface.scan (t.family == 1) 0 0 t.bids
+  let ask ← Program.FirmSurface.scan (t.family == 1) 0 0 t.asks
+  guard (bid + 1 + ask ≤ 1000000000)
+  pure (bid + 1, 1000000000 - ask)
+@Program.FirmEvaluate.plan : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    Program.FirmLengths.ready x →
+      Program.FirmDecode.readBounds (List.drop 56 x) =
+        if Program.FirmCounts.sizes (List.drop 56 x) ∧ Program.FirmKind.ok s p = true then
+          Program.FirmEvaluate.edges (Program.FirmDecode.unpack (List.drop 56 x))
+        else none
+def Program.FirmEvaluate.compareSides : LeanSVM.SvmState →
+  LeanSVM.Ptr → (LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun s p rest => do
+  let bid ← Program.FirmSides.bidOp s p
+  let ask ← Program.FirmSides.askOp s p
+  LeanSVM.SolanaM.require (decide (bid + 1 + ask ≤ 1000000000)) 6014
+  rest (bid + 1) (1000000000 - ask)
+def Program.FirmEvaluate.run : LeanSVM.SvmState →
+  (LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit) → Option (Nat × Nat) → LeanSVM.SvmStep Unit :=
+fun s rest x =>
+  match x with
+  | some (lo, hi) => rest (UInt64.ofNat lo) (UInt64.ofNat hi) s
+  | none => LeanSVM.SvmStep.err 6014 s
+@Program.FirmEvaluate.stop : ∀ {s : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α} {err : LeanSVM.Ptr},
+  op s = LeanSVM.SvmStep.err err s → ∀ (rest : α → LeanSVM.SolanaM β), (op >>= rest) s = LeanSVM.SvmStep.err err s
+@Program.FirmEvaluate.complete : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p x →
+    Program.FirmLengths.ready x →
+      Program.FirmCounts.sizes (List.drop 56 x) →
+        ∀ (rest : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+          Program.FirmEvaluate.compareSides s p rest s =
+            Program.FirmEvaluate.run s rest (Program.FirmEvaluate.edges (Program.FirmDecode.unpack (List.drop 56 x)))
+def Program.FirmStructural.suffix : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b p total expected depth lo hi => do
+  Program.FirmInstall.finish b p total expected lo hi
+  LeanSVM.storeU64 b 122 depth
+@Program.FirmStructural.complete : ∀ {s : LeanSVM.SvmState} {p len b : LeanSVM.Ptr} {x : Venue.Wire.Bytes}
+  {expected depth : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    UInt64.toNat len = List.length x →
+      Program.FirmInstall.replace b p len expected depth s =
+        if Program.FirmLengths.ready x then
+          Program.FirmEvaluate.run s
+            (Program.FirmStructural.suffix b p (UInt64.ofNat (56 + Program.FirmDecode.size (List.drop 56 x))) expected
+              depth)
+            (Program.FirmDecode.readBounds (List.drop 56 x))
+        else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
