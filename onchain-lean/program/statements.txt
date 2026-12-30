@@ -76888,3 +76888,303 @@ fun s p len xs e find accounts x =>
                   (Program.OwnerTriple.logged s
                     (Program.LaneEndHost.attempted e find (Program.BankWire.message s p xs len) accounts)) ∧
               Program.OwnerReceipt.visible s (Program.LaneEnd.entry p s) = s)
+def Program.ProducerCode.same : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun p a b c d => do
+  let __do_lift ← LeanSVM.loadU64 p
+  let __do_lift_1 ← LeanSVM.loadU64 p 8
+  let __do_lift_2 ← LeanSVM.loadU64 p 16
+  let __do_lift_3 ← LeanSVM.loadU64 p 24
+  pure (__do_lift == a && __do_lift_1 == b && __do_lift_2 == c && __do_lift_3 == d)
+def Program.ProducerCode.producer : LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun p => do
+  let a ← Program.ProducerCode.same p 912144133061185779 1188818082861724095 3532881613808772996 17971439500032996275
+  let b ← Program.ProducerCode.same p 17665793049538161913 14783336220160698205 3103245992042587635 3871069644734466907
+  pure (a || b)
+def Program.ProducerCode.loader : LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun p =>
+  Program.ProducerCode.same (LeanSVM.AccountView.ownerPtr p) 12727603892963420162 3147563103128195298
+    15142440148395475456 140754944676800
+def Program.ProducerCode.members : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p d => do
+  let __do_lift ← Program.ProducerCode.producer (LeanSVM.AccountView.keyPtr p)
+  let __do_lift_1 ← LeanSVM.AccountView.isExecutable p
+  let __do_lift_2 ← Program.ProducerCode.loader p
+  let __do_lift_3 ← Program.ProducerCode.loader d
+  let __do_lift_4 ← LeanSVM.AccountView.isExecutable d
+  LeanSVM.SolanaM.require (__do_lift && __do_lift_1 && __do_lift_2 && __do_lift_3 && !__do_lift_4) 6014
+def Program.ProducerCode.format : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p d => do
+  let __do_lift ← LeanSVM.AccountView.dataLen p
+  LeanSVM.SolanaM.require (__do_lift == 36) 6014
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr p)
+  LeanSVM.SolanaM.require (__do_lift == 2) 6014
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 4) (LeanSVM.AccountView.keyPtr d) 6014
+  let n ← LeanSVM.AccountView.dataLen d
+  LeanSVM.SolanaM.require (decide (45 < n) && decide (n ≤ 1048576)) 6014
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr d)
+  LeanSVM.SolanaM.require (__do_lift == 3) 6014
+  pure n
+def Program.ProducerCode.approved : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun src n expected => do
+  let buf ← LeanSVM.stackAlloc 48
+  Program.Owner.seed buf 0 src n
+  let __do_lift ← LeanSVM.sha256 buf 1 (buf + 16)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 16) expected 6015
+def Program.ProducerCode.verify : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p d expected => do
+  Program.ProducerCode.members p d
+  let n ← Program.ProducerCode.format p d
+  Program.ProducerCode.approved (LeanSVM.AccountView.dataPtr d) n expected
+@[reducible] def Program.ProducerRule.first : Venue.CashAccounts.Key :=
+112808554073053863429354651021335522807492335189533429266290168944186052677875
+@[reducible] def Program.ProducerRule.second : Venue.CashAccounts.Key :=
+24299097984765424004373225197876503774152174839540876123516732384003651890425
+@[reducible] def Program.ProducerRule.upgradeable : Venue.CashAccounts.Key :=
+883533107495002676474663961082504938510645313192135278659618391840958466
+def Program.ProducerRule.identities : Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun a b =>
+  (a.account.key == Program.ProducerRule.first || a.account.key == Program.ProducerRule.second) && a.executable &&
+        a.account.program == Program.ProducerRule.upgradeable &&
+      b.account.program == Program.ProducerRule.upgradeable &&
+    !b.executable
+def Program.ProducerRule.linked : Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun a b =>
+  List.length a.data == 36 && Venue.Wire.read a.data 0 4 == 2 && Venue.CashWire.key a 4 == b.account.key &&
+        decide (45 < List.length b.data) &&
+      decide (List.length b.data ≤ 1048576) &&
+    Venue.Wire.read b.data 0 4 == 3
+def Program.ProducerRule.check : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashAccounts.Key → Option LeanSVM.Ptr :=
+fun a b expected =>
+  if (Program.ProducerRule.identities a b && Program.ProducerRule.linked a b) = true then
+    if (LeanSVM.Sha256.hash b.data == Venue.Governance.asBytes expected) = true then none else some 6015
+  else some 6014
+Program.ProducerRule.decision : ∀ (a b : Venue.CashWire.Raw) (expected : Venue.CashAccounts.Key),
+  Program.ProducerRule.check a b expected = none ↔
+    (a.account.key = Program.ProducerRule.first ∨ a.account.key = Program.ProducerRule.second) ∧
+      a.executable = true ∧
+        a.account.program = Program.ProducerRule.upgradeable ∧
+          b.account.program = Program.ProducerRule.upgradeable ∧
+            b.executable = false ∧
+              List.length a.data = 36 ∧
+                Venue.Wire.read a.data 0 4 = 2 ∧
+                  Venue.CashWire.key a 4 = b.account.key ∧
+                    45 < List.length b.data ∧
+                      List.length b.data ≤ 1048576 ∧
+                        Venue.Wire.read b.data 0 4 = 3 ∧ LeanSVM.Sha256.hash b.data = Venue.Governance.asBytes expected
+structure Program.ProducerRule.View (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+parents:
+  Program.ProducerRule.View.toImage : Program.MakerHeader.Image s p a
+fields:
+  Program.MakerHeader.Image.info : Program.OwnerAdmission.Meta s p a
+  Program.MakerHeader.Image.above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.data p)
+  Program.MakerHeader.Image.bytes : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data p) a.data
+  Program.MakerHeader.Image.fit : List.length a.data < 2 ^ 64
+  Program.ProducerRule.View.executable : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ a.executable = true
+constructor:
+  Program.ProducerRule.View.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+    (toImage : Program.MakerHeader.Image s p a)
+    (executable : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ a.executable = true) :
+    Program.ProducerRule.View s p a
+field notation resolution order:
+  Program.ProducerRule.View, Program.MakerHeader.Image
+Program.ProducerRule.same : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (v : LeanSVM.Verify.Pubkey),
+  Program.ProducerCode.same p v.w0 v.w1 v.w2 v.w3 s = LeanSVM.SvmStep.ok (decide (LeanSVM.Verify.readPubkey s p = v)) s
+@Program.ProducerRule.literal : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s p k →
+    ∀ (v : LeanSVM.Verify.Pubkey) (x : Venue.CashAccounts.Key),
+      Program.AccountImage.pub v = Venue.Wire.encode 32 (BitVec.toNat x) →
+        Program.ProducerCode.same p v.w0 v.w1 v.w2 v.w3 s = LeanSVM.SvmStep.ok (k == x) s
+@Program.ProducerMembers.allowed : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s p k →
+    Program.ProducerCode.producer p s =
+      LeanSVM.SvmStep.ok (k == Program.ProducerRule.first || k == Program.ProducerRule.second) s
+@Program.ProducerMembers.owns : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    Program.ProducerCode.loader p s = LeanSVM.SvmStep.ok (a.account.program == Program.ProducerRule.upgradeable) s
+@Program.ProducerMembers.flag : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a → LeanSVM.AccountView.isExecutable p s = LeanSVM.SvmStep.ok a.executable s
+@Program.ProducerMembers.step : ∀ {s : LeanSVM.SvmState} {p d : LeanSVM.Ptr} {a b : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    Program.ProducerRule.View s d b →
+      Program.ProducerCode.members p d s =
+        if Program.ProducerRule.identities a b = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6014 s
+@[reducible] def Program.ProducerFormat.size : Venue.CashWire.Raw → UInt64 :=
+fun a => UInt64.ofNat (List.length a.data)
+@Program.ProducerFormat.length : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    LeanSVM.AccountView.dataLen p s = LeanSVM.SvmStep.ok (Program.ProducerFormat.size a) s
+@Program.ProducerFormat.tag : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    4 ≤ List.length a.data →
+      ∀ (k : UInt32), (s.readU32 (LeanSVM.AccountView.dataPtr p) == k) = (Venue.Wire.read a.data 0 4 == k.toNat)
+@Program.ProducerFormat.registered : ∀ {s : LeanSVM.SvmState} {p d : LeanSVM.Ptr} {a b : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    Program.ProducerRule.View s d b →
+      List.length a.data = 36 →
+        LeanSVM.pubkeyEq (LeanSVM.AccountView.dataPtr p + 4) (LeanSVM.AccountView.keyPtr d) s =
+          LeanSVM.SvmStep.ok (Venue.CashWire.key a 4 == b.account.key) s
+@Program.ProducerFormat.bounds : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.ProducerRule.View s d b →
+    (decide (45 < Program.ProducerFormat.size b) && decide (Program.ProducerFormat.size b ≤ 1048576)) =
+      (decide (45 < List.length b.data) && decide (List.length b.data ≤ 1048576))
+@Program.ProducerFormat.step : ∀ {s : LeanSVM.SvmState} {p d : LeanSVM.Ptr} {a b : Venue.CashWire.Raw},
+  Program.ProducerRule.View s p a →
+    Program.ProducerRule.View s d b →
+      Program.ProducerCode.format p d s =
+        if Program.ProducerRule.linked a b = true then LeanSVM.SvmStep.ok (Program.ProducerFormat.size b) s
+        else LeanSVM.SvmStep.err 6014 s
+@[reducible] def Program.ProducerSlice.base : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 48
+structure Program.ProducerSlice.Space (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.ProducerSlice.Space.room : 48 < s.stackSp.toNat
+  Program.ProducerSlice.Space.aligned : (Program.ProducerSlice.base s).toNat % 8 = 0
+constructor:
+  Program.ProducerSlice.Space.mk {s : LeanSVM.SvmState} (room : 48 < s.stackSp.toNat)
+    (aligned : (Program.ProducerSlice.base s).toNat % 8 = 0) : Program.ProducerSlice.Space s
+def Program.ProducerSlice.args : LeanSVM.SvmState → LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.SvmState :=
+fun s d b =>
+  Program.OwnerScratch.pair
+    { mem := s.mem, logs := s.logs, stackSp := Program.ProducerSlice.base s, slot := s.slot,
+      epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+      unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+      returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots }
+    (Program.ProducerSlice.base s) 0 (LeanSVM.AccountView.dataPtr d) (Program.ProducerFormat.size b)
+@Program.ProducerSlice.top : ∀ {s : LeanSVM.SvmState},
+  Program.ProducerSlice.Space s → (Program.ProducerSlice.base s).toNat + 48 = s.stackSp.toNat
+@Program.ProducerSlice.built : ∀ {s : LeanSVM.SvmState},
+  Program.ProducerSlice.Space s →
+    ∀ (d : LeanSVM.Ptr) (b : Venue.CashWire.Raw),
+      Program.EventBuffer.Sized 48 s (Program.ProducerSlice.args s d b) (Program.ProducerSlice.base s)
+        (Program.RegisterSlices.desc (LeanSVM.AccountView.dataPtr d) (Program.ProducerFormat.size b))
+@Program.ProducerSlice.gathered : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.ProducerSlice.Space s →
+    Program.ProducerRule.View s d b →
+      (Program.ProducerSlice.args s d b).hasNullSlice (Program.ProducerSlice.base s) 1 = false ∧
+        (Program.ProducerSlice.args s d b).readSliceVec (Program.ProducerSlice.base s) 1 = b.data
+def Program.ProducerResponse.result : LeanSVM.SvmState → LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.SvmState :=
+fun s d b =>
+  (Program.ProducerSlice.args s d b).writeBytes (Program.ProducerSlice.base s + 16) (LeanSVM.Sha256.hash b.data)
+@Program.ProducerResponse.response : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.ProducerSlice.Space s →
+    Program.ProducerRule.View s d b →
+      LeanSVM.sha256 (Program.ProducerSlice.base s) 1 (Program.ProducerSlice.base s + 16)
+            (Program.ProducerSlice.args s d b) =
+          LeanSVM.SvmStep.ok 0 (Program.ProducerResponse.result s d b) ∧
+        Program.OwnerImage.BytesAt (Program.ProducerResponse.result s d b) (Program.ProducerSlice.base s + 16)
+            (LeanSVM.Sha256.hash b.data) ∧
+          Program.GovernInput.Frame s (Program.ProducerResponse.result s d b) 48
+@Program.ProducerResponse.compare : ∀ {s : LeanSVM.SvmState} {d expected : LeanSVM.Ptr} {b : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.ProducerSlice.Space s →
+    Program.ProducerRule.View s d b →
+      Program.Address.Stored s expected k →
+        LeanSVM.pubkeyEq (Program.ProducerSlice.base s + 16) expected (Program.ProducerResponse.result s d b) =
+          LeanSVM.SvmStep.ok (LeanSVM.Sha256.hash b.data == Venue.Governance.asBytes k)
+            (Program.ProducerResponse.result s d b)
+@Program.ProducerResponse.approved : ∀ {s : LeanSVM.SvmState} {d expected : LeanSVM.Ptr} {b : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.ProducerSlice.Space s →
+    Program.ProducerRule.View s d b →
+      Program.Address.Stored s expected k →
+        Program.ProducerCode.approved (LeanSVM.AccountView.dataPtr d) (Program.ProducerFormat.size b) expected s =
+          if (LeanSVM.Sha256.hash b.data == Venue.Governance.asBytes k) = true then
+            LeanSVM.SvmStep.ok () (Program.ProducerResponse.result s d b)
+          else LeanSVM.SvmStep.err 6015 (Program.ProducerResponse.result s d b)
+structure Program.ProducerVerified.Input (s : LeanSVM.SvmState) (p d expected : LeanSVM.Ptr) (a b : Venue.CashWire.Raw)
+  (k : Venue.CashAccounts.Key) : Prop
+number of parameters: 7
+fields:
+  Program.ProducerVerified.Input.producer : Program.ProducerRule.View s p a
+  Program.ProducerVerified.Input.programData : Program.ProducerRule.View s d b
+  Program.ProducerVerified.Input.approval : Program.Address.Stored s expected k
+  Program.ProducerVerified.Input.stack : Program.ProducerSlice.Space s
+constructor:
+  Program.ProducerVerified.Input.mk {s : LeanSVM.SvmState} {p d expected : LeanSVM.Ptr} {a b : Venue.CashWire.Raw}
+    {k : Venue.CashAccounts.Key} (producer : Program.ProducerRule.View s p a)
+    (programData : Program.ProducerRule.View s d b) (approval : Program.Address.Stored s expected k)
+    (stack : Program.ProducerSlice.Space s) : Program.ProducerVerified.Input s p d expected a b k
+@Program.ProducerVerified.step : ∀ {s : LeanSVM.SvmState} {p d expected : LeanSVM.Ptr} {a b : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.ProducerVerified.Input s p d expected a b k →
+    Program.ProducerCode.verify p d expected s =
+      match Program.ProducerRule.check a b k with
+      | none => LeanSVM.SvmStep.ok () (Program.ProducerResponse.result s d b)
+      | some c => LeanSVM.SvmStep.err c (if (c == 6014) = true then s else Program.ProducerResponse.result s d b)
+@Program.ProducerVerified.accepted : ∀ {s t : LeanSVM.SvmState} {p d expected : LeanSVM.Ptr} {a b : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.ProducerVerified.Input s p d expected a b k →
+    (Program.ProducerCode.verify p d expected s = LeanSVM.SvmStep.ok () t ↔
+      Program.ProducerRule.check a b k = none ∧ t = Program.ProducerResponse.result s d b)
+@Program.ProducerVerified.refused : ∀ {s t : LeanSVM.SvmState} {p d expected code : LeanSVM.Ptr}
+  {a b : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key},
+  Program.ProducerVerified.Input s p d expected a b k →
+    (Program.ProducerCode.verify p d expected s = LeanSVM.SvmStep.err code t ↔
+      Program.ProducerRule.check a b k = some code ∧
+        t = if (code == 6014) = true then s else Program.ProducerResponse.result s d b)
+@Program.ProducerVerified.successFrame : ∀ {s t : LeanSVM.SvmState} {p d expected : LeanSVM.Ptr}
+  {a b : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key},
+  Program.ProducerVerified.Input s p d expected a b k →
+    Program.ProducerCode.verify p d expected s = LeanSVM.SvmStep.ok () t → Program.GovernInput.Frame s t 48
+@Program.ProducerVerified.failureFrame : ∀ {s t : LeanSVM.SvmState} {p d expected code : LeanSVM.Ptr}
+  {a b : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key},
+  Program.ProducerVerified.Input s p d expected a b k →
+    Program.ProducerCode.verify p d expected s = LeanSVM.SvmStep.err code t →
+      t = s ∧ code = 6014 ∨ Program.GovernInput.Frame s t 48 ∧ code = 6015
+structure Program.ProducerBank.Original (xs : List LeanSVM.Verify.SerializedAccSpec) (i : Nat) : Prop
+number of parameters: 2
+fields:
+  Program.ProducerBank.Original.inside : i < xs.length
+  Program.ProducerBank.Original.original : (Program.BankTable.descriptor xs i).isDup = false
+constructor:
+  Program.ProducerBank.Original.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} (inside : i < xs.length)
+    (original : (Program.BankTable.descriptor xs i).isDup = false) : Program.ProducerBank.Original xs i
+@Program.ProducerBank.field : ∀ {s : LeanSVM.SvmState} {q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s q msg →
+    s.stackSp.toNat ≤ UInt64.toNat q →
+      ∀ (i : Nat),
+        i + 32 ≤ List.length msg → Program.Address.Stored s (q + UInt64.ofNat i) (Program.FundReportInput.key32 msg i)
+@Program.ProducerBank.view : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.ProducerBank.Original xs i →
+        Program.GovernInput.Frame s t used →
+          Program.ProducerRule.View t (LeanSVM.Verify.accPtr p xs i) (Program.BankTable.record s p xs i)
+@Program.ProducerBank.signed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      44 ≤ UInt64.toNat len →
+        Program.Address.Stored s (Program.OwnerPair.message p xs + 12)
+          (Program.FundReportInput.key32 (Program.BankWire.message s p xs len) 12)
+@Program.ProducerBank.stored : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.ProducerBank.Original xs i →
+        206 ≤ (Program.BankTable.descriptor xs i).dataLen.toNat →
+          Program.Address.Stored s (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i) + 174)
+            (Venue.CashWire.key (Program.BankTable.record s p xs i) 174)
+@Program.ProducerBank.input : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j used : Nat},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.ProducerBank.Original xs i →
+        Program.ProducerBank.Original xs j →
+          ∀ {expected : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+            Program.Address.Stored s expected k →
+              Program.GovernInput.Frame s t used →
+                Program.ProducerSlice.Space t →
+                  Program.ProducerVerified.Input t (LeanSVM.Verify.accPtr p xs i) (LeanSVM.Verify.accPtr p xs j)
+                    expected (Program.BankTable.record s p xs i) (Program.BankTable.record s p xs j) k

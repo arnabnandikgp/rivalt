@@ -37,6 +37,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/Statements.lean" >"$out/statements.txt"
   diff -u "$here/statements.txt" "$out/statements.txt"
+  python3 -B "$root/onchain-lean/audit/test_producer.py"
   leanchecker --fresh ProgramProofs
 )
 if "$proofs_only"; then

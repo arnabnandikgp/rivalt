@@ -554,7 +554,10 @@ run_cmd do
             `LaneEndSigned,
             `LaneEndProbe,`LaneEndSeen,`LaneEndSeenCash,
             `LaneEndBeforeLog,`LaneEndAliasTail,`LaneEndFixed,
-            `LaneEndAliases,`LaneEndProjected].contains mod do continue
+            `LaneEndAliases,`LaneEndProjected,
+            `ProducerCode,`ProducerRule,`ProducerMembers,
+            `ProducerFormat,`ProducerSlice,`ProducerResponse,
+            `ProducerVerified,`ProducerBank].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3327,5 +3330,19 @@ run_cmd do
       ``Program.LaneEndAliases.refused,``Program.LaneEndProjected.original,
       ``Program.LaneEndProjected.names,``Program.LaneEndProjected.noDuplicates,
       ``Program.LaneEndProjected.rejected,``Program.LaneEndProjected.complete,
-      ``Program.LaneEndProjected.accepted,``Program.LaneEndProjected.refused] do
+      ``Program.LaneEndProjected.accepted,``Program.LaneEndProjected.refused,
+      ``Program.ProducerRule.decision,``Program.ProducerRule.same,
+      ``Program.ProducerRule.literal,``Program.ProducerMembers.allowed,
+      ``Program.ProducerMembers.owns,``Program.ProducerMembers.flag,
+      ``Program.ProducerMembers.step,``Program.ProducerFormat.length,
+      ``Program.ProducerFormat.tag,``Program.ProducerFormat.registered,
+      ``Program.ProducerFormat.bounds,``Program.ProducerFormat.step,
+      ``Program.ProducerSlice.top,``Program.ProducerSlice.built,
+      ``Program.ProducerSlice.gathered,``Program.ProducerResponse.response,
+      ``Program.ProducerResponse.compare,``Program.ProducerResponse.approved,
+      ``Program.ProducerVerified.step,``Program.ProducerVerified.accepted,
+      ``Program.ProducerVerified.refused,``Program.ProducerVerified.successFrame,
+      ``Program.ProducerVerified.failureFrame,``Program.ProducerBank.field,
+      ``Program.ProducerBank.view,``Program.ProducerBank.signed,
+      ``Program.ProducerBank.stored,``Program.ProducerBank.input] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
