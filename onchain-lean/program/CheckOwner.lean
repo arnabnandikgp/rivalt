@@ -620,7 +620,13 @@ run_cmd do
             `LaneCashNet,`LaneCashMark,`LaneCashMarkResult,
             `LaneCashSettlement,`LaneCashCollected,`LaneCashCharged,
             `LaneCashReleased,`LaneCashEligible,`LaneCashLimit,
-            `LaneCashExit,`LaneCashFree].contains mod do continue
+            `LaneCashExit,`LaneCashFree,
+            `LaneCashJournal,`LaneCashShift,`LaneCashPosting,
+            `LaneCashCounters,`LaneCashPosted,`LaneCashDistribution,
+            `LaneCashLookup,`LaneCashVisit,`LaneCashDerive,
+            `LaneCashSchema,`LaneCashWitness,`LaneCashShard,
+            `LaneCashKeys,`LaneCashLocate,`LaneCashPair,
+            `LaneCashReads,`LaneCashPay].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3749,5 +3755,36 @@ run_cmd do
       ``Program.LaneCashLimit.quantity,``Program.LaneCashExit.result,
       ``Program.LaneCashExit.prepare,``Program.LaneCashExit.refused,
       ``Program.LaneCashFree.rule,``Program.LaneCashFree.word,
-      ``Program.LaneCashFree.read,``Program.LaneCashFree.decision] do
+      ``Program.LaneCashFree.read,``Program.LaneCashFree.decision,
+      ``Program.LaneCashJournal.split,``Program.LaneCashJournal.zero,
+      ``Program.LaneCashJournal.positive,``Program.LaneCashJournal.room,
+      ``Program.LaneCashShift.enough,``Program.LaneCashShift.prepare,
+      ``Program.LaneCashShift.shift,``Program.LaneCashShift.refused,
+      ``Program.LaneCashPosting.increment,``Program.LaneCashPosting.fits,
+      ``Program.LaneCashPosting.proceed,``Program.LaneCashPosting.failed,
+      ``Program.LaneCashPosting.stable,``Program.LaneCashCounters.counter,
+      ``Program.LaneCashCounters.keep,``Program.LaneCashCounters.wrote,
+      ``Program.LaneCashCounters.over,``Program.LaneCashPosted.assembled,
+      ``Program.LaneCashPosted.result,``Program.LaneCashDistribution.criteria,
+      ``Program.LaneCashDistribution.accepted,``Program.LaneCashDistribution.refused,
+      ``Program.LaneCashDistribution.decision,``Program.LaneCashLookup.tail,
+      ``Program.LaneCashLookup.split,``Program.LaneCashLookup.selected,
+      ``Program.LaneCashVisit.found,``Program.LaneCashVisit.missing,
+      ``Program.LaneCashDerive.initial,``Program.LaneCashDerive.call,
+      ``Program.LaneCashDerive.found,``Program.LaneCashDerive.selected,
+      ``Program.LaneCashDerive.missing,``Program.LaneCashSchema.header,
+      ``Program.LaneCashSchema.size,``Program.LaneCashSchema.checked,
+      ``Program.LaneCashWitness.quiet,``Program.LaneCashWitness.linked,
+      ``Program.LaneCashWitness.decision,``Program.LaneCashWitness.noAddress,
+      ``Program.LaneCashShard.width,``Program.LaneCashShard.quiet,
+      ``Program.LaneCashShard.linked,``Program.LaneCashShard.decision,
+      ``Program.LaneCashKeys.marketEq,``Program.LaneCashKeys.sameMarket,
+      ``Program.LaneCashKeys.rule,``Program.LaneCashLocate.links,
+      ``Program.LaneCashLocate.swap,``Program.LaneCashLocate.decision,
+      ``Program.LaneCashPair.ledger,``Program.LaneCashPair.addresses,
+      ``Program.LaneCashPair.sizes,``Program.LaneCashPair.layout,
+      ``Program.LaneCashReads.keep,``Program.LaneCashReads.inputs,
+      ``Program.LaneCashReads.failed,``Program.LaneCashPay.zero,
+      ``Program.LaneCashPay.noPair,``Program.LaneCashPay.denied,
+      ``Program.LaneCashPay.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

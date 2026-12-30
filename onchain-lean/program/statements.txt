@@ -87608,3 +87608,761 @@ fun ctx ma ip l b n => do
                     Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t ∧
                       Program.LaneCashFree.check ctx ma ip l b n s = LeanSVM.SvmStep.err code u ∧
                         (code = 6012 ∨ code = 6009)
+def Program.LaneCashJournal.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun l pool => do
+  Program.Owner.bump l 68
+  LeanSVM.loadU64 pool 80
+def Program.LaneCashJournal.book : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx l pool => do
+  let atoms ← LeanSVM.loadU64 ctx 144
+  Program.CollectLedger.move l atoms
+  Program.CollectPost.post pool (ctx + 160)
+  Program.LaneCashJournal.finish l pool
+def Program.LaneCashJournal.locate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx ip => do
+  let l ← Program.LaneCashPool.ledger ctx
+  let pool ← Program.Collect.shard ctx (ip + 53)
+  Program.LaneCashJournal.book ctx l pool
+Program.LaneCashJournal.split : ∀ (ctx ip : LeanSVM.Ptr),
+  Program.LaneCashPool.post ctx ip = do
+    let __do_lift ← Program.Wide.zero (ctx + 208)
+    if __do_lift = true then pure 0 else Program.LaneCashJournal.locate ctx ip
+@Program.LaneCashJournal.zero : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr},
+  Program.WideMemory.value s (ctx + 208) = 0 →
+    ∀ (ip : LeanSVM.Ptr), Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.ok 0 s
+@Program.LaneCashJournal.positive : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr},
+  Program.WideMemory.value s (ctx + 208) ≠ 0 →
+    ∀ (ip : LeanSVM.Ptr), Program.LaneCashPool.post ctx ip s = Program.LaneCashJournal.locate ctx ip s
+structure Program.LaneCashJournal.Layout (ctx l pool : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.LaneCashJournal.Layout.ledger : UInt64.toNat ctx + 472 ≤ UInt64.toNat l
+  Program.LaneCashJournal.Layout.shard : UInt64.toNat ctx + 472 ≤ UInt64.toNat pool
+  Program.LaneCashJournal.Layout.last : UInt64.toNat l + 76 ≤ 2 ^ 64
+  Program.LaneCashJournal.Layout.endPool : UInt64.toNat pool + 88 ≤ 2 ^ 64
+  Program.LaneCashJournal.Layout.separate : UInt64.toNat l + 76 ≤ UInt64.toNat pool ∨
+      UInt64.toNat pool + 88 ≤ UInt64.toNat l
+constructor:
+  Program.LaneCashJournal.Layout.mk {ctx l pool : LeanSVM.Ptr} (ledger : UInt64.toNat ctx + 472 ≤ UInt64.toNat l)
+    (shard : UInt64.toNat ctx + 472 ≤ UInt64.toNat pool) (last : UInt64.toNat l + 76 ≤ 2 ^ 64)
+    (endPool : UInt64.toNat pool + 88 ≤ 2 ^ 64)
+    (separate : UInt64.toNat l + 76 ≤ UInt64.toNat pool ∨ UInt64.toNat pool + 88 ≤ UInt64.toNat l) :
+    Program.LaneCashJournal.Layout ctx l pool
+structure Program.LaneCashJournal.Reads (s : LeanSVM.SvmState) (ctx l pool : LeanSVM.Ptr)
+  (a : Program.LaneCashBacking.Allocation) (d f : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.LaneCashJournal.Reads.active : (s.readU64 (l + 44)).toNat = a.ledger.active
+  Program.LaneCashJournal.Reads.fees : (s.readU64 (l + 52)).toNat = a.ledger.fees
+  Program.LaneCashJournal.Reads.allocated : (s.readU64 (l + 60)).toNat = a.ledger.settlement
+  Program.LaneCashJournal.Reads.counter : (s.readU64 (l + 68)).toNat = a.ledger.sequence
+  Program.LaneCashJournal.Reads.principal : Program.WideMemory.value s (pool + 48) = a.pool
+  Program.LaneCashJournal.Reads.extra : Program.WideMemory.value s (pool + 64) = a.surplus
+  Program.LaneCashJournal.Reads.revision : (s.readU64 (pool + 80)).toNat = a.sequence
+  Program.LaneCashJournal.Reads.debit : (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f
+  Program.LaneCashJournal.Reads.principalIn : Program.WideMemory.value s (ctx + 208) = d
+  Program.LaneCashJournal.Reads.extraIn : Program.WideMemory.value s (ctx + 224) = Program.LaneCashDebt.dust d f
+constructor:
+  Program.LaneCashJournal.Reads.mk {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+    {a : Program.LaneCashBacking.Allocation} {d f : Nat} (active : (s.readU64 (l + 44)).toNat = a.ledger.active)
+    (fees : (s.readU64 (l + 52)).toNat = a.ledger.fees) (allocated : (s.readU64 (l + 60)).toNat = a.ledger.settlement)
+    (counter : (s.readU64 (l + 68)).toNat = a.ledger.sequence)
+    (principal : Program.WideMemory.value s (pool + 48) = a.pool)
+    (extra : Program.WideMemory.value s (pool + 64) = a.surplus) (revision : (s.readU64 (pool + 80)).toNat = a.sequence)
+    (debit : (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f)
+    (principalIn : Program.WideMemory.value s (ctx + 208) = d)
+    (extraIn : Program.WideMemory.value s (ctx + 224) = Program.LaneCashDebt.dust d f) :
+    Program.LaneCashJournal.Reads s ctx l pool a d f
+@Program.LaneCashJournal.room : ∀ {ctx l pool : LeanSVM.Ptr},
+  Program.LaneCashJournal.Layout ctx l pool → Program.CollectPool.Room pool (ctx + 160)
+def Program.LaneCashShift.funded : Program.LaneCashBacking.Allocation → Nat → Nat → Prop :=
+fun a d f =>
+  Program.LaneEndCredit.total a.ledger ≤ Program.LaneEndCredit.limit ∧ Program.LaneCashDebt.charge d f ≤ a.ledger.active
+structure Program.LaneCashShift.Ready (t : LeanSVM.SvmState) (ctx l pool : LeanSVM.Ptr)
+  (a : Program.LaneCashBacking.Allocation) (d f : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.LaneCashShift.Ready.counter : (t.readU64 (l + 68)).toNat = a.ledger.sequence
+  Program.LaneCashShift.Ready.principal : Program.CollectPost.principal t pool (ctx + 160) = a.pool + d
+  Program.LaneCashShift.Ready.residual : Program.CollectPost.residual t pool (ctx + 160) =
+      a.surplus + Program.LaneCashDebt.dust d f
+  Program.LaneCashShift.Ready.revision : (t.readU64 (pool + 80)).toNat = a.sequence
+constructor:
+  Program.LaneCashShift.Ready.mk {t : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+    {a : Program.LaneCashBacking.Allocation} {d f : Nat} (counter : (t.readU64 (l + 68)).toNat = a.ledger.sequence)
+    (principal : Program.CollectPost.principal t pool (ctx + 160) = a.pool + d)
+    (residual : Program.CollectPost.residual t pool (ctx + 160) = a.surplus + Program.LaneCashDebt.dust d f)
+    (revision : (t.readU64 (pool + 80)).toNat = a.sequence) : Program.LaneCashShift.Ready t ctx l pool a d f
+@Program.LaneCashShift.enough : ∀ {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Reads s ctx l pool a d f →
+    (Program.CollectLedger.Enough s l (s.readU64 (ctx + 144)).toNat ↔ Program.LaneCashShift.funded a d f)
+@Program.LaneCashShift.prepare : ∀ {s t : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads s ctx l pool a d f →
+      Program.CollectLedger.Shift s t l (Program.LaneCashDebt.charge d f) →
+        Program.LaneCashShift.Ready t ctx l pool a d f
+@Program.LaneCashShift.shift : ∀ {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads s ctx l pool a d f →
+      Program.LaneCashShift.funded a d f →
+        ∃ t,
+          Program.CollectLedger.move l (s.readU64 (ctx + 144)) s = LeanSVM.SvmStep.ok () t ∧
+            Program.CollectLedger.Shift s t l (Program.LaneCashDebt.charge d f) ∧
+              Program.LaneCashShift.Ready t ctx l pool a d f
+@Program.LaneCashShift.refused : ∀ {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Reads s ctx l pool a d f →
+    ¬Program.LaneCashShift.funded a d f → Program.LaneCashJournal.book ctx l pool s = LeanSVM.SvmStep.err 6013 s
+def Program.LaneCashPosting.room : Program.LaneCashBacking.Allocation → Nat → Nat → Prop :=
+fun a d f => a.pool + d < 2 ^ 128 ∧ a.surplus + Program.LaneCashDebt.dust d f < 2 ^ 128 ∧ a.sequence + 1 < 2 ^ 64
+@Program.LaneCashPosting.increment : ∀ {x : LeanSVM.Ptr} {n : Nat},
+  UInt64.toNat x = n → n + 1 < 2 ^ 64 → Venue.Transfer.next x = some (UInt64.ofNat (n + 1))
+@Program.LaneCashPosting.fits : ∀ {t : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashShift.Ready t ctx l pool a d f →
+    ((∃ seq, Program.CollectPost.Allowed t pool (ctx + 160) seq) ↔ Program.LaneCashPosting.room a d f)
+@Program.LaneCashPosting.proceed : ∀ {t : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashShift.Ready t ctx l pool a d f →
+      Program.LaneCashPosting.room a d f →
+        ∃ u,
+          Program.CollectPost.post pool (ctx + 160) t = LeanSVM.SvmStep.ok () u ∧
+            Program.CollectPost.Posted t u pool (ctx + 160) (UInt64.ofNat (a.sequence + 1))
+@Program.LaneCashPosting.failed : ∀ {t : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashShift.Ready t ctx l pool a d f →
+      ¬Program.LaneCashPosting.room a d f →
+        ∃ u,
+          Program.CollectPost.post pool (ctx + 160) t = LeanSVM.SvmStep.err 6010 u ∧
+            Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t
+@Program.LaneCashPosting.stable : ∀ {t u : LeanSVM.SvmState} {ctx l pool seq : LeanSVM.Ptr},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.CollectPost.Posted t u pool (ctx + 160) seq →
+      ∀ (k : Nat), k ≤ 68 → u.readU64 (l + UInt64.ofNat k) = t.readU64 (l + UInt64.ofNat k)
+def Program.LaneCashCounters.next : LeanSVM.SvmState →
+  LeanSVM.Ptr → Program.LaneCashBacking.Allocation → LeanSVM.SvmState :=
+fun u l a => u.writeU64 (l + 68) (UInt64.ofNat (a.ledger.sequence + 1))
+@Program.LaneCashCounters.counter : ∀ {t u : LeanSVM.SvmState} {ctx l pool seq : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashShift.Ready t ctx l pool a d f →
+      Program.CollectPost.Posted t u pool (ctx + 160) seq → (u.readU64 (l + 68)).toNat = a.ledger.sequence
+@Program.LaneCashCounters.keep : ∀ {ctx l pool : LeanSVM.Ptr},
+  Program.LaneCashJournal.Layout ctx l pool →
+    ∀ (a : Program.LaneCashBacking.Allocation) (u : LeanSVM.SvmState),
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat j < UInt64.toNat l + 68 ∨ UInt64.toNat l + 76 ≤ UInt64.toNat j →
+            (Program.LaneCashCounters.next u l a).mem j = u.mem j) ∧
+        Program.WideMemory.value (Program.LaneCashCounters.next u l a) (pool + 48) =
+            Program.WideMemory.value u (pool + 48) ∧
+          Program.WideMemory.value (Program.LaneCashCounters.next u l a) (pool + 64) =
+              Program.WideMemory.value u (pool + 64) ∧
+            (Program.LaneCashCounters.next u l a).readU64 (pool + 80) = u.readU64 (pool + 80)
+@Program.LaneCashCounters.wrote : ∀ {t u : LeanSVM.SvmState} {ctx l pool seq : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashShift.Ready t ctx l pool a d f →
+      Program.CollectPost.Posted t u pool (ctx + 160) seq →
+        a.ledger.sequence + 1 < 2 ^ 64 →
+          Program.LaneCashJournal.finish l pool u = LeanSVM.SvmStep.ok seq (Program.LaneCashCounters.next u l a)
+@Program.LaneCashCounters.over : ∀ {t u : LeanSVM.SvmState} {ctx l pool seq : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashShift.Ready t ctx l pool a d f →
+      Program.CollectPost.Posted t u pool (ctx + 160) seq →
+        ¬a.ledger.sequence + 1 < 2 ^ 64 → Program.LaneCashJournal.finish l pool u = LeanSVM.SvmStep.err 6010 u
+structure Program.LaneCashPosted.Image (t : LeanSVM.SvmState) (l pool : LeanSVM.Ptr)
+  (a : Program.LaneCashBacking.Allocation) : Prop
+number of parameters: 4
+fields:
+  Program.LaneCashPosted.Image.active : (t.readU64 (l + 44)).toNat = a.ledger.active
+  Program.LaneCashPosted.Image.fees : (t.readU64 (l + 52)).toNat = a.ledger.fees
+  Program.LaneCashPosted.Image.allocated : (t.readU64 (l + 60)).toNat = a.ledger.settlement
+  Program.LaneCashPosted.Image.counter : (t.readU64 (l + 68)).toNat = a.ledger.sequence
+  Program.LaneCashPosted.Image.principal : Program.WideMemory.value t (pool + 48) = a.pool
+  Program.LaneCashPosted.Image.extra : Program.WideMemory.value t (pool + 64) = a.surplus
+  Program.LaneCashPosted.Image.revision : (t.readU64 (pool + 80)).toNat = a.sequence
+constructor:
+  Program.LaneCashPosted.Image.mk {t : LeanSVM.SvmState} {l pool : LeanSVM.Ptr} {a : Program.LaneCashBacking.Allocation}
+    (active : (t.readU64 (l + 44)).toNat = a.ledger.active) (fees : (t.readU64 (l + 52)).toNat = a.ledger.fees)
+    (allocated : (t.readU64 (l + 60)).toNat = a.ledger.settlement)
+    (counter : (t.readU64 (l + 68)).toNat = a.ledger.sequence)
+    (principal : Program.WideMemory.value t (pool + 48) = a.pool)
+    (extra : Program.WideMemory.value t (pool + 64) = a.surplus)
+    (revision : (t.readU64 (pool + 80)).toNat = a.sequence) : Program.LaneCashPosted.Image t l pool a
+structure Program.LaneCashPosted.Output (s t : LeanSVM.SvmState) (l pool : LeanSVM.Ptr)
+  (a : Program.LaneCashBacking.Allocation) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashPosted.Output.fields : Program.LaneCashPosted.Image t l pool a
+  Program.LaneCashPosted.Output.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat l + 44 ∨ UInt64.toNat l + 52 ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat l + 60 ∨ UInt64.toNat l + 76 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat pool + 48 ∨ UInt64.toNat pool + 88 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashPosted.Output.level : t.stackSp = s.stackSp
+  Program.LaneCashPosted.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashPosted.Output.mk {s t : LeanSVM.SvmState} {l pool : LeanSVM.Ptr}
+    {a : Program.LaneCashBacking.Allocation} (fields : Program.LaneCashPosted.Image t l pool a)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat l + 44 ∨ UInt64.toNat l + 52 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat l + 60 ∨ UInt64.toNat l + 76 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat pool + 48 ∨ UInt64.toNat pool + 88 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashPosted.Output s t l pool a
+Program.LaneCashPosted.assembled : ∀ (l pool : LeanSVM.Ptr) (a : Program.LaneCashBacking.Allocation) (d k z : Nat)
+  (t : LeanSVM.SvmState),
+  (t.readU64 (l + 44)).toNat = a.ledger.active - k →
+    (t.readU64 (l + 52)).toNat = a.ledger.fees →
+      (t.readU64 (l + 60)).toNat = a.ledger.settlement + k →
+        (t.readU64 (l + 68)).toNat = a.ledger.sequence + 1 →
+          Program.WideMemory.value t (pool + 48) = a.pool + d →
+            Program.WideMemory.value t (pool + 64) = a.surplus + z →
+              (t.readU64 (pool + 80)).toNat = a.sequence + 1 →
+                Program.LaneCashPosted.Image t l pool (Program.LaneCashBacking.post a d k z)
+@Program.LaneCashPosted.result : ∀ {s t u : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads s ctx l pool a d f →
+      Program.CollectLedger.Shift s t l (Program.LaneCashDebt.charge d f) →
+        Program.LaneCashShift.Ready t ctx l pool a d f →
+          Program.CollectPost.Posted t u pool (ctx + 160) (UInt64.ofNat (a.sequence + 1)) →
+            a.sequence + 1 < 2 ^ 64 →
+              a.ledger.sequence + 1 < 2 ^ 64 →
+                Program.LaneCashPosted.Output s (Program.LaneCashCounters.next u l a) l pool
+                  (Program.LaneCashBacking.apply a d f)
+@Program.LaneCashDistribution.criteria : ∀ {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashBacking.space a d f = true ↔
+    Program.LaneCashShift.funded a d f ∧ Program.LaneCashPosting.room a d f ∧ a.ledger.sequence + 1 < 2 ^ 64
+@Program.LaneCashDistribution.accepted : ∀ {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads s ctx l pool a d f →
+      Program.LaneCashBacking.space a d f = true →
+        ∃ v,
+          Program.LaneCashJournal.book ctx l pool s = LeanSVM.SvmStep.ok (UInt64.ofNat (a.sequence + 1)) v ∧
+            Program.LaneCashPosted.Output s v l pool (Program.LaneCashBacking.apply a d f)
+@Program.LaneCashDistribution.refused : ∀ {s : LeanSVM.SvmState} {ctx l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads s ctx l pool a d f →
+      ¬Program.LaneCashBacking.space a d f = true →
+        ∃ v code,
+          Program.LaneCashJournal.book ctx l pool s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s ∧ (code = 6013 ∨ code = 6010)
+@Program.LaneCashDistribution.decision : ∀ {s t u : LeanSVM.SvmState} {ctx ip l pool : LeanSVM.Ptr}
+  {a : Program.LaneCashBacking.Allocation} {d f : Nat},
+  Program.LaneCashJournal.Layout ctx l pool →
+    Program.LaneCashJournal.Reads u ctx l pool a d f →
+      Program.WideMemory.value s (ctx + 208) ≠ 0 →
+        Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok l t →
+          Program.Collect.shard ctx (ip + 53) t = LeanSVM.SvmStep.ok pool u →
+            (Program.LaneCashBacking.space a d f = true ∧
+                ∃ v,
+                  Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.ok (UInt64.ofNat (a.sequence + 1)) v ∧
+                    Program.LaneCashPosted.Output u v l pool (Program.LaneCashBacking.apply a d f)) ∨
+              ¬Program.LaneCashBacking.space a d f = true ∧
+                ∃ v code,
+                  Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.err code v ∧
+                    Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf u ∧ (code = 6013 ∨ code = 6010)
+def Program.LaneCashLookup.select : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx key => do
+  let n ← LeanSVM.loadU64 ctx 24
+  let start ← LeanSVM.loadU64 ctx 152
+  let left ← Program.Collect.seek start key n
+  LeanSVM.SolanaM.require (decide (left > 0) && decide (left ≤ n)) 6013
+  have i : UInt64 := n - left
+  let __do_lift ← LeanSVM.loadU64 ctx 32
+  LeanSVM.storeU64 ctx 32 (__do_lift ||| 1 <<< i)
+  let acc ← LeanSVM.Input.skipAccounts start i
+  LeanSVM.inputAddr acc 164
+def Program.LaneCashLookup.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun pid domain acc => do
+  LeanSVM.requireWritable acc 6028
+  Program.Govern.record acc pid 76 11205525030561397375 6013
+  have l : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  LeanSVM.requireKeyEq (l + 10) (LeanSVM.AccountView.keyPtr domain) 6013
+  let __do_lift ← LeanSVM.loadU16 l 42
+  LeanSVM.SolanaM.require (__do_lift == 0) 6013
+  pure l
+def Program.LaneCashLookup.find : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx domain => do
+  let b ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 b 48 1752392035
+  Program.Owner.seed b 0 (b + 48) 4
+  Program.Owner.seed b 16 (LeanSVM.AccountView.dataPtr domain + 10) 2
+  Program.Owner.seed b 32 (b + 52) 2
+  let pid ← LeanSVM.loadU64 ctx
+  let __do_lift ← LeanSVM.tryFindProgramAddress b 3 pid (b + 56) (b + 88)
+  Program.Owner.check (__do_lift == 0)
+  let acc ← Program.LaneCashLookup.select ctx (b + 56)
+  Program.LaneCashLookup.inspect pid domain acc
+Program.LaneCashLookup.tail : ∀ (ctx buf domain pid : LeanSVM.Ptr),
+  (do
+      let n ← LeanSVM.loadU64 ctx 24
+      let start ← LeanSVM.loadU64 ctx 152
+      let left ← Program.Collect.seek start (buf + 56) n
+      LeanSVM.SolanaM.require (decide (left > 0) && decide (left ≤ n)) 6013
+      have i : UInt64 := n - left
+      let __do_lift ← LeanSVM.loadU64 ctx 32
+      LeanSVM.storeU64 ctx 32 (__do_lift ||| 1 <<< i)
+      let __do_lift ← LeanSVM.Input.skipAccounts start i
+      let acc ← LeanSVM.inputAddr __do_lift 164
+      LeanSVM.requireWritable acc 6028
+      Program.Govern.record acc pid 76 11205525030561397375 6013
+      have l : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+      LeanSVM.requireKeyEq (l + 10) (LeanSVM.AccountView.keyPtr domain) 6013
+      let __do_lift ← LeanSVM.loadU16 l 42
+      LeanSVM.SolanaM.require (__do_lift == 0) 6013
+      pure l) =
+    do
+    let acc ← Program.LaneCashLookup.select ctx (buf + 56)
+    Program.LaneCashLookup.inspect pid domain acc
+Program.LaneCashLookup.split : ∀ (ctx : LeanSVM.Ptr),
+  Program.LaneCashPool.ledger ctx = do
+    let d ← LeanSVM.loadU64 ctx 8
+    Program.LaneCashLookup.find ctx d
+@Program.LaneCashLookup.selected : ∀ {t : LeanSVM.SvmState} {ctx q p n left : LeanSVM.Ptr},
+  Program.Collect.seek p q n t = LeanSVM.SvmStep.ok left t →
+    t.readU64 (ctx + 24) = n →
+      t.readU64 (ctx + 152) = p →
+        UInt64.toNat left ≤ UInt64.toNat n →
+          Program.LaneCashLookup.select ctx q t =
+            if left = 0 then LeanSVM.SvmStep.err 6013 t
+            else
+              (LeanSVM.Input.skipAccounts p (n - left) >>= fun acc => LeanSVM.inputAddr acc 164)
+                (Program.CollectLookup.mark t ctx (n - left))
+@Program.LaneCashVisit.found : ∀ {t : LeanSVM.SvmState} {ctx q : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw},
+  Program.CollectView.View t ctx xs used →
+    Program.AccountImage.KeyAt t q k →
+      Venue.RiskWire.lookup xs k = some x →
+        ∃ addr u,
+          Program.LaneCashLookup.select ctx q t = LeanSVM.SvmStep.ok addr u ∧
+            Program.GovernInput.Image (Program.CollectTable.input u) addr x ∧
+              Program.CollectView.View u ctx xs (k :: used) ∧ Program.CollectView.Effect t u ctx 0
+@Program.LaneCashVisit.missing : ∀ {t : LeanSVM.SvmState} {ctx q : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key},
+  Program.CollectView.View t ctx xs used →
+    Program.AccountImage.KeyAt t q k →
+      Venue.RiskWire.lookup xs k = none → Program.LaneCashLookup.select ctx q t = LeanSVM.SvmStep.err 6013 t
+def Program.LaneCashDerive.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s d =>
+  have b := Program.LaneEndCashFind.buf s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (b + 48) 1752392035;
+  have t := Program.OwnerScratch.pair t b 0 (b + 48) 4;
+  have t := Program.OwnerScratch.pair t b 16 (LeanSVM.AccountView.dataPtr d + 10) 2;
+  Program.OwnerScratch.pair t b 32 (b + 52) 2
+def Program.LaneCashDerive.staged : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s ctx => Program.LaneCashDerive.args s (s.readU64 (ctx + 8))
+def Program.LaneCashDerive.search : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s ctx =>
+  Program.LaneEndCashFind.search (Program.LaneCashDerive.staged s ctx) (Program.LaneEndCashFind.buf s) 3
+    ((Program.LaneCashDerive.staged s ctx).readU64 ctx)
+def Program.LaneCashDerive.address : LeanSVM.SvmState → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s ctx => Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56) (Program.LaneCashDerive.search s ctx)
+@Program.LaneCashDerive.initial : ∀ {s : LeanSVM.SvmState},
+  96 ≤ s.stackSp.toNat → ∀ (d : LeanSVM.Ptr), Program.GovernInput.Frame s (Program.LaneCashDerive.args s d) 96
+Program.LaneCashDerive.call : ∀ (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr),
+  Program.LaneCashPool.ledger ctx s =
+    (LeanSVM.tryFindProgramAddress (Program.LaneEndCashFind.buf s) 3 ((Program.LaneCashDerive.staged s ctx).readU64 ctx)
+          (Program.LaneEndCashFind.buf s + 56) (Program.LaneEndCashFind.buf s + 88) >>=
+        fun rc => do
+        Program.Owner.check (rc == 0)
+        let a ← Program.LaneCashLookup.select ctx (Program.LaneEndCashFind.buf s + 56)
+        Program.LaneCashLookup.inspect ((Program.LaneCashDerive.staged s ctx).readU64 ctx) (s.readU64 (ctx + 8)) a)
+      (Program.LaneCashDerive.staged s ctx)
+@Program.LaneCashDerive.found : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key},
+  Program.CollectView.View s ctx xs used →
+    96 ≤ s.stackSp.toNat →
+      Program.LaneCashDerive.address s ctx = some k →
+        ∃ t,
+          Program.GovernInput.Frame s t 96 ∧
+            Program.AccountImage.KeyAt t (Program.LaneEndCashFind.buf s + 56) k ∧
+              Program.LaneCashPool.ledger ctx s =
+                (Program.LaneCashLookup.select ctx (Program.LaneEndCashFind.buf s + 56) >>=
+                    Program.LaneCashLookup.inspect (s.readU64 ctx) (s.readU64 (ctx + 8)))
+                  t
+@Program.LaneCashDerive.selected : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw},
+  Program.CollectView.View s ctx xs used →
+    96 ≤ s.stackSp.toNat →
+      Program.LaneCashDerive.address s ctx = some k →
+        Venue.RiskWire.lookup xs k = some x →
+          ∃ acc u,
+            Program.GovernInput.Image (Program.CollectTable.input u) acc x ∧
+              Program.CollectView.View u ctx xs (k :: used) ∧
+                Program.CollectView.Effect s u ctx 96 ∧
+                  Program.LaneCashPool.ledger ctx s =
+                    Program.LaneCashLookup.inspect (s.readU64 ctx) (s.readU64 (ctx + 8)) acc u
+@Program.LaneCashDerive.missing : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key},
+  Program.CollectView.View s ctx xs used →
+    96 ≤ s.stackSp.toNat →
+      Program.LaneCashDerive.address s ctx = some k →
+        Venue.RiskWire.lookup xs k = none →
+          ∃ t, Program.GovernInput.Frame s t 96 ∧ Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.err 6013 t
+def Program.LaneCashSchema.valid : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun e x dom =>
+  x.account.writable = true ∧
+    Venue.RiskWire.schema e.runtime x 76 Program.LaneEndWire.ledgerTag = true ∧
+      Venue.CashWire.key x 10 = dom ∧ Venue.Wire.read x.data 42 2 = 0
+Program.LaneCashSchema.header : ∀ (e : Venue.Governance.Env) (x : Venue.CashWire.Raw),
+  Program.GovernInput.Header e x 76 11205525030561397375 ↔
+    Venue.RiskWire.schema e.runtime x 76 Program.LaneEndWire.ledgerTag = true
+@Program.LaneCashSchema.size : ∀ {s t : LeanSVM.SvmState} {acc pid : LeanSVM.Ptr} {x : Venue.CashWire.Raw}
+  {width tag code : LeanSVM.Ptr},
+  Program.GovernInput.Image s acc x →
+    List.length x.data < 2 ^ 64 →
+      Program.Govern.record acc pid width tag code s = LeanSVM.SvmStep.ok () t → List.length x.data = UInt64.toNat width
+@Program.LaneCashSchema.checked : ∀ {s : LeanSVM.SvmState} {acc pid domain : LeanSVM.Ptr} {dom : Venue.CashAccounts.Key}
+  {x : Venue.CashWire.Raw} {e : Venue.Governance.Env},
+  Program.GovernInput.Image s acc x →
+    List.length x.data < 2 ^ 64 →
+      Program.Address.Stored s pid e.runtime.clearing →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr domain) dom →
+          ∀ (p : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+            Program.LaneCashLookup.inspect pid domain acc s = LeanSVM.SvmStep.ok p t ↔
+              Program.LaneCashSchema.valid e x dom ∧ p = LeanSVM.AccountView.dataPtr acc ∧ t = s
+structure Program.LaneCashWitness.Links (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dom : Venue.CashAccounts.Key) : Prop
+number of parameters: 4
+fields:
+  Program.LaneCashWitness.Links.program : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx)
+      e.runtime.clearing
+  Program.LaneCashWitness.Links.domain : Program.Address.Stored (Program.CollectTable.input s)
+      (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) dom
+constructor:
+  Program.LaneCashWitness.Links.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom : Venue.CashAccounts.Key}
+    (program : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing)
+    (domain :
+      Program.Address.Stored (Program.CollectTable.input s) (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) dom) :
+    Program.LaneCashWitness.Links s ctx e dom
+Program.LaneCashWitness.quiet : ∀ (pid domain acc : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.LaneCashLookup.inspect pid domain acc)
+@Program.LaneCashWitness.linked : ∀ {s t : LeanSVM.SvmState} {ctx acc : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {dom : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    Program.LaneCashWitness.Links s ctx e dom →
+      Program.CollectView.Effect s t ctx 96 →
+        Program.GovernInput.Image (Program.CollectTable.input t) acc x →
+          ∀ (p : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+            Program.LaneCashLookup.inspect (s.readU64 ctx) (s.readU64 (ctx + 8)) acc t = LeanSVM.SvmStep.ok p u ↔
+              Program.LaneCashSchema.valid e x dom ∧ p = LeanSVM.AccountView.dataPtr acc ∧ u = t
+@Program.LaneCashWitness.decision : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k dom : Venue.CashAccounts.Key} {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    Program.LaneCashWitness.Links s ctx e dom →
+      96 ≤ s.stackSp.toNat →
+        Program.LaneCashDerive.address s ctx = some k →
+          ((∃ x, Venue.RiskWire.lookup xs k = some x ∧ Program.LaneCashSchema.valid e x dom) ∧
+              ∃ x acc t,
+                Venue.RiskWire.lookup xs k = some x ∧
+                  Program.LaneCashSchema.valid e x dom ∧
+                    Program.GovernInput.Image (Program.CollectTable.input t) acc x ∧
+                      Program.CollectView.View t ctx xs (k :: used) ∧
+                        Program.CollectView.Effect s t ctx 96 ∧
+                          Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr acc) t) ∨
+            (¬∃ x, Venue.RiskWire.lookup xs k = some x ∧ Program.LaneCashSchema.valid e x dom) ∧
+              ∃ code t,
+                Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.err code t ∧
+                  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.LaneCashWitness.noAddress : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr},
+  96 ≤ s.stackSp.toNat →
+    Program.LaneCashDerive.address s ctx = none →
+      ∃ code t,
+        Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.err code t ∧
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.LaneCashShard.width : ∀ {s t : LeanSVM.SvmState} {ctx q acc : LeanSVM.Ptr} {x : Venue.CashWire.Raw}
+  {slot : LeanSVM.Ptr},
+  Program.GovernInput.Image s acc x →
+    List.length x.data < 2 ^ 64 →
+      Program.CollectShard.inspect ctx slot acc s = LeanSVM.SvmStep.ok q t → List.length x.data = 88
+Program.LaneCashShard.quiet : ∀ (ctx slot acc : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.CollectShard.inspect ctx slot acc)
+@Program.LaneCashShard.linked : ∀ {s t : LeanSVM.SvmState} {ctx acc : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {dom : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env} {slot : LeanSVM.Ptr} {market : UInt32},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectShardCheck.Links s ctx slot e dom market →
+      Program.CollectView.Effect s t ctx 104 →
+        Program.GovernInput.Image (Program.CollectTable.input t) acc x →
+          ∀ (p : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+            Program.CollectShard.inspect ctx slot acc t = LeanSVM.SvmStep.ok p u ↔
+              Program.CollectShardCheck.Valid e x dom market ∧ p = LeanSVM.AccountView.dataPtr acc ∧ u = t
+@Program.LaneCashShard.decision : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k dom : Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr}
+  {market : UInt32},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectShardCheck.Links s ctx slot e dom market →
+      104 ≤ s.stackSp.toNat →
+        Program.CollectShard.Derived s ctx slot k →
+          (∃ x acc t,
+              Venue.RiskWire.lookup xs k = some x ∧
+                Program.CollectShardCheck.Valid e x dom market ∧
+                  Program.GovernInput.Image (Program.CollectTable.input t) acc x ∧
+                    Program.CollectView.View t ctx xs (k :: used) ∧
+                      Program.CollectView.Effect s t ctx 104 ∧
+                        Program.Collect.shard ctx slot s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr acc) t) ∨
+            (¬∃ x, Venue.RiskWire.lookup xs k = some x ∧ Program.CollectShardCheck.Valid e x dom market) ∧
+              ∃ code t,
+                Program.Collect.shard ctx slot s = LeanSVM.SvmStep.err code t ∧
+                  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+structure Program.LaneCashKeys.Keys (e : Venue.Governance.Env) (a : Program.LaneCashWire.Accounts)
+  (lk pk : Venue.CashAccounts.Key) (market : UInt32) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashKeys.Keys.ledger : ∃ b, e.derive (Program.LaneEndWitness.ledgerSeeds a.domain) = some (lk, b)
+  Program.LaneCashKeys.Keys.shard : ∃ b,
+      e.derive [Venue.Creation.seed "settle", Program.LaneCashWire.market a, Venue.Creation.zeros 2] = some (pk, b)
+  Program.LaneCashKeys.Keys.name : Program.LaneCashWire.market a = Venue.Wire.encode 4 market.toNat
+constructor:
+  Program.LaneCashKeys.Keys.mk {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {lk pk : Venue.CashAccounts.Key} {market : UInt32}
+    (ledger : ∃ b, e.derive (Program.LaneEndWitness.ledgerSeeds a.domain) = some (lk, b))
+    (shard :
+      ∃ b,
+        e.derive [Venue.Creation.seed "settle", Program.LaneCashWire.market a, Venue.Creation.zeros 2] = some (pk, b))
+    (name : Program.LaneCashWire.market a = Venue.Wire.encode 4 market.toNat) :
+    Program.LaneCashKeys.Keys e a lk pk market
+def Program.LaneCashKeys.selected : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts →
+    List Venue.CashWire.Raw →
+      Venue.CashAccounts.Key → Venue.CashAccounts.Key → UInt32 → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e a xs lk pk market l pool =>
+  Venue.RiskWire.lookup xs lk = some l ∧
+    Program.LaneCashSchema.valid e l a.domain.account.key ∧
+      Venue.RiskWire.lookup xs pk = some pool ∧ Program.CollectShardCheck.Valid e pool a.domain.account.key market
+Program.LaneCashKeys.marketEq : ∀ (pool : Venue.CashWire.Raw),
+  List.length pool.data = 88 →
+    ∀ (market : UInt32),
+      Venue.Governance.field pool 42 4 = Venue.Wire.encode 4 market.toNat ↔
+        Venue.Wire.read pool.data 42 4 = market.toNat
+@Program.LaneCashKeys.sameMarket : ∀ {e : Venue.Governance.Env} {market : UInt32} {a : Program.LaneCashWire.Accounts}
+  {pool : Venue.CashWire.Raw},
+  Program.LaneCashWire.market a = Venue.Wire.encode 4 market.toNat →
+    ((pool.account.writable && Venue.RiskWire.schema e.runtime pool 88 [26, 72, 44, 58, 203, 99, 183, 81] &&
+              Venue.CashWire.key pool 10 == a.domain.account.key &&
+            Venue.Governance.field pool 42 4 == Program.LaneCashWire.market a &&
+          Venue.Wire.read pool.data 46 2 == 0) =
+        true ↔
+      Program.CollectShardCheck.Valid e pool a.domain.account.key market)
+@Program.LaneCashKeys.rule : ∀ {xs : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {lk pk : Venue.CashAccounts.Key},
+  Program.LaneCashKeys.Keys e a lk pk market →
+    (Program.LaneCashPlan.load e a xs = some (l, pool) ↔ Program.LaneCashKeys.selected e a xs lk pk market l pool)
+@Program.LaneCashLocate.links : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {dom : Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr}
+  {market : UInt32},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectShardCheck.Links s ctx slot e dom market →
+      Program.CollectView.Effect s t ctx 96 → Program.CollectShardCheck.Links t ctx slot e dom market
+@Program.LaneCashLocate.swap : ∀ {t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {lk pk : Venue.CashAccounts.Key},
+  Program.CollectView.View t ctx xs (pk :: lk :: used) → Program.CollectView.View t ctx xs (lk :: pk :: used)
+structure Program.LaneCashLocate.Services (s : LeanSVM.SvmState) (ctx slot : LeanSVM.Ptr) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) (e : Venue.Governance.Env) (a : Program.LaneCashWire.Accounts)
+  (lk pk : Venue.CashAccounts.Key) (market : UInt32) : Prop
+number of parameters: 10
+fields:
+  Program.LaneCashLocate.Services.view : Program.CollectView.View s ctx xs used
+  Program.LaneCashLocate.Services.links : Program.CollectShardCheck.Links s ctx slot e a.domain.account.key market
+  Program.LaneCashLocate.Services.room : 200 ≤ s.stackSp.toNat
+  Program.LaneCashLocate.Services.keys : Program.LaneCashKeys.Keys e a lk pk market
+  Program.LaneCashLocate.Services.ledger : Program.LaneCashDerive.address s ctx = some lk
+  Program.LaneCashLocate.Services.shard : ∀ (t : LeanSVM.SvmState),
+      Program.CollectView.Effect s t ctx 96 → Program.CollectShard.Derived t ctx slot pk
+constructor:
+  Program.LaneCashLocate.Services.mk {s : LeanSVM.SvmState} {ctx slot : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+    {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {lk pk : Venue.CashAccounts.Key} {market : UInt32} (view : Program.CollectView.View s ctx xs used)
+    (links : Program.CollectShardCheck.Links s ctx slot e a.domain.account.key market) (room : 200 ≤ s.stackSp.toNat)
+    (keys : Program.LaneCashKeys.Keys e a lk pk market) (ledger : Program.LaneCashDerive.address s ctx = some lk)
+    (shard :
+      ∀ (t : LeanSVM.SvmState), Program.CollectView.Effect s t ctx 96 → Program.CollectShard.Derived t ctx slot pk) :
+    Program.LaneCashLocate.Services s ctx slot xs used e a lk pk market
+structure Program.LaneCashLocate.Loaded (s u : LeanSVM.SvmState) (ctx slot : LeanSVM.Ptr) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) (l pool : Venue.CashWire.Raw) (la pa : LeanSVM.Ptr) : Prop
+number of parameters: 10
+fields:
+  Program.LaneCashLocate.Loaded.steps : ∃ t,
+      Program.CollectView.View t ctx xs (l.account.key :: used) ∧
+        Program.CollectView.Effect s t ctx 96 ∧
+          Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr la) t ∧
+            Program.Collect.shard ctx slot t = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr pa) u
+  Program.LaneCashLocate.Loaded.ledger : Program.GovernInput.Image (Program.CollectTable.input u) la l
+  Program.LaneCashLocate.Loaded.shard : Program.GovernInput.Image (Program.CollectTable.input u) pa pool
+  Program.LaneCashLocate.Loaded.view : Program.CollectView.View u ctx xs (l.account.key :: pool.account.key :: used)
+  Program.LaneCashLocate.Loaded.effect : Program.CollectView.Effect s u ctx 200
+constructor:
+  Program.LaneCashLocate.Loaded.mk {s u : LeanSVM.SvmState} {ctx slot : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+    {used : List Venue.CashAccounts.Key} {l pool : Venue.CashWire.Raw} {la pa : LeanSVM.Ptr}
+    (steps :
+      ∃ t,
+        Program.CollectView.View t ctx xs (l.account.key :: used) ∧
+          Program.CollectView.Effect s t ctx 96 ∧
+            Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr la) t ∧
+              Program.Collect.shard ctx slot t = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr pa) u)
+    (ledger : Program.GovernInput.Image (Program.CollectTable.input u) la l)
+    (shard : Program.GovernInput.Image (Program.CollectTable.input u) pa pool)
+    (view : Program.CollectView.View u ctx xs (l.account.key :: pool.account.key :: used))
+    (effect : Program.CollectView.Effect s u ctx 200) : Program.LaneCashLocate.Loaded s u ctx slot xs used l pool la pa
+def Program.LaneCashLocate.Failed : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s ctx slot =>
+  (∃ code t,
+      Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.err code t ∧
+        Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) ∨
+    ∃ code la t u,
+      Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok la t ∧
+        Program.Collect.shard ctx slot t = LeanSVM.SvmStep.err code u ∧
+          Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+@Program.LaneCashLocate.decision : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {lk pk : Venue.CashAccounts.Key},
+  Program.LaneCashLocate.Services s ctx slot xs used e a lk pk market →
+    (∃ l pool la pa u,
+        Program.LaneCashPlan.load e a xs = some (l, pool) ∧
+          Program.LaneCashLocate.Loaded s u ctx slot xs used l pool la pa) ∨
+      Program.LaneCashPlan.load e a xs = none ∧ Program.LaneCashLocate.Failed s ctx slot
+@Program.LaneCashPair.ledger : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {l : Venue.CashWire.Raw} {lk : Venue.CashAccounts.Key} {la : LeanSVM.Ptr}
+  {D : Program.CollectPoolLocator.Layout},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectPoolLocator.Located D.ptr (s.readU64 (ctx + 152)) xs →
+      96 ≤ s.stackSp.toNat →
+        Program.LaneCashDerive.address s ctx = some lk →
+          Venue.RiskWire.lookup xs lk = some l →
+            Program.LaneCashPool.ledger ctx s = LeanSVM.SvmStep.ok la t → la = D.ptr lk
+@Program.LaneCashPair.addresses : ∀ {s u : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {lk pk : Venue.CashAccounts.Key}
+  {la pa : LeanSVM.Ptr} {D : Program.CollectPoolLocator.Layout},
+  Program.LaneCashLocate.Services s ctx slot xs used e a lk pk market →
+    Program.CollectPoolLocator.Located D.ptr (s.readU64 (ctx + 152)) xs →
+      Program.LaneCashPlan.load e a xs = some (l, pool) →
+        Program.LaneCashLocate.Loaded s u ctx slot xs used l pool la pa →
+          LeanSVM.AccountView.dataPtr la = D.ptr l.account.key ∧ LeanSVM.AccountView.dataPtr pa = D.ptr pool.account.key
+@Program.LaneCashPair.sizes : ∀ {xs : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {lk pk : Venue.CashAccounts.Key},
+  Program.LaneCashPlan.load e a xs = some (l, pool) →
+    Program.LaneCashKeys.Keys e a lk pk market →
+      List.length l.data = 76 ∧ List.length pool.data = 88 ∧ l ∈ xs ∧ pool ∈ xs
+@Program.LaneCashPair.layout : ∀ {s u : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {lk pk : Venue.CashAccounts.Key}
+  {la pa : LeanSVM.Ptr} {D : Program.CollectPoolLocator.Layout},
+  Program.LaneCashLocate.Services s ctx slot xs used e a lk pk market →
+    Program.CollectPoolLocator.Located D.ptr (s.readU64 (ctx + 152)) xs →
+      Program.CollectPoolLocator.Sized D xs →
+        UInt64.toNat ctx + 472 ≤ 17179869184 →
+          Program.LaneCashPlan.load e a xs = some (l, pool) →
+            Program.LaneCashLocate.Loaded s u ctx slot xs used l pool la pa →
+              Program.LaneCashJournal.Layout ctx (LeanSVM.AccountView.dataPtr la) (LeanSVM.AccountView.dataPtr pa)
+structure Program.LaneCashReads.Bill (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (d f : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.LaneCashReads.Bill.cost : (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f
+  Program.LaneCashReads.Bill.due : Program.WideMemory.value s (ctx + 208) = d
+  Program.LaneCashReads.Bill.surplus : Program.WideMemory.value s (ctx + 224) = Program.LaneCashDebt.dust d f
+constructor:
+  Program.LaneCashReads.Bill.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {d f : Nat}
+    (cost : (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f)
+    (due : Program.WideMemory.value s (ctx + 208) = d)
+    (surplus : Program.WideMemory.value s (ctx + 224) = Program.LaneCashDebt.dust d f) :
+    Program.LaneCashReads.Bill s ctx d f
+@Program.LaneCashReads.keep : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {d f : Nat},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectView.Effect s t ctx 200 →
+      UInt64.toNat ctx + 472 ≤ 17179869184 → Program.LaneCashReads.Bill s ctx d f → Program.LaneCashReads.Bill t ctx d f
+@Program.LaneCashReads.inputs : ∀ {s u : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {slot : LeanSVM.Ptr} {market : UInt32}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {lk pk : Venue.CashAccounts.Key}
+  {la pa : LeanSVM.Ptr} {d f : Nat},
+  Program.LaneCashLocate.Services s ctx slot xs used e a lk pk market →
+    Program.LaneCashPlan.load e a xs = some (l, pool) →
+      Program.LaneCashLocate.Loaded s u ctx slot xs used l pool la pa →
+        UInt64.toNat ctx + 472 ≤ 17179869184 →
+          Program.LaneCashReads.Bill s ctx d f →
+            Program.LaneCashJournal.Reads u ctx (LeanSVM.AccountView.dataPtr la) (LeanSVM.AccountView.dataPtr pa)
+              (Program.LaneCashPlan.funds l pool) d f
+@Program.LaneCashReads.failed : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr},
+  Program.LaneCashLocate.Failed s ctx (ip + 53) →
+    Program.WideMemory.value s (ctx + 208) ≠ 0 →
+      ∃ code t,
+        Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.err code t ∧
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.LaneCashPay.zero : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {f : Nat},
+  Program.LaneCashReads.Bill s ctx 0 f →
+    ∀ (e : Venue.Governance.Env) (a : Program.LaneCashWire.Accounts) (xs : List Venue.CashWire.Raw) (ip : LeanSVM.Ptr),
+      Program.LaneCashPlan.pay e a xs 0 = some none ∧ Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.ok 0 s
+@Program.LaneCashPay.noPair : ∀ {xs : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {d : Nat},
+  0 < d → Program.LaneCashPlan.load e a xs = none → Program.LaneCashPlan.pay e a xs d = none
+@Program.LaneCashPay.denied : ∀ {xs : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {l pool : Venue.CashWire.Raw} {d : Nat},
+  0 < d →
+    Program.LaneCashPlan.load e a xs = some (l, pool) →
+      ¬Program.LaneCashBacking.space (Program.LaneCashPlan.funds l pool) d (Program.LaneCashWire.money a).fraction =
+            true →
+        Program.LaneCashPlan.pay e a xs d = none
+structure Program.LaneCashPay.Receipt (s t : LeanSVM.SvmState) (ctx ip : LeanSVM.Ptr)
+  (D : Program.CollectPoolLocator.Layout) (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key)
+  (p : Program.LaneCashPlan.AccountsPaid) (seq : LeanSVM.Ptr) : Prop
+number of parameters: 9
+fields:
+  Program.LaneCashPay.Receipt.revision : UInt64.toNat seq = p.allocation.sequence
+  Program.LaneCashPay.Receipt.positive : 0 < UInt64.toNat seq
+  Program.LaneCashPay.Receipt.history : ∃ u la pa,
+      Program.LaneCashLocate.Loaded s u ctx (ip + 53) xs used p.ledger p.pool la pa ∧
+        LeanSVM.AccountView.dataPtr la = D.ptr p.ledger.account.key ∧
+          LeanSVM.AccountView.dataPtr pa = D.ptr p.pool.account.key ∧
+            Program.LaneCashPosted.Output u t (LeanSVM.AccountView.dataPtr la) (LeanSVM.AccountView.dataPtr pa)
+              p.allocation
+constructor:
+  Program.LaneCashPay.Receipt.mk {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {D : Program.CollectPoolLocator.Layout}
+    {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} {p : Program.LaneCashPlan.AccountsPaid}
+    {seq : LeanSVM.Ptr} (revision : UInt64.toNat seq = p.allocation.sequence) (positive : 0 < UInt64.toNat seq)
+    (history :
+      ∃ u la pa,
+        Program.LaneCashLocate.Loaded s u ctx (ip + 53) xs used p.ledger p.pool la pa ∧
+          LeanSVM.AccountView.dataPtr la = D.ptr p.ledger.account.key ∧
+            LeanSVM.AccountView.dataPtr pa = D.ptr p.pool.account.key ∧
+              Program.LaneCashPosted.Output u t (LeanSVM.AccountView.dataPtr la) (LeanSVM.AccountView.dataPtr pa)
+                p.allocation) :
+    Program.LaneCashPay.Receipt s t ctx ip D xs used p seq
+@Program.LaneCashPay.decision : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {market : UInt32} {a : Program.LaneCashWire.Accounts}
+  {lk pk : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {d : Nat} {ip : LeanSVM.Ptr},
+  0 < d →
+    Program.LaneCashReads.Bill s ctx d (Program.LaneCashWire.money a).fraction →
+      Program.LaneCashLocate.Services s ctx (ip + 53) xs used e a lk pk market →
+        Program.CollectPoolLocator.Located D.ptr (s.readU64 (ctx + 152)) xs →
+          Program.CollectPoolLocator.Sized D xs →
+            UInt64.toNat ctx + 472 ≤ 17179869184 →
+              (∃ p t seq,
+                  Program.LaneCashPlan.pay e a xs d = some (some p) ∧
+                    Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.ok seq t ∧
+                      Program.LaneCashPay.Receipt s t ctx ip D xs used p seq) ∨
+                Program.LaneCashPlan.pay e a xs d = none ∧
+                  ∃ code t,
+                    Program.LaneCashPool.post ctx ip s = LeanSVM.SvmStep.err code t ∧
+                      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
