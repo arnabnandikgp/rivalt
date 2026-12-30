@@ -68609,3 +68609,94 @@ fun b p total expected depth lo hi => do
               depth)
             (Program.FirmDecode.readBounds (List.drop 56 x))
         else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+def Program.FirmErase.Zeros : LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → Nat → Prop :=
+fun s t p n => Program.FundChunk.Chunk s t p n (List.replicate n 0)
+def Program.FirmErase.loc : LeanSVM.Ptr → Nat → LeanSVM.Ptr :=
+fun p i => p + UInt64.ofNat (12 * i)
+def Program.FirmErase.Clears : LeanSVM.Ptr → Nat → Nat → Nat → LeanSVM.SolanaM Unit → Prop :=
+fun p n i a op =>
+  ∀ (s : LeanSVM.SvmState),
+    ∃ t,
+      op s = LeanSVM.SvmStep.ok () t ∧
+        (n ≤ i → t = s) ∧ (i < n → Program.FirmErase.Zeros s t (Program.FirmErase.loc p i) (12 * min a (n - i)))
+@Program.FirmErase.equal : ∀ {s t u : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {a b : Nat},
+  Program.FirmErase.Zeros s t p a →
+    Program.FirmErase.Zeros t u q b →
+      q = p + UInt64.ofNat a → UInt64.toNat p + a < 2 ^ 64 → Program.FirmErase.Zeros s u p (a + b)
+@Program.FirmErase.entry : ∀ {p : LeanSVM.Ptr} {i n : Nat},
+  UInt64.toNat p + 12 * n ≤ 2 ^ 64 →
+    n ≤ 128 → i < 128 → Program.FirmErase.Clears p n i 1 (Program.FirmInstall.erase p (UInt64.ofNat n) (UInt64.ofNat i))
+@Program.FirmEraseRange.chain : ∀ {p : LeanSVM.Ptr} {i n a b : Nat} {one two : LeanSVM.SolanaM Unit},
+  UInt64.toNat p + 12 * n ≤ 2 ^ 64 →
+    0 < a →
+      Program.FirmErase.Clears p n i a one →
+        Program.FirmErase.Clears p n (i + a) b two →
+          Program.FirmErase.Clears p n i (a + b) do
+            one
+            two
+@Program.FirmClear.eight : ∀ {p : LeanSVM.Ptr} {i n : Nat},
+  UInt64.toNat p + 12 * n ≤ 2 ^ 64 →
+    n ≤ 128 →
+      i + 8 ≤ 128 →
+        Program.FirmErase.Clears p n i 8 (Program.FirmInstall.eraseEight p (UInt64.ofNat n) (UInt64.ofNat i))
+@Program.FirmClear.side : ∀ {p : LeanSVM.Ptr} {i n : Nat},
+  UInt64.toNat p + 12 * n ≤ 2 ^ 64 →
+    n ≤ 128 →
+      i + 64 ≤ 128 →
+        Program.FirmErase.Clears p n i 64 (Program.FirmInstall.eraseSide p (UInt64.ofNat n) (UInt64.ofNat i))
+@Program.FirmClear.exact : ∀ {p : LeanSVM.Ptr} {n : Nat} (s : LeanSVM.SvmState),
+  UInt64.toNat p + 12 * n ≤ 2 ^ 64 →
+    n ≤ 128 →
+      0 < n →
+        ∃ t,
+          Program.FirmInstall.clear p (UInt64.ofNat n) s = LeanSVM.SvmStep.ok () t ∧
+            Program.FirmErase.Zeros s t p (12 * n)
+def Program.FirmPrior.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q len prior => do
+  LeanSVM.memcpy (p + 187) (q + 56) len
+  if len < prior then Program.FirmInstall.clear (p + 187 + len) ((prior - len) / 12) else pure ()
+@Program.FirmPrior.start : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {book : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p book →
+    List.length book = 1750 → Program.OwnerImage.BytesAt s (p + 187) (List.drop 187 book)
+@Program.FirmPrior.checked : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {book : Venue.Wire.Bytes} {len : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p book →
+    List.length book = 1750 →
+      Program.FirmDecode.size (List.drop 187 book) ≤ 1563 →
+        Program.FirmInstall.terms p q len s =
+          Program.FirmPrior.save p q len (UInt64.ofNat (Program.FirmDecode.size (List.drop 187 book))) s
+def Program.FirmScrub.write : Venue.Wire.Bytes → Venue.Wire.Bytes → List UInt8 :=
+fun x y =>
+  List.take (Program.FirmDecode.size x) x ++ List.replicate (Program.FirmDecode.size y - Program.FirmDecode.size x) 0
+@Program.FirmScrub.count : ∀ {x y : Venue.Wire.Bytes},
+  Program.FirmDecode.size x < Program.FirmDecode.size y →
+    Program.FirmDecode.size y ≤ 1563 →
+      ∃ n,
+        0 < n ∧
+          n ≤ 128 ∧
+            12 * n = Program.FirmDecode.size y - Program.FirmDecode.size x ∧
+              (UInt64.ofNat (Program.FirmDecode.size y) - UInt64.ofNat (Program.FirmDecode.size x)) / 12 =
+                UInt64.ofNat n
+@Program.FirmScrub.checked : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {x y : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (q + 56) x →
+    Program.FirmDecode.size x ≤ List.length x →
+      Program.FirmDecode.size x ≤ 1563 →
+        Program.FirmDecode.size y ≤ 1563 →
+          UInt64.toNat p + 1750 ≤ UInt64.toNat (q + 56) →
+            ∃ t,
+              Program.FirmPrior.save p q (UInt64.ofNat (Program.FirmDecode.size x))
+                    (UInt64.ofNat (Program.FirmDecode.size y)) s =
+                  LeanSVM.SvmStep.ok () t ∧
+                Program.FundChunk.Chunk s t (p + 187) (max (Program.FirmDecode.size x) (Program.FirmDecode.size y))
+                  (Program.FirmScrub.write x y)
+@Program.FirmTermsWrite.stored : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {book x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p book →
+    List.length book = 1750 →
+      Program.OwnerImage.BytesAt s (q + 56) x →
+        Program.FirmDecode.size x ≤ List.length x →
+          Program.FirmDecode.size x ≤ 1563 →
+            Program.FirmDecode.size (List.drop 187 book) ≤ 1563 →
+              UInt64.toNat p + 1750 ≤ UInt64.toNat (q + 56) →
+                ∃ t,
+                  Program.FirmInstall.terms p q (UInt64.ofNat (Program.FirmDecode.size x)) s = LeanSVM.SvmStep.ok () t ∧
+                    Program.FundChunk.Chunk s t p 1750
+                      (List.take 187 book ++ Program.FirmReplace.payload (List.drop 187 book) x)

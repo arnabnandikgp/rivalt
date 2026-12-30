@@ -498,7 +498,9 @@ run_cmd do
             `FirmWalk,`FirmSegment,`FirmRegion,
             `FirmBlock,`FirmScan,`FirmCounts,
             `FirmLengths,`FirmKind,`FirmSides,
-            `FirmEvaluate,`FirmStructural].contains mod do continue
+            `FirmEvaluate,`FirmStructural,
+            `FirmErase,`FirmEraseRange,`FirmClear,
+            `FirmPrior,`FirmScrub,`FirmTermsWrite].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2970,5 +2972,11 @@ run_cmd do
       ``Program.FirmSides.both,``Program.FirmSides.bounded,
       ``Program.FirmSides.sum,``Program.FirmEvaluate.plan,
       ``Program.FirmEvaluate.stop,``Program.FirmEvaluate.complete,
-      ``Program.FirmStructural.complete] do
+      ``Program.FirmStructural.complete,
+      ``Program.FirmErase.equal,``Program.FirmErase.entry,
+      ``Program.FirmEraseRange.chain,``Program.FirmClear.eight,
+      ``Program.FirmClear.side,``Program.FirmClear.exact,
+      ``Program.FirmPrior.start,``Program.FirmPrior.checked,
+      ``Program.FirmScrub.count,``Program.FirmScrub.checked,
+      ``Program.FirmTermsWrite.stored] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -1168,7 +1168,7 @@ The [signed fixture](../tests/rpc-contract/lean-capital.ts) covers ladders and s
 | reprice_binding | 30 | 70 | 1,940 | 5,256 | 459 | 5 |
 | revoke_binding | 34 | 44 | 1,753 | 5,110 | 451 | 5 |
 
-The [capital command](#maker-retirement-across-the-signed-input) runs all three clearing comparisons. [Binary certification](audit/FINDINGS.md#f063--firm-change-binary) remains open. Both source reviews await clean replay.
+The [capital command](#maker-retirement-across-the-signed-input) runs all five clearing comparisons. [Binary certification](audit/FINDINGS.md#f063--firm-change-binary) remains open. Both source reviews await clean replay.
 
 ### Maker management across the signed input
 
@@ -1219,3 +1219,7 @@ Of the 138 enrollment refusals, 110 recorded a System call and 28 did not. Tests
 [FirmStructural.complete](program/FirmStructural.lean) starts at the shared `FirmInstall.replace` with the suffix after the selector and expected sequence, where applicable. Given its exact length and a readable byte image, the executable returns the original state and InvalidInstructionData for truncated vectors, the original state and 6014 for rejected surfaces, or runs the remaining clock, sequence and write steps with the exact validated length and interval. The claim covers both families, empty sides, signed suffixes and all 64 slots on each side.
 
 [The length checks](program/FirmLengths.lean) bound the location of the second count and total length before any segment is read. [The family check](program/FirmKind.lean) matches the header predicate. [The scan](program/FirmScan.lean) proves that the unrolled code agrees with the ordered list calculation, including every carried marginal offset, without reading the unused slots. [The sum bound](program/FirmSides.lean) proves that the two endpoints cannot wrap together. [Interval evaluation](program/FirmEvaluate.lean) returns the same two words or refusal as the host rule. The remainder of the writer, entry checks, allocation and bank readback are separate obligations.
+
+### Writing and clearing serialized firm terms
+
+[FirmTermsWrite.stored](program/FirmTermsWrite.lean) verifies the `FirmInstall.terms` helper on a 1,750-byte record with an old value fitting the allocated space, an input containing all declared regions and instruction memory after the account. [The two prior counts](program/FirmPrior.lean) determine the occupied width. The result copies exactly the new serialized terms, clears any vacated bytes and preserves the previous 187-byte prefix and unused account padding. The frame covers memory outside the account, the trace and stack pointer. [The clearing proof](program/FirmClear.lean) covers each bounded block, and [the call site](program/FirmScrub.lean) derives an exact multiple of 12 when the value shrinks. This closes the byte-level writer obligation from [F065](audit/FINDINGS.md#f065--firm-initialization-order-and-shorter-replacements) under these assumptions. The full account prefix, clock, authority and entry receipts remain separate.
