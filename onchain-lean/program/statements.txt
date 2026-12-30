@@ -77432,3 +77432,503 @@ fun rt ix accounts funds =>
       funds.sum = after.sum ∧
         after.length = 9 ∧
           post.length = 9 ∧ List.map (fun x => x.account.key) post = List.map (fun x => x.account.key) accounts
+@Program.ProducerFill.skip : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {pre : Venue.Wire.Bytes},
+  Program.CreateMarginStore.Filled s t p (Venue.Creation.zeros n) pre →
+    ∀ (k : Nat),
+      List.length pre + k ≤ n →
+        Program.CreateMarginStore.Filled s t p (Venue.Creation.zeros n) (pre ++ Venue.Creation.zeros k)
+@Program.ProducerFill.finish : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs pre : Venue.Wire.Bytes},
+  Program.CreateMarginStore.Filled s t p xs pre →
+    List.length pre = List.length xs → Program.StoreImage.Updated s t p pre
+@Program.ProducerMarginWrite.written : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {dom o : Venue.CashWire.Raw} {domain owner msg : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 1698) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr domain) (Venue.Governance.asBytes dom.account.key) →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr owner) (Venue.Governance.asBytes o.account.key) →
+        Program.OwnerImage.BytesAt s (msg + 8) (Program.MakerInitRule.part ix 8 4) →
+          12 ≤ List.length ix →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr domain) 1698
+                32 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr owner) 1698
+                  32 →
+                Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 1698 4 →
+                  ∀ (b : UInt8),
+                    ∃ post,
+                      Program.ProducerEnroll.writeMargin d domain owner msg b s = LeanSVM.SvmStep.ok () post ∧
+                        Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                          (Program.ProducerRegistration.marginData dom o ix b)
+@[reducible] def Program.ProducerRegistrationWrite.tag : LeanSVM.Ptr :=
+4759695434416047335
+@Program.ProducerRegistrationWrite.written : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {dom o : Venue.CashWire.Raw} {margin producer code msg : LeanSVM.Ptr} {m p z : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 215) →
+    Program.OwnerImage.BytesAt s (msg + 8) (Program.MakerInitRule.part ix 8 4) →
+      Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 215 4 →
+        Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr margin + 10)
+            (Venue.Governance.asBytes dom.account.key ++ Venue.Governance.asBytes o.account.key) →
+          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.dataPtr margin + 10) 215
+              64 →
+            Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr margin) (Venue.Governance.asBytes m.account.key) →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr margin) 215
+                  32 →
+                Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr producer)
+                    (Venue.Governance.asBytes p.account.key) →
+                  Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr producer)
+                      215 32 →
+                    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr code)
+                        (Venue.Governance.asBytes z.account.key) →
+                      Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr code)
+                          215 32 →
+                        Program.OwnerImage.BytesAt s (msg + 12) (Program.MakerInitRule.part ix 12 32) →
+                          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 12) 215 32 →
+                            44 ≤ List.length ix →
+                              ∀ (b : UInt8),
+                                ∃ post,
+                                  Program.ProducerEnroll.writeRegistration d margin producer code msg
+                                        (Program.CreateStore.header s (LeanSVM.AccountView.dataPtr d)
+                                          Program.ProducerRegistrationWrite.tag b) =
+                                      LeanSVM.SvmStep.ok () post ∧
+                                    Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                                      (Program.ProducerRegistration.registrationData dom o m p z ix b)
+@[reducible] def Program.ProducerWrites.data : LeanSVM.AccountView → LeanSVM.Ptr :=
+LeanSVM.AccountView.dataPtr
+@[reducible] def Program.ProducerWrites.key : LeanSVM.AccountView → LeanSVM.Ptr :=
+LeanSVM.AccountView.keyPtr
+@Program.ProducerWrites.authority : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {dom owner : Venue.CashWire.Raw} {mb : UInt8},
+  Program.OwnerImage.BytesAt s (Program.ProducerWrites.data m)
+      (Program.ProducerRegistration.marginData dom owner ix mb) →
+    Program.OwnerImage.BytesAt s (Program.ProducerWrites.data m + 10)
+      (Venue.Governance.asBytes dom.account.key ++ Venue.Governance.asBytes owner.account.key)
+structure Program.ProducerWrites.Inputs (s : LeanSVM.SvmState) (d o m r p z msg : LeanSVM.Ptr)
+  (dom owner cap producer code : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 14
+fields:
+  Program.ProducerWrites.Inputs.wide : 44 ≤ List.length ix
+  Program.ProducerWrites.Inputs.margin : Program.OwnerImage.BytesAt s (Program.ProducerWrites.data m)
+      (Venue.Creation.zeros 1698)
+  Program.ProducerWrites.Inputs.registration : Program.OwnerImage.BytesAt s (Program.ProducerWrites.data r)
+      (Venue.Creation.zeros 215)
+  Program.ProducerWrites.Inputs.domain : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key d)
+      (Venue.Governance.asBytes dom.account.key)
+  Program.ProducerWrites.Inputs.payer : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key o)
+      (Venue.Governance.asBytes owner.account.key)
+  Program.ProducerWrites.Inputs.lane : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key m)
+      (Venue.Governance.asBytes cap.account.key)
+  Program.ProducerWrites.Inputs.program : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key p)
+      (Venue.Governance.asBytes producer.account.key)
+  Program.ProducerWrites.Inputs.programData : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key z)
+      (Venue.Governance.asBytes code.account.key)
+  Program.ProducerWrites.Inputs.signed : Program.OwnerImage.BytesAt s msg ix
+  Program.ProducerWrites.Inputs.separate : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.data r) 1698 215
+  Program.ProducerWrites.Inputs.md : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.key d) 1698 32
+  Program.ProducerWrites.Inputs.mo : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.key o) 1698 32
+  Program.ProducerWrites.Inputs.mm : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.key m) 1698 32
+  Program.ProducerWrites.Inputs.mp : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.key p) 1698 32
+  Program.ProducerWrites.Inputs.mz : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m)
+      (Program.ProducerWrites.key z) 1698 32
+  Program.ProducerWrites.Inputs.mi : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) msg 1698
+      (List.length ix)
+  Program.ProducerWrites.Inputs.rm : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r)
+      (Program.ProducerWrites.key m) 215 32
+  Program.ProducerWrites.Inputs.rp : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r)
+      (Program.ProducerWrites.key p) 215 32
+  Program.ProducerWrites.Inputs.rz : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r)
+      (Program.ProducerWrites.key z) 215 32
+  Program.ProducerWrites.Inputs.ri : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r) msg 215
+      (List.length ix)
+constructor:
+  Program.ProducerWrites.Inputs.mk {s : LeanSVM.SvmState} {d o m r p z msg : LeanSVM.Ptr}
+    {dom owner cap producer code : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} (wide : 44 ≤ List.length ix)
+    (margin : Program.OwnerImage.BytesAt s (Program.ProducerWrites.data m) (Venue.Creation.zeros 1698))
+    (registration : Program.OwnerImage.BytesAt s (Program.ProducerWrites.data r) (Venue.Creation.zeros 215))
+    (domain : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key d) (Venue.Governance.asBytes dom.account.key))
+    (payer : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key o) (Venue.Governance.asBytes owner.account.key))
+    (lane : Program.OwnerImage.BytesAt s (Program.ProducerWrites.key m) (Venue.Governance.asBytes cap.account.key))
+    (program :
+      Program.OwnerImage.BytesAt s (Program.ProducerWrites.key p) (Venue.Governance.asBytes producer.account.key))
+    (programData :
+      Program.OwnerImage.BytesAt s (Program.ProducerWrites.key z) (Venue.Governance.asBytes code.account.key))
+    (signed : Program.OwnerImage.BytesAt s msg ix)
+    (separate :
+      Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.data r) 1698 215)
+    (md : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.key d) 1698 32)
+    (mo : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.key o) 1698 32)
+    (mm : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.key m) 1698 32)
+    (mp : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.key p) 1698 32)
+    (mz : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) (Program.ProducerWrites.key z) 1698 32)
+    (mi : Program.CreateMarginStore.Apart (Program.ProducerWrites.data m) msg 1698 (List.length ix))
+    (rm : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r) (Program.ProducerWrites.key m) 215 32)
+    (rp : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r) (Program.ProducerWrites.key p) 215 32)
+    (rz : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r) (Program.ProducerWrites.key z) 215 32)
+    (ri : Program.CreateMarginStore.Apart (Program.ProducerWrites.data r) msg 215 (List.length ix)) :
+    Program.ProducerWrites.Inputs s d o m r p z msg dom owner cap producer code ix
+@Program.ProducerWrites.sub : ∀ {s : LeanSVM.SvmState} {q v : LeanSVM.Ptr} {n i k : Nat} {xs : Venue.Wire.Bytes},
+  Program.CreateMarginStore.Apart q v n (List.length xs) →
+    Program.OwnerImage.BytesAt s v xs →
+      i + k ≤ List.length xs → 0 < k → Program.CreateMarginStore.Apart q (v + UInt64.ofNat i) n k
+def Program.ProducerWrites.save : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun d o m r p z msg mb rb => do
+  Program.ProducerEnroll.writeMargin m d o msg mb
+  Program.Create.init r 4759695434416047335 rb
+  Program.ProducerEnroll.writeRegistration r m p z msg
+structure Program.ProducerWrites.Written (s post : LeanSVM.SvmState) (m r : LeanSVM.Ptr) (x y : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.ProducerWrites.Written.margin : Program.OwnerImage.BytesAt post (Program.ProducerWrites.data m) x
+  Program.ProducerWrites.Written.registration : Program.OwnerImage.BytesAt post (Program.ProducerWrites.data r) y
+  Program.ProducerWrites.Written.quiet : Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s
+  Program.ProducerWrites.Written.frame : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat (Program.ProducerWrites.data m) 1698 j →
+        ¬LeanSVM.Verify.inSpanNat (Program.ProducerWrites.data r) 215 j → post.mem j = s.mem j
+constructor:
+  Program.ProducerWrites.Written.mk {s post : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {x y : Venue.Wire.Bytes}
+    (margin : Program.OwnerImage.BytesAt post (Program.ProducerWrites.data m) x)
+    (registration : Program.OwnerImage.BytesAt post (Program.ProducerWrites.data r) y)
+    (quiet : Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s)
+    (frame :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat (Program.ProducerWrites.data m) 1698 j →
+          ¬LeanSVM.Verify.inSpanNat (Program.ProducerWrites.data r) 215 j → post.mem j = s.mem j) :
+    Program.ProducerWrites.Written s post m r x y
+@Program.ProducerWrites.written : ∀ {s : LeanSVM.SvmState} {d o m r p z msg : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {dom owner cap producer code : Venue.CashWire.Raw},
+  Program.ProducerWrites.Inputs s d o m r p z msg dom owner cap producer code ix →
+    ∀ (a b : UInt8),
+      ∃ post,
+        Program.ProducerWrites.save d o m r p z msg a b s = LeanSVM.SvmStep.ok () post ∧
+          Program.ProducerWrites.Written s post m r (Program.ProducerRegistration.marginData dom owner ix a)
+            (Program.ProducerRegistration.registrationData dom owner cap producer code ix b)
+def Program.ProducerSeeds.regArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s msg =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU64 (buf + 145) 491327807853) buf 0 (buf + 145) 5;
+  Program.OwnerScratch.pair u buf 16 (msg + 8) 4
+@Program.ProducerSeeds.margin : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat → ∀ (o msg : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.CreateMargin.args s o msg)
+@Program.ProducerSeeds.registration : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat → ∀ (msg : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.ProducerSeeds.regArgs s msg)
+def Program.ProducerSeeds.pay : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun o d y pid count space seed => do
+  Program.ProducerEnroll.fresh d y
+  let buf ← seed
+  let k ← Program.MakerInit.derive d pid buf count
+  Program.Create.invoke o d y pid space buf
+  pure k
+def Program.ProducerSeeds.first : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun o msg => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 121398986170733
+  Program.Owner.seed buf 0 (buf + 145) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr o) 32
+  Program.Owner.seed buf 32 (msg + 8) 4
+  pure buf
+def Program.ProducerSeeds.second : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun msg => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 491327807853
+  Program.Owner.seed buf 0 (buf + 145) 5
+  Program.Owner.seed buf 16 (msg + 8) 4
+  pure buf
+@Program.ProducerSeeds.firstStep : ∀ {s : LeanSVM.SvmState} {o msg : LeanSVM.Ptr},
+  Program.ProducerSeeds.first o msg s =
+    LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) (Program.CreateMargin.args s o msg)
+@Program.ProducerSeeds.secondStep : ∀ {s : LeanSVM.SvmState} {msg : LeanSVM.Ptr},
+  Program.ProducerSeeds.second msg s =
+    LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) (Program.ProducerSeeds.regArgs s msg)
+@Program.ProducerSeeds.firstPay : ∀ {s : LeanSVM.SvmState} {o d y pid msg : LeanSVM.Ptr},
+  Program.ProducerEnroll.newMargin o d y pid msg s =
+    Program.ProducerSeeds.pay o d y pid 3 1698 (Program.ProducerSeeds.first o msg) s
+@Program.ProducerSeeds.secondPay : ∀ {s : LeanSVM.SvmState} {o d y pid msg : LeanSVM.Ptr},
+  Program.ProducerEnroll.newRegistration o d y pid msg s =
+    Program.ProducerSeeds.pay o d y pid 2 215 (Program.ProducerSeeds.second msg) s
+def Program.ProducerOpen.Credit : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Prop :=
+fun s args o d y pid count space dst =>
+  ∀ (k : UInt8) (u : LeanSVM.SvmState),
+    Program.MakerInit.derive d pid (Program.BankSetupSearch.base s) count args = LeanSVM.SvmStep.ok k u →
+      ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr),
+        Program.CreateInvoke.Prepared u w o d y pid space buf amount →
+          ∀ (t : LeanSVM.SvmState),
+            LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (Program.BankSetupSearch.base s + 96) 1 w =
+                LeanSVM.SvmStep.ok 0 t →
+              dst.account.writable = true
+@Program.ProducerOpen.stationary : ∀ {s t : LeanSVM.SvmState} {d y : LeanSVM.Ptr},
+  Program.ProducerEnroll.fresh d y s = LeanSVM.SvmStep.ok () t → t = s
+@Program.ProducerOpen.checked : ∀ {s : LeanSVM.SvmState} {o d y : LeanSVM.Ptr} {owner dst sys : Venue.CashWire.Raw}
+  {balance : UInt64},
+  Program.CreateFresh.Linked s o d y owner dst sys balance →
+    owner.signer = true →
+      owner.account.writable = true →
+        (Program.Create.fresh o d y s = LeanSVM.SvmStep.ok () s ↔
+          Program.ProducerEnroll.fresh d y s = LeanSVM.SvmStep.ok () s ∧ dst.account.writable = true)
+@Program.ProducerOpen.opened : ∀ {s t args : LeanSVM.SvmState} {o d y pid count space : LeanSVM.Ptr}
+  {owner dst sys : Venue.CashWire.Raw} {balance : UInt64} {b : UInt8} {seed : LeanSVM.SolanaM LeanSVM.Ptr},
+  seed s = LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) args →
+    Program.CreateFresh.Linked s o d y owner dst sys balance →
+      owner.signer = true →
+        owner.account.writable = true →
+          Program.ProducerOpen.Credit s args o d y pid count space dst →
+            (Program.ProducerSeeds.pay o d y pid count space seed s = LeanSVM.SvmStep.ok b t ↔
+              Program.CreateSingle.Opened s args t o d y pid (Program.BankSetupSearch.base s) count space b)
+structure Program.ProducerStage.Context (s args : LeanSVM.SvmState) (o d y pid count space : LeanSVM.Ptr)
+  (seed : LeanSVM.SolanaM LeanSVM.Ptr) (env : Venue.Governance.Env) (owner dst sys : Venue.CashWire.Raw)
+  (balance : UInt64) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 15
+fields:
+  Program.ProducerStage.Context.step : seed s = LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) args
+  Program.ProducerStage.Context.scratch : Program.BankSetupSearch.Scratch s args
+  Program.ProducerStage.Context.small : count ≤ 5
+  Program.ProducerStage.Context.link : Program.CreateFresh.Linked s o d y owner dst sys balance
+  Program.ProducerStage.Context.sign : owner.signer = true
+  Program.ProducerStage.Context.debit : owner.account.writable = true
+  Program.ProducerStage.Context.service : Program.BankSetupMap.Service s args o d y pid count space env owner dst sys
+      seeds
+  Program.ProducerStage.Context.privilege : Program.ProducerOpen.Credit s args o d y pid count space dst
+constructor:
+  Program.ProducerStage.Context.mk {s args : LeanSVM.SvmState} {o d y pid count space : LeanSVM.Ptr}
+    {seed : LeanSVM.SolanaM LeanSVM.Ptr} {env : Venue.Governance.Env} {owner dst sys : Venue.CashWire.Raw}
+    {balance : UInt64} {seeds : List Venue.Wire.Bytes}
+    (step : seed s = LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) args)
+    (scratch : Program.BankSetupSearch.Scratch s args) (small : count ≤ 5)
+    (link : Program.CreateFresh.Linked s o d y owner dst sys balance) (sign : owner.signer = true)
+    (debit : owner.account.writable = true)
+    (service : Program.BankSetupMap.Service s args o d y pid count space env owner dst sys seeds)
+    (privilege : Program.ProducerOpen.Credit s args o d y pid count space dst) :
+    Program.ProducerStage.Context s args o d y pid count space seed env owner dst sys balance seeds
+def Program.ProducerStage.Asked : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → List Venue.Wire.Bytes → UInt8 → Prop :=
+fun env owner dst sys balance seeds b =>
+  Program.CreateFresh.Ready owner dst sys balance ∧ env.derive seeds = some (dst.account.key, b)
+def Program.ProducerStage.Tried : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Prop :=
+fun s args o d y pid count space dst =>
+  Program.ProducerEnroll.fresh d y s = LeanSVM.SvmStep.ok () s ∧
+    dst.account.writable = true ∧
+      ∃ k u w buf amount,
+        Program.MakerInit.derive d pid (Program.BankSetupSearch.base s) count args = LeanSVM.SvmStep.ok k u ∧
+          Program.CreateInvoke.Prepared u w o d y pid space buf amount ∧
+            UInt64.toNat amount = Program.CreateBank.cost s space ∧
+              ((∃ v,
+                  LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (Program.BankSetupSearch.base s + 96) 1 w =
+                    LeanSVM.SvmStep.ok 0 v) ↔
+                UInt64.toNat amount ≤ Program.CreateBank.funds s o)
+@Program.ProducerStage.reached : ∀ {s args : LeanSVM.SvmState} {o d y pid count space : LeanSVM.Ptr}
+  {owner dst sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {seeds : List Venue.Wire.Bytes} {balance : UInt64}
+  {seed : LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.ProducerStage.Context s args o d y pid count space seed env owner dst sys balance seeds →
+    (Program.ProducerStage.Tried s args o d y pid count space dst ↔
+      ∃ k, Program.ProducerStage.Asked env owner dst sys balance seeds k)
+@Program.ProducerStage.allocated : ∀ {s t args : LeanSVM.SvmState} {o d y pid count space : LeanSVM.Ptr}
+  {owner dst sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {seeds : List Venue.Wire.Bytes} {balance : UInt64}
+  {b : UInt8} {seed : LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.ProducerStage.Context s args o d y pid count space seed env owner dst sys balance seeds →
+    Program.ProducerSeeds.pay o d y pid count space seed s = LeanSVM.SvmStep.ok b t →
+      (Program.ProducerStage.Asked env owner dst sys balance seeds b ∧
+          Program.CreateBank.cost s space ≤ Program.CreateBank.funds s o) ∧
+        Program.CreateBank.Allocated t o d pid space owner.account.key env.runtime.clearing
+          (Program.CreateBank.funds s o) (Program.CreateBank.cost s space)
+@Program.ProducerStage.admissible : ∀ {s args : LeanSVM.SvmState} {o d y pid count space : LeanSVM.Ptr}
+  {owner dst sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {seeds : List Venue.Wire.Bytes} {balance : UInt64}
+  {b : UInt8} {seed : LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.ProducerStage.Context s args o d y pid count space seed env owner dst sys balance seeds →
+    ((∃ t, Program.ProducerSeeds.pay o d y pid count space seed s = LeanSVM.SvmStep.ok b t) ↔
+      Program.ProducerStage.Asked env owner dst sys balance seeds b ∧
+        Program.CreateBank.cost s space ≤ Program.CreateBank.funds s o)
+@[reducible] def Program.ProducerRent.firstStage : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Venue.Governance.Env →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Venue.Wire.Bytes → Prop :=
+fun s o m y pid msg env owner cap sys mf ix =>
+  Program.ProducerStage.Context s (Program.CreateMargin.args s o msg) o m y pid 3 1698
+    (Program.ProducerSeeds.first o msg) env owner cap sys mf (Program.ProducerRegistration.marginSeeds owner ix)
+@[reducible] def Program.ProducerRent.nextStage : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Venue.Governance.Env →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Venue.Wire.Bytes → Prop :=
+fun t o r y pid msg env owner reg sys rf ix =>
+  Program.ProducerStage.Context t (Program.ProducerSeeds.regArgs t msg) o r y pid 2 215
+    (Program.ProducerSeeds.second msg) env owner reg sys rf (Program.ProducerRegistration.registrationSeeds ix)
+structure Program.ProducerRent.Context (s : LeanSVM.SvmState) (o m r y pid msg : LeanSVM.Ptr)
+  (env : Venue.Governance.Env) (owner cap reg sys : Venue.CashWire.Raw) (mf rf : UInt64) (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 15
+fields:
+  Program.ProducerRent.Context.initial : Program.ProducerRent.firstStage s o m y pid msg env owner cap sys mf ix
+  Program.ProducerRent.Context.next : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok k t →
+        Program.ProducerRent.nextStage t o r y pid msg env owner reg sys rf ix
+  Program.ProducerRent.Context.schedule : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok k t → t.rent = s.rent
+constructor:
+  Program.ProducerRent.Context.mk {s : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr} {env : Venue.Governance.Env}
+    {owner cap reg sys : Venue.CashWire.Raw} {mf rf : UInt64} {ix : Venue.Wire.Bytes}
+    (initial : Program.ProducerRent.firstStage s o m y pid msg env owner cap sys mf ix)
+    (next :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok k t →
+          Program.ProducerRent.nextStage t o r y pid msg env owner reg sys rf ix)
+    (schedule :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok k t → t.rent = s.rent) :
+    Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix
+def Program.ProducerRent.Open : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → Prop :=
+fun s u o m r y pid msg mb rb =>
+  ∃ t,
+    Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok mb t ∧
+      Program.ProducerEnroll.newRegistration o r y pid msg t = LeanSVM.SvmStep.ok rb u
+def Program.ProducerRent.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    Venue.Governance.Env →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt64 → Venue.Wire.Bytes → UInt8 → UInt8 → Prop :=
+fun s o env owner cap reg sys mf rf ix mb rb =>
+  Program.ProducerStage.Asked env owner cap sys mf (Program.ProducerRegistration.marginSeeds owner ix) mb ∧
+    Program.CreateBank.cost s 1698 ≤ Program.CreateBank.funds s o ∧
+      Program.ProducerStage.Asked env owner reg sys rf (Program.ProducerRegistration.registrationSeeds ix) rb
+Program.ProducerRent.price : ∀ (s : LeanSVM.SvmState) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (n : LeanSVM.Ptr),
+  Program.CreateBank.cost s n =
+    Program.ProducerRegistration.rent (Program.FirmEnrollOpen.runtime s env addr) (UInt64.toNat n)
+@Program.ProducerRent.charge : ∀ {s t : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb : UInt8}
+  {ix : Venue.Wire.Bytes},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok mb t →
+      (Program.ProducerStage.Asked env owner cap sys mf (Program.ProducerRegistration.marginSeeds owner ix) mb ∧
+          Program.CreateBank.cost s 1698 ≤ Program.CreateBank.funds s o) ∧
+        Program.CreateBank.Allocated t o m pid 1698 owner.account.key env.runtime.clearing
+          (Program.CreateBank.funds s o) (Program.CreateBank.cost s 1698)
+@Program.ProducerRent.chargeBoth : ∀ {s t u : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb rb : UInt8}
+  {ix : Venue.Wire.Bytes},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok mb t →
+      Program.ProducerEnroll.newRegistration o r y pid msg t = LeanSVM.SvmStep.ok rb u →
+        (Program.ProducerRent.Request s o env owner cap reg sys mf rf ix mb rb ∧
+            Program.CreateBank.cost s 1698 + Program.CreateBank.cost s 215 ≤ Program.CreateBank.funds s o) ∧
+          Program.CreateBank.Allocated u o r pid 215 owner.account.key env.runtime.clearing
+            (Program.CreateBank.funds s o - Program.CreateBank.cost s 1698) (Program.CreateBank.cost s 215)
+@Program.ProducerRent.openBoth : ∀ {s : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb rb : UInt8}
+  {ix : Venue.Wire.Bytes},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    ((∃ u, Program.ProducerRent.Open s u o m r y pid msg mb rb) ↔
+      Program.ProducerRent.Request s o env owner cap reg sys mf rf ix mb rb ∧
+        Program.CreateBank.cost s 1698 + Program.CreateBank.cost s 215 ≤ Program.CreateBank.funds s o)
+@Program.ProducerRent.triedBoth : ∀ {s : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb : UInt8}
+  {ix : Venue.Wire.Bytes},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    ((∃ t,
+        Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok mb t ∧
+          Program.ProducerStage.Tried t (Program.ProducerSeeds.regArgs t msg) o r y pid 2 215 reg) ↔
+      ∃ k, Program.ProducerRent.Request s o env owner cap reg sys mf rf ix mb k)
+def Program.ProducerPlan.Front : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e gov owner cfg dom ix =>
+  List.take 8 ix = Program.ProducerRegistration.selector ∧
+    12 ≤ List.length ix ∧
+      gov.signer = true ∧
+        owner.signer = true ∧
+          owner.account.writable = true ∧
+            Program.FirmWriteRule.record e cfg 42 Program.FirmWriteRule.cfgTag = true ∧
+              Program.FirmWriteRule.record e dom 82 Program.LaneEndWire.domainTag = true
+@[reducible] def Program.ProducerPlan.rows : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw → List Venue.CashWire.Raw :=
+fun gov owner cfg dom cap reg prod code sys extra =>
+  gov :: owner :: cfg :: dom :: cap :: reg :: prod :: code :: sys :: extra
+@[reducible] def Program.ProducerPlan.money : Nat →
+  Nat → Nat → Nat → UInt64 → UInt64 → Nat → Nat → Nat → List Nat → List Nat :=
+fun g cash c a mf rf p z j other => g :: cash :: c :: a :: mf.toNat :: rf.toNat :: p :: z :: j :: other
+@Program.ProducerPlan.one : ∀ {s : LeanSVM.SvmState} {o : LeanSVM.Ptr} {owner cap reg sys : Venue.CashWire.Raw}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64}
+  {mb : UInt8} {ix : Venue.Wire.Bytes} {gov cfg dom prod code : Venue.CashWire.Raw} {g c a p z j : Nat}
+  {extra : List Venue.CashWire.Raw} {other : List Nat},
+  Program.ProducerRegistration.firstCall (Program.FirmEnrollOpen.runtime s env addr) ix
+        (Program.ProducerPlan.rows gov owner cfg dom cap reg prod code sys extra)
+        (Program.ProducerPlan.money g (Program.CreateBank.funds s o) c a mf rf p z j other) =
+      some mb ↔
+    Program.ProducerPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg dom ix ∧
+      Program.ProducerStage.Asked env owner cap sys mf (Program.ProducerRegistration.marginSeeds owner ix) mb
+@Program.ProducerPlan.two : ∀ {s : LeanSVM.SvmState} {o : LeanSVM.Ptr} {owner cap reg sys : Venue.CashWire.Raw}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64}
+  {mb rb : UInt8} {ix : Venue.Wire.Bytes} {gov cfg dom prod code : Venue.CashWire.Raw} {g c a p z j : Nat}
+  {extra : List Venue.CashWire.Raw} {other : List Nat},
+  Program.ProducerRegistration.bothCalls (Program.FirmEnrollOpen.runtime s env addr) ix
+        (Program.ProducerPlan.rows gov owner cfg dom cap reg prod code sys extra)
+        (Program.ProducerPlan.money g (Program.CreateBank.funds s o) c a mf rf p z j other) =
+      some (mb, rb) ↔
+    Program.ProducerPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg dom ix ∧
+      Program.ProducerRent.Request s o env owner cap reg sys mf rf ix mb rb
+def Program.ProducerRequests.Calls : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → List (Nat × Nat) → Prop :=
+fun s o m r y pid msg cap reg ordered =>
+  have one := Program.ProducerStage.Tried s (Program.CreateMargin.args s o msg) o m y pid 3 1698 cap;
+  have two :=
+    ∃ mb t,
+      Program.ProducerEnroll.newMargin o m y pid msg s = LeanSVM.SvmStep.ok mb t ∧
+        Program.ProducerStage.Tried t (Program.ProducerSeeds.regArgs t msg) o r y pid 2 215 reg;
+  ordered = [] ∧ ¬one ∧ ¬two ∨ ordered = [(4, 1698)] ∧ one ∧ ¬two ∨ ordered = [(4, 1698), (5, 215)] ∧ one ∧ two
+@Program.ProducerRequests.calls : ∀ {s : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64} {ix : Venue.Wire.Bytes}
+  {gov cfg dom prod code : Venue.CashWire.Raw} {g c a p z j : Nat} {extra : List Venue.CashWire.Raw} {other : List Nat},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    Program.ProducerPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg dom ix →
+      Program.ProducerRequests.Calls s o m r y pid msg cap reg
+        (Program.ProducerRegistration.attempts (Program.FirmEnrollOpen.runtime s env addr) ix
+          (Program.ProducerPlan.rows gov owner cfg dom cap reg prod code sys extra)
+          (Program.ProducerPlan.money g (Program.CreateBank.funds s o) c a mf rf p z j other))
+@Program.ProducerRequests.both : ∀ {s : LeanSVM.SvmState} {o m r y pid msg : LeanSVM.Ptr}
+  {owner cap reg sys : Venue.CashWire.Raw} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64} {mb rb : UInt8}
+  {ix : Venue.Wire.Bytes} {gov cfg dom prod code : Venue.CashWire.Raw} {g c a p z j : Nat}
+  {extra : List Venue.CashWire.Raw} {other : List Nat},
+  Program.ProducerRent.Context s o m r y pid msg env owner cap reg sys mf rf ix →
+    Program.ProducerPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg dom ix →
+      ((∃ t, Program.ProducerRent.Open s t o m r y pid msg mb rb) ↔
+        Program.ProducerRegistration.bothCalls (Program.FirmEnrollOpen.runtime s env addr) ix
+              (Program.ProducerPlan.rows gov owner cfg dom cap reg prod code sys extra)
+              (Program.ProducerPlan.money g (Program.CreateBank.funds s o) c a mf rf p z j other) =
+            some (mb, rb) ∧
+          Program.ProducerRegistration.cost (Program.FirmEnrollOpen.runtime s env addr) ≤ Program.CreateBank.funds s o)

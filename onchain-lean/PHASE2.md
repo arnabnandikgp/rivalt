@@ -1388,3 +1388,9 @@ The [signed suite](audit/capital.tsv) uses both pinned producer ELFs, including 
 | 2 | 18 | 42 |
 
 All 106 comparisons matched after the selector correction. The peaks were 54,789 Lean CU, 49,120 Rust CU, 696 signed bytes and 12 keys. The [compiled entry](program/producer.sha256) remains outside binary certification.
+
+### Maker registration rent and writes
+
+[ProducerRequests.calls](program/ProducerRequests.lean) connects the host's ordered list to the executable preparation of each System instruction after the front checks pass. The second request requires a successful margin allocation, including the first rent debit. A prepared call can still return insufficient funds. [ProducerRent.openBoth](program/ProducerRent.lean) derives both directions of provisional success and [chargeBoth](program/ProducerRent.lean) computes the balance after the two charges. A positive remainder below the rent floor is a later bank refusal.
+
+[ProducerWrites.written](program/ProducerWrites.lean) establishes both complete record images from fresh allocations and disjoint source ranges. The registration copies its domain and owner from the initialized margin. The proof includes the pre-zeroed gaps, silence and preservation outside the two data regions. These component proofs assume the account views, address responses, System behavior, rent schedule, stack bounds and layout specified in [ProducerStage](program/ProducerStage.lean) and [ProducerWrites](program/ProducerWrites.lean). They leave the serialized setup, late checks and complete refusal receipt open.

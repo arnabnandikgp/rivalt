@@ -558,7 +558,11 @@ run_cmd do
             `ProducerCode,`ProducerRule,`ProducerMembers,
             `ProducerFormat,`ProducerSlice,`ProducerResponse,
             `ProducerVerified,`ProducerBank,
-            `ProducerEnroll,`ProducerRegistration,`ProducerRegistrationEffect].contains mod do continue
+            `ProducerEnroll,`ProducerRegistration,`ProducerRegistrationEffect,
+            `ProducerFill,`ProducerMarginWrite,`ProducerRegistrationWrite,
+            `ProducerWrites,`ProducerSeeds,`ProducerOpen,
+            `ProducerStage,`ProducerRent,`ProducerPlan,
+            `ProducerRequests].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3347,5 +3351,19 @@ run_cmd do
       ``Program.ProducerBank.view,``Program.ProducerBank.signed,
       ``Program.ProducerBank.stored,``Program.ProducerBank.input,
       ``Program.ProducerRegistrationEffect.lengths,``Program.ProducerRegistrationEffect.charge,
-      ``Program.ProducerRegistrationEffect.outputs] do
+      ``Program.ProducerRegistrationEffect.outputs,
+      ``Program.ProducerFill.skip,``Program.ProducerFill.finish,
+      ``Program.ProducerMarginWrite.written,``Program.ProducerRegistrationWrite.written,
+      ``Program.ProducerWrites.authority,``Program.ProducerWrites.sub,
+      ``Program.ProducerWrites.written,``Program.ProducerSeeds.margin,
+      ``Program.ProducerSeeds.registration,``Program.ProducerSeeds.firstStep,
+      ``Program.ProducerSeeds.secondStep,``Program.ProducerSeeds.firstPay,
+      ``Program.ProducerSeeds.secondPay,``Program.ProducerOpen.stationary,
+      ``Program.ProducerOpen.checked,``Program.ProducerOpen.opened,
+      ``Program.ProducerStage.reached,``Program.ProducerStage.allocated,
+      ``Program.ProducerStage.admissible,``Program.ProducerRent.price,
+      ``Program.ProducerRent.charge,``Program.ProducerRent.chargeBoth,
+      ``Program.ProducerRent.openBoth,``Program.ProducerRent.triedBoth,
+      ``Program.ProducerPlan.one,``Program.ProducerPlan.two,
+      ``Program.ProducerRequests.calls,``Program.ProducerRequests.both] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
