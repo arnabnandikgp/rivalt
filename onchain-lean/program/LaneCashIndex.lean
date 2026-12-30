@@ -65,9 +65,9 @@ theorem fields (h : Source s ctx ip r layout a) (on : ¬inactive a) (im : Built 
   exact ⟨rep.1,rep.2.1,rep.2.2,FundEvent.move h.record
     (fun j _ _ => rep.1.keep j (by omega) (.inr (by omega)))⟩
 
-theorem decision (h : Source s ctx ip r layout a) (ok : sound a) (on : ¬inactive a)
+theorem produced (h : Source s ctx ip r layout a) (ok : sound a) (on : ¬inactive a)
     (e : Env) (rows : List Raw) :
-    (∃ t, Indexed s t ctx ip r layout a) ∨
+    (∃ t, Indexed s t ctx ip r layout a ∧ LaneCashPriorImage.make ctx ip layout s s = .ok () t) ∨
     (¬LaneCashPrior.valid e a rows ∧ Refusal s (Tick.before ctx r ip layout)) := by
   by_cases wd : sized a
   · rcases LaneCashPriorImage.decision h ok wd with ⟨fit,t,run,im⟩|⟨bad,no⟩
@@ -79,7 +79,7 @@ theorem decision (h : Source s ctx ip r layout a) (ok : sound a) (on : ¬inactiv
       have gate := TickPriorPage.guard bytes r
       by_cases yes : liveTag a
       · obtain ⟨tag,matchRec⟩ := same.mpr yes
-        refine Or.inl ⟨t,h,on,ok,wd,range,yes,im,fr,words,bytes,record,?_⟩
+        refine Or.inl ⟨t,⟨h,on,ok,wd,range,yes,im,fr,words,bytes,record,?_⟩,run⟩
         rw [step,tagEq,tag]
         simp only [show (1:UInt8) = 2 ↔ False by decide,true_and,false_implies,
           ite_true,TickPriorPage.splitOp,bind (gate.1 matchRec)]
@@ -92,5 +92,13 @@ theorem decision (h : Source s ctx ip r layout a) (ok : sound a) (on : ¬inactiv
         · rw [step,tagEq,ite_eq_right (fun x => tag x.1.symm)]
     · exact Or.inr ⟨fun v => bad (Or.inr (prior v on).2.2.1),no⟩
   · exact Or.inr ⟨fun v => wd (prior v on).2.1,LaneCashInvalidWidth.invalid h ok wd⟩
+
+theorem decision (h : Source s ctx ip r layout a) (ok : sound a) (on : ¬inactive a)
+    (e : Env) (rows : List Raw) :
+    (∃ t, Indexed s t ctx ip r layout a) ∨
+    (¬LaneCashPrior.valid e a rows ∧ Refusal s (Tick.before ctx r ip layout)) := by
+  rcases produced h ok on e rows with ⟨t,idx,_⟩|no
+  · exact Or.inl ⟨t,idx⟩
+  · exact Or.inr no
 
 end Program.LaneCashIndex

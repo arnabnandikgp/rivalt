@@ -653,7 +653,12 @@ run_cmd do
             `LaneCashPriorImage,`LaneCashPriorIdle,`LaneCashPrevious,
             `LaneCashInvalidWidth,`LaneCashLocation,`LaneCashIndex,
             `LaneCashCellTrace,`LaneCashPageTrace,`LaneCashPageSize,
-            `LaneCashPageRule,`LaneCashOldPage].contains mod do continue
+            `LaneCashPageRule,`LaneCashOldPage,
+            `LaneCashRemainder,`LaneCashCellCheck,`LaneCashCellCopy,
+            `LaneCashSubtract,`LaneCashCellCount,`LaneCashReduced,
+            `LaneCashRemoval,`LaneCashScratch,`LaneCashMarked,
+            `LaneCashPriorCell,`LaneCashOldVisit,`LaneCashOldFrame,
+            `LaneCashLivePrior].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3939,7 +3944,8 @@ run_cmd do
       ``Program.LaneCashLocation.unpack,``Program.LaneCashLocation.encoded,
       ``Program.LaneCashLocation.agreement,``Program.LaneCashIndex.live,
       ``Program.LaneCashIndex.prior,``Program.LaneCashIndex.fields,
-      ``Program.LaneCashIndex.decision,``Program.LaneCashCellTrace.consistent,
+      ``Program.LaneCashIndex.decision,``Program.LaneCashIndex.produced,
+      ``Program.LaneCashCellTrace.consistent,
       ``Program.LaneCashCellTrace.backed,``Program.LaneCashCellTrace.envelope,
       ``Program.LaneCashCellTrace.cell,``Program.LaneCashPageTrace.header,
       ``Program.LaneCashPageTrace.page,``Program.LaneCashPageTrace.verifyTrace,
@@ -3947,5 +3953,23 @@ run_cmd do
       ``Program.LaneCashPageSize.length,``Program.LaneCashPageSize.missing,
       ``Program.LaneCashPageRule.acceptable,``Program.LaneCashPageRule.hit,
       ``Program.LaneCashPageRule.required,``Program.LaneCashOldPage.bounds,
-      ``Program.LaneCashOldPage.sign,``Program.LaneCashOldPage.decision] do
+      ``Program.LaneCashOldPage.sign,``Program.LaneCashOldPage.decision,
+      ``Program.LaneCashRemainder.side,``Program.LaneCashRemainder.decision,
+      ``Program.LaneCashRemainder.fits,``Program.LaneCashCellCheck.silent,
+      ``Program.LaneCashCellCheck.checked,``Program.LaneCashCellCopy.generation,
+      ``Program.LaneCashCellCopy.run,``Program.LaneCashSubtract.leg,
+      ``Program.LaneCashSubtract.run,``Program.LaneCashCellCount.unchanged,
+      ``Program.LaneCashCellCount.update,``Program.LaneCashReduced.count,
+      ``Program.LaneCashReduced.decode,``Program.LaneCashReduced.run,
+      ``Program.LaneCashRemoval.compare,``Program.LaneCashRemoval.sign,
+      ``Program.LaneCashRemoval.decision,``Program.LaneCashScratch.route,
+      ``Program.LaneCashScratch.cellInput,``Program.LaneCashScratch.check,
+      ``Program.LaneCashMarked.before,``Program.LaneCashMarked.after,
+      ``Program.LaneCashMarked.tag,``Program.LaneCashMarked.transfer,
+      ``Program.LaneCashMarked.window,``Program.LaneCashMarked.body,
+      ``Program.LaneCashPriorCell.rule,``Program.LaneCashPriorCell.check,
+      ``Program.LaneCashOldVisit.depth,``Program.LaneCashOldVisit.loaded,
+      ``Program.LaneCashOldFrame.effect,``Program.LaneCashOldFrame.pointer,
+      ``Program.LaneCashOldFrame.bankAfter,``Program.LaneCashOldFrame.member,
+      ``Program.LaneCashLivePrior.finish,``Program.LaneCashLivePrior.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
