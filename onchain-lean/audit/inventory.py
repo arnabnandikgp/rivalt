@@ -143,7 +143,7 @@ def progress(records, audit=AUDIT):
     for key, row in signed.items():
         check_signed(key, row)
     # Count an instruction once, only after each identity has both outcomes.
-    for name in {"publish", "create_book", "quote"} | {name for _, name in makers}:
+    for name in {"publish", "create_book", "quote", "manage"} | {name for _, name in makers}:
         identities = {pid for pid, ix in makers if ix == name}
         equal(identities, {"maker-a", "maker-b"}, f"Maker identities for {name}")
         key = ("maker", name)

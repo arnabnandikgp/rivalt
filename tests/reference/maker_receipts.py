@@ -97,6 +97,60 @@ def valid_shape(data):
     return True
 
 
+def manage(bank, nested):
+    """Local pricing entry. The optional test caller signs for the canonical controller."""
+    accounts, ix = bank["accounts"], bytes(bank["ix"])
+    owner, ctrl, book = accounts
+    calls = ([dict(program=bank["program"], accounts=[a["address"] for a in accounts],
+                   data=bank["ix"])] if nested else [])
+
+    def refuse(code):
+        return ({"Custom": code} if isinstance(code, int) else code), accounts, [], calls
+
+    def derived(*parts):
+        return next((p["address"] for p in bank["pdas"]
+                     if list(map(bytes, p["seeds"])) == list(parts)), None)
+
+    assert len(set(bytes(r["address"]) for r in accounts)) == 3
+    data = bytes(book["data"])
+    if not owner["signer"] or not ctrl["signer"]:
+        return refuse("MissingRequiredSignature")
+    if derived(b"maker_ctrl", data[106:138]) != ctrl["address"]:
+        return refuse("InvalidSeeds")
+    if not book["writable"]:
+        return refuse(2000)
+    if book["program"] != bank["program"]:
+        return refuse("IllegalOwner")
+    if len(data) < 619 or data[:8] != bytes.fromhex("792279235b3e55de"):
+        return refuse("InvalidAccountData")
+    if derived(b"book", bytes(owner["address"]), data[106:138], data[9:10]) != book["address"]:
+        return refuse("InvalidSeeds")
+    if data[10:42] != bytes(owner["address"]):
+        return refuse(2001)
+    if data[8] != 1:
+        return refuse(6001)
+    if len(ix) < 485:
+        return refuse("InvalidInstructionData")
+    epoch, = struct.unpack_from("<Q", data, 182)
+    expected, = struct.unpack_from("<Q", ix, 8)
+    if epoch != expected:
+        return refuse(6003)
+    shape = ix[16:445]
+    if not valid_shape(shape):
+        return refuse(6004)
+    key, expiry = struct.unpack_from("<32sQ", ix, 445)
+    if (expiry <= int(bank["slot"]) if any(key) else expiry != 0):
+        return refuse(6002)
+    if epoch == (1 << 64) - 1:
+        return refuse(6003)
+    post = bytearray(data)
+    struct.pack_into("<32sQQ429s", post, 142, key, expiry, epoch + 1, shape)
+    event = struct.pack("<9s32s96s32sQ32sQ429s", bytes.fromhex("2da356d1ca94770c01"),
+                        bytes(book["address"]), data[42:138], bytes(owner["address"]),
+                        epoch + 1, key, expiry, shape)
+    return None, [owner, ctrl, dict(book, data=list(post))], [list(event)], calls
+
+
 def create(bank):
     """Fresh book and price with two provisional System calls and a separate fee payer."""
     accounts, ix, calls = bank["accounts"], bytes(bank["ix"]), []

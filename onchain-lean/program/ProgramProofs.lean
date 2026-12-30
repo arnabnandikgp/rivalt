@@ -142,3 +142,4 @@ import MakerExitWrite
 import MakerExitRequest
 import MakerExitComplete
 import FirmComplete
+import MakerManageComplete

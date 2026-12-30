@@ -11,10 +11,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "makers.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from maker_receipts import create, expected, quote
+from maker_receipts import create, expected, manage, quote
 
 
-def replay(rust_dir, artifact, instruction):
+def replay(rust_dir, artifact, instruction, caller=None):
     with (HERE / "handlers.tsv").open() as f:
         selector, = [r["selector"] for r in csv.DictReader(f, delimiter="\t")
                      if r["program"] == "maker" and r["instruction"] == instruction]
@@ -23,6 +23,8 @@ def replay(rust_dir, artifact, instruction):
         cmd.append("--book")
     elif instruction == "quote":
         cmd.append("--quote")
+    elif instruction == "manage":
+        cmd.extend(["--manage", caller])
     signed = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
     banks = list(map(json.loads, signed.stdout.splitlines()))
     # Exclude observed effects, resource samples and scenario names from both predictions.
@@ -43,6 +45,8 @@ def replay(rust_dir, artifact, instruction):
             post, events, calls = args["accounts"], [], []
             if bank["reply"] != reply:
                 raise ValueError(f"Independent quote mismatch for {side} {label}")
+        elif instruction == "manage":
+            err, post, events, calls = manage(args, bank["nested"])
         else:
             err, post, events = expected(args)
             calls = []
@@ -75,6 +79,10 @@ def replay(rust_dir, artifact, instruction):
                 raise ValueError(f"Missing post-event rent rollback for {side}")
             if attempts != {0, 1, 2}:
                 raise ValueError(f"Missing creation refusal stage for {side}")
+        if instruction == "manage":
+            modes = {(g["nested"], g["error"] is None) for g in group.values()}
+            if modes != {(True, True), (True, False), (False, False)}:
+                raise ValueError(f"Missing maker CPI or direct refusal for {side}")
         peaks = [max(b[k] for b in group.values()) for k in ("lean", "rust", "size", "keys")]
         lines.append("\t".join(map(str, (side, instruction, selector, commits, len(group)-commits,
                                        len(group), *peaks))))
@@ -87,12 +95,15 @@ if __name__ == "__main__":
     parser.add_argument("publish", type=Path)
     parser.add_argument("book", type=Path)
     parser.add_argument("quote", type=Path)
+    parser.add_argument("manage", type=Path)
+    parser.add_argument("caller", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = "identity\tinstruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys\n"
     actual += replay(args.rust_dir.resolve(), args.publish.resolve(), "publish")
     actual += replay(args.rust_dir.resolve(), args.book.resolve(), "create_book")
     actual += replay(args.rust_dir.resolve(), args.quote.resolve(), "quote")
+    actual += replay(args.rust_dir.resolve(), args.manage.resolve(), "manage", args.caller.resolve())
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

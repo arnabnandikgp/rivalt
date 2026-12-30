@@ -468,3 +468,7 @@ The [shared reader](../program/MakerPublish.lean) and [proof](../program/MakerAd
 ## F063 · Firm change binary
 
 **Open.** The [repricing and revocation entry](../program/FirmChange.lean) on compiler `bfc8ff5a` produced a [3,208-byte ELF](../program/firm.sha256) with a 32-byte frame and no heap. Lowering, 18 optimization steps and refinement passed. Run `lean-svm certify FirmChange Program.FirmChange.entry --so OUTPUT_DIR/firm.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not establish separation of a buffer access from the stack cell. Data-length read bounds were also uncertified. The two conditional source receipts and the 178 local signed comparisons do not certify the binary.
+
+## F064 · Maker management binary
+
+**Open.** Compiler `bfc8ff5a` produced a [6,184-byte management ELF](../program/manage.sha256) with a 40-byte frame and no heap. Lowering, 35 optimization steps and refinement passed. Run `lean-svm certify MakerManage Program.MakerManage.entry --so OUTPUT_DIR/manage.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not separate a buffer access from the stack cell. Data-length read bounds were also uncertified. The pinned 3,344-byte [test caller](ManageFixture.lean) is a fixture only. Its lowering, 10 optimization steps and refinement passed. Its read bounds remain uncertified and it has no kernel claim. Neither result establishes clearing authorization or general CPI equivalence.

@@ -1,4 +1,4 @@
-/** Identical signed v1 creation, publication and read-only quote calls on two fresh local pricing banks. */
+/** Identical signed v1 creation, publication, configuration and read-only quote calls on two fresh local pricing banks. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -38,7 +38,14 @@ function artifact(path: string, table: string, name: string) {
 }
 const create = process.argv[4] === "--book";
 const quote = process.argv[4] === "--quote";
-const moduleName = create ? "book" : quote ? "quote" : "publish";
+const manage = process.argv[4] === "--manage";
+const moduleName = manage
+  ? "manage"
+  : create
+    ? "book"
+    : quote
+      ? "quote"
+      : "publish";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + moduleName + ".sha256",
@@ -80,6 +87,8 @@ const shape = {
   asks: ladder,
 };
 type Case = {
+  direct?: boolean;
+  otherController?: boolean;
   actor?: typeof owner;
   expiry?: bigint;
   noUpdater?: boolean;
@@ -420,6 +429,78 @@ for (const len of [8, 117, 141, 142, 143, 420])
   quoteCases.push(["length " + len, { len }]);
 for (const count of [0, 1, 3]) quoteCases.push(["count " + count, { count }]);
 
+const manageCases: [string, Case][] = [
+  ["rotate", {}],
+  ["remove updater", { noUpdater: true }],
+  ["remove with expiry", { noUpdater: true, expiry: 1n }],
+  ["first valid expiry", { expiry: now + 1n }],
+  ["expire now", { expiry: now }],
+  ["expired", { expiry: now - 1n }],
+  ["last expiry", { slot: max - 1n, expiry: max }],
+  ["last slot", { slot: max, expiry: max }],
+  ["last slot without updater", { slot: max, noUpdater: true }],
+  ["negative Unix time", { time: -(1n << 63n) }],
+  ["different epoch", { expectedEpoch: 1n }],
+  ["last update", { epoch: max - 1n }],
+  ["full epoch", { epoch: max }],
+  ["stale before shape", { expectedEpoch: 1n, mode: 2 }],
+  ["shape before expiry", { mode: 2, expiry: now }],
+  ["shape before overflow", { epoch: max, mode: 2 }],
+  ["expiry before overflow", { epoch: max, expiry: now }],
+  ["version", { staleBook: true }],
+  ["wrong book", { wrongBook: true }],
+  ["controller is not a transaction signer", { direct: true }],
+  ["unrelated signer", { direct: true, otherController: true }],
+  ["missing owner signature", { direct: true, signer: false }],
+  ["disabled", { mode: 0 }],
+  ["both ladders", { mode: 3, fields: eightSides }],
+  ["bad mode", { mode: 2 }],
+  ["zero ttl", { ttlSlots: 0 }],
+  ["one slot", { ttlSlots: 1 }],
+  ["ttl at cap", { ttlSlots: 800 }],
+  ["ttl past cap", { ttlSlots: 801 }],
+  ["min target", { fields: { target: -100000000n } }],
+  ["max target", { fields: { target: 100000000n } }],
+  ["target below min", { fields: { target: -100000001n } }],
+  ["target above max", { fields: { target: 100000001n } }],
+  ["zero step", { fields: { skewStep: 0n } }],
+  ["too large tick", { fields: { skewTick: 1001n } }],
+  ["zero depth", { bidEnd: 0n }],
+  ["full depth", { bidEnd: 100000000n }],
+  ["excess depth", { bidEnd: 100000001n }],
+  ["missing both sides", { fields: { bidCount: 0, askCount: 0 } }],
+  ["nonzero padding", { fields: { bids: eight } }],
+  ["too many regions", { fields: { askCount: 9 } }],
+  [
+    "end regression",
+    {
+      fields: {
+        ...eightSides,
+        asks: eight.map((r, i) => (i === 7 ? { ...r, endLots: 21n } : r)),
+      },
+    },
+  ],
+  [
+    "marginal regression",
+    {
+      fields: {
+        ...eightSides,
+        bids: eight.map((r, i) => (i === 7 ? { ...r, offset: 33n } : r)),
+      },
+    },
+  ],
+];
+for (const len of [8, 15, 16, 444, 445, 477, 484, 486, 512])
+  manageCases.push(["length " + len, { len }]);
+const clearing = address("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
+const [controller] = await getProgramDerivedAddress({
+  programAddress: clearing,
+  seeds: ["maker_ctrl", new Uint8Array(bytes(capital))],
+});
+const caller = manage
+  ? artifact(process.argv[5], "onchain-lean/program/manage.sha256", "caller")
+  : undefined;
+
 function resize(data: ArrayLike<number>, size: number) {
   const buf = Buffer.alloc(size, 0xa5);
   Buffer.from(data).copy(buf);
@@ -433,7 +514,15 @@ for (const [index, program] of programs.entries()) {
     "onchain-lean/pilots/rust.sha256",
     name,
   );
-  for (const [label, o] of create ? createCases : quote ? quoteCases : cases) {
+  for (const [label, o] of manage
+    ? manageCases
+    : create
+      ? createCases
+      : quote
+        ? quoteCases
+        : cases) {
+    const nested = manage && !o.direct;
+    const ctrl = o.otherController ? stranger.address : controller;
     const cap = (create && o.noCapital) || o.otherBookSeed ? zero : capital;
     const [bound, bump] = await getProgramDerivedAddress({
       programAddress: program,
@@ -472,10 +561,14 @@ for (const [index, program] of programs.entries()) {
         market,
         capital,
         id: 1,
-        updater: o.noUpdater ? zero : updater.address,
+        updater: manage
+          ? stranger.address
+          : o.noUpdater
+            ? zero
+            : updater.address,
         expirySlot: o.noUpdater ? 0n : (o.expiry ?? now + 50n),
         structuralEpoch: epoch,
-        shape: curve,
+        shape: manage ? shape : curve,
       }),
       o.bookSize ?? 619,
     );
@@ -495,6 +588,9 @@ for (const [index, program] of programs.entries()) {
     function bank(elf: Buffer) {
       const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
       svm.addProgram(program, elf);
+      if (nested && caller) svm.addProgram(clearing, caller);
+      if (o.otherController)
+        fundLocalWallet(svm, stranger.address, lamports(1000000000n));
       const bookRent = svm.minimumBalanceForRentExemption(619n);
       const cost = bookRent + svm.minimumBalanceForRentExemption(82n);
       const base = svm.minimumBalanceForRentExemption(0n);
@@ -532,53 +628,71 @@ for (const [index, program] of programs.entries()) {
     }
     const a = bank(rust),
       b = bank(lean);
-    const action = create
-      ? maker.getCreateBookInstruction(
-          {
-            owner,
-            book,
-            price,
-            domain: o.noDomain ? zero : domain,
-            market: o.noMarket ? zero : market,
-            capital: cap,
-            id: 1,
+    const action = manage
+      ? {
+          accounts: [
+            { address: owner.address, role: 2 as const },
+            {
+              address: ctrl,
+              role: o.otherController ? (2 as const) : (0 as const),
+            },
+            { address: book, role: 1 as const },
+            ...(nested ? [{ address: program, role: 0 as const }] : []),
+          ],
+          data: maker.getManageInstructionDataEncoder().encode({
+            expectedEpoch: o.expectedEpoch ?? epoch,
             shape: curve,
             updater: o.noUpdater ? zero : updater.address,
             expiry: o.expiry ?? (o.noUpdater ? 0n : now + 50n),
-          },
-          { programAddress: program },
-        )
-      : quote
-        ? maker.getQuoteInstruction(
+          }),
+        }
+      : create
+        ? maker.getCreateBookInstruction(
             {
+              owner,
               book,
               price,
-              request: {
-                version: o.version ?? 1,
-                domain: o.noDomain ? zero : domain,
-                market: o.noMarket ? zero : market,
-                capital: o.noCapital ? zero : capital,
-                id: o.id ?? 1,
-                structuralEpoch: o.expectedEpoch ?? epoch,
-                side: o.side ?? 0,
-                lots: o.lots ?? 1n,
-                inventory: o.inventory ?? 0n,
-                consumed: o.consumed ?? 0n,
-              },
+              domain: o.noDomain ? zero : domain,
+              market: o.noMarket ? zero : market,
+              capital: cap,
+              id: 1,
+              shape: curve,
+              updater: o.noUpdater ? zero : updater.address,
+              expiry: o.expiry ?? (o.noUpdater ? 0n : now + 50n),
             },
             { programAddress: program },
           )
-        : maker.getPublishInstruction(
-            {
-              actor,
-              book,
-              price,
-              expectedEpoch: o.expectedEpoch ?? epoch,
-              expectedSequence: o.expectedSequence ?? sequence,
-              anchor: o.anchor ?? 1000n,
-            },
-            { programAddress: program },
-          );
+        : quote
+          ? maker.getQuoteInstruction(
+              {
+                book,
+                price,
+                request: {
+                  version: o.version ?? 1,
+                  domain: o.noDomain ? zero : domain,
+                  market: o.noMarket ? zero : market,
+                  capital: o.noCapital ? zero : capital,
+                  id: o.id ?? 1,
+                  structuralEpoch: o.expectedEpoch ?? epoch,
+                  side: o.side ?? 0,
+                  lots: o.lots ?? 1n,
+                  inventory: o.inventory ?? 0n,
+                  consumed: o.consumed ?? 0n,
+                },
+              },
+              { programAddress: program },
+            )
+          : maker.getPublishInstruction(
+              {
+                actor,
+                book,
+                price,
+                expectedEpoch: o.expectedEpoch ?? epoch,
+                expectedSequence: o.expectedSequence ?? sequence,
+                anchor: o.anchor ?? 1000n,
+              },
+              { programAddress: program },
+            );
     const accounts: NonNullable<Instruction["accounts"]>[number][] = [
       ...action.accounts,
     ];
@@ -588,7 +702,7 @@ for (const [index, program] of programs.entries()) {
       accounts[0] = { address: actor.address, role: create ? 1 : 0 };
     if (o.writable === false) accounts[2] = { address: price, role: 0 };
     const ix: Instruction = {
-      programAddress: program,
+      programAddress: nested ? clearing : program,
       accounts: accounts.slice(0, o.count ?? accounts.length),
       data: resize(action.data, o.len ?? action.data.length),
     };
@@ -604,7 +718,11 @@ for (const [index, program] of programs.entries()) {
       payer,
       [ix],
       budget,
-      quote || o.signer === false || o.count === 0 ? [] : [actor],
+      quote || o.signer === false || o.count === 0
+        ? []
+        : o.otherController
+          ? [actor, stranger]
+          : [actor],
     );
     const wire = signed.transaction.serialize();
     const msg = getCompiledTransactionMessageDecoder().decode(
@@ -617,7 +735,10 @@ for (const [index, program] of programs.entries()) {
         msg.numStaticAccounts <= 64,
     );
     const keys = msg.staticAccounts;
-    assert.equal(keys[msg.instructionHeaders[0].programAccountIndex], program);
+    assert.equal(
+      keys[msg.instructionHeaders[0].programAccountIndex],
+      nested ? clearing : program,
+    );
     const { instructionData, instructionAccountIndices: indices } =
       msg.instructionPayloads[0];
     const {
@@ -625,14 +746,24 @@ for (const [index, program] of programs.entries()) {
       numReadonlySignerAccounts: ro,
       numReadonlyNonSignerAccounts: rest,
     } = msg.header;
+    if (nested) {
+      assert.deepEqual(
+        Array.from(indices, (i) => keys[i]),
+        [owner.address, controller, book, program],
+      );
+      assert(indices[0] < sigs && indices[1] >= sigs);
+    }
+    // The controller is unsigned on the outer message. The pinned caller derives
+    // it from the book and requests precisely one signer in addition to the owner.
+    // Compare the nested instruction and all three accounts on both banks.
     function images(svm: LiteSVM) {
-      return indices.map((i) => {
+      return (nested ? indices.slice(0, 3) : indices).map((i, j) => {
         const q = svm.getAccount(keys[i]),
           signer = i < sigs;
         return {
           address: bytes(keys[i]),
           program: bytes(q.exists ? q.programAddress : zero),
-          signer,
+          signer: nested && j === 1 ? true : signer,
           writable: signer ? i < sigs - ro : i < keys.length - rest,
           executable: q.exists && q.executable,
           lamports: String(q.exists ? q.lamports : 0n),
@@ -672,7 +803,27 @@ for (const [index, program] of programs.entries()) {
         });
       const cu = Number(meta.computeUnitsConsumed());
       assert(cu > 0 && cu <= budget.computeUnitLimit);
-      if (!create) assert.equal(calls.length, 0);
+      if (nested) {
+        assert.deepEqual(
+          calls,
+          [
+            {
+              program: bytes(program),
+              accounts: initial.map((x) => x.address),
+              data: Array.from(instructionData),
+            },
+          ],
+          label,
+        );
+        assert(
+          meta
+            .logs()
+            .some((line) =>
+              line.includes("Program " + program + " invoke [2]"),
+            ),
+          label,
+        );
+      } else if (!create) assert.equal(calls.length, 0);
       const events = meta
         .logs()
         .filter((x) => x.startsWith("Program data: "))
@@ -683,6 +834,7 @@ for (const [index, program] of programs.entries()) {
       if (failed || quote) assert.deepEqual(post, initial, label);
       const result = meta.returnData();
       const reply = Array.from(result.data());
+      if (manage) assert.equal(reply.length, 0, label);
       if (quote) {
         assert.deepEqual(events, [], label);
         assert.equal(reply.length, failed ? 0 : 166, label);
@@ -706,12 +858,21 @@ for (const [index, program] of programs.entries()) {
       JSON.stringify({
         name,
         label,
+        nested,
         program: bytes(program),
         accounts: initial,
         ix: Array.from(instructionData),
         slot: String(slot),
         time: String(time),
         pdas: [
+          ...(manage
+            ? [
+                {
+                  seeds: [[...Buffer.from("maker_ctrl")], bytes(capital)],
+                  address: bytes(controller),
+                },
+              ]
+            : []),
           {
             seeds: [
               [...Buffer.from("book")],

@@ -483,7 +483,13 @@ run_cmd do
             `FirmWrite,`FirmRun,`FirmPrice,
             `FirmTime,`FirmEntered,`FirmFields,
             `FirmReprice,`FirmReadback,`FirmOutcome,
-            `FirmComplete].contains mod do continue
+            `FirmComplete,
+            `MakerManage,`MakerManageRule,`MakerManageFields,
+            `MakerManageStore,`MakerManageEmit,`MakerManageWrite,
+            `MakerManageClock,`MakerManageCheck,`MakerManageLookup,
+            `MakerManageController,`MakerManageRoute,`MakerManageBank,
+            `MakerManageAccess,`MakerManageInput,`MakerManageReadback,
+            `MakerManageOutcome,`MakerManageComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2895,5 +2901,32 @@ run_cmd do
       ``Program.FirmComplete.refused,``Program.FirmComplete.repriced,
       ``Program.FirmComplete.repriceRefused,``Program.FirmComplete.revoked,
       ``Program.FirmComplete.revokeRefused,``Program.FirmComplete.stale,
-      ``Program.FirmComplete.inactive] do
+      ``Program.FirmComplete.inactive,
+      ``Program.MakerManageRule.decision,``Program.MakerManageRule.size,
+      ``Program.MakerManageRule.admitted,``Program.MakerManageFields.fields,
+      ``Program.MakerManageFields.prefixField,``Program.MakerManageFields.payload,
+      ``Program.MakerManageFields.generation,``Program.MakerManageFields.checked,
+      ``Program.MakerManageFields.oldPrice,``Program.MakerManageStore.bodyLen,
+      ``Program.MakerManageStore.step,``Program.MakerManageStore.written,
+      ``Program.MakerManageEmit.run,``Program.MakerManageWrite.committed,
+      ``Program.MakerManageClock.read,``Program.MakerManageClock.updater,
+      ``Program.MakerManageCheck.pass,``Program.MakerManageCheck.last,
+      ``Program.MakerManageCheck.first,``Program.MakerManageCheck.complete,
+      ``Program.MakerManageLookup.setup,``Program.MakerManageLookup.returned,
+      ``Program.MakerManageController.run,``Program.MakerManageController.found,
+      ``Program.MakerManageController.spec,``Program.MakerManageController.quiet,
+      ``Program.MakerManageRoute.small,``Program.MakerManageRoute.route,
+      ``Program.MakerManageRoute.select,``Program.MakerManageRoute.dispatch,
+      ``Program.MakerManageRoute.wrong,``Program.MakerManageBank.quiet,
+      ``Program.MakerManageBank.markers,``Program.MakerManageBank.programId,
+      ``Program.MakerManageBank.table,``Program.MakerManageBank.image,
+      ``Program.MakerManageBank.original,``Program.MakerManageAccess.finish,
+      ``Program.MakerManageAccess.spec,``Program.MakerManageAccess.entered,
+      ``Program.MakerManageInput.decision,``Program.MakerManageInput.ready,
+      ``Program.MakerManageInput.check,``Program.MakerManageInput.clock,
+      ``Program.MakerManageInput.input,``Program.MakerManageReadback.committed,
+      ``Program.MakerManageOutcome.denied,``Program.MakerManageOutcome.manage,
+      ``Program.MakerManageOutcome.outcome,``Program.MakerManageComplete.complete,
+      ``Program.MakerManageComplete.accepted,``Program.MakerManageComplete.refused,
+      ``Program.MakerManageComplete.oldPrice,``Program.MakerManageComplete.previousEpoch] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
