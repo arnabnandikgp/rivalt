@@ -7567,3 +7567,12 @@ import ProgramProofs
 #print Program.MakerExitFields.Closed
 #check @Program.MakerExitFields.effect
 #check @Program.MakerExitFields.stale
+#print Program.MakerExitWrite.close
+#print Program.MakerExitWrite.changed
+#print Program.MakerExitWrite.apply
+#check @Program.MakerExitWrite.increment
+#check @Program.MakerExitWrite.run
+#print Program.MakerExitWrite.Effects
+#check @Program.MakerExitWrite.written
+#print Program.MakerExitWrite.Matches
+#check @Program.MakerExitWrite.agrees

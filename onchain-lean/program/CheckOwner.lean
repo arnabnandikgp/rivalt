@@ -470,7 +470,8 @@ run_cmd do
             `MakerQuoteRead,`MakerQuoteRoute,`MakerQuoteCaller,
             `MakerQuoteBank,`MakerQuoteAccess,`MakerQuoteSigned,
             `MakerQuoteOutcome,`MakerQuoteFields,`MakerQuoteComplete,
-            `MakerExitRule,`MakerExitFields].contains mod do continue
+            `MakerExitRule,`MakerExitFields,
+            `MakerExitWrite].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2828,5 +2829,7 @@ run_cmd do
       ``Program.MakerQuoteComplete.complete,``Program.MakerQuoteComplete.accepted,
       ``Program.MakerQuoteComplete.refused,
       ``Program.MakerExitRule.decision,``Program.MakerExitRule.refusal,
-      ``Program.MakerExitFields.effect,``Program.MakerExitFields.stale] do
+      ``Program.MakerExitFields.effect,``Program.MakerExitFields.stale,
+      ``Program.MakerExitWrite.increment,``Program.MakerExitWrite.run,
+      ``Program.MakerExitWrite.written,``Program.MakerExitWrite.agrees] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

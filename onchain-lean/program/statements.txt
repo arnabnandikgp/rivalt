@@ -65438,3 +65438,82 @@ constructor:
   Program.MakerExitFields.Closed r m rr mm →
     Venue.CashWire.word r 206 ≠ Venue.CashWire.word rr 206 ∧
       Venue.CashWire.word m 101 ≠ Venue.CashWire.word mm 101 ∧ Venue.CashWire.byte rr 214 ≠ 1
+def Program.MakerExitWrite.close : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r m => do
+  Program.Owner.clear m
+  let __do_lift ← LeanSVM.loadU64 m 83
+  let __do_lift_1 ← LeanSVM.loadU16 m 99
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 0) 6012
+  let seq ← LeanSVM.loadU64 m 101
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  let epoch ← LeanSVM.loadU64 r 206
+  LeanSVM.SolanaM.require (epoch != 18446744073709551615) 6010
+  LeanSVM.storeU64 m 101 (seq + 1)
+  LeanSVM.storeU8 m 82 1
+  LeanSVM.storeU64 r 206 (epoch + 1)
+  LeanSVM.storeU8 r 214 0
+def Program.MakerExitWrite.changed : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s r m seq epoch => (((s.writeU64 (m + 101) seq).writeU8 (m + 82) 1).writeU64 (r + 206) epoch).writeU8 (r + 214) 0
+def Program.MakerExitWrite.apply : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.SvmStep Unit :=
+fun s r m reg margin =>
+  if
+      (Venue.Owner.clear margin && Venue.CashWire.word margin 83 == 0 && Venue.Wire.read margin.data 99 2 == 0) =
+        true then
+    match Venue.Transfer.next (Venue.CashWire.word margin 101), Venue.Transfer.next (Venue.CashWire.word reg 206) with
+    | some seq, some epoch => LeanSVM.SvmStep.ok () (Program.MakerExitWrite.changed s r m seq epoch)
+    | x, x_1 => LeanSVM.SvmStep.err 6010 s
+  else LeanSVM.SvmStep.err 6012 s
+Program.MakerExitWrite.increment : ∀ (n : LeanSVM.Ptr), (n != 18446744073709551615) = true ↔ n < Venue.Custody.largest
+@Program.MakerExitWrite.run : ∀ {s : LeanSVM.SvmState} {r m : LeanSVM.Ptr} {reg margin : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s r reg.data →
+    Program.OwnerImage.BytesAt s m margin.data →
+      List.length reg.data = 215 →
+        List.length margin.data = 1698 →
+          Venue.Wire.read margin.data 150 4 ≤ 16 →
+            Program.MakerExitWrite.close r m s = Program.MakerExitWrite.apply s r m reg margin
+structure Program.MakerExitWrite.Effects (s t : LeanSVM.SvmState) (r m : LeanSVM.Ptr) (rr mm : Venue.CashWire.Raw) :
+  Prop
+number of parameters: 6
+fields:
+  Program.MakerExitWrite.Effects.registration : Program.OwnerImage.BytesAt t r rr.data
+  Program.MakerExitWrite.Effects.margin : Program.OwnerImage.BytesAt t m mm.data
+  Program.MakerExitWrite.Effects.frame : ∀ (x : UInt64),
+      ¬LeanSVM.Verify.inSpanNat r 215 x → ¬LeanSVM.Verify.inSpanNat m 1698 x → t.mem x = s.mem x
+  Program.MakerExitWrite.Effects.silent : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.MakerExitWrite.Effects.mk {s t : LeanSVM.SvmState} {r m : LeanSVM.Ptr} {rr mm : Venue.CashWire.Raw}
+    (registration : Program.OwnerImage.BytesAt t r rr.data) (margin : Program.OwnerImage.BytesAt t m mm.data)
+    (frame : ∀ (x : UInt64), ¬LeanSVM.Verify.inSpanNat r 215 x → ¬LeanSVM.Verify.inSpanNat m 1698 x → t.mem x = s.mem x)
+    (silent : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.MakerExitWrite.Effects s t r m rr mm
+@Program.MakerExitWrite.written : ∀ {s : LeanSVM.SvmState} {r m : LeanSVM.Ptr} {reg margin : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s r reg.data →
+    Program.OwnerImage.BytesAt s m margin.data →
+      List.length reg.data = 215 →
+        List.length margin.data = 1698 →
+          UInt64.toNat r + 215 ≤ UInt64.toNat m →
+            ∀ (seq epoch : UInt64),
+              Program.MakerExitWrite.Effects s (Program.MakerExitWrite.changed s r m seq epoch) r m
+                { account := reg.account, signer := reg.signer, executable := reg.executable,
+                  data := Venue.Wire.put (Venue.Wire.write64 reg.data 206 epoch) 214 [0] }
+                { account := margin.account, signer := margin.signer, executable := margin.executable,
+                  data := Venue.Wire.put (Venue.Wire.write64 margin.data 101 seq) 82 [1] }
+def Program.MakerExitWrite.Matches : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.SvmStep Unit → Prop :=
+fun s r m reg margin x =>
+  match x with
+  | LeanSVM.SvmStep.err code t => Program.MakerExitRule.retire reg margin = none ∧ (code = 6012 ∨ code = 6010) ∧ t = s
+  | LeanSVM.SvmStep.ok val t =>
+    ∃ rr mm,
+      Program.MakerExitRule.retire reg margin = some (rr, mm) ∧
+        Program.MakerExitFields.Closed reg margin rr mm ∧ Program.MakerExitWrite.Effects s t r m rr mm
+@Program.MakerExitWrite.agrees : ∀ {s : LeanSVM.SvmState} {r m : LeanSVM.Ptr} {reg margin : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s r reg.data →
+    Program.OwnerImage.BytesAt s m margin.data →
+      List.length reg.data = 215 →
+        List.length margin.data = 1698 →
+          UInt64.toNat r + 215 ≤ UInt64.toNat m →
+            Venue.Wire.read margin.data 150 4 ≤ 16 →
+              Program.MakerExitWrite.Matches s r m reg margin (Program.MakerExitWrite.close r m s)
