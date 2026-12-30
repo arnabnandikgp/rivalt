@@ -86902,3 +86902,709 @@ Program.LaneCashFunded.exactSpare : ∀ (c d a h i b : Nat),
         32 ≤ s.stackSp.toNat →
           s.stackSp.toNat ≤ UInt64.toNat ctx →
             UInt64.toNat ctx + 472 ≤ 2 ^ 64 → ∀ (n : LeanSVM.Ptr), Program.LaneCashFunded.Holds s ctx ip n m x p
+def Program.LaneCashValuation.weighted : Venue.Portfolio.Row → Program.LaneCashHealth.Policy → Nat :=
+fun x p => Program.CollectContribution.gross x * p.stressBps
+@Program.LaneCashValuation.bounds : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy},
+  Venue.Portfolio.valid x = true →
+    p.stressBps ≤ 10000 →
+      Program.CollectContribution.weight x < 2 ^ 128 ∧ Program.LaneCashValuation.weighted x p < 2 ^ 128
+@Program.LaneCashValuation.scale : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.CollectContribution.price x * 1000000 = x.price.toNat ∧
+      ∀ (k : Nat), Program.CollectContribution.gross x * k * 1000000 = Program.LaneCashHealth.gross x * k
+def Program.LaneCashValuation.loss : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst q => do
+  let __do_lift ← Program.Wide.sign q
+  if __do_lift = true then Program.Wide.negate dst q else pure ()
+@Program.LaneCashValuation.check : ∀ {s : LeanSVM.SvmState} {q r : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.WideMemory.Fits r →
+      Program.WideMemory.value s r = 0 →
+        Program.WideMemory.value s q = Program.WideDivide.pack (Program.CollectContribution.claim x) →
+          Program.WideOperation.Writes s (Program.LaneCashValuation.loss r q) r (Program.LaneCashHealth.unpaid x)
+structure Program.LaneCashValuation.Layout (ctx ip risk : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.LaneCashValuation.Layout.lower : UInt64.toNat ctx + 472 ≤ UInt64.toNat ip
+  Program.LaneCashValuation.Layout.upper : UInt64.toNat ctx + 472 ≤ UInt64.toNat risk
+  Program.LaneCashValuation.Layout.pos : UInt64.toNat ip + 157 ≤ 2 ^ 64
+  Program.LaneCashValuation.Layout.table : UInt64.toNat risk + 243 ≤ 2 ^ 64
+constructor:
+  Program.LaneCashValuation.Layout.mk {ctx ip risk : LeanSVM.Ptr} (lower : UInt64.toNat ctx + 472 ≤ UInt64.toNat ip)
+    (upper : UInt64.toNat ctx + 472 ≤ UInt64.toNat risk) (pos : UInt64.toNat ip + 157 ≤ 2 ^ 64)
+    (table : UInt64.toNat risk + 243 ≤ 2 ^ 64) : Program.LaneCashValuation.Layout ctx ip risk
+@Program.LaneCashValuation.area : ∀ {ctx ip risk : LeanSVM.Ptr},
+  Program.LaneCashValuation.Layout ctx ip risk → Program.CollectScratch.Area ctx (ip + 53) (ctx + 160) risk
+def Program.LaneCashMirror.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx risk raw => do
+  Program.Wide.product (ctx + 432) raw 1000000
+  Program.Wide.copy (ctx + 448) (risk + 181)
+structure Program.LaneCashMirror.Result (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 4
+fields:
+  Program.LaneCashMirror.Result.px : Program.WideMemory.value t (ctx + 432) = x.price.toNat
+  Program.LaneCashMirror.Result.idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index
+  Program.LaneCashMirror.Result.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 464 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashMirror.Result.level : t.stackSp = s.stackSp
+  Program.LaneCashMirror.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashMirror.Result.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (px : Program.WideMemory.value t (ctx + 432) = x.price.toNat)
+    (idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 464 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashMirror.Result s t ctx x
+@Program.LaneCashMirror.run : ∀ {s : LeanSVM.SvmState} {ctx ip risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.LaneCashValuation.Layout ctx ip risk →
+    Venue.Portfolio.valid x = true →
+      ∀ (raw : LeanSVM.Ptr),
+        UInt64.toNat raw = Program.CollectContribution.price x →
+          Program.WideMemory.value s (risk + 181) = Program.WideDivide.pack x.index →
+            ∃ t,
+              Program.LaneCashMirror.save ctx risk raw s = LeanSVM.SvmStep.ok () t ∧
+                Program.LaneCashMirror.Result s t ctx x
+@Program.LaneCashMirror.inputs : ∀ {s t : LeanSVM.SvmState} {ctx ip risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.LaneCashValuation.Layout ctx ip risk →
+    Program.LaneCashMirror.Result s t ctx x →
+      Program.CollectScratch.Fields s (ip + 53) (ctx + 160) risk x →
+        Program.WideMemory.value s (ctx + 112) = 0 →
+          Program.CollectScratch.Fields t (ip + 53) (ctx + 160) risk x ∧ Program.WideMemory.value t (ctx + 112) = 0
+def Program.LaneCashMargins.write : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx risk q size raw rate => do
+  Program.Wide.product q size raw
+  let __do_lift ← LeanSVM.loadU16 risk 177
+  Program.Wide.times (ctx + 96) q __do_lift.toUInt64
+  Program.Wide.times (ctx + 80) q rate
+structure Program.LaneCashMargins.Result (s t : LeanSVM.SvmState) (ctx q : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (p : Program.LaneCashHealth.Policy) : Prop
+number of parameters: 6
+fields:
+  Program.LaneCashMargins.Result.size : Program.WideMemory.value t q = Program.CollectContribution.gross x
+  Program.LaneCashMargins.Result.initial : Program.WideMemory.value t (ctx + 96) = Program.CollectContribution.weight x
+  Program.LaneCashMargins.Result.stress : Program.WideMemory.value t (ctx + 80) = Program.LaneCashValuation.weighted x p
+  Program.LaneCashMargins.Result.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat q + 16 ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 112 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashMargins.Result.level : t.stackSp = s.stackSp
+  Program.LaneCashMargins.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashMargins.Result.mk {s t : LeanSVM.SvmState} {ctx q : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {p : Program.LaneCashHealth.Policy} (size : Program.WideMemory.value t q = Program.CollectContribution.gross x)
+    (initial : Program.WideMemory.value t (ctx + 96) = Program.CollectContribution.weight x)
+    (stress : Program.WideMemory.value t (ctx + 80) = Program.LaneCashValuation.weighted x p)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat q + 16 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 112 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashMargins.Result s t ctx q x p
+@Program.LaneCashMargins.run : ∀ {s : LeanSVM.SvmState} {ctx risk size rate q slot r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy},
+  Program.CollectScratch.Area ctx slot r risk →
+    Venue.Portfolio.valid x = true →
+      UInt64.toNat size = x.leg.q.natAbs →
+        ∀ (raw : LeanSVM.Ptr),
+          UInt64.toNat raw = Program.CollectContribution.price x →
+            (s.readU16 (risk + 177)).toNat = x.initial.toNat →
+              UInt64.toNat rate = p.stressBps →
+                p.stressBps ≤ 10000 →
+                  UInt64.toNat q + 16 ≤ UInt64.toNat ctx →
+                    ∃ t,
+                      Program.LaneCashMargins.write ctx risk q size raw rate s = LeanSVM.SvmStep.ok () t ∧
+                        Program.LaneCashMargins.Result s t ctx q x p
+def Program.LaneCashNet.calculate : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ctx risk q size raw rate slot r neg => do
+  Program.LaneCashMargins.write ctx risk q size raw rate
+  Program.CollectMark.mark q slot r (neg = true)
+  Program.LaneCashValuation.loss (ctx + 112) q
+structure Program.LaneCashNet.Result (s t : LeanSVM.SvmState) (ctx q : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (p : Program.LaneCashHealth.Policy) : Prop
+number of parameters: 6
+fields:
+  Program.LaneCashNet.Result.initial : Program.WideMemory.value t (ctx + 96) = Program.CollectContribution.weight x
+  Program.LaneCashNet.Result.stress : Program.WideMemory.value t (ctx + 80) = Program.LaneCashValuation.weighted x p
+  Program.LaneCashNet.Result.loss : Program.WideMemory.value t (ctx + 112) = Program.LaneCashHealth.unpaid x
+  Program.LaneCashNet.Result.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat q + 16 ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashNet.Result.level : t.stackSp = s.stackSp
+  Program.LaneCashNet.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashNet.Result.mk {s t : LeanSVM.SvmState} {ctx q : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {p : Program.LaneCashHealth.Policy}
+    (initial : Program.WideMemory.value t (ctx + 96) = Program.CollectContribution.weight x)
+    (stress : Program.WideMemory.value t (ctx + 80) = Program.LaneCashValuation.weighted x p)
+    (loss : Program.WideMemory.value t (ctx + 112) = Program.LaneCashHealth.unpaid x)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat q + 16 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashNet.Result s t ctx q x p
+@Program.LaneCashNet.run : ∀ {s : LeanSVM.SvmState} {ctx risk size rate q slot r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool},
+  Program.CollectScratch.Area ctx slot r risk →
+    Venue.Portfolio.valid x = true →
+      UInt64.toNat size = x.leg.q.natAbs →
+        ∀ (raw : LeanSVM.Ptr),
+          UInt64.toNat raw = Program.CollectContribution.price x →
+            Program.CollectScratch.Fields s slot r risk x →
+              (neg = true ↔ x.leg.q < 0) →
+                UInt64.toNat rate = p.stressBps →
+                  p.stressBps ≤ 10000 →
+                    UInt64.toNat q + 16 ≤ UInt64.toNat ctx →
+                      Program.WideMemory.value s (ctx + 112) = 0 →
+                        ∃ t,
+                          Program.LaneCashNet.calculate ctx risk q size raw rate slot r neg s =
+                              LeanSVM.SvmStep.ok () t ∧
+                            Program.LaneCashNet.Result s t ctx q x p
+Program.LaneCashMark.chain : ∀ (a b c d e k : LeanSVM.SolanaM Unit) (neg : Bool),
+  (do
+      a
+      have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+        c
+        d
+        e
+        k
+      if neg = true then do
+          let __r ← b
+          __do_jp __r
+        else __do_jp ()) =
+    do
+    do
+      a
+      if neg = true then b else pure ()
+    do
+      c
+      d
+      e
+    k
+Program.LaneCashMark.last : ∀ (ctx ip q : LeanSVM.Ptr) (neg : Bool),
+  (do
+      Program.Wide.times q q 1000000
+      have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+        Program.Wide.sub q q (ip + 65)
+        Program.Wide.add q q (ctx + 176)
+        Program.Wide.add q q (ctx + 192)
+        let __do_lift ← Program.Wide.sign q
+        if __do_lift = true then Program.Wide.negate (ctx + 112) q else pure ()
+      if neg = true then do
+          let __r ← Program.Wide.negate q q
+          __do_jp __r
+        else __do_jp ()) =
+    do
+    Program.CollectMark.mark q (ip + 53) (ctx + 160) (neg = true)
+    Program.LaneCashValuation.loss (ctx + 112) q
+Program.LaneCashMark.middle : ∀ (ctx ip risk q size raw rate : LeanSVM.Ptr) (neg : Bool),
+  (do
+      Program.Wide.product q size raw
+      let __do_lift ← LeanSVM.loadU16 risk 177
+      Program.Wide.times (ctx + 96) q __do_lift.toUInt64
+      Program.Wide.times (ctx + 80) q rate
+      Program.Wide.times q q 1000000
+      have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+        Program.Wide.sub q q (ip + 65)
+        Program.Wide.add q q (ctx + 176)
+        Program.Wide.add q q (ctx + 192)
+        let __do_lift ← Program.Wide.sign q
+        if __do_lift = true then Program.Wide.negate (ctx + 112) q else pure ()
+      if neg = true then do
+          let __r ← Program.Wide.negate q q
+          __do_jp __r
+        else __do_jp ()) =
+    Program.LaneCashNet.calculate ctx risk q size raw rate (ip + 53) (ctx + 160) neg
+Program.LaneCashMark.split : ∀ (ctx ip risk size rate : LeanSVM.Ptr) (neg : Bool),
+  Program.LaneCashRisk.mark ctx ip risk size rate neg = do
+    let raw ← LeanSVM.loadU64 risk 135
+    let q ← LeanSVM.stackAlloc 48
+    Program.LaneCashMirror.save ctx risk raw
+    Program.LaneCashNet.calculate ctx risk q size raw rate (ip + 53) (ctx + 160) neg
+structure Program.LaneCashMark.Inputs (s : LeanSVM.SvmState) (ctx ip risk size rate : LeanSVM.Ptr) (neg : Bool)
+  (x : Venue.Portfolio.Row) (p : Program.LaneCashHealth.Policy) : Prop
+number of parameters: 9
+fields:
+  Program.LaneCashMark.Inputs.layout : Program.LaneCashValuation.Layout ctx ip risk
+  Program.LaneCashMark.Inputs.space : 48 ≤ s.stackSp.toNat
+  Program.LaneCashMark.Inputs.below : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.LaneCashMark.Inputs.admitted : Venue.Portfolio.valid x = true
+  Program.LaneCashMark.Inputs.fields : Program.CollectScratch.Fields s (ip + 53) (ctx + 160) risk x
+  Program.LaneCashMark.Inputs.index : Program.WideMemory.value s (risk + 181) = Program.WideDivide.pack x.index
+  Program.LaneCashMark.Inputs.old : Program.WideMemory.value s (ctx + 112) = 0
+  Program.LaneCashMark.Inputs.count : UInt64.toNat size = x.leg.q.natAbs
+  Program.LaneCashMark.Inputs.sign : neg = true ↔ x.leg.q < 0
+  Program.LaneCashMark.Inputs.read : UInt64.toNat rate = p.stressBps
+  Program.LaneCashMark.Inputs.bound : p.stressBps ≤ 10000
+constructor:
+  Program.LaneCashMark.Inputs.mk {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr} {neg : Bool}
+    {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+    (layout : Program.LaneCashValuation.Layout ctx ip risk) (space : 48 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ UInt64.toNat ctx) (admitted : Venue.Portfolio.valid x = true)
+    (fields : Program.CollectScratch.Fields s (ip + 53) (ctx + 160) risk x)
+    (index : Program.WideMemory.value s (risk + 181) = Program.WideDivide.pack x.index)
+    (old : Program.WideMemory.value s (ctx + 112) = 0) (count : UInt64.toNat size = x.leg.q.natAbs)
+    (sign : neg = true ↔ x.leg.q < 0) (read : UInt64.toNat rate = p.stressBps) (bound : p.stressBps ≤ 10000) :
+    Program.LaneCashMark.Inputs s ctx ip risk size rate neg x p
+structure Program.LaneCashMark.Output (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (p : Program.LaneCashHealth.Policy) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashMark.Output.px : Program.WideMemory.value t (ctx + 432) = x.price.toNat
+  Program.LaneCashMark.Output.idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index
+  Program.LaneCashMark.Output.initial : Program.WideMemory.value t (ctx + 96) * 1000000 =
+      Program.LaneCashHealth.gross x * x.initial.toNat
+  Program.LaneCashMark.Output.stress : Program.WideMemory.value t (ctx + 80) * 1000000 =
+      Program.LaneCashHealth.gross x * p.stressBps
+  Program.LaneCashMark.Output.loss : Program.WideMemory.value t (ctx + 112) = Program.LaneCashHealth.unpaid x
+  Program.LaneCashMark.Output.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 464 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashMark.Output.level : t.stackSp.toNat + 48 = s.stackSp.toNat
+  Program.LaneCashMark.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashMark.Output.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {p : Program.LaneCashHealth.Policy} (px : Program.WideMemory.value t (ctx + 432) = x.price.toNat)
+    (idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index)
+    (initial : Program.WideMemory.value t (ctx + 96) * 1000000 = Program.LaneCashHealth.gross x * x.initial.toNat)
+    (stress : Program.WideMemory.value t (ctx + 80) * 1000000 = Program.LaneCashHealth.gross x * p.stressBps)
+    (loss : Program.WideMemory.value t (ctx + 112) = Program.LaneCashHealth.unpaid x)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 464 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 48 = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.LaneCashMark.Output s t ctx x p
+@Program.LaneCashMark.combine : ∀ {s t u : LeanSVM.SvmState} {ctx ip risk size rate q : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool},
+  Program.LaneCashMark.Inputs s ctx ip risk size rate neg x p →
+    UInt64.toNat q + 48 = s.stackSp.toNat →
+      Program.LaneCashMirror.Result
+          { mem := s.mem, logs := s.logs, stackSp := q, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+            epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp,
+            rent := s.rent, returnData := s.returnData, returnDataProgramId := s.returnDataProgramId,
+            callerProgramId := s.callerProgramId, txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+            linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+            cpiBaselineSlots := s.cpiBaselineSlots, cpiReturnDataHandler := s.cpiReturnDataHandler,
+            cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls, secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+            callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots }
+          u ctx x →
+        Program.LaneCashNet.Result u t ctx q x p → Program.LaneCashMark.Output s t ctx x p
+@Program.LaneCashMarkResult.run : ∀ {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool},
+  Program.LaneCashMark.Inputs s ctx ip risk size rate neg x p →
+    ∃ t,
+      Program.LaneCashRisk.mark ctx ip risk size rate neg s = LeanSVM.SvmStep.ok () t ∧
+        Program.LaneCashMark.Output s t ctx x p
+@Program.LaneCashMarkResult.totals : ∀ {s t : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashMark.Inputs s ctx ip risk size rate neg x p →
+    Program.LaneCashMark.Output s t ctx x p →
+      (s.readU64 (ip + 45)).toNat = m.cash →
+        (s.readU64 (ip + 137)).toNat = p.reservedCash →
+          (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction →
+            (s.readU64 (ctx + 464)).toNat + Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction =
+                m.fraction →
+              Program.LaneCashBound.Totals t ctx ip m x p
+structure Program.LaneCashSettlement.Source (s : LeanSVM.SvmState) (ctx ip risk size rate : LeanSVM.Ptr) (neg : Bool)
+  (x : Venue.Portfolio.Row) (p : Program.LaneCashHealth.Policy) (m : Program.LaneCashMove.Funds) : Prop
+number of parameters: 10
+fields:
+  Program.LaneCashSettlement.Source.layout : Program.LaneCashValuation.Layout ctx ip risk
+  Program.LaneCashSettlement.Source.room : 112 ≤ s.stackSp.toNat
+  Program.LaneCashSettlement.Source.below : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.LaneCashSettlement.Source.rates : Program.CollectRow.Rates x
+  Program.LaneCashSettlement.Source.prior : Venue.Portfolio.validLeg x.leg = true
+  Program.LaneCashSettlement.Source.read : Program.CollectLeg.leg s (ip + 53) = x.leg
+  Program.LaneCashSettlement.Source.index : Program.FundSigned.signed (Program.WideMemory.value s (risk + 181)) =
+      x.index
+  Program.LaneCashSettlement.Source.px : (s.readU64 (risk + 135)).toNat = Program.CollectContribution.price x
+  Program.LaneCashSettlement.Source.initial : (s.readU16 (risk + 177)).toNat = x.initial.toNat
+  Program.LaneCashSettlement.Source.old : Program.WideMemory.value s (ctx + 112) = 0
+  Program.LaneCashSettlement.Source.count : UInt64.toNat size = x.leg.q.natAbs
+  Program.LaneCashSettlement.Source.sign : neg = true ↔ x.leg.q < 0
+  Program.LaneCashSettlement.Source.stress : UInt64.toNat rate = p.stressBps
+  Program.LaneCashSettlement.Source.bound : p.stressBps ≤ 10000
+  Program.LaneCashSettlement.Source.cash : (s.readU64 (ip + 45)).toNat = m.cash
+  Program.LaneCashSettlement.Source.held : (s.readU64 (ip + 137)).toNat = p.reservedCash
+  Program.LaneCashSettlement.Source.fraction : (s.readU64 (ip + 149)).toNat = m.fraction
+  Program.LaneCashSettlement.Source.cap : Program.LaneCashHealth.funded m.cash m.fraction = true
+constructor:
+  Program.LaneCashSettlement.Source.mk {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr} {neg : Bool}
+    {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds}
+    (layout : Program.LaneCashValuation.Layout ctx ip risk) (room : 112 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ UInt64.toNat ctx) (rates : Program.CollectRow.Rates x)
+    (prior : Venue.Portfolio.validLeg x.leg = true) (read : Program.CollectLeg.leg s (ip + 53) = x.leg)
+    (index : Program.FundSigned.signed (Program.WideMemory.value s (risk + 181)) = x.index)
+    (px : (s.readU64 (risk + 135)).toNat = Program.CollectContribution.price x)
+    (initial : (s.readU16 (risk + 177)).toNat = x.initial.toNat) (old : Program.WideMemory.value s (ctx + 112) = 0)
+    (count : UInt64.toNat size = x.leg.q.natAbs) (sign : neg = true ↔ x.leg.q < 0)
+    (stress : UInt64.toNat rate = p.stressBps) (bound : p.stressBps ≤ 10000)
+    (cash : (s.readU64 (ip + 45)).toNat = m.cash) (held : (s.readU64 (ip + 137)).toNat = p.reservedCash)
+    (fraction : (s.readU64 (ip + 149)).toNat = m.fraction)
+    (cap : Program.LaneCashHealth.funded m.cash m.fraction = true) :
+    Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m
+@Program.LaneCashSettlement.inputs : ∀ {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.CollectPending.Inputs s (ip + 53) risk (ctx + 160) size neg x
+@Program.LaneCashSettlement.result : ∀ {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Venue.Portfolio.valid x = true →
+      ∃ u,
+        Program.Collect.settle (ip + 53) risk (ctx + 160) size neg s = LeanSVM.SvmStep.ok () u ∧
+          Program.CollectNet.Output s u (ctx + 160) x
+@Program.LaneCashSettlement.refused : ∀ {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    ¬Venue.Portfolio.valid x = true →
+      ∃ u,
+        Program.Collect.settle (ip + 53) risk (ctx + 160) size neg s = LeanSVM.SvmStep.err 6012 u ∧
+          Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+structure Program.LaneCashCollected.Position (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 3
+fields:
+  Program.LaneCashCollected.Position.checkpoint : Program.WideMemory.value s (ctx + 160) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint
+  Program.LaneCashCollected.Position.trading : Program.WideMemory.value s (ctx + 176) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).trading
+  Program.LaneCashCollected.Position.funding : Program.WideMemory.value s (ctx + 192) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).funding
+  Program.LaneCashCollected.Position.debt : Program.WideMemory.value s (ctx + 208) = (Venue.Portfolio.due x).toNat
+constructor:
+  Program.LaneCashCollected.Position.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (checkpoint :
+      Program.WideMemory.value s (ctx + 160) = Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint)
+    (trading : Program.WideMemory.value s (ctx + 176) = Program.WideDivide.pack (Venue.Portfolio.settled x).trading)
+    (funding : Program.WideMemory.value s (ctx + 192) = Program.WideDivide.pack (Venue.Portfolio.settled x).funding)
+    (debt : Program.WideMemory.value s (ctx + 208) = (Venue.Portfolio.due x).toNat) :
+    Program.LaneCashCollected.Position s ctx x
+@Program.LaneCashCollected.read : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.CollectNet.Output s t (ctx + 160) x → Program.LaneCashCollected.Position t ctx x
+@Program.LaneCashCollected.copy : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.LaneCashCollected.Position s ctx x →
+    UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat ctx + 160 ≤ UInt64.toNat j → UInt64.toNat j < UInt64.toNat ctx + 224 → t.mem j = s.mem j) →
+        Program.LaneCashCollected.Position t ctx x
+@Program.LaneCashCollected.upper : ∀ {s u : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.CollectNet.Output s u (ctx + 160) x →
+      Program.FundScratch.Tail s
+        { mem := u.mem, logs := u.logs, stackSp := s.stackSp, slot := u.slot,
+          epochStartTimestamp := u.epochStartTimestamp, epoch := u.epoch, leaderScheduleEpoch := u.leaderScheduleEpoch,
+          unixTimestamp := u.unixTimestamp, rent := u.rent, returnData := u.returnData,
+          returnDataProgramId := u.returnDataProgramId, callerProgramId := u.callerProgramId,
+          txDataAllocated := u.txDataAllocated, cpiHandler := u.cpiHandler, linkedCalleeProgs := u.linkedCalleeProgs,
+          cpiBaselineMem := u.cpiBaselineMem, cpiBaselineSlots := u.cpiBaselineSlots,
+          cpiReturnDataHandler := u.cpiReturnDataHandler, cpiTrace := u.cpiTrace, cpiCalls := u.cpiCalls,
+          secp256k1RecoverHandler := u.secp256k1RecoverHandler, callerSlotPrivileges := u.callerSlotPrivileges,
+          callerSlots := u.callerSlots }
+        (UInt64.toNat ctx + 224)
+@Program.LaneCashCollected.fraction : ∀ {s u : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.CollectNet.Output s u (ctx + 160) x → (u.readU64 (ip + 149)).toNat = m.fraction
+structure Program.LaneCashCharged.Result (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (m : Program.LaneCashMove.Funds) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashCharged.Result.position : Program.LaneCashCollected.Position t ctx x
+  Program.LaneCashCharged.Result.cost : (t.readU64 (ctx + 144)).toNat =
+      Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashCharged.Result.left : (t.readU64 (ctx + 464)).toNat +
+        Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction =
+      m.fraction
+  Program.LaneCashCharged.Result.surplus : Program.WideMemory.value t (ctx + 224) =
+      Program.LaneCashDebt.dust (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashCharged.Result.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 160 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 464 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashCharged.Result.level : t.stackSp.toNat + 32 = s.stackSp.toNat
+  Program.LaneCashCharged.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashCharged.Result.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {m : Program.LaneCashMove.Funds} (position : Program.LaneCashCollected.Position t ctx x)
+    (cost : (t.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction)
+    (left :
+      (t.readU64 (ctx + 464)).toNat + Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction = m.fraction)
+    (surplus :
+      Program.WideMemory.value t (ctx + 224) = Program.LaneCashDebt.dust (Venue.Portfolio.due x).toNat m.fraction)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 160 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+              UInt64.toNat j < UInt64.toNat ctx + 464 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 32 = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.LaneCashCharged.Result s t ctx x m
+@Program.LaneCashCharged.bill : ∀ {s u : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Venue.Portfolio.valid x = true →
+      Program.CollectNet.Output s u (ctx + 160) x →
+        Program.CollectCharge.billed (Venue.Portfolio.due x).toNat < 2 ^ 64 →
+          ∃ t,
+            Program.LaneCashRisk.splitDebt ctx (u.readU64 (ip + 149)) u = LeanSVM.SvmStep.ok () t ∧
+              Program.LaneCashCharged.Result s t ctx x m
+@Program.LaneCashCharged.above : ∀ {s t : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.LaneCashCharged.Result s t ctx x m →
+      Program.FundScratch.Tail s
+        { mem := t.mem, logs := t.logs, stackSp := s.stackSp, slot := t.slot,
+          epochStartTimestamp := t.epochStartTimestamp, epoch := t.epoch, leaderScheduleEpoch := t.leaderScheduleEpoch,
+          unixTimestamp := t.unixTimestamp, rent := t.rent, returnData := t.returnData,
+          returnDataProgramId := t.returnDataProgramId, callerProgramId := t.callerProgramId,
+          txDataAllocated := t.txDataAllocated, cpiHandler := t.cpiHandler, linkedCalleeProgs := t.linkedCalleeProgs,
+          cpiBaselineMem := t.cpiBaselineMem, cpiBaselineSlots := t.cpiBaselineSlots,
+          cpiReturnDataHandler := t.cpiReturnDataHandler, cpiTrace := t.cpiTrace, cpiCalls := t.cpiCalls,
+          secp256k1RecoverHandler := t.secp256k1RecoverHandler, callerSlotPrivileges := t.callerSlotPrivileges,
+          callerSlots := t.callerSlots }
+        (UInt64.toNat ctx + 472)
+@Program.LaneCashCharged.cash : ∀ {s t : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.LaneCashCharged.Result s t ctx x m →
+      (t.readU64 (ip + 45)).toNat = m.cash ∧ (t.readU64 (ip + 137)).toNat = p.reservedCash
+@Program.LaneCashCharged.inputs : ∀ {s t : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Venue.Portfolio.valid x = true →
+      Program.LaneCashCharged.Result s t ctx x m → Program.LaneCashMark.Inputs t ctx ip risk size rate neg x p
+structure Program.LaneCashReleased.Output (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (m : Program.LaneCashMove.Funds) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashReleased.Output.position : Program.LaneCashCollected.Position t ctx x
+  Program.LaneCashReleased.Output.cost : (t.readU64 (ctx + 144)).toNat =
+      Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashReleased.Output.left : (t.readU64 (ctx + 464)).toNat =
+      m.fraction - Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashReleased.Output.surplus : Program.WideMemory.value t (ctx + 224) =
+      Program.LaneCashDebt.dust (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashReleased.Output.px : Program.WideMemory.value t (ctx + 432) = x.price.toNat
+  Program.LaneCashReleased.Output.idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index
+  Program.LaneCashReleased.Output.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 160 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+              UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashReleased.Output.level : t.stackSp.toNat + 112 = s.stackSp.toNat
+  Program.LaneCashReleased.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashReleased.Output.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {m : Program.LaneCashMove.Funds} (position : Program.LaneCashCollected.Position t ctx x)
+    (cost : (t.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction)
+    (left :
+      (t.readU64 (ctx + 464)).toNat = m.fraction - Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction)
+    (surplus :
+      Program.WideMemory.value t (ctx + 224) = Program.LaneCashDebt.dust (Venue.Portfolio.due x).toNat m.fraction)
+    (px : Program.WideMemory.value t (ctx + 432) = x.price.toNat)
+    (idx : Program.WideMemory.value t (ctx + 448) = Program.WideDivide.pack x.index)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+              UInt64.toNat j < UInt64.toNat ctx + 160 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+                UInt64.toNat j < UInt64.toNat ctx + 432 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 112 = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashReleased.Output s t ctx x m
+@Program.LaneCashReleased.make : ∀ {s t u v : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    Program.LaneCashCharged.Result s u ctx x m →
+      Program.LaneCashMark.Output u v ctx x p →
+        Program.LaneCashSpare.Frame v t → Program.LaneCashReleased.Output s t ctx x m
+def Program.LaneCashEligible.calculate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx ip risk size rate n neg => do
+  Program.Collect.settle (ip + 53) risk (ctx + 160) size neg
+  let __do_lift ← LeanSVM.loadU64 ip 149
+  Program.LaneCashRisk.splitDebt ctx __do_lift
+  Program.LaneCashRisk.mark ctx ip risk size rate neg
+  Program.LaneCashRisk.funded ctx ip n
+def Program.LaneCashEligible.Decision : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.SolanaM LeanSVM.Ptr → Program.LaneCashMove.Funds → Venue.Portfolio.Row → LeanSVM.Ptr → Prop → Prop :=
+fun s ctx op m x n yes =>
+  (yes ∧
+      ∃ t,
+        Program.LaneCashReleased.Output s t ctx x m ∧
+          op s =
+            LeanSVM.SvmStep.ok
+              (UInt64.ofNat (Program.LaneCashMove.post m (Venue.Portfolio.due x).toNat (UInt64.toNat n)).cash) t) ∨
+    ¬yes ∧ ∃ t, Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ op s = LeanSVM.SvmStep.err 6012 t
+@Program.LaneCashEligible.bounded : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+  {m : Program.LaneCashMove.Funds} {n : LeanSVM.Ptr},
+  Program.LaneCashHealth.funded m.cash m.fraction = true →
+    Program.LaneCashFunded.allowed m (UInt64.toNat n) x p →
+      Program.CollectCharge.billed (Venue.Portfolio.due x).toNat < 2 ^ 64
+@Program.LaneCashEligible.result : ∀ {s : LeanSVM.SvmState} {ctx ip risk size rate : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} {neg : Bool} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashSettlement.Source s ctx ip risk size rate neg x p m →
+    ∀ (n : LeanSVM.Ptr),
+      Program.LaneCashEligible.Decision s ctx (Program.LaneCashEligible.calculate ctx ip risk size rate n neg) m x n
+        (Venue.Portfolio.valid x = true ∧ Program.LaneCashFunded.allowed m (UInt64.toNat n) x p)
+def Program.LaneCashLimit.permits : Venue.Portfolio.Row → Program.LaneCashHealth.Policy → LeanSVM.Ptr → Prop :=
+fun x p n => 0 < UInt64.toNat n ∧ x.leg.q.natAbs + p.reservedBase ≤ p.baseLimit ∧ p.stressBps ≤ 10000
+def Program.LaneCashLimit.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun n lots reserved size rate =>
+  decide (n > 0) && decide (reserved ≤ lots) && decide (size ≤ lots - reserved) && decide (rate ≤ 10000)
+@Program.LaneCashLimit.test : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+  (n lots reserved size rate : LeanSVM.Ptr),
+  UInt64.toNat lots = p.baseLimit →
+    UInt64.toNat reserved = p.reservedBase →
+      UInt64.toNat size = x.leg.q.natAbs →
+        UInt64.toNat rate = p.stressBps →
+          (Program.LaneCashLimit.check n lots reserved size rate = true ↔ Program.LaneCashLimit.permits x p n)
+def Program.LaneCashLimit.stage : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx ip l b risk n => do
+  let q ← LeanSVM.loadU64 ip 57
+  let lots ← LeanSVM.loadU64 l 142
+  let reserved ← LeanSVM.loadU64 l 150
+  let __do_lift ← LeanSVM.loadU16 b 50
+  have rate : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (Program.LaneCashLimit.check n lots reserved (Program.CollectLeg.size q) rate) 6012
+  Program.LaneCashEligible.calculate ctx ip risk (Program.CollectLeg.size q) rate n (Program.CollectLeg.short q)
+Program.LaneCashLimit.split : ∀ (ctx ip l b n : LeanSVM.Ptr),
+  Program.LaneCashRisk.prepare ctx ip l b n = do
+    let risk ← Program.Collect.snapshot ctx (ip + 53)
+    Program.LaneCashLimit.stage ctx ip l b risk n
+Program.LaneCashLimit.step : ∀ (s : LeanSVM.SvmState) (ctx ip l b risk n : LeanSVM.Ptr),
+  Program.LaneCashLimit.stage ctx ip l b risk n s =
+    have q := s.readU64 (ip + 57);
+    have rate := (s.readU16 (b + 50)).toUInt64;
+    if
+        Program.LaneCashLimit.check n (s.readU64 (l + 142)) (s.readU64 (l + 150)) (Program.CollectLeg.size q) rate =
+          true then
+      Program.LaneCashEligible.calculate ctx ip risk (Program.CollectLeg.size q) rate n (Program.CollectLeg.short q) s
+    else LeanSVM.SvmStep.err 6012 s
+@Program.LaneCashLimit.quantity : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.CollectLeg.leg s (ip + 53) = x.leg →
+    (Program.CollectLeg.size (s.readU64 (ip + 57))).toNat = x.leg.q.natAbs ∧
+      (Program.CollectLeg.short (s.readU64 (ip + 57)) = true ↔ x.leg.q < 0)
+structure Program.LaneCashExit.Terms (s : LeanSVM.SvmState) (ctx ip l b risk : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (p : Program.LaneCashHealth.Policy) (m : Program.LaneCashMove.Funds) : Prop
+number of parameters: 9
+fields:
+  Program.LaneCashExit.Terms.layout : Program.LaneCashValuation.Layout ctx ip risk
+  Program.LaneCashExit.Terms.room : 112 ≤ s.stackSp.toNat
+  Program.LaneCashExit.Terms.below : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.LaneCashExit.Terms.rates : Program.CollectRow.Rates x
+  Program.LaneCashExit.Terms.prior : Venue.Portfolio.validLeg x.leg = true
+  Program.LaneCashExit.Terms.read : Program.CollectLeg.leg s (ip + 53) = x.leg
+  Program.LaneCashExit.Terms.index : Program.FundSigned.signed (Program.WideMemory.value s (risk + 181)) = x.index
+  Program.LaneCashExit.Terms.px : (s.readU64 (risk + 135)).toNat = Program.CollectContribution.price x
+  Program.LaneCashExit.Terms.initial : (s.readU16 (risk + 177)).toNat = x.initial.toNat
+  Program.LaneCashExit.Terms.old : Program.WideMemory.value s (ctx + 112) = 0
+  Program.LaneCashExit.Terms.lots : (s.readU64 (l + 142)).toNat = p.baseLimit
+  Program.LaneCashExit.Terms.reserved : (s.readU64 (l + 150)).toNat = p.reservedBase
+  Program.LaneCashExit.Terms.stress : (s.readU16 (b + 50)).toNat = p.stressBps
+  Program.LaneCashExit.Terms.cash : (s.readU64 (ip + 45)).toNat = m.cash
+  Program.LaneCashExit.Terms.held : (s.readU64 (ip + 137)).toNat = p.reservedCash
+  Program.LaneCashExit.Terms.fraction : (s.readU64 (ip + 149)).toNat = m.fraction
+  Program.LaneCashExit.Terms.cap : Program.LaneCashHealth.funded m.cash m.fraction = true
+constructor:
+  Program.LaneCashExit.Terms.mk {s : LeanSVM.SvmState} {ctx ip l b risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds}
+    (layout : Program.LaneCashValuation.Layout ctx ip risk) (room : 112 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ UInt64.toNat ctx) (rates : Program.CollectRow.Rates x)
+    (prior : Venue.Portfolio.validLeg x.leg = true) (read : Program.CollectLeg.leg s (ip + 53) = x.leg)
+    (index : Program.FundSigned.signed (Program.WideMemory.value s (risk + 181)) = x.index)
+    (px : (s.readU64 (risk + 135)).toNat = Program.CollectContribution.price x)
+    (initial : (s.readU16 (risk + 177)).toNat = x.initial.toNat) (old : Program.WideMemory.value s (ctx + 112) = 0)
+    (lots : (s.readU64 (l + 142)).toNat = p.baseLimit) (reserved : (s.readU64 (l + 150)).toNat = p.reservedBase)
+    (stress : (s.readU16 (b + 50)).toNat = p.stressBps) (cash : (s.readU64 (ip + 45)).toNat = m.cash)
+    (held : (s.readU64 (ip + 137)).toNat = p.reservedCash) (fraction : (s.readU64 (ip + 149)).toNat = m.fraction)
+    (cap : Program.LaneCashHealth.funded m.cash m.fraction = true) : Program.LaneCashExit.Terms s ctx ip l b risk x p m
+def Program.LaneCashExit.eligible : Program.LaneCashMove.Funds →
+  Venue.Portfolio.Row → Program.LaneCashHealth.Policy → LeanSVM.Ptr → Prop :=
+fun m x p n =>
+  Program.LaneCashLimit.permits x p n ∧
+    Venue.Portfolio.valid x = true ∧ Program.LaneCashFunded.allowed m (UInt64.toNat n) x p
+@Program.LaneCashExit.result : ∀ {s : LeanSVM.SvmState} {ctx ip risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds} {l b : LeanSVM.Ptr},
+  Program.LaneCashExit.Terms s ctx ip l b risk x p m →
+    ∀ (n : LeanSVM.Ptr),
+      Program.LaneCashEligible.Decision s ctx (Program.LaneCashLimit.stage ctx ip l b risk n) m x n
+        (Program.LaneCashExit.eligible m x p n)
+@Program.LaneCashExit.prepare : ∀ {s t : LeanSVM.SvmState} {ctx ip risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds} {l b : LeanSVM.Ptr},
+  Program.Collect.snapshot ctx (ip + 53) s = LeanSVM.SvmStep.ok risk t →
+    Program.LaneCashExit.Terms t ctx ip l b risk x p m →
+      ∀ (n : LeanSVM.Ptr),
+        (Program.LaneCashExit.eligible m x p n ∧
+            ∃ u,
+              Program.LaneCashReleased.Output t u ctx x m ∧
+                Program.LaneCashRisk.prepare ctx ip l b n s =
+                  LeanSVM.SvmStep.ok
+                    (UInt64.ofNat (Program.LaneCashMove.post m (Venue.Portfolio.due x).toNat (UInt64.toNat n)).cash)
+                    u) ∨
+          ¬Program.LaneCashExit.eligible m x p n ∧
+            ∃ u,
+              Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t ∧
+                Program.LaneCashRisk.prepare ctx ip l b n s = LeanSVM.SvmStep.err 6012 u
+@Program.LaneCashExit.refused : ∀ {s t : LeanSVM.SvmState} {ctx ip code : LeanSVM.Ptr},
+  Program.Collect.snapshot ctx (ip + 53) s = LeanSVM.SvmStep.err code t →
+    ∀ (l b n : LeanSVM.Ptr), Program.LaneCashRisk.prepare ctx ip l b n s = LeanSVM.SvmStep.err code t
+def Program.LaneCashFree.check : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun ctx ma ip l b n => do
+  let cash ← Program.LaneCashRisk.prepare ctx ip l b n
+  let free ← LeanSVM.loadU64 ma 83
+  LeanSVM.SolanaM.require (decide (free ≤ 1000000000000000 - n)) 6009
+  pure (cash, free + n)
+@Program.LaneCashFree.rule : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+  {m : Program.LaneCashMove.Funds} {n : LeanSVM.Ptr} {w : Program.LaneCashMove.Funds},
+  Program.LaneCashHealth.funded m.cash m.fraction = true →
+    (Program.LaneCashMove.release m (UInt64.toNat n) x p = some w ↔
+      Program.LaneCashExit.eligible m x p n ∧
+        m.free + UInt64.toNat n ≤ Program.LaneEndCredit.limit ∧
+          w = Program.LaneCashMove.post m (Venue.Portfolio.due x).toNat (UInt64.toNat n))
+@Program.LaneCashFree.word : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+  {m : Program.LaneCashMove.Funds} (n free : LeanSVM.Ptr),
+  UInt64.toNat free = m.free →
+    Program.LaneCashHealth.funded m.cash m.fraction = true →
+      Program.LaneCashExit.eligible m x p n →
+        (free ≤ 1000000000000000 - n ↔ m.free + UInt64.toNat n ≤ Program.LaneEndCredit.limit) ∧
+          (free ≤ 1000000000000000 - n → UInt64.toNat (free + n) = m.free + UInt64.toNat n)
+@Program.LaneCashFree.read : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {m : Program.LaneCashMove.Funds} {ma : LeanSVM.Ptr},
+  Program.LaneCashReleased.Output s t ctx x m →
+    s.stackSp.toNat ≤ UInt64.toNat ctx →
+      UInt64.toNat ctx + 472 ≤ UInt64.toNat ma →
+        UInt64.toNat ma + 91 ≤ 2 ^ 64 → t.readU64 (ma + 83) = s.readU64 (ma + 83)
+@Program.LaneCashFree.decision : ∀ {s t : LeanSVM.SvmState} {ctx ip risk : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds} {l b ma : LeanSVM.Ptr},
+  Program.Collect.snapshot ctx (ip + 53) s = LeanSVM.SvmStep.ok risk t →
+    Program.LaneCashExit.Terms t ctx ip l b risk x p m →
+      UInt64.toNat ctx + 472 ≤ UInt64.toNat ma →
+        UInt64.toNat ma + 91 ≤ 2 ^ 64 →
+          (t.readU64 (ma + 83)).toNat = m.free →
+            ∀ (n : LeanSVM.Ptr),
+              (∃ w u,
+                  Program.LaneCashMove.release m (UInt64.toNat n) x p = some w ∧
+                    Program.LaneCashReleased.Output t u ctx x m ∧
+                      Program.LaneCashFree.check ctx ma ip l b n s =
+                        LeanSVM.SvmStep.ok (UInt64.ofNat w.cash, UInt64.ofNat w.free) u) ∨
+                Program.LaneCashMove.release m (UInt64.toNat n) x p = none ∧
+                  ∃ u code,
+                    Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t ∧
+                      Program.LaneCashFree.check ctx ma ip l b n s = LeanSVM.SvmStep.err code u ∧
+                        (code = 6012 ∨ code = 6009)

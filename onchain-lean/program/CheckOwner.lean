@@ -615,7 +615,12 @@ run_cmd do
             `LaneCash,`LaneCashGap,`LaneCashSplit,
             `LaneCashWords,`LaneCashWordsImage,`LaneCashPayment,
             `LaneCashBound,`LaneCashCapacity,`LaneCashSpare,
-            `LaneCashCompare,`LaneCashFunded].contains mod do continue
+            `LaneCashCompare,`LaneCashFunded,
+            `LaneCashValuation,`LaneCashMirror,`LaneCashMargins,
+            `LaneCashNet,`LaneCashMark,`LaneCashMarkResult,
+            `LaneCashSettlement,`LaneCashCollected,`LaneCashCharged,
+            `LaneCashReleased,`LaneCashEligible,`LaneCashLimit,
+            `LaneCashExit,`LaneCashFree].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3724,5 +3729,25 @@ run_cmd do
       ``Program.LaneCashSpare.noWrap,``Program.LaneCashSpare.apart32,
       ``Program.LaneCashSpare.write,``Program.LaneCashCompare.after,
       ``Program.LaneCashCompare.factor,``Program.LaneCashCompare.compare,
-      ``Program.LaneCashFunded.exactSpare,``Program.LaneCashFunded.decision] do
+      ``Program.LaneCashFunded.exactSpare,``Program.LaneCashFunded.decision,
+      ``Program.LaneCashValuation.bounds,``Program.LaneCashValuation.scale,
+      ``Program.LaneCashValuation.check,``Program.LaneCashValuation.area,
+      ``Program.LaneCashMirror.run,``Program.LaneCashMirror.inputs,
+      ``Program.LaneCashMargins.run,``Program.LaneCashNet.run,
+      ``Program.LaneCashMark.chain,``Program.LaneCashMark.last,
+      ``Program.LaneCashMark.middle,``Program.LaneCashMark.split,
+      ``Program.LaneCashMark.combine,``Program.LaneCashMarkResult.run,
+      ``Program.LaneCashMarkResult.totals,``Program.LaneCashSettlement.inputs,
+      ``Program.LaneCashSettlement.result,``Program.LaneCashSettlement.refused,
+      ``Program.LaneCashCollected.read,``Program.LaneCashCollected.copy,
+      ``Program.LaneCashCollected.upper,``Program.LaneCashCollected.fraction,
+      ``Program.LaneCashCharged.bill,``Program.LaneCashCharged.above,
+      ``Program.LaneCashCharged.cash,``Program.LaneCashCharged.inputs,
+      ``Program.LaneCashReleased.make,``Program.LaneCashEligible.bounded,
+      ``Program.LaneCashEligible.result,``Program.LaneCashLimit.test,
+      ``Program.LaneCashLimit.split,``Program.LaneCashLimit.step,
+      ``Program.LaneCashLimit.quantity,``Program.LaneCashExit.result,
+      ``Program.LaneCashExit.prepare,``Program.LaneCashExit.refused,
+      ``Program.LaneCashFree.rule,``Program.LaneCashFree.word,
+      ``Program.LaneCashFree.read,``Program.LaneCashFree.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
