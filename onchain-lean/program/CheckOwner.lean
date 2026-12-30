@@ -523,7 +523,12 @@ run_cmd do
             `LaneEnd,`LaneEndArithmetic,
             `LaneEndSigns,`LaneEndGate,`LaneEndFlat,
             `LaneEndEligibility,`LaneEndStore,`LaneEndLedger,
-            `LaneEndDebit,`LaneEndPaid,`LaneEndPayment].contains mod do continue
+            `LaneEndDebit,`LaneEndPaid,`LaneEndPayment,
+            `LaneEndPrincipal,`LaneEndSteps,`LaneEndCapacity,
+            `LaneEndFrame,`LaneEndCounter,`LaneEndRevision,
+            `LaneEndChoice,`LaneEndProgress,`LaneEndAdvance,
+            `LaneEndReorder,`LaneEndSerialize,`LaneEndCommit,
+            `LaneEndFunding,`LaneEndMoved,`LaneEndTransition].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3094,5 +3099,32 @@ run_cmd do
       ``Program.LaneEndDebit.raw,``Program.LaneEndDebit.run,
       ``Program.LaneEndPaid.stored,``Program.LaneEndPaid.both,
       ``Program.LaneEndPayment.characterize,``Program.LaneEndPayment.receipt,
-      ``Program.LaneEndPayment.decision,``Program.LaneEndPayment.refused] do
+      ``Program.LaneEndPayment.decision,``Program.LaneEndPayment.refused,
+      ``Program.LaneEndPrincipal.transfer,``Program.LaneEndPrincipal.step,
+      ``Program.LaneEndPrincipal.written,``Program.LaneEndPrincipal.receipt,
+      ``Program.LaneEndSteps.advance,``Program.LaneEndSteps.join,
+      ``Program.LaneEndCapacity.step,``Program.LaneEndCapacity.returned,
+      ``Program.LaneEndCapacity.unchanged,``Program.LaneEndCapacity.receipt,
+      ``Program.LaneEndCapacity.host,``Program.LaneEndFrame.preserve,
+      ``Program.LaneEndFrame.margin,``Program.LaneEndFrame.book,
+      ``Program.LaneEndFrame.position,``Program.LaneEndCounter.size,
+      ``Program.LaneEndCounter.bump,``Program.LaneEndCounter.fail,
+      ``Program.LaneEndRevision.last,``Program.LaneEndRevision.receipt,
+      ``Program.LaneEndChoice.byteStep,``Program.LaneEndChoice.keep,
+      ``Program.LaneEndChoice.fields,``Program.LaneEndChoice.raw,
+      ``Program.LaneEndChoice.retire,``Program.LaneEndProgress.refs,
+      ``Program.LaneEndProgress.after,``Program.LaneEndProgress.receipt,
+      ``Program.LaneEndAdvance.rearrange,``Program.LaneEndAdvance.host,
+      ``Program.LaneEndAdvance.start,``Program.LaneEndAdvance.commit,
+      ``Program.LaneEndAdvance.receipt,``Program.LaneEndReorder.swap,
+      ``Program.LaneEndReorder.original,``Program.LaneEndReorder.replace,
+      ``Program.LaneEndSerialize.orderLane,``Program.LaneEndSerialize.laneBytes,
+      ``Program.LaneEndSerialize.parentBytes,``Program.LaneEndSerialize.generation,
+      ``Program.LaneEndSerialize.positionOrder,``Program.LaneEndSerialize.posBytes,
+      ``Program.LaneEndCommit.room,``Program.LaneEndCommit.advance,
+      ``Program.LaneEndFunding.amount,``Program.LaneEndFunding.totalCash,
+      ``Program.LaneEndFunding.admitted,``Program.LaneEndFunding.denied,
+      ``Program.LaneEndMoved.move,``Program.LaneEndMoved.next,
+      ``Program.LaneEndTransition.compose,``Program.LaneEndTransition.receipt,
+      ``Program.LaneEndTransition.accepted,``Program.LaneEndTransition.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
