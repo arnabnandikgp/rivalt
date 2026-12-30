@@ -70432,3 +70432,692 @@ fun s p xs step =>
           Program.MakerWire.row post p xs 4 = Program.MakerWire.row s p xs 4 ∧
             Venue.CashWire.word (Program.FirmEnrollLedger.readBook s post p xs) 122 =
               Venue.CashWire.word (Program.MakerWire.row s p xs 4) 158
+@[reducible] def Program.LaneEndCredit.unit : Nat :=
+1000000000000
+@[reducible] def Program.LaneEndCredit.limit : Nat :=
+1000000000000000
+structure Program.LaneEndCredit.Ledger : Type
+number of parameters: 0
+fields:
+  Program.LaneEndCredit.Ledger.active : Nat
+  Program.LaneEndCredit.Ledger.fees : Nat
+  Program.LaneEndCredit.Ledger.settlement : Nat
+  Program.LaneEndCredit.Ledger.sequence : Nat
+constructor:
+  Program.LaneEndCredit.Ledger.mk (active fees settlement sequence : Nat) : Program.LaneEndCredit.Ledger
+def Program.LaneEndCredit.total : Program.LaneEndCredit.Ledger → Nat :=
+fun l => l.active + l.fees + l.settlement
+def Program.LaneEndCredit.pay : Program.LaneEndCredit.Ledger → Nat → Option Program.LaneEndCredit.Ledger :=
+fun l n =>
+  if n = 0 then pure l
+  else do
+    guard
+        ((decide (Program.LaneEndCredit.total l ≤ Program.LaneEndCredit.limit) && decide (n ≤ l.settlement) &&
+            decide (l.sequence + 1 < 2 ^ 64)) =
+          true)
+    pure { active := l.active + n, fees := l.fees, settlement := l.settlement - n, sequence := l.sequence + 1 }
+def Program.LaneEndCredit.carry : Nat → Nat → Nat :=
+fun prior fraction => (prior + fraction) / Program.LaneEndCredit.unit
+def Program.LaneEndCredit.retained : Nat → Nat → Nat :=
+fun prior fraction => (prior + fraction) % Program.LaneEndCredit.unit
+Program.LaneEndCredit.split : ∀ (prior fraction : Nat),
+  Program.LaneEndCredit.unit * Program.LaneEndCredit.carry prior fraction +
+        Program.LaneEndCredit.retained prior fraction =
+      prior + fraction ∧
+    Program.LaneEndCredit.retained prior fraction < Program.LaneEndCredit.unit
+@Program.LaneEndCredit.threshold : ∀ {prior fraction : Nat},
+  prior < Program.LaneEndCredit.unit →
+    fraction < Program.LaneEndCredit.unit →
+      Program.LaneEndCredit.carry prior fraction = if prior + fraction < Program.LaneEndCredit.unit then 0 else 1
+@Program.LaneEndCredit.machine : ∀ {prior fraction : Nat},
+  prior < Program.LaneEndCredit.unit →
+    fraction < 2 ^ 64 →
+      Program.LaneEndCredit.carry prior fraction < 2 ^ 64 ∧
+        Program.LaneEndCredit.retained prior fraction < 2 ^ 64 ∧
+          prior + fraction < 2 ^ 65 ∧ fraction ≤ Program.LaneEndCredit.limit * Program.LaneEndCredit.unit
+@Program.LaneEndCredit.decision : ∀ {l next : Program.LaneEndCredit.Ledger} {n : Nat},
+  Program.LaneEndCredit.pay l n = some next ↔
+    n = 0 ∧ next = l ∨
+      0 < n ∧
+        Program.LaneEndCredit.total l ≤ Program.LaneEndCredit.limit ∧
+          n ≤ l.settlement ∧
+            l.sequence + 1 < 2 ^ 64 ∧
+              next =
+                { active := l.active + n, fees := l.fees, settlement := l.settlement - n, sequence := l.sequence + 1 }
+@Program.LaneEndCredit.conserved : ∀ {l next : Program.LaneEndCredit.Ledger} {n : Nat},
+  Program.LaneEndCredit.pay l n = some next →
+    Program.LaneEndCredit.total next = Program.LaneEndCredit.total l ∧
+      next.fees = l.fees ∧
+        next.active = l.active + n ∧
+          next.settlement + n = l.settlement ∧ next.sequence = l.sequence + if n = 0 then 0 else 1
+@Program.LaneEndCredit.bounded : ∀ {l next : Program.LaneEndCredit.Ledger} {n : Nat},
+  Program.LaneEndCredit.pay l n = some next →
+    0 < n →
+      next.active ≤ Program.LaneEndCredit.limit ∧ next.settlement ≤ Program.LaneEndCredit.limit ∧ next.sequence < 2 ^ 64
+structure Program.LaneEndMoney.Money : Type
+number of parameters: 0
+fields:
+  Program.LaneEndMoney.Money.root : Nat
+  Program.LaneEndMoney.Money.lane : Nat
+  Program.LaneEndMoney.Money.fraction : Nat
+  Program.LaneEndMoney.Money.prior : Nat
+  Program.LaneEndMoney.Money.residualSeq : Nat
+  Program.LaneEndMoney.Money.ledger : Program.LaneEndCredit.Ledger
+constructor:
+  Program.LaneEndMoney.Money.mk (root lane fraction prior residualSeq : Nat) (ledger : Program.LaneEndCredit.Ledger) :
+    Program.LaneEndMoney.Money
+def Program.LaneEndMoney.credit : Program.LaneEndMoney.Money → Nat :=
+fun m => if m.fraction = 0 then 0 else Program.LaneEndCredit.carry m.prior m.fraction
+def Program.LaneEndMoney.rest : Program.LaneEndMoney.Money → Nat :=
+fun m => if m.fraction = 0 then m.prior else Program.LaneEndCredit.retained m.prior m.fraction
+def Program.LaneEndMoney.ready : Program.LaneEndMoney.Money → Bool :=
+fun m =>
+  (m.fraction == 0 || decide (m.prior < Program.LaneEndCredit.unit) && decide (m.residualSeq + 1 < 2 ^ 64)) &&
+    (m.lane == 0 && Program.LaneEndMoney.credit m == 0 ||
+      decide (m.root + m.lane + Program.LaneEndMoney.credit m ≤ Program.LaneEndCredit.limit))
+def Program.LaneEndMoney.changed : Program.LaneEndMoney.Money →
+  Program.LaneEndCredit.Ledger → Program.LaneEndMoney.Money :=
+fun m l =>
+  { root := m.root + m.lane + Program.LaneEndMoney.credit m, lane := 0, fraction := 0,
+    prior := Program.LaneEndMoney.rest m, residualSeq := m.residualSeq + if m.fraction = 0 then 0 else 1, ledger := l }
+def Program.LaneEndMoney.release : Program.LaneEndMoney.Money → Option Program.LaneEndMoney.Money :=
+fun m => do
+  guard (Program.LaneEndMoney.ready m = true)
+  let l ← Program.LaneEndCredit.pay m.ledger (Program.LaneEndMoney.credit m)
+  pure (Program.LaneEndMoney.changed m l)
+def Program.LaneEndMoney.funded : Program.LaneEndMoney.Money → Nat :=
+fun m => Program.LaneEndCredit.unit * (m.root + m.lane) + m.prior + m.fraction
+@Program.LaneEndMoney.decision : ∀ {m next : Program.LaneEndMoney.Money},
+  Program.LaneEndMoney.release m = some next ↔
+    Program.LaneEndMoney.ready m = true ∧
+      ∃ l,
+        Program.LaneEndCredit.pay m.ledger (Program.LaneEndMoney.credit m) = some l ∧
+          Program.LaneEndMoney.changed m l = next
+@Program.LaneEndMoney.refusal : ∀ {m : Program.LaneEndMoney.Money},
+  Program.LaneEndMoney.release m = none ↔
+    Program.LaneEndMoney.ready m = false ∨ Program.LaneEndCredit.pay m.ledger (Program.LaneEndMoney.credit m) = none
+Program.LaneEndMoney.exactUnits : ∀ (m : Program.LaneEndMoney.Money),
+  Program.LaneEndCredit.unit * Program.LaneEndMoney.credit m + Program.LaneEndMoney.rest m = m.prior + m.fraction
+@Program.LaneEndMoney.conserved : ∀ {m next : Program.LaneEndMoney.Money},
+  Program.LaneEndMoney.release m = some next →
+    Program.LaneEndMoney.funded next = Program.LaneEndMoney.funded m ∧
+      next.root = m.root + m.lane + Program.LaneEndMoney.credit m ∧
+        next.lane = 0 ∧
+          next.fraction = 0 ∧
+            next.prior = Program.LaneEndMoney.rest m ∧
+              Program.LaneEndCredit.total next.ledger = Program.LaneEndCredit.total m.ledger ∧
+                next.ledger.active = m.ledger.active + Program.LaneEndMoney.credit m ∧
+                  next.ledger.settlement + Program.LaneEndMoney.credit m = m.ledger.settlement ∧
+                    next.ledger.fees = m.ledger.fees
+@Program.LaneEndMoney.normalization : ∀ {m next : Program.LaneEndMoney.Money},
+  Program.LaneEndMoney.release m = some next →
+    (m.fraction = 0 → next.prior = m.prior ∧ next.residualSeq = m.residualSeq) ∧
+      (0 < m.fraction →
+          next.prior < Program.LaneEndCredit.unit ∧ next.residualSeq = m.residualSeq + 1 ∧ next.residualSeq < 2 ^ 64) ∧
+        (Program.LaneEndMoney.credit m = 0 → next.ledger = m.ledger) ∧
+          (m.root ≤ Program.LaneEndCredit.limit → next.root ≤ Program.LaneEndCredit.limit)
+structure Program.LaneEndRule.State : Type
+number of parameters: 0
+fields:
+  Program.LaneEndRule.State.active : Nat
+  Program.LaneEndRule.State.closed : Bool
+  Program.LaneEndRule.State.session : Nat
+  Program.LaneEndRule.State.reservedBase : Nat
+  Program.LaneEndRule.State.lots : Int
+  Program.LaneEndRule.State.basis : Int
+  Program.LaneEndRule.State.checkpoint : Int
+  Program.LaneEndRule.State.trading : Int
+  Program.LaneEndRule.State.funding : Int
+  Program.LaneEndRule.State.reservedCash : Nat
+  Program.LaneEndRule.State.orders : Nat
+  Program.LaneEndRule.State.shard : Nat
+  Program.LaneEndRule.State.assigned : Nat
+  Program.LaneEndRule.State.baseLimit : Nat
+  Program.LaneEndRule.State.budgetSeq : Nat
+  Program.LaneEndRule.State.children : Nat
+  Program.LaneEndRule.State.generation : Nat
+  Program.LaneEndRule.State.marginSeq : Nat
+  Program.LaneEndRule.State.depthEpoch : Nat
+  Program.LaneEndRule.State.laneSeq : Nat
+  Program.LaneEndRule.State.money : Program.LaneEndMoney.Money
+constructor:
+  Program.LaneEndRule.State.mk (active : Nat) (closed : Bool) (session reservedBase : Nat)
+    (lots basis checkpoint trading funding : Int)
+    (reservedCash orders shard assigned baseLimit budgetSeq children generation marginSeq depthEpoch laneSeq : Nat)
+    (money : Program.LaneEndMoney.Money) : Program.LaneEndRule.State
+def Program.LaneEndRule.flat : Program.LaneEndRule.State → Bool :=
+fun x =>
+  x.lots == 0 && x.basis == 0 && x.checkpoint == 0 && decide (x.trading ≥ 0) && decide (x.funding ≥ 0) &&
+      x.reservedCash == 0 &&
+    x.orders == 0
+def Program.LaneEndRule.withdrawable : Program.LaneEndRule.State → Bool → Bool :=
+fun x keep =>
+  (x.active == 1 || x.active == 2) && !x.closed && x.session == 0 && x.reservedBase == 0 &&
+        Program.LaneEndRule.flat x &&
+      (x.money.fraction == 0 || x.shard == 0) &&
+    if keep = true then
+      (decide (0 < x.trading) || decide (0 < x.funding)) &&
+        (x.active == 1 || decide (0 < x.money.lane) || decide (0 < x.money.fraction))
+    else x.trading == 0 && x.funding == 0
+def Program.LaneEndRule.room : Program.LaneEndRule.State → Bool → Bool :=
+fun x keep =>
+  (x.active != 1 || decide (x.baseLimit ≤ x.assigned) && decide (x.budgetSeq + 1 < 2 ^ 64)) &&
+          (keep || decide (0 < x.children) && decide (x.generation + 1 < 2 ^ 64)) &&
+        decide (x.marginSeq + 1 < 2 ^ 64) &&
+      decide (x.depthEpoch + 1 < 2 ^ 64) &&
+    decide (x.laneSeq + 1 < 2 ^ 64)
+def Program.LaneEndRule.returned : Program.LaneEndRule.State → Nat :=
+fun x => if x.active = 1 then x.baseLimit else 0
+def Program.LaneEndRule.changed : Program.LaneEndRule.State →
+  Bool → Program.LaneEndMoney.Money → Program.LaneEndRule.State :=
+fun x keep m =>
+  { active := if keep = true then 2 else 0, closed := !keep, session := x.session, reservedBase := x.reservedBase,
+    lots := x.lots, basis := x.basis, checkpoint := x.checkpoint, trading := x.trading, funding := x.funding,
+    reservedCash := x.reservedCash, orders := x.orders, shard := x.shard,
+    assigned := x.assigned - Program.LaneEndRule.returned x, baseLimit := if keep = true then 0 else x.baseLimit,
+    budgetSeq := x.budgetSeq + if x.active = 1 then 1 else 0,
+    children := if keep = true then x.children else x.children - 1,
+    generation := if keep = true then x.generation else x.generation + 1, marginSeq := x.marginSeq + 1,
+    depthEpoch := x.depthEpoch + 1, laneSeq := x.laneSeq + 1, money := m }
+def Program.LaneEndRule.settle : Program.LaneEndRule.State → Bool → Option Program.LaneEndRule.State :=
+fun x keep => do
+  guard (Program.LaneEndRule.withdrawable x keep = true)
+  let m ← Program.LaneEndMoney.release x.money
+  guard (Program.LaneEndRule.room x keep = true)
+  pure (Program.LaneEndRule.changed x keep m)
+@Program.LaneEndRule.decision : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y ↔
+    Program.LaneEndRule.withdrawable x keep = true ∧
+      Program.LaneEndRule.room x keep = true ∧
+        ∃ m, Program.LaneEndMoney.release x.money = some m ∧ Program.LaneEndRule.changed x keep m = y
+@Program.LaneEndRule.refused : ∀ {x : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = none ↔
+    Program.LaneEndRule.withdrawable x keep = false ∨
+      Program.LaneEndMoney.release x.money = none ∨ Program.LaneEndRule.room x keep = false
+@Program.LaneEndRule.eligible : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y →
+    (x.active = 1 ∨ x.active = 2) ∧
+      x.closed = false ∧
+        x.session = 0 ∧
+          x.reservedBase = 0 ∧
+            x.lots = 0 ∧
+              x.basis = 0 ∧
+                x.checkpoint = 0 ∧
+                  x.trading ≥ 0 ∧
+                    x.funding ≥ 0 ∧
+                      x.reservedCash = 0 ∧
+                        x.orders = 0 ∧
+                          (x.money.fraction = 0 ∨ x.shard = 0) ∧
+                            if keep = true then
+                              (0 < x.trading ∨ 0 < x.funding) ∧ (x.active = 1 ∨ 0 < x.money.lane ∨ 0 < x.money.fraction)
+                            else x.trading = 0 ∧ x.funding = 0
+@Program.LaneEndRule.checked : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y →
+    (x.active = 1 → x.baseLimit ≤ x.assigned ∧ y.budgetSeq < 2 ^ 64) ∧
+      (keep = false → 0 < x.children ∧ y.generation < 2 ^ 64) ∧
+        y.marginSeq = x.marginSeq + 1 ∧
+          y.marginSeq < 2 ^ 64 ∧
+            y.depthEpoch = x.depthEpoch + 1 ∧ y.depthEpoch < 2 ^ 64 ∧ y.laneSeq = x.laneSeq + 1 ∧ y.laneSeq < 2 ^ 64
+@Program.LaneEndEffect.claims : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y →
+    y.trading = x.trading ∧
+      y.funding = x.funding ∧
+        y.lots = x.lots ∧
+          y.basis = x.basis ∧
+            y.checkpoint = x.checkpoint ∧
+              y.reservedCash = x.reservedCash ∧ y.orders = x.orders ∧ y.reservedBase = x.reservedBase
+@Program.LaneEndEffect.capital : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y →
+    Program.LaneEndMoney.funded y.money = Program.LaneEndMoney.funded x.money ∧
+      y.money.root = x.money.root + x.money.lane + Program.LaneEndMoney.credit x.money ∧
+        y.money.lane = 0 ∧
+          y.money.fraction = 0 ∧
+            y.money.ledger.active = x.money.ledger.active + Program.LaneEndMoney.credit x.money ∧
+              y.money.ledger.settlement + Program.LaneEndMoney.credit x.money = x.money.ledger.settlement ∧
+                y.money.ledger.fees = x.money.ledger.fees ∧
+                  Program.LaneEndCredit.total y.money.ledger = Program.LaneEndCredit.total x.money.ledger
+@Program.LaneEndEffect.budget : ∀ {x y : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x keep = some y →
+    y.assigned + Program.LaneEndRule.returned x = x.assigned ∧
+      (y.budgetSeq = x.budgetSeq + if x.active = 1 then 1 else 0) ∧
+        Program.LaneEndRule.returned y = 0 ∧ y.assigned ≤ x.assigned
+@Program.LaneEndEffect.claimOnly : ∀ {x y : Program.LaneEndRule.State},
+  Program.LaneEndRule.settle x true = some y →
+    y.active = 2 ∧
+      y.baseLimit = 0 ∧
+        y.closed = false ∧
+          y.children = x.children ∧
+            y.generation = x.generation ∧
+              (0 < y.trading ∨ 0 < y.funding) ∧
+                Program.LaneEndRule.settle y true = none ∧ Program.LaneEndRule.settle y false = none
+@Program.LaneEndEffect.close : ∀ {x y : Program.LaneEndRule.State},
+  Program.LaneEndRule.settle x false = some y →
+    ∀ (mode : Bool),
+      y.active = 0 ∧
+        y.closed = true ∧
+          y.children + 1 = x.children ∧
+            y.generation = x.generation + 1 ∧ y.trading = 0 ∧ y.funding = 0 ∧ Program.LaneEndRule.settle y mode = none
+@Program.LaneEndEffect.once : ∀ {x y z : Program.LaneEndRule.State} {keep : Bool},
+  Program.LaneEndRule.settle x true = some y →
+    z.active = y.active →
+      ∀ {post : Program.LaneEndRule.State},
+        Program.LaneEndRule.settle z keep = some post → post.assigned = z.assigned ∧ post.budgetSeq = z.budgetSeq
+def Program.LaneEndWire.selector : Bool → Venue.Wire.Bytes :=
+fun keep => if keep = true then [235, 73, 155, 155, 116, 172, 186, 236] else [31, 222, 97, 207, 150, 218, 47, 255]
+def Program.LaneEndWire.budgetTag : Venue.Wire.Bytes :=
+[40, 78, 157, 206, 244, 6, 41, 70]
+def Program.LaneEndWire.isoTag : Venue.Wire.Bytes :=
+[103, 169, 71, 192, 114, 182, 83, 62]
+def Program.LaneEndWire.residualTag : Venue.Wire.Bytes :=
+[115, 205, 174, 236, 228, 178, 15, 14]
+def Program.LaneEndWire.ledgerTag : Venue.Wire.Bytes :=
+[127, 58, 92, 88, 165, 5, 130, 155]
+def Program.LaneEndWire.domainTag : Venue.Wire.Bytes :=
+[167, 191, 231, 63, 146, 41, 115, 27]
+def Program.LaneEndWire.budgetSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun budget lane =>
+  [[101, 120, 112, 111, 115, 117, 114, 101, 95, 99, 97, 112], Venue.Governance.field lane 42 4, [0, 0],
+    [Venue.CashWire.byte budget 9]]
+def Program.LaneEndWire.isoSeeds : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun margin lane pos =>
+  [[105, 115, 111], Venue.Governance.asBytes margin.account.key, Venue.Governance.field lane 42 4, [0, 0],
+    [Venue.CashWire.byte pos 9]]
+def Program.LaneEndWire.permitted : Program.FirmRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e o budget reg margin lane pos =>
+  o.signer && budget.account.writable && margin.account.writable && lane.account.writable && pos.account.writable &&
+                                                        Program.FirmWriteRule.record e budget 76
+                                                          Program.LaneEndWire.budgetTag &&
+                                                      Program.FirmWriteRule.record e reg 215
+                                                        Program.MakerExitRule.tag &&
+                                                    Program.FirmWriteRule.record e margin 1698
+                                                      Program.MakerExitRequest.marginTag &&
+                                                  Program.FirmWriteRule.record e lane 191
+                                                    Program.FirmWriteRule.laneTag &&
+                                                Program.FirmWriteRule.record e pos 157 Program.LaneEndWire.isoTag &&
+                                              decide (Venue.Wire.read margin.data 150 4 ≤ 16) &&
+                                            e.address (Program.LaneEndWire.budgetSeeds budget lane) ==
+                                              some budget.account.key &&
+                                          Venue.CashWire.byte budget 8 == 7 &&
+                                        e.address (Program.MakerExitRequest.registrationSeeds reg) ==
+                                          some reg.account.key &&
+                                      Venue.CashWire.key reg 46 == o.account.key &&
+                                    Venue.CashWire.key reg 78 == margin.account.key &&
+                                  Venue.CashWire.byte reg 8 == 7 &&
+                                Venue.CashWire.byte reg 214 == 1 &&
+                              e.address (Program.MakerExitRequest.marginSeeds o reg margin) ==
+                                some margin.account.key &&
+                            Venue.CashWire.key margin 42 == o.account.key &&
+                          Venue.CashWire.byte margin 8 == 7 &&
+                        Venue.CashWire.byte margin 79 == 1 &&
+                      Venue.CashWire.byte margin 82 == 0 &&
+                    Venue.CashWire.key margin 10 == Venue.CashWire.key reg 14 &&
+                  e.address (Program.FirmWriteRule.laneSeeds reg lane) == some lane.account.key &&
+                Venue.CashWire.key lane 10 == reg.account.key &&
+              Venue.CashWire.key lane 46 == pos.account.key &&
+            Venue.CashWire.byte lane 8 == 7 &&
+          e.address (Program.LaneEndWire.isoSeeds margin lane pos) == some pos.account.key &&
+        Venue.CashWire.key pos 10 == margin.account.key &&
+      Venue.CashWire.byte pos 8 == 7 &&
+    Venue.Wire.read pos.data 53 4 == Venue.Wire.read lane.data 42 4
+def Program.LaneEndWire.initial : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Nat → Program.LaneEndCredit.Ledger → Program.LaneEndRule.State :=
+fun budget margin lane pos prior residualSeq ledger =>
+  { active := (Venue.CashWire.byte lane 190).toNat, closed := Venue.CashWire.byte pos 44 != 0,
+    session := Venue.Wire.read margin.data (154 + 96 * Venue.Wire.read margin.data 150 4) 8,
+    reservedBase := Venue.Wire.read lane.data 150 8, lots := Venue.RiskWire.signed pos.data 57 8,
+    basis := Venue.RiskWire.signed pos.data 65 16, checkpoint := Venue.RiskWire.signed pos.data 81 16,
+    trading := Venue.RiskWire.signed pos.data 97 16, funding := Venue.RiskWire.signed pos.data 113 16,
+    reservedCash := Venue.Wire.read pos.data 137 8, orders := Venue.Wire.read pos.data 145 4,
+    shard := Venue.Wire.read margin.data 80 2, assigned := Venue.Wire.read budget.data 60 8,
+    baseLimit := Venue.Wire.read lane.data 142 8, budgetSeq := Venue.Wire.read budget.data 68 8,
+    children := Venue.Wire.read margin.data 99 2, generation := Venue.Wire.read pos.data 129 8,
+    marginSeq := Venue.Wire.read margin.data 101 8, depthEpoch := Venue.Wire.read lane.data 158 8,
+    laneSeq := Venue.Wire.read lane.data 166 8,
+    money :=
+      { root := Venue.Wire.read margin.data 83 8, lane := Venue.Wire.read pos.data 45 8,
+        fraction := Venue.Wire.read pos.data 149 8, prior := prior, residualSeq := residualSeq, ledger := ledger } }
+def Program.LaneEndWire.set : Venue.CashWire.Raw → Nat → Nat → Nat → Venue.CashWire.Raw :=
+fun a i n v =>
+  { account := a.account, signer := a.signer, executable := a.executable,
+    data := Venue.Wire.put a.data i (Venue.Wire.encode n v) }
+def Program.LaneEndWire.writeBudget : Venue.CashWire.Raw → Program.LaneEndRule.State → Venue.CashWire.Raw :=
+fun budget y => Program.LaneEndWire.set (Program.LaneEndWire.set budget 60 8 y.assigned) 68 8 y.budgetSeq
+def Program.LaneEndWire.writeMargin : Venue.CashWire.Raw → Program.LaneEndRule.State → Venue.CashWire.Raw :=
+fun margin y =>
+  Program.LaneEndWire.set (Program.LaneEndWire.set (Program.LaneEndWire.set margin 83 8 y.money.root) 99 2 y.children)
+    101 8 y.marginSeq
+def Program.LaneEndWire.writeLane : Venue.CashWire.Raw → Program.LaneEndRule.State → Venue.CashWire.Raw :=
+fun lane y =>
+  Program.LaneEndWire.set
+    (Program.LaneEndWire.set
+      (Program.LaneEndWire.set (Program.LaneEndWire.set lane 142 8 y.baseLimit) 158 8 y.depthEpoch) 166 8 y.laneSeq)
+    190 1 y.active
+def Program.LaneEndWire.writePos : Venue.CashWire.Raw → Program.LaneEndRule.State → Venue.CashWire.Raw :=
+fun pos y =>
+  Program.LaneEndWire.set
+    (Program.LaneEndWire.set
+      (Program.LaneEndWire.set (Program.LaneEndWire.set pos 44 1 (if y.closed = true then 1 else 0)) 45 8 y.money.lane)
+      129 8 y.generation)
+    149 8 y.money.fraction
+def Program.LaneEndWitness.residualSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun m =>
+  [[116, 114, 97, 100, 101, 114, 95, 114, 101, 115, 105, 100, 117, 97, 108], Venue.Governance.field m 10 32,
+    Venue.Governance.field m 42 32, [0, 0]]
+def Program.LaneEndWitness.domainSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun d => [[100, 111, 109, 97, 105, 110], Venue.Governance.field d 10 2]
+def Program.LaneEndWitness.ledgerSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun d => [[99, 97, 115, 104], Venue.Governance.field d 10 2, [0, 0]]
+structure Program.LaneEndWitness.Extra : Type
+number of parameters: 0
+fields:
+  Program.LaneEndWitness.Extra.prior : Nat
+  Program.LaneEndWitness.Extra.sequence : Nat
+  Program.LaneEndWitness.Extra.ledger : Program.LaneEndCredit.Ledger
+  Program.LaneEndWitness.Extra.residual : Option Venue.CashAccounts.Key
+  Program.LaneEndWitness.Extra.cash : Option Venue.CashAccounts.Key
+constructor:
+  Program.LaneEndWitness.Extra.mk (prior sequence : Nat) (ledger : Program.LaneEndCredit.Ledger)
+    (residual cash : Option Venue.CashAccounts.Key) : Program.LaneEndWitness.Extra
+def Program.LaneEndWitness.empty : Program.LaneEndWitness.Extra :=
+{ prior := 0, sequence := 0, ledger := { active := 0, fees := 0, settlement := 0, sequence := 0 }, residual := none,
+  cash := none }
+def Program.LaneEndWitness.read : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw → Option Program.LaneEndWitness.Extra :=
+fun e find m pos xs =>
+  have f := Venue.Wire.read pos.data 149 8;
+  if f = 0 then do
+    guard (xs.isEmpty = true)
+    pure Program.LaneEndWitness.empty
+  else do
+    let id ← find (Program.LaneEndWitness.residualSeeds m)
+    let r ← Venue.RiskWire.lookup xs id
+    guard
+        ((r.account.writable && !r.executable && Program.FirmWriteRule.record e r 100 Program.LaneEndWire.residualTag &&
+                  Venue.CashWire.byte r 8 == 7 &&
+                Venue.CashWire.key r 10 == Venue.CashWire.key m 10 &&
+              Venue.CashWire.key r 42 == Venue.CashWire.key m 42 &&
+            Venue.Wire.read r.data 74 2 == 0) =
+          true)
+    have prior : Nat := Venue.Wire.read r.data 76 16
+    have seq : Nat := Venue.Wire.read r.data 92 8
+    guard (prior < Program.LaneEndCredit.unit)
+    if Program.LaneEndCredit.carry prior f = 0 then do
+        guard ((xs.length == 1) = true)
+        pure
+            (have __src := Program.LaneEndWitness.empty;
+            { prior := prior, sequence := seq, ledger := __src.ledger, residual := some id, cash := __src.cash })
+      else do
+        let d ← Venue.RiskWire.lookup xs (Venue.CashWire.key m 10)
+        guard
+            ((!d.executable && Program.FirmWriteRule.record e d 82 Program.LaneEndWire.domainTag &&
+                  Venue.CashWire.byte d 8 == 7 &&
+                find (Program.LaneEndWitness.domainSeeds d) == some d.account.key) =
+              true)
+        let lid ← find (Program.LaneEndWitness.ledgerSeeds d)
+        let l ← Venue.RiskWire.lookup xs lid
+        guard
+            ((l.account.writable && !l.executable &&
+                              Program.FirmWriteRule.record e l 76 Program.LaneEndWire.ledgerTag &&
+                            Venue.CashWire.byte l 8 == 7 &&
+                          Venue.CashWire.key l 10 == Venue.CashWire.key m 10 &&
+                        Venue.Wire.read l.data 42 2 == 0 &&
+                      xs.length == 3 &&
+                    id != d.account.key &&
+                  lid != id &&
+                lid != d.account.key) =
+              true)
+        pure
+            { prior := prior, sequence := seq,
+              ledger :=
+                { active := Venue.Wire.read l.data 44 8, fees := Venue.Wire.read l.data 52 8,
+                  settlement := Venue.Wire.read l.data 60 8, sequence := Venue.Wire.read l.data 68 8 },
+              residual := some id, cash := some lid }
+def Program.LaneEndWitness.write : Program.LaneEndWitness.Extra →
+  Program.LaneEndRule.State → Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun q y a =>
+  if some a.account.key = q.residual then
+    Program.LaneEndWire.set (Program.LaneEndWire.set a 76 16 y.money.prior) 92 8 y.money.residualSeq
+  else
+    if some a.account.key = q.cash then
+      have l := y.money.ledger;
+      Program.LaneEndWire.set (Program.LaneEndWire.set (Program.LaneEndWire.set a 44 8 l.active) 60 8 l.settlement) 68 8
+        l.sequence
+    else a
+@Program.LaneEndWitness.noFraction : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {m pos : Venue.CashWire.Raw}
+  {xs : List Venue.CashWire.Raw},
+  Venue.Wire.read pos.data 149 8 = 0 →
+    (Program.LaneEndWitness.read e find m pos xs = some Program.LaneEndWitness.empty ↔ xs = [])
+@Program.LaneEndWitness.other : ∀ {x : Program.LaneEndWitness.Extra} {y : Program.LaneEndRule.State}
+  {a : Venue.CashWire.Raw},
+  some a.account.key ≠ x.residual → some a.account.key ≠ x.cash → Program.LaneEndWitness.write x y a = a
+def Program.LaneEndEvents.residual : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Program.LaneEndRule.State → Program.LaneEndRule.State → Venue.Wire.Bytes :=
+fun m pos x y =>
+  [52, 26, 135, 1, 31, 242, 201, 31, 7] ++ Venue.Governance.field m 10 32 ++ Venue.Governance.asBytes pos.account.key ++
+                Venue.Governance.asBytes m.account.key ++
+              Venue.Governance.field m 42 32 ++
+            Venue.Wire.encode 8 x.money.fraction ++
+          Venue.Wire.encode 16 x.money.prior ++
+        Venue.Wire.encode 16 y.money.prior ++
+      Venue.Wire.encode 8 (Program.LaneEndMoney.credit x.money) ++
+    Venue.Wire.encode 8 y.money.residualSeq
+def Program.LaneEndEvents.moved : UInt64 →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneEndRule.State → Program.LaneEndRule.State → Venue.Wire.Bytes :=
+fun slot m pos x y =>
+  Venue.CashWire.movement
+    { schema := 7, domain := Venue.CashWire.key m 10, slot := slot, sequence := UInt64.ofNat y.marginSeq, kind := 2,
+      owner := Venue.CashWire.key m 42, source := pos.account.key, destination := m.account.key,
+      amount := UInt64.ofNat x.money.lane, sourceAfter := 0, destinationAfter := UInt64.ofNat y.money.root }
+def Program.LaneEndEvents.budgetEvent : UInt64 →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneEndRule.State → Venue.Wire.Bytes :=
+fun slot budget m lane pos y =>
+  [214, 121, 107, 171, 3, 198, 98, 182, 7] ++ Venue.Wire.encode 8 slot.toNat ++ Venue.Governance.field m 10 32 ++
+                      Venue.Governance.field lane 42 4 ++
+                    Venue.Governance.asBytes lane.account.key ++
+                  Venue.Governance.asBytes pos.account.key ++
+                Venue.Wire.encode 8 y.laneSeq ++
+              Venue.Governance.field budget 52 8 ++
+            [UInt8.ofNat y.active] ++
+          Venue.Wire.encode 8 y.baseLimit ++
+        Venue.Wire.encode 8 y.reservedBase ++
+      Venue.Wire.encode 8 y.money.lane ++
+    Venue.Wire.encode 8 y.assigned
+def Program.LaneEndEvents.events : UInt64 →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Program.LaneEndRule.State → Program.LaneEndRule.State → List Venue.Wire.Bytes :=
+fun slot budget m lane pos x y =>
+  ((if x.money.fraction = 0 then [] else [Program.LaneEndEvents.residual m pos x y]) ++
+      if x.money.lane = 0 then [] else [Program.LaneEndEvents.moved slot m pos x y]) ++
+    [Program.LaneEndEvents.budgetEvent slot budget m lane pos y]
+Program.LaneEndEvents.order : ∀ (slot : UInt64) (budget m lane pos : Venue.CashWire.Raw)
+  (x y : Program.LaneEndRule.State),
+  (Program.LaneEndEvents.events slot budget m lane pos x y).getLast? =
+      some (Program.LaneEndEvents.budgetEvent slot budget m lane pos y) ∧
+    (Program.LaneEndEvents.events slot budget m lane pos x y).length =
+      ((if x.money.fraction = 0 then 0 else 1) + if x.money.lane = 0 then 0 else 1) + 1
+structure Program.LaneEndHost.Request : Type
+number of parameters: 0
+fields:
+  Program.LaneEndHost.Request.owner : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.budget : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.reg : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.margin : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.lane : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.pos : Venue.CashWire.Raw
+  Program.LaneEndHost.Request.extra : List Venue.CashWire.Raw
+  Program.LaneEndHost.Request.witnesses : Program.LaneEndWitness.Extra
+  Program.LaneEndHost.Request.keep : Bool
+constructor:
+  Program.LaneEndHost.Request.mk (owner budget reg margin lane pos : Venue.CashWire.Raw)
+    (extra : List Venue.CashWire.Raw) (witnesses : Program.LaneEndWitness.Extra) (keep : Bool) :
+    Program.LaneEndHost.Request
+def Program.LaneEndHost.state : Program.LaneEndHost.Request → Program.LaneEndRule.State :=
+fun r =>
+  Program.LaneEndWire.initial r.budget r.margin r.lane r.pos r.witnesses.prior r.witnesses.sequence r.witnesses.ledger
+def Program.LaneEndHost.prepare : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.Wire.Bytes → List Venue.CashWire.Raw → Option Program.LaneEndHost.Request :=
+fun e find ix accounts =>
+  match accounts with
+  | o :: budget :: reg :: margin :: lane :: pos :: extra =>
+    have keep := List.take 8 ix == Program.LaneEndWire.selector true;
+    do
+    guard ((keep || List.take 8 ix == Program.LaneEndWire.selector false) = true)
+    guard (List.map (fun x => x.account.key) accounts).Nodup
+    guard (Program.LaneEndWire.permitted e o budget reg margin lane pos = true)
+    let w ← Program.LaneEndWitness.read e find margin pos extra
+    pure
+        { owner := o, budget := budget, reg := reg, margin := margin, lane := lane, pos := pos, extra := extra,
+          witnesses := w, keep := keep }
+  | x => none
+def Program.LaneEndHost.outputs : Program.LaneEndHost.Request → Program.LaneEndRule.State → List Venue.CashWire.Raw :=
+fun r y =>
+  [r.owner, Program.LaneEndWire.writeBudget r.budget y, r.reg, Program.LaneEndWire.writeMargin r.margin y,
+      Program.LaneEndWire.writeLane r.lane y, Program.LaneEndWire.writePos r.pos y] ++
+    List.map (Program.LaneEndWitness.write r.witnesses y) r.extra
+def Program.LaneEndHost.run : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.Wire.Bytes → List Venue.CashWire.Raw → Option (List Venue.CashWire.Raw × List Venue.Wire.Bytes) :=
+fun e find ix accounts => do
+  let r ← Program.LaneEndHost.prepare e find ix accounts
+  let y ← Program.LaneEndRule.settle (Program.LaneEndHost.state r) r.keep
+  pure
+      (Program.LaneEndHost.outputs r y,
+        Program.LaneEndEvents.events e.slot r.budget r.margin r.lane r.pos (Program.LaneEndHost.state r) y)
+def Program.LaneEndHost.attempted : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.Wire.Bytes → List Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun e find ix accounts =>
+  (match Program.LaneEndHost.prepare e find ix accounts with
+    | some r =>
+      have x := Program.LaneEndHost.state r;
+      match Program.LaneEndRule.settle x r.keep with
+      | some y => pure (Program.LaneEndEvents.events e.slot r.budget r.margin r.lane r.pos x y)
+      | x_1 =>
+        if
+            (Program.LaneEndRule.withdrawable x r.keep && x.money.fraction != 0 &&
+                decide (x.money.residualSeq + 1 < 2 ^ 64)) =
+              true then
+          have n := Program.LaneEndMoney.credit x.money;
+          if (n == 0 || decide (x.money.root + n ≤ Program.LaneEndCredit.limit)) = true then
+            match Program.LaneEndCredit.pay x.money.ledger n with
+            | some l =>
+              pure
+                [Program.LaneEndEvents.residual r.margin r.pos x
+                    (Program.LaneEndRule.changed x r.keep (Program.LaneEndMoney.changed x.money l))]
+            | x => pure []
+          else pure []
+        else pure []
+    | x => pure []).run
+@Program.LaneEndHost.accepted : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {accounts post : List Venue.CashWire.Raw} {logs : List Venue.Wire.Bytes},
+  Program.LaneEndHost.run e find ix accounts = some (post, logs) ↔
+    ∃ r y,
+      Program.LaneEndHost.prepare e find ix accounts = some r ∧
+        Program.LaneEndRule.settle (Program.LaneEndHost.state r) r.keep = some y ∧
+          Program.LaneEndHost.outputs r y = post ∧
+            Program.LaneEndEvents.events e.slot r.budget r.margin r.lane r.pos (Program.LaneEndHost.state r) y = logs
+@Program.LaneEndHost.attemptedOnSuccess : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {accounts post : List Venue.CashWire.Raw} {logs : List Venue.Wire.Bytes},
+  Program.LaneEndHost.run e find ix accounts = some (post, logs) →
+    Program.LaneEndHost.attempted e find ix accounts = logs
+@Program.LaneEndField.len : ∀ {a : Venue.CashWire.Raw} {i n v : Nat},
+  i + n ≤ List.length a.data → List.length (Program.LaneEndWire.set a i n v).data = List.length a.data
+@Program.LaneEndField.store : ∀ {a : Venue.CashWire.Raw} {i n v : Nat},
+  i + n ≤ List.length a.data → v < 256 ^ n → Venue.Wire.read (Program.LaneEndWire.set a i n v).data i n = v
+@Program.LaneEndField.same : ∀ {a : Venue.CashWire.Raw} {i j n k v : Nat},
+  i + n ≤ List.length a.data →
+    j + k ≤ i ∨ i + n ≤ j → Venue.Wire.read (Program.LaneEndWire.set a i n v).data j k = Venue.Wire.read a.data j k
+@Program.LaneEndField.fixed : ∀ {a : Venue.CashWire.Raw} {i n : Nat},
+  List.length a.data = 157 →
+    53 ≤ i →
+      i + n ≤ 129 →
+        ∀ (y : Program.LaneEndRule.State),
+          Venue.Wire.read (Program.LaneEndWire.writePos a y).data i n = Venue.Wire.read a.data i n
+@Program.LaneEndField.claims : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 157 →
+    ∀ (y : Program.LaneEndRule.State),
+      Venue.RiskWire.signed (Program.LaneEndWire.writePos a y).data 97 16 = Venue.RiskWire.signed a.data 97 16 ∧
+        Venue.RiskWire.signed (Program.LaneEndWire.writePos a y).data 113 16 = Venue.RiskWire.signed a.data 113 16 ∧
+          Venue.Wire.read (Program.LaneEndWire.writePos a y).data 53 4 = Venue.Wire.read a.data 53 4 ∧
+            (Program.LaneEndWire.writePos a y).account = a.account
+@Program.LaneEndField.cleared : ∀ {a : Venue.CashWire.Raw} {y : Program.LaneEndRule.State},
+  List.length a.data = 157 →
+    y.money.lane = 0 →
+      y.money.fraction = 0 →
+        List.length (Program.LaneEndWire.writePos a y).data = 157 ∧
+          Venue.Wire.read (Program.LaneEndWire.writePos a y).data 45 8 = 0 ∧
+            Venue.Wire.read (Program.LaneEndWire.writePos a y).data 149 8 = 0 ∧
+              Venue.CashWire.byte (Program.LaneEndWire.writePos a y) 44 = if y.closed = true then 1 else 0
+@Program.LaneEndReceipt.posSize : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {accounts : List Venue.CashWire.Raw} {r : Program.LaneEndHost.Request},
+  Program.LaneEndHost.prepare e find ix accounts = some r → List.length r.pos.data = 157
+structure Program.LaneEndReceipt.Effect (r : Program.LaneEndHost.Request) (y : Program.LaneEndRule.State) : Prop
+number of parameters: 2
+fields:
+  Program.LaneEndReceipt.Effect.assets : Program.LaneEndMoney.funded y.money =
+      Program.LaneEndMoney.funded (Program.LaneEndHost.state r).money
+  Program.LaneEndReceipt.Effect.disjoint : Program.LaneEndCredit.total y.money.ledger =
+      Program.LaneEndCredit.total (Program.LaneEndHost.state r).money.ledger
+  Program.LaneEndReceipt.Effect.capacity : y.assigned + Program.LaneEndRule.returned (Program.LaneEndHost.state r) =
+      (Program.LaneEndHost.state r).assigned
+  Program.LaneEndReceipt.Effect.claims : Venue.RiskWire.signed (Program.LaneEndWire.writePos r.pos y).data 97 16 =
+        Venue.RiskWire.signed r.pos.data 97 16 ∧
+      Venue.RiskWire.signed (Program.LaneEndWire.writePos r.pos y).data 113 16 = Venue.RiskWire.signed r.pos.data 113 16
+  Program.LaneEndReceipt.Effect.market : Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 53 4 =
+      Venue.Wire.read r.pos.data 53 4
+  Program.LaneEndReceipt.Effect.account : (Program.LaneEndWire.writePos r.pos y).account = r.pos.account
+  Program.LaneEndReceipt.Effect.position : List.length (Program.LaneEndWire.writePos r.pos y).data = 157 ∧
+      Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 45 8 = 0 ∧
+        Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 149 8 = 0 ∧
+          Venue.CashWire.byte (Program.LaneEndWire.writePos r.pos y) 44 = if y.closed = true then 1 else 0
+  Program.LaneEndReceipt.Effect.noRepeat : Program.LaneEndRule.settle y true = none ∧
+      Program.LaneEndRule.settle y false = none
+constructor:
+  Program.LaneEndReceipt.Effect.mk {r : Program.LaneEndHost.Request} {y : Program.LaneEndRule.State}
+    (assets : Program.LaneEndMoney.funded y.money = Program.LaneEndMoney.funded (Program.LaneEndHost.state r).money)
+    (disjoint :
+      Program.LaneEndCredit.total y.money.ledger =
+        Program.LaneEndCredit.total (Program.LaneEndHost.state r).money.ledger)
+    (capacity :
+      y.assigned + Program.LaneEndRule.returned (Program.LaneEndHost.state r) = (Program.LaneEndHost.state r).assigned)
+    (claims :
+      Venue.RiskWire.signed (Program.LaneEndWire.writePos r.pos y).data 97 16 = Venue.RiskWire.signed r.pos.data 97 16 ∧
+        Venue.RiskWire.signed (Program.LaneEndWire.writePos r.pos y).data 113 16 =
+          Venue.RiskWire.signed r.pos.data 113 16)
+    (market : Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 53 4 = Venue.Wire.read r.pos.data 53 4)
+    (account : (Program.LaneEndWire.writePos r.pos y).account = r.pos.account)
+    (position :
+      List.length (Program.LaneEndWire.writePos r.pos y).data = 157 ∧
+        Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 45 8 = 0 ∧
+          Venue.Wire.read (Program.LaneEndWire.writePos r.pos y).data 149 8 = 0 ∧
+            Venue.CashWire.byte (Program.LaneEndWire.writePos r.pos y) 44 = if y.closed = true then 1 else 0)
+    (noRepeat : Program.LaneEndRule.settle y true = none ∧ Program.LaneEndRule.settle y false = none) :
+    Program.LaneEndReceipt.Effect r y
+@Program.LaneEndReceipt.closed : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {accounts : List Venue.CashWire.Raw} {r : Program.LaneEndHost.Request} {y : Program.LaneEndRule.State},
+  Program.LaneEndHost.prepare e find ix accounts = some r →
+    Program.LaneEndRule.settle (Program.LaneEndHost.state r) r.keep = some y → Program.LaneEndReceipt.Effect r y
+@Program.LaneEndReceipt.effect : ∀ {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {ix : Venue.Wire.Bytes}
+  {accounts post : List Venue.CashWire.Raw} {logs : List Venue.Wire.Bytes},
+  Program.LaneEndHost.run e find ix accounts = some (post, logs) →
+    ∃ r y,
+      Program.LaneEndHost.prepare e find ix accounts = some r ∧
+        Program.LaneEndRule.settle (Program.LaneEndHost.state r) r.keep = some y ∧
+          post = Program.LaneEndHost.outputs r y ∧
+            logs = Program.LaneEndEvents.events e.slot r.budget r.margin r.lane r.pos (Program.LaneEndHost.state r) y ∧
+              Program.LaneEndReceipt.Effect r y

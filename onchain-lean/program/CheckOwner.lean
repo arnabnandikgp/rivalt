@@ -514,7 +514,11 @@ run_cmd do
             `FirmEnrollBlank,`FirmEnrollScope,`FirmEnrollStart,
             `FirmEnrollProtocol,`FirmEnrollAccess,`FirmEnrollInput,
             `FirmEnrollLedger,`FirmEnrollPlan,`FirmEnrollDecision,
-            `FirmEnrollProjection,`FirmEnrollCalls,`FirmEnrollComplete].contains mod do continue
+            `FirmEnrollProjection,`FirmEnrollCalls,`FirmEnrollComplete,
+            `LaneEndCredit,`LaneEndMoney,`LaneEndRule,
+            `LaneEndEffect,`LaneEndWire,`LaneEndWitness,
+            `LaneEndEvents,`LaneEndHost,`LaneEndField,
+            `LaneEndReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3052,5 +3056,23 @@ run_cmd do
       ``Program.FirmEnrollProjection.denied,``Program.FirmEnrollProjection.cash,
       ``Program.FirmEnrollCalls.attempts,``Program.FirmEnrollComplete.receipt,
       ``Program.FirmEnrollComplete.committed,``Program.FirmEnrollComplete.accepted,
-      ``Program.FirmEnrollComplete.refused,``Program.FirmEnrollComplete.conserved] do
+      ``Program.FirmEnrollComplete.refused,``Program.FirmEnrollComplete.conserved,
+      ``Program.LaneEndCredit.split,``Program.LaneEndCredit.threshold,
+      ``Program.LaneEndCredit.machine,``Program.LaneEndCredit.decision,
+      ``Program.LaneEndCredit.conserved,``Program.LaneEndCredit.bounded,
+      ``Program.LaneEndMoney.decision,``Program.LaneEndMoney.refusal,
+      ``Program.LaneEndMoney.exactUnits,``Program.LaneEndMoney.conserved,
+      ``Program.LaneEndMoney.normalization,``Program.LaneEndRule.decision,
+      ``Program.LaneEndRule.refused,``Program.LaneEndRule.eligible,
+      ``Program.LaneEndRule.checked,``Program.LaneEndEffect.claims,
+      ``Program.LaneEndEffect.capital,``Program.LaneEndEffect.budget,
+      ``Program.LaneEndEffect.claimOnly,``Program.LaneEndEffect.close,
+      ``Program.LaneEndEffect.once,``Program.LaneEndWitness.noFraction,
+      ``Program.LaneEndWitness.other,``Program.LaneEndEvents.order,
+      ``Program.LaneEndHost.accepted,``Program.LaneEndHost.attemptedOnSuccess,
+      ``Program.LaneEndField.len,``Program.LaneEndField.store,
+      ``Program.LaneEndField.same,``Program.LaneEndField.fixed,
+      ``Program.LaneEndField.claims,``Program.LaneEndField.cleared,
+      ``Program.LaneEndReceipt.posSize,``Program.LaneEndReceipt.closed,
+      ``Program.LaneEndReceipt.effect] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
