@@ -631,7 +631,12 @@ run_cmd do
             `LaneCashClaimClose,`LaneCashClaimStart,`LaneCashClaimBody,
             `LaneCashClaim,`LaneCashChange,`LaneCashPacked,
             `LaneCashProvisional,`LaneCashClaimTerms,`LaneCashClaimFrame,
-            `LaneCashNotify,`LaneCashCopy,`LaneCashDebit].contains mod do continue
+            `LaneCashNotify,`LaneCashCopy,`LaneCashDebit,
+            `LaneCashImage,`LaneCashRows,`LaneCashMapped,
+            `LaneCashBank,`LaneCashInvoice,`LaneCashAttach,
+            `LaneCashProvision,`LaneCashWindow,`LaneCashTable,
+            `LaneCashView,`LaneCashCarry,`LaneCashAfter,
+            `LaneCashPayRun,`LaneCashApplied,`LaneCashWithdraw].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3819,5 +3824,31 @@ run_cmd do
       ``Program.LaneCashNotify.exhausted,``Program.LaneCashCopy.size,
       ``Program.LaneCashCopy.copy,``Program.LaneCashCopy.accepted,
       ``Program.LaneCashCopy.exhausted,``Program.LaneCashDebit.branch,
-      ``Program.LaneCashDebit.parts,``Program.LaneCashDebit.run] do
+      ``Program.LaneCashDebit.parts,``Program.LaneCashDebit.run,
+      ``Program.LaneCashImage.initial,``Program.LaneCashImage.append,
+      ``Program.LaneCashImage.fees,``Program.LaneCashImage.shard,
+      ``Program.LaneCashImage.ledger,``Program.LaneCashRows.journalPaid,
+      ``Program.LaneCashRows.key,``Program.LaneCashRows.mapped,
+      ``Program.LaneCashRows.ledgerSize,``Program.LaneCashRows.poolSize,
+      ``Program.LaneCashRows.length,``Program.LaneCashRows.locations,
+      ``Program.LaneCashMapped.full,``Program.LaneCashMapped.size,
+      ``Program.LaneCashMapped.cursorEq,``Program.LaneCashMapped.written,
+      ``Program.LaneCashBank.idle,``Program.LaneCashBank.paid,
+      ``Program.LaneCashInvoice.decision,``Program.LaneCashAttach.cost,
+      ``Program.LaneCashAttach.build,``Program.LaneCashProvision.fixed,
+      ``Program.LaneCashProvision.debitInput,``Program.LaneCashProvision.before,
+      ``Program.LaneCashWindow.change,``Program.LaneCashWindow.rebuild,
+      ``Program.LaneCashTable.identify,``Program.LaneCashTable.pairOk,
+      ``Program.LaneCashTable.shape,``Program.LaneCashTable.headers,
+      ``Program.LaneCashTable.table,``Program.LaneCashView.projection,
+      ``Program.LaneCashView.names,``Program.LaneCashView.tracking,
+      ``Program.LaneCashView.known,``Program.LaneCashView.view,
+      ``Program.LaneCashCarry.window,``Program.LaneCashCarry.carry,
+      ``Program.LaneCashCarry.afterDebit,``Program.LaneCashAfter.members,
+      ``Program.LaneCashAfter.trace,``Program.LaneCashAfter.result,
+      ``Program.LaneCashPayRun.agreed,``Program.LaneCashPayRun.denied,
+      ``Program.LaneCashPayRun.decision,``Program.LaneCashApplied.join,
+      ``Program.LaneCashApplied.limits,``Program.LaneCashApplied.prepared,
+      ``Program.LaneCashWithdraw.decision,``Program.LaneCashWithdraw.accepted,
+      ``Program.LaneCashWithdraw.sufficient,``Program.LaneCashWithdraw.silent] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
