@@ -80604,3 +80604,445 @@ constructor:
                     (Program.LaneStartWire.logs s.slot ma budget pos
                       (Program.LaneStartFields.cap rt r k pos lane book price lb y.baseLimit) y)) ∧
               Program.OwnerScratch.Below s u u.stackSp
+def Program.LaneStartMarket.marketKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 127978943177069
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr p + 42) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr p + 9) 1
+  Program.MakerAddress.verify p pid buf 3 56
+def Program.LaneStartMarket.fields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p m => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 10) (LeanSVM.AccountView.dataPtr m + 10) 6007
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr p) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6007
+@Program.LaneStartMarket.parts : ∀ {m p pid : LeanSVM.Ptr},
+  Program.LaneStartAccess.marketBinding p m pid = do
+    Program.LaneStartMarket.marketKey p pid
+    Program.LaneStartMarket.fields p m
+@Program.LaneStartMarket.derived : ∀ {s : LeanSVM.SvmState} {p pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name p) k →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.LaneStartMarket.marketKey p pid s) 88
+        (Program.GovernLookup.marketResult s p pid = some k)
+@Program.LaneStartMarket.schema : ∀ {s : LeanSVM.SvmState} {m p : LeanSVM.Ptr} {a ma : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s p a →
+    Program.MakerHeader.Image s m ma →
+      List.length a.data = 83 →
+        List.length ma.data = 1698 →
+          ∀ (t : LeanSVM.SvmState),
+            Program.LaneStartMarket.fields p m s = LeanSVM.SvmStep.ok () t ↔
+              (Venue.CashWire.key a 10 = Venue.CashWire.key ma 10 ∧ Venue.CashWire.byte a 8 = 7) ∧ t = s
+@Program.LaneStartMarket.spec : ∀ {s : LeanSVM.SvmState} {m p pid : LeanSVM.Ptr} {a ma : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env},
+  Program.MakerHeader.Image s p a →
+    Program.MakerHeader.Image s m ma →
+      List.length a.data = 83 →
+        List.length ma.data = 1698 →
+          88 ≤ s.stackSp.toNat →
+            Program.GovernLookup.marketResult s p pid = e.address (Program.LaneStartWire.marketSeeds a) →
+              Program.GovernCheck.Spec s (Program.LaneStartAccess.marketBinding p m pid s) 88
+                (e.address (Program.LaneStartWire.marketSeeds a) = some a.account.key ∧
+                  Venue.CashWire.key a 10 = Venue.CashWire.key ma 10 ∧ Venue.CashWire.byte a 8 = 7)
+def Program.LaneStartBindings.mode : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m => do
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr m) 78
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+def Program.LaneStartBindings.tie : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b k => LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b + 10) (LeanSVM.AccountView.keyPtr k) 2001
+@Program.LaneStartBindings.rootMode : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} {ma : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s m ma →
+    List.length ma.data = 1698 →
+      ∀ (t : LeanSVM.SvmState),
+        Program.LaneStartBindings.mode m s = LeanSVM.SvmStep.ok () t ↔ Venue.CashWire.byte ma 78 = 0 ∧ t = s
+@Program.LaneStartBindings.marketLink : ∀ {s : LeanSVM.SvmState} {k b : LeanSVM.Ptr}
+  {market budget : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s b budget →
+    List.length budget.data = 76 →
+      Program.Address.Stored s (Program.MakerDynamic.name k) market.account.key →
+        ∀ (t : LeanSVM.SvmState),
+          Program.LaneStartBindings.tie b k s = LeanSVM.SvmStep.ok () t ↔
+            Venue.CashWire.key budget 10 = market.account.key ∧ t = s
+@Program.LaneStartBindings.linked : ∀ {s : LeanSVM.SvmState} {r prod code : LeanSVM.Ptr}
+  {reg producer programData : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s r reg →
+    List.length reg.data = 215 →
+      Program.OwnerAdmission.Meta s prod producer →
+        Program.OwnerAdmission.Meta s code programData →
+          ∀ (t : LeanSVM.SvmState),
+            Program.LaneStartAccess.linked r prod code s = LeanSVM.SvmStep.ok () t ↔
+              (Venue.CashWire.key reg 110 = producer.account.key ∧
+                  Venue.CashWire.key reg 142 = programData.account.key) ∧
+                t = s
+def Program.LaneStartBindings.right : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e o r m k b =>
+  Program.LaneEndAuthority.RegOK e o r m ∧
+    Program.MakerExitBound.MarginOK (Program.LaneEndAuthority.env e) o r m ∧
+      Venue.CashWire.byte m 78 = 0 ∧
+        (e.address (Program.LaneStartWire.marketSeeds k) = some k.account.key ∧
+            Venue.CashWire.key k 10 = Venue.CashWire.key m 10 ∧ Venue.CashWire.byte k 8 = 7) ∧
+          Program.LaneEndAuthority.BudgetOK e b k ∧ Venue.CashWire.key b 10 = k.account.key
+@Program.LaneStartBindings.equivalent : ∀ {owner reg ma market budget producer programData : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env} {gov cfg sys : Venue.CashWire.Raw},
+  Program.LaneStartWire.headers e gov owner cfg reg ma market budget sys = true →
+    (Program.LaneStartWire.identities e gov owner cfg reg ma market budget producer programData = true ↔
+      Program.FirmWriteRule.permission e gov cfg = true ∧
+        (Venue.CashWire.key reg 110 = producer.account.key ∧ Venue.CashWire.key reg 142 = programData.account.key) ∧
+          Program.LaneStartBindings.right e owner reg ma market budget)
+structure Program.LaneStartAuthority.Context (s : LeanSVM.SvmState) (o r m k b pid : LeanSVM.Ptr)
+  (e : Program.FirmRule.Env) (owner reg ma market budget : Venue.CashWire.Raw) : Prop
+number of parameters: 13
+fields:
+  Program.LaneStartAuthority.Context.who : Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key
+  Program.LaneStartAuthority.Context.registration : Program.MakerHeader.Image s r reg
+  Program.LaneStartAuthority.Context.root : Program.MakerHeader.Image s m ma
+  Program.LaneStartAuthority.Context.listed : Program.MakerHeader.Image s k market
+  Program.LaneStartAuthority.Context.cap : Program.MakerHeader.Image s b budget
+  Program.LaneStartAuthority.Context.program : Program.Address.Stored s pid e.clearing
+  Program.LaneStartAuthority.Context.mr : s.stackSp.toNat ≤ UInt64.toNat (m + LeanSVM.ABI.accIsWritableOffset)
+  Program.LaneStartAuthority.Context.br : s.stackSp.toNat ≤ UInt64.toNat (b + LeanSVM.ABI.accIsWritableOffset)
+  Program.LaneStartAuthority.Context.mw : s.readU8 (m + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      ma.account.writable = true
+  Program.LaneStartAuthority.Context.bw : s.readU8 (b + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      budget.account.writable = true
+  Program.LaneStartAuthority.Context.room : 392 ≤ s.stackSp.toNat
+  Program.LaneStartAuthority.Context.ms : List.length ma.data = 1698
+  Program.LaneStartAuthority.Context.ks : List.length market.data = 83
+  Program.LaneStartAuthority.Context.bs : List.length budget.data = 76
+  Program.LaneStartAuthority.Context.rs : List.length reg.data = 215
+  Program.LaneStartAuthority.Context.regLookup : Program.MakerExitLookup.regResult s r pid =
+      e.address (Program.MakerExitRequest.registrationSeeds reg)
+  Program.LaneStartAuthority.Context.rootLookup : ∀ (t : LeanSVM.SvmState),
+      Program.GovernInput.Frame s t 88 →
+        Program.MakerExitLookup.marginResult t o r m pid = e.address (Program.MakerExitRequest.marginSeeds owner reg ma)
+  Program.LaneStartAuthority.Context.marketLookup : ∀ (t : LeanSVM.SvmState),
+      Program.GovernInput.Frame s t 192 →
+        Program.GovernLookup.marketResult t k pid = e.address (Program.LaneStartWire.marketSeeds market)
+  Program.LaneStartAuthority.Context.budgetLookup : ∀ (t : LeanSVM.SvmState),
+      Program.GovernInput.Frame s t 280 →
+        Program.LaneEndAddresses.budgetResult t b k pid = e.address (Program.LaneEndWire.budgetSeeds budget market)
+constructor:
+  Program.LaneStartAuthority.Context.mk {s : LeanSVM.SvmState} {o r m k b pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+    {owner reg ma market budget : Venue.CashWire.Raw}
+    (who : Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key)
+    (registration : Program.MakerHeader.Image s r reg) (root : Program.MakerHeader.Image s m ma)
+    (listed : Program.MakerHeader.Image s k market) (cap : Program.MakerHeader.Image s b budget)
+    (program : Program.Address.Stored s pid e.clearing)
+    (mr : s.stackSp.toNat ≤ UInt64.toNat (m + LeanSVM.ABI.accIsWritableOffset))
+    (br : s.stackSp.toNat ≤ UInt64.toNat (b + LeanSVM.ABI.accIsWritableOffset))
+    (mw : s.readU8 (m + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ ma.account.writable = true)
+    (bw : s.readU8 (b + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ budget.account.writable = true)
+    (room : 392 ≤ s.stackSp.toNat) (ms : List.length ma.data = 1698) (ks : List.length market.data = 83)
+    (bs : List.length budget.data = 76) (rs : List.length reg.data = 215)
+    (regLookup : Program.MakerExitLookup.regResult s r pid = e.address (Program.MakerExitRequest.registrationSeeds reg))
+    (rootLookup :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernInput.Frame s t 88 →
+          Program.MakerExitLookup.marginResult t o r m pid =
+            e.address (Program.MakerExitRequest.marginSeeds owner reg ma))
+    (marketLookup :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernInput.Frame s t 192 →
+          Program.GovernLookup.marketResult t k pid = e.address (Program.LaneStartWire.marketSeeds market))
+    (budgetLookup :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernInput.Frame s t 280 →
+          Program.LaneEndAddresses.budgetResult t b k pid = e.address (Program.LaneEndWire.budgetSeeds budget market)) :
+    Program.LaneStartAuthority.Context s o r m k b pid e owner reg ma market budget
+@Program.LaneStartAuthority.spec : ∀ {s : LeanSVM.SvmState} {o r m k b pid : LeanSVM.Ptr}
+  {owner reg ma market budget : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.LaneStartAuthority.Context s o r m k b pid e owner reg ma market budget →
+    Program.GovernCheck.Spec s (Program.LaneStartAccess.identities o r m k b pid s) 392
+      (Program.LaneStartBindings.right e owner reg ma market budget)
+structure Program.LaneStartPublished.Image (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.LaneStartPublished.Image.header : Program.MakerHeader.Image s p a
+  Program.LaneStartPublished.Image.write : s.readU8 (p + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      a.account.writable = true
+  Program.LaneStartPublished.Image.exec : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ a.executable = true
+  Program.LaneStartPublished.Image.w : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsWritableOffset)
+  Program.LaneStartPublished.Image.x : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsExecutableOffset)
+constructor:
+  Program.LaneStartPublished.Image.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+    (header : Program.MakerHeader.Image s p a)
+    (write : s.readU8 (p + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ a.account.writable = true)
+    (exec : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ a.executable = true)
+    (w : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsWritableOffset))
+    (x : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsExecutableOffset)) :
+    Program.LaneStartPublished.Image s p a
+@Program.LaneStartPublished.later : ∀ {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {price : Venue.CashWire.Raw}
+  {used : Nat},
+  Program.LaneStartPublished.Image s a price →
+    Program.GovernInput.Frame s t used → Program.LaneStartPublished.Image t a price
+def Program.LaneStartPublished.Valid : Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun x id n disc =>
+  x.account.writable = false ∧
+    x.executable = false ∧
+      x.account.program = id ∧
+        List.length x.data = UInt64.toNat n ∧
+          List.take 8 x.data = Venue.Wire.encode 8 (UInt64.toNat disc) ∧ Venue.CashWire.byte x 8 = 1
+@Program.LaneStartPublished.header : ∀ {s : LeanSVM.SvmState} {a pid n disc : LeanSVM.Ptr} {price : Venue.CashWire.Raw}
+  {id : Venue.CashAccounts.Key},
+  Program.LaneStartPublished.Image s a price →
+    Program.AccountImage.KeyAt s pid id →
+      9 ≤ UInt64.toNat n →
+        ∀ (t : LeanSVM.SvmState),
+          Program.LaneStartAccess.published a pid n disc s = LeanSVM.SvmStep.ok () t ↔
+            Program.LaneStartPublished.Valid price id n disc ∧ t = s
+def Program.LaneStartSearch.response : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr → Option (Venue.CashAccounts.Key × UInt8) :=
+fun dest bump x =>
+  match x with
+  | LeanSVM.SvmStep.ok rc v =>
+    if (rc == 0) = true then some (Program.BankWire.identity (LeanSVM.Verify.readPubkey v dest), v.readU8 bump)
+    else none
+  | LeanSVM.SvmStep.err code st => none
+def Program.LaneStartSearch.bookArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s r ip =>
+  have base := s.stackSp - 96;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := base, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU64 (base + 48) 1802465122) base 0 (base + 48) 4;
+  have v := Program.OwnerScratch.pair u base 16 (LeanSVM.AccountView.dataPtr r + 46) 32;
+  Program.OwnerScratch.pair v base 32 (LeanSVM.AccountView.keyPtr ip) 32
+def Program.LaneStartSearch.priceArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b =>
+  have base := s.stackSp - 80;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := base, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU64 (base + 32) 435459551856) base 0 (base + 32) 5;
+  Program.OwnerScratch.pair u base 16 (LeanSVM.AccountView.keyPtr b) 32
+def Program.LaneStartSearch.bookStep : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s r ip =>
+  have buf := s.stackSp - 96;
+  LeanSVM.tryFindProgramAddress buf 3 (LeanSVM.AccountView.dataPtr r + 110) (buf + 56) (buf + 88)
+    (Program.LaneStartSearch.bookArgs s r ip)
+def Program.LaneStartSearch.priceStep : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s r b =>
+  have buf := s.stackSp - 80;
+  LeanSVM.tryFindProgramAddress buf 2 (LeanSVM.AccountView.dataPtr r + 110) (buf + 40) (buf + 72)
+    (Program.LaneStartSearch.priceArgs s b)
+def Program.LaneStartSearch.bookResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Option (Venue.CashAccounts.Key × UInt8) :=
+fun s r ip =>
+  Program.LaneStartSearch.response (s.stackSp - 96 + 56) (s.stackSp - 96 + 88) (Program.LaneStartSearch.bookStep s r ip)
+def Program.LaneStartSearch.priceResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Option (Venue.CashAccounts.Key × UInt8) :=
+fun s r b =>
+  Program.LaneStartSearch.response (s.stackSp - 80 + 40) (s.stackSp - 80 + 72) (Program.LaneStartSearch.priceStep s r b)
+@Program.LaneStartSearch.bookFrame : ∀ {s t : LeanSVM.SvmState} {r ip : LeanSVM.Ptr},
+  96 ≤ s.stackSp.toNat →
+    Program.LaneStartSearch.bookStep s r ip = LeanSVM.SvmStep.ok 0 t → Program.GovernInput.Frame s t 96
+@Program.LaneStartSearch.priceFrame : ∀ {s t : LeanSVM.SvmState} {r b : LeanSVM.Ptr},
+  80 ≤ s.stackSp.toNat →
+    Program.LaneStartSearch.priceStep s r b = LeanSVM.SvmStep.ok 0 t → Program.GovernInput.Frame s t 80
+def Program.LaneStartPublishedData.bookFields : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r k ip b buf =>
+  have x := LeanSVM.AccountView.dataPtr r;
+  have y := LeanSVM.AccountView.dataPtr b;
+  do
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr b) 6014
+  let __do_lift ← LeanSVM.loadU8 y 9
+  let __do_lift_1 ← LeanSVM.loadU8 buf 88
+  let __do_lift_2 ← LeanSVM.loadU32 y 138
+  let __do_lift_3 ← LeanSVM.loadU32 x 10
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3) 6014
+  LeanSVM.requireKeyEq (y + 10) (x + 46) 6014
+  LeanSVM.requireKeyEq (y + 42) (x + 14) 6014
+  LeanSVM.requireKeyEq (y + 74) (LeanSVM.AccountView.keyPtr k) 6014
+  LeanSVM.requireKeyEq (y + 106) (LeanSVM.AccountView.keyPtr ip) 6014
+def Program.LaneStartPublishedData.priceFields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b a buf =>
+  have x := LeanSVM.AccountView.dataPtr a;
+  do
+  LeanSVM.requireKeyEq (buf + 40) (LeanSVM.AccountView.keyPtr a) 6014
+  LeanSVM.requireKeyEq (x + 10) (LeanSVM.AccountView.keyPtr b) 6014
+  let __do_lift ← LeanSVM.loadU8 x 9
+  let __do_lift_1 ← LeanSVM.loadU8 buf 72
+  let __do_lift_2 ← LeanSVM.loadU64 x 50
+  let __do_lift_3 ← LeanSVM.loadU64 x 42
+  let __do_lift_4 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr b) 182
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (__do_lift_2 > 0) && __do_lift_3 == __do_lift_4) 6014
+def Program.LaneStartPublishedData.Book : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun r k pos book =>
+  Venue.CashWire.key book 10 = Venue.CashWire.key r 46 ∧
+    Venue.CashWire.key book 42 = Venue.CashWire.key r 14 ∧
+      Venue.CashWire.key book 74 = k.account.key ∧
+        Venue.CashWire.key book 106 = pos.account.key ∧ Venue.Wire.read book.data 138 4 = Venue.Wire.read r.data 10 4
+def Program.LaneStartPublishedData.Price : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun book price =>
+  Venue.CashWire.key price 10 = book.account.key ∧
+    0 < Venue.Wire.read price.data 50 8 ∧ Venue.Wire.read price.data 42 8 = Venue.Wire.read book.data 182 8
+@Program.LaneStartPublishedData.priceData : ∀ {s : LeanSVM.SvmState} {b a : LeanSVM.Ptr}
+  {book price : Venue.CashWire.Raw} {buf : LeanSVM.Ptr},
+  Program.MakerHeader.Image s b book →
+    Program.MakerHeader.Image s a price →
+      List.length book.data = 619 →
+        List.length price.data = 82 →
+          UInt64.toNat (buf + 40) + 32 ≤ 2 ^ 64 →
+            ∀ (t : LeanSVM.SvmState),
+              Program.LaneStartPublishedData.priceFields b a buf s = LeanSVM.SvmStep.ok () t ↔
+                ((Program.BankWire.identity (LeanSVM.Verify.readPubkey s (buf + 40)), s.readU8 (buf + 72)) =
+                      (price.account.key, Venue.CashWire.byte price 9) ∧
+                    Program.LaneStartPublishedData.Price book price) ∧
+                  t = s
+@Program.LaneStartPublishedData.bookData : ∀ {s : LeanSVM.SvmState} {r k ip b : LeanSVM.Ptr}
+  {reg market pos book : Venue.CashWire.Raw} {buf : LeanSVM.Ptr},
+  Program.MakerHeader.Image s r reg →
+    Program.MakerHeader.Image s b book →
+      Program.Address.Stored s (LeanSVM.AccountView.keyPtr k) market.account.key →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr ip) pos.account.key →
+          List.length reg.data = 215 →
+            List.length book.data = 619 →
+              UInt64.toNat (buf + 56) + 32 ≤ 2 ^ 64 →
+                ∀ (t : LeanSVM.SvmState),
+                  Program.LaneStartPublishedData.bookFields r k ip b buf s = LeanSVM.SvmStep.ok () t ↔
+                    ((Program.BankWire.identity (LeanSVM.Verify.readPubkey s (buf + 56)), s.readU8 (buf + 88)) =
+                          (book.account.key, Venue.CashWire.byte book 9) ∧
+                        Program.LaneStartPublishedData.Book reg market pos book) ∧
+                      t = s
+def Program.LaneStartQuery.confirm : LeanSVM.SolanaM Unit → LeanSVM.SvmStep LeanSVM.Ptr → LeanSVM.SvmStep Unit :=
+fun tail x =>
+  match x with
+  | LeanSVM.SvmStep.err c v => LeanSVM.SvmStep.err c v
+  | LeanSVM.SvmStep.ok rc v => if (rc == 0) = true then tail v else LeanSVM.SvmStep.err 6014 v
+@Program.LaneStartQuery.lookup : ∀ {s : LeanSVM.SvmState} {dest bump : LeanSVM.Ptr} {step : LeanSVM.SvmStep LeanSVM.Ptr}
+  {tail : LeanSVM.SolanaM Unit} {used : Nat} {P : Prop} {answer : Venue.CashAccounts.Key × UInt8},
+  (∀ (t : LeanSVM.SvmState), step = LeanSVM.SvmStep.ok 0 t → Program.GovernInput.Frame s t used) →
+    (∀ (t : LeanSVM.SvmState),
+        Program.GovernInput.Frame s t used →
+          ∀ (u : LeanSVM.SvmState),
+            tail t = LeanSVM.SvmStep.ok () u ↔
+              ((Program.BankWire.identity (LeanSVM.Verify.readPubkey t dest), t.readU8 bump) = answer ∧ P) ∧ u = t) →
+      Program.GovernCheck.Spec s (Program.LaneStartQuery.confirm tail step) used
+        (Program.LaneStartSearch.response dest bump step = some answer ∧ P)
+def Program.LaneStartQuery.bookQuery : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r k ip b => do
+  let buf ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 buf 48 1802465122
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr r + 46) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.keyPtr ip) 32
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 3 (LeanSVM.AccountView.dataPtr r + 110) (buf + 56) (buf + 88)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  Program.LaneStartPublishedData.bookFields r k ip b buf
+def Program.LaneStartQuery.priceQuery : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r b a => do
+  let buf ← LeanSVM.stackAlloc 80
+  LeanSVM.storeU64 buf 32 435459551856
+  Program.Owner.seed buf 0 (buf + 32) 5
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr b) 32
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 2 (LeanSVM.AccountView.dataPtr r + 110) (buf + 40) (buf + 72)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  Program.LaneStartPublishedData.priceFields b a buf
+Program.LaneStartQuery.confirmed : ∀ (search : LeanSVM.SolanaM LeanSVM.Ptr) (tail : LeanSVM.SolanaM Unit)
+  (v : LeanSVM.SvmState),
+  (search >>= fun __do_lift => do
+        LeanSVM.SolanaM.require (__do_lift == 0) 6014
+        tail)
+      v =
+    Program.LaneStartQuery.confirm tail (search v)
+@Program.LaneStartQuery.bookCheck : ∀ {s : LeanSVM.SvmState} {r k ip b : LeanSVM.Ptr},
+  Program.LaneStartQuery.bookQuery r k ip b s =
+    Program.LaneStartQuery.confirm (Program.LaneStartPublishedData.bookFields r k ip b (s.stackSp - 96))
+      (Program.LaneStartSearch.bookStep s r ip)
+@Program.LaneStartQuery.priceCheck : ∀ {s : LeanSVM.SvmState} {r b a : LeanSVM.Ptr},
+  Program.LaneStartQuery.priceQuery r b a s =
+    Program.LaneStartQuery.confirm (Program.LaneStartPublishedData.priceFields b a (s.stackSp - 80))
+      (Program.LaneStartSearch.priceStep s r b)
+@[reducible] def Program.LaneStartPublication.bookTag : LeanSVM.Ptr :=
+16020779810598494841
+@[reducible] def Program.LaneStartPublication.priceTag : LeanSVM.Ptr :=
+5415337016868956978
+@Program.LaneStartPublication.bookParts : ∀ {r k ip b : LeanSVM.Ptr},
+  Program.LaneStartAccess.bookBinding r k ip b = do
+    Program.LaneStartAccess.published b (LeanSVM.AccountView.dataPtr r + 110) 619 Program.LaneStartPublication.bookTag
+    Program.LaneStartQuery.bookQuery r k ip b
+@Program.LaneStartPublication.priceParts : ∀ {r b a : LeanSVM.Ptr},
+  Program.LaneStartAccess.priceBinding r b a = do
+    Program.LaneStartAccess.published a (LeanSVM.AccountView.dataPtr r + 110) 82 Program.LaneStartPublication.priceTag
+    Program.LaneStartQuery.priceQuery r b a
+def Program.LaneStartPublication.BoundBook : Program.LaneStartWire.Find →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun find reg market pos book =>
+  Program.LaneStartPublished.Valid book (Venue.CashWire.key reg 110) 619 Program.LaneStartPublication.bookTag ∧
+    find (Venue.CashWire.key reg 110) (Program.LaneStartWire.bookSeeds reg pos) =
+        some (book.account.key, Venue.CashWire.byte book 9) ∧
+      Program.LaneStartPublishedData.Book reg market pos book
+def Program.LaneStartPublication.BoundPrice : Program.LaneStartWire.Find →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun find reg book price =>
+  Program.LaneStartPublished.Valid price (Venue.CashWire.key reg 110) 82 Program.LaneStartPublication.priceTag ∧
+    find (Venue.CashWire.key reg 110) (Program.MakerInitRule.priceSeeds book) =
+        some (price.account.key, Venue.CashWire.byte price 9) ∧
+      Program.LaneStartPublishedData.Price book price
+@Program.LaneStartPublication.equivalent : ∀ {reg market pos book price : Venue.CashWire.Raw}
+  {find : Program.LaneStartWire.Find},
+  Program.LaneStartWire.publications find reg market pos book price = true ↔
+    Program.LaneStartPublication.BoundBook find reg market pos book ∧
+      Program.LaneStartPublication.BoundPrice find reg book price
+@Program.LaneStartPublication.bookSpec : ∀ {s : LeanSVM.SvmState} {r k ip b : LeanSVM.Ptr}
+  {reg market pos book : Venue.CashWire.Raw} {find : Program.LaneStartWire.Find},
+  Program.MakerHeader.Image s r reg →
+    Program.LaneStartPublished.Image s b book →
+      Program.Address.Stored s (LeanSVM.AccountView.keyPtr k) market.account.key →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr ip) pos.account.key →
+          List.length reg.data = 215 →
+            96 ≤ s.stackSp.toNat →
+              Program.LaneStartSearch.bookResult s r ip =
+                  find (Venue.CashWire.key reg 110) (Program.LaneStartWire.bookSeeds reg pos) →
+                Program.GovernCheck.Spec s (Program.LaneStartAccess.bookBinding r k ip b s) 96
+                  (Program.LaneStartPublication.BoundBook find reg market pos book)
+@Program.LaneStartPublication.priceSpec : ∀ {s : LeanSVM.SvmState} {r b a : LeanSVM.Ptr}
+  {reg book price : Venue.CashWire.Raw} {find : Program.LaneStartWire.Find},
+  Program.MakerHeader.Image s r reg →
+    Program.MakerHeader.Image s b book →
+      Program.LaneStartPublished.Image s a price →
+        List.length reg.data = 215 →
+          List.length book.data = 619 →
+            80 ≤ s.stackSp.toNat →
+              Program.LaneStartSearch.priceResult s r b =
+                  find (Venue.CashWire.key reg 110) (Program.MakerInitRule.priceSeeds book) →
+                Program.GovernCheck.Spec s (Program.LaneStartAccess.priceBinding r b a s) 80
+                  (Program.LaneStartPublication.BoundPrice find reg book price)
+def Program.LaneStartPublication.check : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r k ip b a => do
+  Program.LaneStartAccess.bookBinding r k ip b
+  Program.LaneStartAccess.priceBinding r b a
+@Program.LaneStartPublication.checked : ∀ {s : LeanSVM.SvmState} {r k ip b a : LeanSVM.Ptr}
+  {reg market pos book price : Venue.CashWire.Raw} {find : Program.LaneStartWire.Find},
+  Program.MakerHeader.Image s r reg →
+    Program.LaneStartPublished.Image s b book →
+      Program.LaneStartPublished.Image s a price →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr k) market.account.key →
+          Program.Address.Stored s (LeanSVM.AccountView.keyPtr ip) pos.account.key →
+            List.length reg.data = 215 →
+              176 ≤ s.stackSp.toNat →
+                Program.LaneStartSearch.bookResult s r ip =
+                    find (Venue.CashWire.key reg 110) (Program.LaneStartWire.bookSeeds reg pos) →
+                  (∀ (t : LeanSVM.SvmState),
+                      Program.GovernInput.Frame s t 96 →
+                        Program.LaneStartSearch.priceResult t r b =
+                          find (Venue.CashWire.key reg 110) (Program.MakerInitRule.priceSeeds book)) →
+                    Program.GovernCheck.Spec s (Program.LaneStartPublication.check r k ip b a s) 176
+                      (Program.LaneStartWire.publications find reg market pos book price = true)

@@ -578,7 +578,10 @@ run_cmd do
             `LaneStartRequests,`LaneStartEffect,`LaneStartCapacity,
             `LaneStartDebit,`LaneStartChildren,`LaneStartFund,
             `LaneStartWrite,`LaneStartPosition,`LaneStartBudgetLog,
-            `LaneStartFields,`LaneStartMovement,`LaneStartEvents].contains mod do continue
+            `LaneStartFields,`LaneStartMovement,`LaneStartEvents,
+            `LaneStartMarket,`LaneStartBindings,`LaneStartAuthority,
+            `LaneStartPublished,`LaneStartSearch,`LaneStartPublishedData,
+            `LaneStartQuery,`LaneStartPublication].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3460,5 +3463,18 @@ run_cmd do
       ``Program.LaneStartFields.cashField,``Program.LaneStartFields.margin,
       ``Program.LaneStartFields.budget,``Program.LaneStartMovement.keys,
       ``Program.LaneStartMovement.amounts,``Program.LaneStartMovement.movement,
-      ``Program.LaneStartMovement.inputs,``Program.LaneStartEvents.ordered] do
+      ``Program.LaneStartMovement.inputs,``Program.LaneStartEvents.ordered,
+      ``Program.LaneStartMarket.parts,``Program.LaneStartMarket.derived,
+      ``Program.LaneStartMarket.schema,``Program.LaneStartMarket.spec,
+      ``Program.LaneStartBindings.rootMode,``Program.LaneStartBindings.marketLink,
+      ``Program.LaneStartBindings.linked,``Program.LaneStartBindings.equivalent,
+      ``Program.LaneStartAuthority.spec,``Program.LaneStartPublished.later,
+      ``Program.LaneStartPublished.header,``Program.LaneStartSearch.bookFrame,
+      ``Program.LaneStartSearch.priceFrame,``Program.LaneStartPublishedData.priceData,
+      ``Program.LaneStartPublishedData.bookData,``Program.LaneStartQuery.lookup,
+      ``Program.LaneStartQuery.confirmed,``Program.LaneStartQuery.bookCheck,
+      ``Program.LaneStartQuery.priceCheck,``Program.LaneStartPublication.bookParts,
+      ``Program.LaneStartPublication.priceParts,``Program.LaneStartPublication.equivalent,
+      ``Program.LaneStartPublication.bookSpec,``Program.LaneStartPublication.priceSpec,
+      ``Program.LaneStartPublication.checked] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
