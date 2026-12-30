@@ -590,7 +590,10 @@ run_cmd do
             `LaneStartImages,`LaneStartSaved,`LaneStartFinish,
             `LaneStartTarget,`LaneStartPosted,`LaneStartLedger,
             `LaneStartDecision,`LaneStartRun,`LaneStartReceipt,
-            `LaneStartPrediction,`LaneStartBank,`LaneStartOutcome].contains mod do continue
+            `LaneStartPrediction,`LaneStartBank,`LaneStartOutcome,
+            `LaneStartOriginal,`LaneStartReadOnly,`LaneStartAliasAuth,
+            `LaneStartAliasCode,`LaneStartAliasBook,`LaneStartDistinct,
+            `LaneStartKeys,`LaneStartCompare,`LaneStartProjected].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2228,8 +2231,12 @@ run_cmd do
       ``Program.BankSetupFresh.required,``Program.BankSetupRisk.unique,
       ``Program.BankSetupRisk.input,``Program.BankSetupRisk.required,
       ``Program.BankSetupRisk.alias,``Program.BankSetupSpace.growth,
-      ``Program.BankSetupSpace.coin,``Program.BankSetupSpace.pay,
-      ``Program.BankSetupSpace.before,``Program.BankSetupSpace.key,
+      ``Program.BankSetupSpace.coin,``Program.BankSetupSpace.pay] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankSetupSpace.before,``Program.BankSetupSpace.key,
       ``Program.BankSetupSpace.boundary,``Program.BankSetupSpace.separate,
       ``Program.BankSetupSpace.message,``Program.BankSetupSearch.rentBytes,
       ``Program.BankSetupSearch.schedule,``Program.BankSetupSearch.level,
@@ -2378,8 +2385,12 @@ run_cmd do
       ``Program.BankExecWindow.readLayout,``Program.BankExecStart.start,
       ``Program.BankExecStart.fresh,``Program.BankExecStart.user,
       ``Program.BankExecStart.layout,``Program.BankExecStart.prepared,
-      ``Program.BankExecStart.mapping,``Program.BankExecCross.unique,
-      ``Program.BankExecCross.required,``Program.BankExecCross.link,
+      ``Program.BankExecStart.mapping,``Program.BankExecCross.unique] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankExecCross.required,``Program.BankExecCross.link,
       ``Program.BankExecReport.write,``Program.BankExecReport.settled,
       ``Program.BankExecOutcome.decision,``Program.BankExecOutcome.refused,
       ``Program.BankExecOutcome.complete,``Program.BankExecOutcome.settled,
@@ -2528,8 +2539,12 @@ run_cmd do
       ``Program.BankCashOrder.space,``Program.BankCashAdmission.admission,
       ``Program.BankCashAdmission.ordinary,``Program.BankCashAdmission.applied,
       ``Program.BankCashDirect.route,``Program.BankCashImage.updated,
-      ``Program.BankCashImage.preserve,``Program.BankCashImage.postRows,
-      ``Program.BankCashTerms.valid,``Program.BankCashTerms.terms,
+      ``Program.BankCashImage.preserve,``Program.BankCashImage.postRows] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankCashTerms.valid,``Program.BankCashTerms.terms,
       ``Program.BankCashDecision.committed,``Program.BankCashDecision.accepts,
       ``Program.BankCashHost.inventory,``Program.BankCashHost.nine,
       ``Program.BankCashHost.dispatched,``Program.BankCashHost.settled,
@@ -2678,8 +2693,12 @@ run_cmd do
       ``Program.BankReleasePrior.decision,``Program.BankReleasePrevious.moved,
       ``Program.BankReleasePrevious.visit,``Program.BankReleasePrevious.decideOld,
       ``Program.BankReleaseAt.needed,``Program.BankReleaseAt.reach,
-      ``Program.BankReleaseAt.atPayment,``Program.BankReleaseAt.refused,
-      ``Program.BankReleaseSnapshot.accounts,``Program.BankReleaseSnapshot.resolved,
+      ``Program.BankReleaseAt.atPayment,``Program.BankReleaseAt.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankReleaseSnapshot.accounts,``Program.BankReleaseSnapshot.resolved,
       ``Program.BankReleaseSnapshot.input,``Program.BankReleaseSnapshot.carry,
       ``Program.BankReleaseSnapshot.pointer,``Program.BankReleaseOldView.top,
       ``Program.BankReleaseOldView.seen,``Program.BankReleaseOldView.program,
@@ -2828,8 +2847,12 @@ run_cmd do
       ``Program.MakerRegionRule.carried,``Program.MakerRegionInput.step,
       ``Program.MakerRegionInput.before,``Program.MakerRegionInput.inputs,
       ``Program.MakerLadderStep.range,``Program.MakerLadderStep.region,
-      ``Program.MakerLadderStep.checked,``Program.MakerLadder.unroll,
-      ``Program.MakerLadder.all,``Program.MakerLadder.complete,
+      ``Program.MakerLadderStep.checked,``Program.MakerLadder.unroll] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.MakerLadder.all,``Program.MakerLadder.complete,
       ``Program.MakerShapeRead.byteAt,``Program.MakerShapeRead.shift,
       ``Program.MakerShapeRead.target,``Program.MakerShapeRead.guard,
       ``Program.MakerShapeFull.runShape,``Program.MakerShapeFull.both,
@@ -2978,8 +3001,12 @@ run_cmd do
       ``Program.MakerExitComplete.refused,``Program.MakerExitComplete.noReuse,
       ``Program.FirmRule.decision,``Program.FirmRule.size,
       ``Program.FirmRule.counter,``Program.FirmLookup.lookup,
-      ``Program.FirmLookup.silent,``Program.FirmLookup.parts,
-      ``Program.FirmLookup.supported,``Program.FirmGate.check,
+      ``Program.FirmLookup.silent,``Program.FirmLookup.parts] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.FirmLookup.supported,``Program.FirmGate.check,
       ``Program.FirmGate.checked,``Program.FirmGate.quiet,
       ``Program.FirmGate.marker,``Program.FirmRoute.small,
       ``Program.FirmRoute.select,``Program.FirmRoute.dispatch,
@@ -3128,8 +3155,12 @@ run_cmd do
       ``Program.FirmEnrollProjection.denied,``Program.FirmEnrollProjection.cash,
       ``Program.FirmEnrollCalls.attempts,``Program.FirmEnrollComplete.receipt,
       ``Program.FirmEnrollComplete.committed,``Program.FirmEnrollComplete.accepted,
-      ``Program.FirmEnrollComplete.refused,``Program.FirmEnrollComplete.conserved,
-      ``Program.LaneEndCredit.split,``Program.LaneEndCredit.threshold,
+      ``Program.FirmEnrollComplete.refused,``Program.FirmEnrollComplete.conserved] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.LaneEndCredit.split,``Program.LaneEndCredit.threshold,
       ``Program.LaneEndCredit.machine,``Program.LaneEndCredit.decision,
       ``Program.LaneEndCredit.conserved,``Program.LaneEndCredit.bounded,
       ``Program.LaneEndMoney.decision,``Program.LaneEndMoney.refusal,
@@ -3278,8 +3309,12 @@ run_cmd do
       ``Program.LaneEndRebase.residual,``Program.LaneEndRebase.keys,
       ``Program.LaneEndRebase.images,``Program.LaneEndAfterPay.needs,
       ``Program.LaneEndAfterPay.silent,``Program.LaneEndAfterPay.funded,
-      ``Program.LaneEndAfterPay.early,``Program.LaneEndAfterPay.done,
-      ``Program.LaneEndAfterPay.denied,``Program.LaneEndPosted.transfer,
+      ``Program.LaneEndAfterPay.early,``Program.LaneEndAfterPay.done] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.LaneEndAfterPay.denied,``Program.LaneEndPosted.transfer,
       ``Program.LaneEndPosted.untouched,``Program.LaneEndPosted.posted,
       ``Program.LaneEndPosted.length,``Program.LaneEndPosted.preserved,
       ``Program.LaneEndRowBank.extra,``Program.LaneEndRowBank.terms,
@@ -3428,8 +3463,12 @@ run_cmd do
       ``Program.ProducerReceipt.silent,``Program.ProducerReceipt.success,
       ``Program.ProducerReceipt.failure,``Program.ProducerComplete.complete,
       ``Program.ProducerComplete.committed,``Program.ProducerComplete.floor,
-      ``Program.ProducerComplete.accepted,``Program.ProducerComplete.refused,
-      ``Program.ProducerComplete.conserved,
+      ``Program.ProducerComplete.accepted,``Program.ProducerComplete.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.ProducerComplete.conserved,
       ``Program.ProducerAliases.unique,``Program.ProducerAliases.duplicate,
       ``Program.ProducerOriginal.header,``Program.ProducerOriginal.early,
       ``Program.ProducerOriginal.marker,``Program.ProducerOriginal.address,
@@ -3542,5 +3581,22 @@ run_cmd do
       ``Program.LaneStartBank.matched,``Program.LaneStartBank.committed,
       ``Program.LaneStartOutcome.enough,``Program.LaneStartOutcome.actual,
       ``Program.LaneStartOutcome.attempted,``Program.LaneStartOutcome.committed,
-      ``Program.LaneStartOutcome.refused,``Program.LaneStartOutcome.conserved] do
+      ``Program.LaneStartOutcome.refused,``Program.LaneStartOutcome.conserved,
+      ``Program.LaneStartOriginal.header,
+      ``Program.LaneStartOriginal.writable,``Program.LaneStartOriginal.early,
+      ``Program.LaneStartOriginal.marker,``Program.LaneStartOriginal.address,
+      ``Program.LaneStartReadOnly.protocol,``Program.LaneStartReadOnly.registration,
+      ``Program.LaneStartReadOnly.root,``Program.LaneStartReadOnly.marketStep,
+      ``Program.LaneStartReadOnly.capacity,``Program.LaneStartAliasAuth.auth,
+      ``Program.LaneStartAliasCode.beyond,``Program.LaneStartAliasCode.view,
+      ``Program.LaneStartAliasCode.digest,``Program.LaneStartAliasCode.lateStep,
+      ``Program.LaneStartAliasBook.header,``Program.LaneStartAliasBook.bookStepFrame,
+      ``Program.LaneStartAliasBook.both,``Program.LaneStartAliasBook.moved,
+      ``Program.LaneStartDistinct.unique,``Program.LaneStartKeys.original,
+      ``Program.LaneStartKeys.refused,``Program.LaneStartKeys.names,
+      ``Program.LaneStartKeys.input,``Program.LaneStartCompare.distinct,
+      ``Program.LaneStartCompare.duplicate,``Program.LaneStartCompare.same,
+      ``Program.LaneStartProjected.complete,``Program.LaneStartProjected.committed,
+      ``Program.LaneStartProjected.accepted,``Program.LaneStartProjected.refused,
+      ``Program.LaneStartProjected.conserved] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
