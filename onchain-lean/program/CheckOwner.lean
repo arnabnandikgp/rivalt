@@ -551,7 +551,10 @@ run_cmd do
             `LaneEndAddresses,`LaneEndLinks,`LaneEndAuthority,
             `LaneEndFront,`LaneEndPrepare,`LaneEndQuiet,
             `LaneEndAdmission,`LaneEndInvoke,`LaneEndRoute,
-            `LaneEndSigned].contains mod do continue
+            `LaneEndSigned,
+            `LaneEndProbe,`LaneEndSeen,`LaneEndSeenCash,
+            `LaneEndBeforeLog,`LaneEndAliasTail,`LaneEndFixed,
+            `LaneEndAliases,`LaneEndProjected].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3304,5 +3307,25 @@ run_cmd do
       ``Program.LaneEndRoute.tagged,``Program.LaneEndRoute.wrong,
       ``Program.LaneEndSigned.fewRecords,``Program.LaneEndSigned.wrongSelector,
       ``Program.LaneEndSigned.selected,``Program.LaneEndSigned.complete,
-      ``Program.LaneEndSigned.accepted,``Program.LaneEndSigned.refused] do
+      ``Program.LaneEndSigned.accepted,``Program.LaneEndSigned.refused,
+      ``Program.LaneEndProbe.readonly,``Program.LaneEndProbe.guardRead,
+      ``Program.LaneEndProbe.derived,``Program.LaneEndSeen.address,
+      ``Program.LaneEndSeen.seen,``Program.LaneEndSeen.later,
+      ``Program.LaneEndSeen.margin,``Program.LaneEndSeen.owner,
+      ``Program.LaneEndSeenCash.domain,``Program.LaneEndSeenCash.cash,
+      ``Program.LaneEndSeenCash.ledger,``Program.LaneEndBeforeLog.quietCredit,
+      ``Program.LaneEndBeforeLog.quietUpdate,``Program.LaneEndBeforeLog.stopped,
+      ``Program.LaneEndBeforeLog.positiveFailure,``Program.LaneEndBeforeLog.quiet,
+      ``Program.LaneEndBeforeLog.noLog,``Program.LaneEndBeforeLog.one,
+      ``Program.LaneEndBeforeLog.three,``Program.LaneEndBeforeLog.finalization,
+      ``Program.LaneEndBeforeLog.row,``Program.LaneEndAliasTail.row,
+      ``Program.LaneEndAliasTail.valid,``Program.LaneEndAliasTail.refused,
+      ``Program.LaneEndAliasTail.silent,``Program.LaneEndFixed.front,
+      ``Program.LaneEndFixed.header,``Program.LaneEndFixed.version,
+      ``Program.LaneEndFixed.budgetFrame,``Program.LaneEndFixed.original,
+      ``Program.LaneEndAliases.tail,``Program.LaneEndAliases.tagged,
+      ``Program.LaneEndAliases.refused,``Program.LaneEndProjected.original,
+      ``Program.LaneEndProjected.names,``Program.LaneEndProjected.noDuplicates,
+      ``Program.LaneEndProjected.rejected,``Program.LaneEndProjected.complete,
+      ``Program.LaneEndProjected.accepted,``Program.LaneEndProjected.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
