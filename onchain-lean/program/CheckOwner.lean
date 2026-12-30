@@ -658,7 +658,10 @@ run_cmd do
             `LaneCashSubtract,`LaneCashCellCount,`LaneCashReduced,
             `LaneCashRemoval,`LaneCashScratch,`LaneCashMarked,
             `LaneCashPriorCell,`LaneCashOldVisit,`LaneCashOldFrame,
-            `LaneCashLivePrior].contains mod do continue
+            `LaneCashLivePrior,
+            `LaneCashPageJournal,`LaneCashDestinationRule,`LaneCashLiveDirectory,
+            `LaneCashLiveMask,`LaneCashNewVisit,`LaneCashNewFrame,
+            `LaneCashLanding].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1614,7 +1617,8 @@ run_cmd do
       ``Program.TickRecord.inactive,``Program.TickRecord.ready,
       ``Program.TickMigrate.written,``Program.TickMigrate.decision,
       ``Program.TickMigrate.receipt,``Program.TickDirectory.header,
-      ``Program.TickDirectory.preserved,``Program.TickDirectory.lookup,
+      ``Program.TickDirectory.preserved,``Program.TickDirectory.sameHeader,
+      ``Program.TickDirectory.lookup,
       ``Program.TickDirectory.updated,``Program.TickDirectory.found,
       ``Program.TickAdmission.acceptsInsert,``Program.TickAdmission.acceptsRemoval,
       ``Program.TickAdmission.same,``Program.TickAdmission.different,
@@ -3971,5 +3975,17 @@ run_cmd do
       ``Program.LaneCashOldVisit.depth,``Program.LaneCashOldVisit.loaded,
       ``Program.LaneCashOldFrame.effect,``Program.LaneCashOldFrame.pointer,
       ``Program.LaneCashOldFrame.bankAfter,``Program.LaneCashOldFrame.member,
-      ``Program.LaneCashLivePrior.finish,``Program.LaneCashLivePrior.decision] do
+      ``Program.LaneCashLivePrior.finish,``Program.LaneCashLivePrior.decision,
+      ``Program.LaneCashPageJournal.sizes,``Program.LaneCashPageJournal.unchanged,
+      ``Program.LaneCashPageJournal.back,``Program.LaneCashPageJournal.prior,
+      ``Program.LaneCashDestinationRule.indexed,``Program.LaneCashDestinationRule.cached,
+      ``Program.LaneCashDestinationRule.required,``Program.LaneCashLiveDirectory.original,
+      ``Program.LaneCashLiveDirectory.agreed,``Program.LaneCashLiveMask.keys,
+      ``Program.LaneCashLiveMask.mask,``Program.LaneCashLiveMask.spec,
+      ``Program.LaneCashNewVisit.key,``Program.LaneCashNewVisit.length,
+      ``Program.LaneCashNewVisit.decision,``Program.LaneCashNewFrame.change,
+      ``Program.LaneCashNewFrame.inputs,``Program.LaneCashNewFrame.link,
+      ``Program.LaneCashNewFrame.test,``Program.LaneCashNewFrame.bankAfter,
+      ``Program.LaneCashLanding.missing,``Program.LaneCashLanding.reached,
+      ``Program.LaneCashLanding.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
