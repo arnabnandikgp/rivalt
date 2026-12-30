@@ -68700,3 +68700,261 @@ fun x y =>
                   Program.FirmInstall.terms p q (UInt64.ofNat (Program.FirmDecode.size x)) s = LeanSVM.SvmStep.ok () t ∧
                     Program.FundChunk.Chunk s t p 1750
                       (List.take 187 book ++ Program.FirmReplace.payload (List.drop 187 book) x)
+def Program.FirmBuild.head : Venue.CashWire.Raw → Venue.Wire.Bytes → List UInt8 :=
+fun book x =>
+  List.take 74 book.data ++ List.take 32 x ++ Venue.Wire.encode 8 ((Venue.CashWire.word book 106).toNat + 1) ++
+      Venue.Wire.encode 8 ((Venue.CashWire.word book 114).toNat + 1) ++
+    Program.MakerInitRule.part book.data 122 8
+def Program.FirmBuild.prefixBytes : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Nat → Nat → List UInt8 :=
+fun e book x lo hi =>
+  Program.FirmBuild.head book x ++ Program.MakerInitRule.part x 32 8 ++ Venue.Wire.encode 8 lo ++
+            Venue.Wire.encode 8 hi ++
+          Venue.Wire.encode 8 e.slot.toNat ++
+        Venue.Wire.encode 8 e.time.toNat ++
+      Program.MakerInitRule.part x 40 16 ++
+    [1]
+@Program.FirmBuild.still : ∀ {s : LeanSVM.SvmState} {b : LeanSVM.Ptr} {n : Nat} {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s b x → List.length x = n → Program.FundChunk.Chunk s s b n x
+@Program.FirmBuild.push : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {i : Nat} {y : Venue.Wire.Bytes},
+  Program.FundChunk.Chunk s t b i y →
+    UInt64.toNat b + 1750 ≤ 2 ^ 64 →
+      i + 8 ≤ 1750 →
+        ∀ (v : LeanSVM.Ptr),
+          Program.FundChunk.Chunk s (t.writeU64 (b + UInt64.ofNat i) v) b (i + 8)
+            (y ++ Venue.Wire.encode 8 (UInt64.toNat v))
+def Program.FirmBuild.start : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b p gen seq => do
+  LeanSVM.memcpy (b + 74) p 32
+  LeanSVM.storeU64 b 106 (gen + 1)
+  LeanSVM.storeU64 b 114 (seq + 1)
+@Program.FirmBuild.run : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s b book.data →
+    List.length book.data = 1750 →
+      Program.OwnerImage.BytesAt s p x →
+        56 ≤ List.length x →
+          UInt64.toNat b + 1750 ≤ UInt64.toNat p →
+            Program.FirmRule.room book false = true →
+              ∃ t,
+                Program.FirmBuild.start b p (Venue.CashWire.word book 106) (Venue.CashWire.word book 114) s =
+                    LeanSVM.SvmStep.ok () t ∧
+                  Program.FundChunk.Chunk s t b 130 (Program.FirmBuild.head book x)
+def Program.FirmStamp.stamp : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b p clk low high => do
+  let __do_lift ← LeanSVM.loadU64 p 32
+  LeanSVM.storeU64 b 130 __do_lift
+  LeanSVM.storeU64 b 138 low
+  LeanSVM.storeU64 b 146 high
+  let __do_lift ← LeanSVM.loadU64 clk
+  LeanSVM.storeU64 b 154 __do_lift
+  let __do_lift ← LeanSVM.loadU64 clk 32
+  LeanSVM.storeU64 b 162 __do_lift
+  LeanSVM.memcpy (b + 170) (p + 40) 16
+  LeanSVM.storeU8 b 186 1
+@Program.FirmStamp.read : ∀ {s t : LeanSVM.SvmState} {b clk : LeanSVM.Ptr} {i : Nat} {y : Venue.Wire.Bytes}
+  {v : LeanSVM.Ptr},
+  Program.FundChunk.Chunk s t b i y → s.readU64 clk = v → UInt64.toNat clk + 8 ≤ UInt64.toNat b → t.readU64 clk = v
+@Program.FirmStamp.run : ∀ {s t : LeanSVM.SvmState} {b p clk : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {lo hi : Nat},
+  Program.FundChunk.Chunk s t b 130 (Program.FirmBuild.head book x) →
+    Program.OwnerImage.BytesAt s p x →
+      56 ≤ List.length x →
+        UInt64.toNat b + 1750 ≤ UInt64.toNat p →
+          UInt64.toNat clk + 40 ≤ UInt64.toNat b →
+            s.readU64 clk = e.slot →
+              s.readU64 (clk + 32) = e.time →
+                lo < 2 ^ 64 →
+                  hi < 2 ^ 64 →
+                    ∃ u,
+                      Program.FirmStamp.stamp b p clk (UInt64.ofNat lo) (UInt64.ofNat hi) t = LeanSVM.SvmStep.ok () u ∧
+                        Program.FundChunk.Chunk s u b 187 (Program.FirmBuild.prefixBytes e book x lo hi)
+def Program.FirmHeaderWrite.repr : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Nat → Nat → List UInt8 :=
+fun e book x lo hi => Program.FirmBuild.prefixBytes e book x lo hi ++ List.drop 187 book.data
+@Program.FirmHeaderWrite.length : ∀ {book : Venue.CashWire.Raw} {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env}
+  {lo hi : Nat},
+  List.length book.data = 1750 → 56 ≤ List.length x → (Program.FirmBuild.prefixBytes e book x lo hi).length = 187
+@Program.FirmHeaderWrite.stored : ∀ {s : LeanSVM.SvmState} {b p clk : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {lo hi : Nat},
+  Program.OwnerImage.BytesAt s b book.data →
+    List.length book.data = 1750 →
+      Program.OwnerImage.BytesAt s p x →
+        56 ≤ List.length x →
+          UInt64.toNat b + 1750 ≤ UInt64.toNat p →
+            Program.FirmRule.room book false = true →
+              UInt64.toNat clk + 40 ≤ UInt64.toNat b →
+                s.readU64 clk = e.slot →
+                  s.readU64 (clk + 32) = e.time →
+                    lo < 2 ^ 64 →
+                      hi < 2 ^ 64 →
+                        ∃ t u,
+                          Program.FirmBuild.start b p (Venue.CashWire.word book 106) (Venue.CashWire.word book 114) s =
+                              LeanSVM.SvmStep.ok () t ∧
+                            Program.FirmStamp.stamp b p clk (UInt64.ofNat lo) (UInt64.ofNat hi) t =
+                                LeanSVM.SvmStep.ok () u ∧
+                              Program.FundChunk.Chunk s u b 1750 (Program.FirmHeaderWrite.repr e book x lo hi)
+def Program.FirmDepthWrite.before : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Nat → Nat → List UInt8 :=
+fun e book x lo hi =>
+  Program.FirmBuild.prefixBytes e book x lo hi ++ Program.FirmReplace.payload (List.drop 187 book.data) (List.drop 56 x)
+@Program.FirmDepthWrite.installed : ∀ {book : Venue.CashWire.Raw} {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env}
+  {depth : LeanSVM.Ptr} {lo hi : Nat},
+  List.length book.data = 1750 →
+    56 ≤ List.length x →
+      Venue.Wire.write64 (Program.FirmDepthWrite.before e book x lo hi) 122 depth =
+        (Program.FirmReplace.image e book x depth lo hi).data
+@Program.FirmDepthWrite.write : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {lo hi : Nat},
+  Program.FundChunk.Chunk s t b 1750 (Program.FirmDepthWrite.before e book x lo hi) →
+    List.length book.data = 1750 →
+      56 ≤ List.length x →
+        ∀ (depth : LeanSVM.Ptr),
+          Program.FundChunk.Chunk s (t.writeU64 (b + 122) depth) b 1750
+            (Program.FirmReplace.image e book x depth lo hi).data
+structure Program.FirmCommit.Input (s : LeanSVM.SvmState) (b p clk : LeanSVM.Ptr) (book : Venue.CashWire.Raw)
+  (x : Venue.Wire.Bytes) (e : Program.FirmRule.Env) : Prop
+number of parameters: 7
+fields:
+  Program.FirmCommit.Input.im : Program.OwnerImage.BytesAt s b book.data
+  Program.FirmCommit.Input.sz : List.length book.data = 1750
+  Program.FirmCommit.Input.data : Program.OwnerImage.BytesAt s p x
+  Program.FirmCommit.Input.apart : UInt64.toNat b + 1750 ≤ UInt64.toNat p
+  Program.FirmCommit.Input.below : UInt64.toNat clk + 40 ≤ UInt64.toNat b
+  Program.FirmCommit.Input.slot : s.readU64 clk = e.slot
+  Program.FirmCommit.Input.time : s.readU64 (clk + 32) = e.time
+  Program.FirmCommit.Input.old : Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563
+constructor:
+  Program.FirmCommit.Input.mk {s : LeanSVM.SvmState} {b p clk : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+    {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} (im : Program.OwnerImage.BytesAt s b book.data)
+    (sz : List.length book.data = 1750) (data : Program.OwnerImage.BytesAt s p x)
+    (apart : UInt64.toNat b + 1750 ≤ UInt64.toNat p) (below : UInt64.toNat clk + 40 ≤ UInt64.toNat b)
+    (slot : s.readU64 clk = e.slot) (time : s.readU64 (clk + 32) = e.time)
+    (old : Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563) : Program.FirmCommit.Input s b p clk book x e
+Program.FirmCommit.split : ∀ (b p n clk low high : LeanSVM.Ptr),
+  Program.FirmInstall.commit b p n clk low high = do
+    let gen ← LeanSVM.loadU64 b 106
+    let seq ← LeanSVM.loadU64 b 114
+    LeanSVM.SolanaM.require (gen != 18446744073709551615 && seq != 18446744073709551615) 6010
+    Program.FirmBuild.start b p gen seq
+    Program.FirmStamp.stamp b p clk low high
+    Program.FirmInstall.terms b p n
+@Program.FirmCommit.run : ∀ {s : LeanSVM.SvmState} {b p clk : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {lo hi : Nat},
+  Program.FirmCommit.Input s b p clk book x e →
+    Program.FirmDecode.readBounds (List.drop 56 x) = some (lo, hi) →
+      Program.FirmRule.room book false = true →
+        ∃ u,
+          Program.FirmInstall.commit b p (UInt64.ofNat (Program.FirmDecode.size (List.drop 56 x))) clk (UInt64.ofNat lo)
+                (UInt64.ofNat hi) s =
+              LeanSVM.SvmStep.ok () u ∧
+            Program.FundChunk.Chunk s u b 1750 (Program.FirmDepthWrite.before e book x lo hi)
+def Program.FirmLive.live : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.Ptr → Nat → Nat → Bool :=
+fun e book x expected lo hi =>
+  Venue.CashWire.word book 114 == expected && decide (lo ≤ (Program.FirmRule.value x 32).toNat) &&
+        decide ((Program.FirmRule.value x 32).toNat ≤ hi) &&
+      decide (e.slot < Program.FirmRule.value x 40) &&
+    decide (e.time.toBitVec.toInt < (Program.FirmRule.value x 48).toBitVec.toInt)
+@Program.FirmLive.permission : ∀ {book : Venue.CashWire.Raw} {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env}
+  {lo hi : Nat} {expected : LeanSVM.Ptr},
+  Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563 →
+    Program.FirmReplace.allowed e book x expected lo hi =
+      (Program.FirmLive.live e book x expected lo hi && Program.FirmRule.room book false)
+@Program.FirmLive.overflow : ∀ {s : LeanSVM.SvmState} {b p clk : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  Program.FirmCommit.Input s b p clk book x e →
+    Program.FirmRule.room book false ≠ true →
+      ∀ (n low high : LeanSVM.Ptr), Program.FirmInstall.commit b p n clk low high s = LeanSVM.SvmStep.err 6010 s
+@Program.FirmLive.check : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {lo hi : Nat} {expected : LeanSVM.Ptr},
+  Program.FirmCommit.Input (Program.MakerClock.stamp s) b p (Program.MakerClock.ptr s) book x e →
+    LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+        LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) →
+      56 ≤ List.length x →
+        lo < 2 ^ 64 →
+          hi < 2 ^ 64 →
+            Program.FirmInstall.finish b p (UInt64.ofNat (56 + Program.FirmDecode.size (List.drop 56 x))) expected
+                (UInt64.ofNat lo) (UInt64.ofNat hi) s =
+              if Program.FirmLive.live e book x expected lo hi = true then
+                Program.FirmInstall.commit b p (UInt64.ofNat (Program.FirmDecode.size (List.drop 56 x)))
+                  (Program.MakerClock.ptr s) (UInt64.ofNat lo) (UInt64.ofNat hi) (Program.MakerClock.stamp s)
+              else LeanSVM.SvmStep.err 6014 (Program.MakerClock.stamp s)
+structure Program.FirmAfterScan.Input (s : LeanSVM.SvmState) (b p : LeanSVM.Ptr) (book : Venue.CashWire.Raw)
+  (x : Venue.Wire.Bytes) (e : Program.FirmRule.Env) : Prop
+number of parameters: 6
+fields:
+  Program.FirmAfterScan.Input.im : Program.OwnerImage.BytesAt s b book.data
+  Program.FirmAfterScan.Input.sz : List.length book.data = 1750
+  Program.FirmAfterScan.Input.data : Program.OwnerImage.BytesAt s p x
+  Program.FirmAfterScan.Input.apart : UInt64.toNat b + 1750 ≤ UInt64.toNat p
+  Program.FirmAfterScan.Input.below : s.stackSp.toNat ≤ UInt64.toNat b
+  Program.FirmAfterScan.Input.clock : Program.FirmTime.Clock s e
+  Program.FirmAfterScan.Input.old : Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563
+constructor:
+  Program.FirmAfterScan.Input.mk {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+    {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} (im : Program.OwnerImage.BytesAt s b book.data)
+    (sz : List.length book.data = 1750) (data : Program.OwnerImage.BytesAt s p x)
+    (apart : UInt64.toNat b + 1750 ≤ UInt64.toNat p) (below : s.stackSp.toNat ≤ UInt64.toNat b)
+    (clock : Program.FirmTime.Clock s e) (old : Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563) :
+    Program.FirmAfterScan.Input s b p book x e
+@Program.FirmAfterScan.clock : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  Program.FirmAfterScan.Input s b p book x e →
+    Program.FirmCommit.Input (Program.MakerClock.stamp s) b p (Program.MakerClock.ptr s) book x e ∧
+      LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+          LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) ∧
+        Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40
+@Program.FirmAfterScan.outcome : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {depth : LeanSVM.Ptr} {lo hi : Nat} {expected : LeanSVM.Ptr},
+  Program.FirmAfterScan.Input s b p book x e →
+    Program.FirmDecode.readBounds (List.drop 56 x) = some (lo, hi) →
+      have action :=
+        Program.FirmStructural.suffix b p (UInt64.ofNat (56 + Program.FirmDecode.size (List.drop 56 x))) expected depth
+          (UInt64.ofNat lo) (UInt64.ofNat hi) s;
+      (Program.FirmReplace.allowed e book x expected lo hi = true ∧
+          ∃ t,
+            action = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk (Program.MakerClock.stamp s) t b 1750
+                (Program.FirmReplace.image e book x depth lo hi).data) ∨
+        Program.FirmReplace.allowed e book x expected lo hi = false ∧
+          action =
+            LeanSVM.SvmStep.err (if Program.FirmLive.live e book x expected lo hi = true then 6010 else 6014)
+              (Program.MakerClock.stamp s)
+def Program.FirmInstalledWriter.Outcome : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    Program.FirmRule.Env →
+      Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep Unit → Prop :=
+fun s b e book x expected depth x_1 =>
+  match x_1 with
+  | LeanSVM.SvmStep.ok val t =>
+    ∃ out,
+      Program.FirmReplace.replace e book x expected depth = some out ∧
+        Program.FirmInstalled.Installed book out x depth ∧
+          Program.FundChunk.Chunk (Program.MakerClock.stamp s) t b 1750 out.data ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  | LeanSVM.SvmStep.err code t =>
+    Program.FirmReplace.replace e book x expected depth = none ∧
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ (t = s ∨ t = Program.MakerClock.stamp s)
+@Program.FirmInstalledWriter.complete : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {depth expected len : LeanSVM.Ptr},
+  Program.FirmAfterScan.Input s b p book x e →
+    UInt64.toNat len = List.length x →
+      Program.FirmInstalledWriter.Outcome s b e book x expected depth
+        (Program.FirmInstall.replace b p len expected depth s)
+@Program.FirmWriterDecision.accepted : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {depth expected len : LeanSVM.Ptr},
+  Program.FirmAfterScan.Input s b p book x e →
+    UInt64.toNat len = List.length x →
+      ((Program.FirmReplace.replace e book x expected depth).isSome = true ↔
+        ∃ t, Program.FirmInstall.replace b p len expected depth s = LeanSVM.SvmStep.ok () t)
+@Program.FirmWriterDecision.refused : ∀ {s : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {x : Venue.Wire.Bytes} {e : Program.FirmRule.Env} {depth expected len : LeanSVM.Ptr},
+  Program.FirmAfterScan.Input s b p book x e →
+    UInt64.toNat len = List.length x →
+      (Program.FirmReplace.replace e book x expected depth = none ↔
+        ∃ code t,
+          Program.FirmInstall.replace b p len expected depth s = LeanSVM.SvmStep.err code t ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+              Program.OwnerReceipt.visible s (Program.FirmInstall.replace b p len expected depth s) = s)

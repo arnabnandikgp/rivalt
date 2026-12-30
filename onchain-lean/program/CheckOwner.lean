@@ -500,7 +500,10 @@ run_cmd do
             `FirmLengths,`FirmKind,`FirmSides,
             `FirmEvaluate,`FirmStructural,
             `FirmErase,`FirmEraseRange,`FirmClear,
-            `FirmPrior,`FirmScrub,`FirmTermsWrite].contains mod do continue
+            `FirmPrior,`FirmScrub,`FirmTermsWrite,
+            `FirmBuild,`FirmStamp,`FirmHeaderWrite,
+            `FirmDepthWrite,`FirmCommit,`FirmLive,
+            `FirmAfterScan,`FirmInstalledWriter,`FirmWriterDecision].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2978,5 +2981,15 @@ run_cmd do
       ``Program.FirmClear.side,``Program.FirmClear.exact,
       ``Program.FirmPrior.start,``Program.FirmPrior.checked,
       ``Program.FirmScrub.count,``Program.FirmScrub.checked,
-      ``Program.FirmTermsWrite.stored] do
+      ``Program.FirmTermsWrite.stored,
+      ``Program.FirmBuild.still,``Program.FirmBuild.push,
+      ``Program.FirmBuild.run,``Program.FirmStamp.read,
+      ``Program.FirmStamp.run,``Program.FirmHeaderWrite.length,
+      ``Program.FirmHeaderWrite.stored,``Program.FirmDepthWrite.installed,
+      ``Program.FirmDepthWrite.write,``Program.FirmCommit.split,
+      ``Program.FirmCommit.run,``Program.FirmLive.permission,
+      ``Program.FirmLive.overflow,``Program.FirmLive.check,
+      ``Program.FirmAfterScan.clock,``Program.FirmAfterScan.outcome,
+      ``Program.FirmInstalledWriter.complete,``Program.FirmWriterDecision.accepted,
+      ``Program.FirmWriterDecision.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
