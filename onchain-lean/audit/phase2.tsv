@@ -35,7 +35,7 @@ clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.
 clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	659a0132	52637140024	-
 maker	publish	accepted	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	9bcaabad	52647845387	-
 maker	create_book	accepted	MakerInitComplete.complete	MakerInitComplete.refused	Maker creation across the signed input	a8a5f1e1	52647845387	-
-maker	quote	pending	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Maker quotes across the signed input	39c7fcac	-	-
+maker	quote	accepted	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Maker quotes across the signed input	39c7fcac	52652994991	-
 clearing	retire_maker	pending	MakerExitComplete.complete	MakerExitComplete.refused	Maker retirement across the signed input	380ddf51	-	-
 clearing	reprice_binding	pending	FirmComplete.repriced	FirmComplete.repriceRefused	Firm repricing across the signed input	286184b8	-	-
 clearing	revoke_binding	pending	FirmComplete.revoked	FirmComplete.revokeRefused	Firm revocation across the signed input	286184b8	-	-
