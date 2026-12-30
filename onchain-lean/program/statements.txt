@@ -89788,20 +89788,30 @@ constructor:
               Program.LaneCashDebit.Effect t u m ip ac (Program.LaneCashPlan.out ac x y none used) ∧
                 Program.LaneCashAttach.Before D u ctx m ip r keyPtr ac x y used
 def Program.LaneCashWithdraw.Addresses : Program.CollectPoolLocator.Layout →
-  LeanSVM.Ptr →
-    LeanSVM.Ptr →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
       LeanSVM.Ptr →
         LeanSVM.Ptr →
           LeanSVM.Ptr →
-            Program.LaneCashWire.Accounts →
-              List Venue.CashWire.Raw →
-                Venue.Portfolio.Row →
-                  List Venue.CashAccounts.Key → List Venue.CashAccounts.Key → Venue.Governance.Env → Prop :=
-fun D ctx m ip r keyPtr ac rows x used older e =>
-  ∀ (u : LeanSVM.SvmState) (y : Program.LaneCashMove.Funds),
-    Program.LaneCashAttach.Before D u ctx m ip r keyPtr ac x y used →
-      Program.LaneCashBank.Bank D u ctx rows (used ++ older) →
-        0 < (Venue.Portfolio.due x).toNat → Program.LaneCashInvoice.Provider u ctx ip rows (used ++ older) e ac
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      Program.LaneCashWire.Accounts →
+                        List Venue.CashWire.Raw →
+                          Venue.Portfolio.Row →
+                            List Venue.CashAccounts.Key → List Venue.CashAccounts.Key → Venue.Governance.Env → Prop :=
+fun D initial s ctx m ip l b r keyPtr n ac rows x used older e =>
+  ∀ (t u : LeanSVM.SvmState) (y : Program.LaneCashMove.Funds),
+    Program.LaneCashFree.check ctx m ip l b n initial =
+        LeanSVM.SvmStep.ok (UInt64.ofNat y.cash, UInt64.ofNat y.free) t →
+      Program.LaneCashDebit.debit ctx m ip (UInt64.ofNat y.cash) (UInt64.ofNat y.free) t = LeanSVM.SvmStep.ok () u →
+        Program.LaneCashReleased.Output s t ctx x (Program.LaneCashWire.money ac) →
+          Program.LaneCashDebit.Effect t u m ip ac (Program.LaneCashPlan.out ac x y none used) →
+            Program.LaneCashAttach.Before D u ctx m ip r keyPtr ac x y used →
+              Program.LaneCashBank.Bank D u ctx rows (used ++ older) →
+                0 < (Venue.Portfolio.due x).toNat → Program.LaneCashInvoice.Provider u ctx ip rows (used ++ older) e ac
 def Program.LaneCashWithdraw.Verdict : Program.CollectPoolLocator.Layout →
   LeanSVM.SvmState →
     LeanSVM.SvmState →
@@ -89830,7 +89840,7 @@ fun D s initial ctx m ip ac rows older e req op =>
         Program.LaneCashProvision.Original D s ctx m ip r keyPtr ac →
           Program.LaneCashBank.Bank D s ctx rows (used ++ older) →
             Program.LaneCashWindow.Window D rows →
-              Program.LaneCashWithdraw.Addresses D ctx m ip r keyPtr ac rows x used older e →
+              Program.LaneCashWithdraw.Addresses D initial s ctx m ip l b r keyPtr n ac rows x used older e →
                 req.into = false →
                   req.amount = UInt64.toNat n →
                     Program.LaneCashPlan.snapshot e ac rows = some (x, used) →
@@ -89860,3 +89870,406 @@ fun D s initial ctx m ip ac rows older e req op =>
   {initial : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit},
   Program.LaneCashWithdraw.Verdict D s initial ctx m ip ac rows older e req op →
     Program.LaneCashPlan.plan e ac rows req = none → Program.LaneCashPayRun.Refusal initial op
+def Program.LaneCashOracle.mid : Program.LaneCashWire.Accounts → UInt32 :=
+fun a => UInt32.ofNat (Venue.Wire.decode (Program.LaneCashWire.market a))
+def Program.LaneCashOracle.names : Venue.RiskWire.Keys → List Venue.CashAccounts.Key :=
+fun keys => [keys.state, keys.risk]
+structure Program.LaneCashOracle.Derived (e : Venue.Governance.Env) (a : Program.LaneCashWire.Accounts)
+  (keys : Venue.RiskWire.Keys) : Prop
+number of parameters: 3
+fields:
+  Program.LaneCashOracle.Derived.marketKey : ∃ b,
+      e.derive [Venue.Creation.seed "market", Program.LaneCashWire.market a] = some (keys.market, b)
+  Program.LaneCashOracle.Derived.stateKey : ∃ b,
+      e.derive [Venue.Creation.seed "mstate", Program.LaneCashWire.market a] = some (keys.state, b)
+  Program.LaneCashOracle.Derived.riskKey : ∃ b,
+      e.derive [Venue.Creation.seed "risk_snap", Venue.Governance.field a.domain 10 2, Program.LaneCashWire.market a] =
+        some (keys.risk, b)
+constructor:
+  Program.LaneCashOracle.Derived.mk {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {keys : Venue.RiskWire.Keys}
+    (marketKey : ∃ b, e.derive [Venue.Creation.seed "market", Program.LaneCashWire.market a] = some (keys.market, b))
+    (stateKey : ∃ b, e.derive [Venue.Creation.seed "mstate", Program.LaneCashWire.market a] = some (keys.state, b))
+    (riskKey :
+      ∃ b,
+        e.derive
+            [Venue.Creation.seed "risk_snap", Venue.Governance.field a.domain 10 2, Program.LaneCashWire.market a] =
+          some (keys.risk, b)) :
+    Program.LaneCashOracle.Derived e a keys
+def Program.LaneCashOracle.row : Program.LaneCashWire.Accounts → Venue.CashWire.Raw → Venue.Portfolio.Row :=
+fun a price =>
+  { market := Program.LaneCashOracle.mid a, leg := Venue.Release.leg a.position,
+    price := Venue.RiskWire.signed price.data 135 16 * Venue.Portfolio.quantum,
+    index := Venue.RiskWire.signed price.data 181 16, initial := ↑(Venue.Wire.read price.data 177 2),
+    maintenance := ↑(Venue.Wire.read price.data 179 2) }
+@Program.LaneCashOracle.load : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {x : Venue.Portfolio.Row} {rows : List Venue.CashWire.Raw} {ks : List Venue.CashAccounts.Key}
+  {keys : Venue.RiskWire.Keys},
+  Program.LaneCashOracle.Derived e a keys →
+    (Program.LaneCashPlan.snapshot e a rows = some (x, ks) ↔
+      Venue.RiskWire.load e.runtime e.clock a.domain.account.key rows keys (Program.LaneCashOracle.mid a)
+            (Venue.Release.leg a.position) =
+          some x ∧
+        ks = Program.LaneCashOracle.names keys)
+@Program.LaneCashOracle.host : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {x : Venue.Portfolio.Row} {rows : List Venue.CashWire.Raw} {ks : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys},
+  Program.LaneCashOracle.Derived e a keys →
+    Venue.RiskWire.lookup rows keys.state = some st →
+      Venue.RiskWire.lookup rows keys.risk = some price →
+        (Program.LaneCashPlan.snapshot e a rows = some (x, ks) ↔
+          Program.CollectPath.Valid e st keys.market ∧
+            Program.CollectSelected.Accepted e a.domain.account.key keys.market st price
+                (Program.LaneCashOracle.mid a) ∧
+              Venue.CashWire.byte price 242 ≤ 1 ∧
+                x = Program.LaneCashOracle.row a price ∧ ks = Program.LaneCashOracle.names keys)
+@Program.LaneCashOracle.ready : ∀ {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+  {x : Venue.Portfolio.Row} {rows : List Venue.CashWire.Raw} {ks : List Venue.CashAccounts.Key}
+  {keys : Venue.RiskWire.Keys},
+  Program.LaneCashOracle.Derived e a keys →
+    Program.LaneCashPlan.snapshot e a rows = some (x, ks) →
+      ∃ st price,
+        Venue.RiskWire.lookup rows keys.state = some st ∧
+          Venue.RiskWire.lookup rows keys.risk = some price ∧ Program.CollectPath.Valid e st keys.market
+Program.LaneCashOracle.rates : ∀ (a : Program.LaneCashWire.Accounts) (price : Venue.CashWire.Raw),
+  Program.ActivateBounds.Valid price ↔ Program.CollectRow.Rates (Program.LaneCashOracle.row a price)
+Program.LaneCashProbe.header : ∀ (acc pid size tag code : LeanSVM.Ptr),
+  Program.BankActiveProbe.ReadOnly (Program.Govern.record acc pid size tag code)
+Program.LaneCashProbe.state : ∀ (acc pid buf : LeanSVM.Ptr),
+  Program.BankActiveProbe.ReadOnly (Program.CollectPath.state acc pid buf)
+Program.LaneCashProbe.inspectRisk : ∀ (ctx ip : LeanSVM.Ptr) (f : Program.CollectSelected.Found),
+  Program.BankActiveProbe.ReadOnly (Program.CollectSelected.inspect ctx ip f)
+Program.LaneCashProbe.rates : ∀ (p : LeanSVM.Ptr), Program.BankActiveProbe.ReadOnly (Program.CollectRates.check p)
+@Program.LaneCashProbe.reject : ∀ {s : LeanSVM.SvmState} {α : Type} {op : LeanSVM.SolanaM α},
+  Program.BankActiveProbe.ReadOnly op →
+    (∀ (x : α), op s ≠ LeanSVM.SvmStep.ok x s) → ∃ code, op s = LeanSVM.SvmStep.err code s
+@Program.LaneCashProbe.absent : ∀ {s t : LeanSVM.SvmState} {ctx ip code : LeanSVM.Ptr},
+  Program.CollectSelected.locate ctx ip s = LeanSVM.SvmStep.err code t →
+    Program.Collect.snapshot ctx ip s = LeanSVM.SvmStep.err code t
+structure Program.LaneCashSite.Site (s : LeanSVM.SvmState) (ctx ip : LeanSVM.Ptr) (rows : List Venue.CashWire.Raw)
+  (older : List Venue.CashAccounts.Key) (e : Venue.Governance.Env) (a : Program.LaneCashWire.Accounts)
+  (keys : Venue.RiskWire.Keys) : Prop
+number of parameters: 8
+fields:
+  Program.LaneCashSite.Site.view : Program.CollectView.View s ctx rows older
+  Program.LaneCashSite.Site.room : 192 ≤ s.stackSp.toNat
+  Program.LaneCashSite.Site.id : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx)
+      e.runtime.clearing
+  Program.LaneCashSite.Site.domain : Program.Address.Stored (Program.CollectTable.input s)
+      (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) a.domain.account.key
+  Program.LaneCashSite.Site.time : Program.ObserveTime.Values s (ctx + 40) e.clock
+  Program.LaneCashSite.Site.position : Program.OwnerImage.BytesAt s ip a.position.data
+  Program.LaneCashSite.Site.above : 17179869184 ≤ UInt64.toNat ip
+  Program.LaneCashSite.Site.shape : Program.LaneCashProvisional.Shape a
+  Program.LaneCashSite.Site.derived : Program.LaneCashOracle.Derived e a keys
+  Program.LaneCashSite.Site.answers : Program.CollectSequence.Addresses s ctx (ip + 53) keys
+constructor:
+  Program.LaneCashSite.Site.mk {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {rows : List Venue.CashWire.Raw}
+    {older : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {keys : Venue.RiskWire.Keys} (view : Program.CollectView.View s ctx rows older) (room : 192 ≤ s.stackSp.toNat)
+    (id : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing)
+    (domain :
+      Program.Address.Stored (Program.CollectTable.input s) (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8)))
+        a.domain.account.key)
+    (time : Program.ObserveTime.Values s (ctx + 40) e.clock)
+    (position : Program.OwnerImage.BytesAt s ip a.position.data) (above : 17179869184 ≤ UInt64.toNat ip)
+    (shape : Program.LaneCashProvisional.Shape a) (derived : Program.LaneCashOracle.Derived e a keys)
+    (answers : Program.CollectSequence.Addresses s ctx (ip + 53) keys) :
+    Program.LaneCashSite.Site s ctx ip rows older e a keys
+@Program.LaneCashSite.readMarket : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts},
+  Program.LaneCashProvisional.Shape a →
+    Program.OwnerImage.BytesAt s ip a.position.data → s.readU32 (ip + 53) = Program.LaneCashOracle.mid a
+@Program.LaneCashSite.selection : ∀ {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Program.CollectRiskFind.Located s t ctx (ip + 53) f keys rows older st price →
+      List.length st.data = 51 →
+        List.length price.data = 243 →
+          Program.CollectSelected.Input t ctx (ip + 53) f e a.domain.account.key keys.market st price
+            (Program.LaneCashOracle.mid a)
+@Program.LaneCashSite.visits : ∀ {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {rows : List Venue.CashWire.Raw}
+  {older : List Venue.CashAccounts.Key} {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {f : Program.CollectSelected.Found} {D : Program.CollectPoolLocator.Layout},
+  Program.CollectRiskFind.Located s t ctx (ip + 53) f keys rows older st price →
+    Program.LaneCashBank.Bank D s ctx rows older →
+      Program.LaneCashBank.Bank D t ctx rows (Program.LaneCashOracle.names keys ++ older)
+def Program.LaneCashMissing.Rejected : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s ctx ip =>
+  ∃ code t,
+    Program.Collect.snapshot ctx (ip + 53) s = LeanSVM.SvmStep.err code t ∧
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.LaneCashMissing.Usable : Venue.Governance.Env →
+  Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Venue.Portfolio.Row → List Venue.CashAccounts.Key → Prop :=
+fun e a rows x ks => Program.LaneCashPlan.snapshot e a rows = some (x, ks) ∧ Program.CollectRow.Rates x
+def Program.LaneCashMissing.Denied : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.Governance.Env → Program.LaneCashWire.Accounts → List Venue.CashWire.Raw → Prop :=
+fun s ctx ip e a rows =>
+  (¬∃ x ks, Program.LaneCashMissing.Usable e a rows x ks) ∧ Program.LaneCashMissing.Rejected s ctx ip
+@Program.LaneCashMissing.unavailable : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw},
+  Program.LaneCashMissing.Denied s ctx ip e a rows →
+    ∀ {req : Program.LaneCashWire.Request}, req.into = false → Program.LaneCashPlan.plan e a rows req = none
+@Program.LaneCashMissing.early : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr},
+  Program.LaneCashMissing.Rejected s ctx ip →
+    ∀ (m l b r n : LeanSVM.Ptr), Program.LaneCashPayRun.Refusal s (Program.LaneCash.withdraw ctx m ip l b r n)
+@Program.LaneCashMissing.state : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {keys : Venue.RiskWire.Keys},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Venue.RiskWire.lookup rows keys.state = none → Program.LaneCashMissing.Denied s ctx ip e a rows
+@Program.LaneCashMissing.invalid : ∀ {s u : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {acc : LeanSVM.Ptr},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Venue.RiskWire.lookup rows keys.state = some st →
+      Program.CollectState.First s u ctx (ip + 53) acc e keys rows older st →
+        ¬Program.CollectPath.Valid e st keys.market → Program.LaneCashMissing.Denied s ctx ip e a rows
+@Program.LaneCashMissing.riskAbsent : ∀ {s u : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {acc : LeanSVM.Ptr},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Program.CollectState.First s u ctx (ip + 53) acc e keys rows older st →
+      Program.CollectPath.Valid e st keys.market →
+        Venue.RiskWire.lookup rows keys.risk = none → Program.LaneCashMissing.Denied s ctx ip e a rows
+structure Program.LaneCashInspect.Records (s t : LeanSVM.SvmState) (ctx ip : LeanSVM.Ptr)
+  (rows : List Venue.CashWire.Raw) (older : List Venue.CashAccounts.Key) (e : Venue.Governance.Env)
+  (a : Program.LaneCashWire.Accounts) (keys : Venue.RiskWire.Keys) (f : Program.CollectSelected.Found)
+  (st price : Venue.CashWire.Raw) : Prop
+number of parameters: 12
+fields:
+  Program.LaneCashInspect.Records.site : Program.LaneCashSite.Site s ctx ip rows older e a keys
+  Program.LaneCashInspect.Records.state : Venue.RiskWire.lookup rows keys.state = some st
+  Program.LaneCashInspect.Records.risk : Venue.RiskWire.lookup rows keys.risk = some price
+  Program.LaneCashInspect.Records.valid : Program.CollectPath.Valid e st keys.market
+  Program.LaneCashInspect.Records.found : Program.CollectRiskFind.Located s t ctx (ip + 53) f keys rows older st price
+  Program.LaneCashInspect.Records.image : Program.CollectSelected.Input t ctx (ip + 53) f e a.domain.account.key
+      keys.market st price (Program.LaneCashOracle.mid a)
+constructor:
+  Program.LaneCashInspect.Records.mk {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {rows : List Venue.CashWire.Raw}
+    {older : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found} {st price : Venue.CashWire.Raw}
+    (site : Program.LaneCashSite.Site s ctx ip rows older e a keys)
+    (state : Venue.RiskWire.lookup rows keys.state = some st) (risk : Venue.RiskWire.lookup rows keys.risk = some price)
+    (valid : Program.CollectPath.Valid e st keys.market)
+    (found : Program.CollectRiskFind.Located s t ctx (ip + 53) f keys rows older st price)
+    (image :
+      Program.CollectSelected.Input t ctx (ip + 53) f e a.domain.account.key keys.market st price
+        (Program.LaneCashOracle.mid a)) :
+    Program.LaneCashInspect.Records s t ctx ip rows older e a keys f st price
+structure Program.LaneCashInspect.Selected (s t : LeanSVM.SvmState) (ctx ip : LeanSVM.Ptr)
+  (rows : List Venue.CashWire.Raw) (older : List Venue.CashAccounts.Key) (e : Venue.Governance.Env)
+  (a : Program.LaneCashWire.Accounts) (keys : Venue.RiskWire.Keys) (f : Program.CollectSelected.Found)
+  (st price : Venue.CashWire.Raw) : Prop
+number of parameters: 12
+fields:
+  Program.LaneCashInspect.Selected.records : Program.LaneCashInspect.Records s t ctx ip rows older e a keys f st price
+  Program.LaneCashInspect.Selected.ok : Program.LaneCashMissing.Usable e a rows (Program.LaneCashOracle.row a price)
+      (Program.LaneCashOracle.names keys)
+  Program.LaneCashInspect.Selected.op : Program.Collect.snapshot ctx (ip + 53) s =
+      LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr f.risk) t
+constructor:
+  Program.LaneCashInspect.Selected.mk {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {rows : List Venue.CashWire.Raw}
+    {older : List Venue.CashAccounts.Key} {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts}
+    {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found} {st price : Venue.CashWire.Raw}
+    (records : Program.LaneCashInspect.Records s t ctx ip rows older e a keys f st price)
+    (ok :
+      Program.LaneCashMissing.Usable e a rows (Program.LaneCashOracle.row a price) (Program.LaneCashOracle.names keys))
+    (op : Program.Collect.snapshot ctx (ip + 53) s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr f.risk) t) :
+    Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price
+@Program.LaneCashInspect.necessary : ∀ {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {x : Venue.Portfolio.Row} {rows : List Venue.CashWire.Raw}
+  {older ks : List Venue.CashAccounts.Key} {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {f : Program.CollectSelected.Found},
+  Program.LaneCashInspect.Records s t ctx ip rows older e a keys f st price →
+    Program.LaneCashMissing.Usable e a rows x ks →
+      Program.CollectSelected.Accepted e a.domain.account.key keys.market st price (Program.LaneCashOracle.mid a) ∧
+        Program.ActivateBounds.Valid price
+@Program.LaneCashInspect.decideRow : ∀ {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found},
+  Program.LaneCashInspect.Records s t ctx ip rows older e a keys f st price →
+    Venue.CashWire.byte price 242 ≤ 1 →
+      Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price ∨
+        Program.LaneCashMissing.Denied s ctx ip e a rows
+@Program.LaneCashWidths.fits : ∀ {s : LeanSVM.SvmState} {st : Venue.CashWire.Raw} {acc : LeanSVM.Ptr},
+  Program.GovernInput.Image (Program.CollectTable.input s) acc st → List.length st.data < 2 ^ 64
+@Program.LaneCashWidths.state : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Venue.RiskWire.lookup rows keys.state = some st →
+      List.length st.data ≠ 51 → Program.LaneCashMissing.Denied s ctx ip e a rows
+@Program.LaneCashWidths.riskSize : ∀ {s t : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Venue.RiskWire.lookup rows keys.state = some st →
+      Venue.RiskWire.lookup rows keys.risk = some price →
+        Program.CollectRiskFind.Located s t ctx (ip + 53) f keys rows older st price →
+          List.length price.data ≠ 243 → Program.LaneCashMissing.Denied s ctx ip e a rows
+def Program.LaneCashSnapshot.Canonical : List Venue.CashWire.Raw → Venue.RiskWire.Keys → Prop :=
+fun rows keys =>
+  ∀ (price : Venue.CashWire.Raw),
+    Venue.RiskWire.lookup rows keys.risk = some price → List.length price.data = 243 → Venue.CashWire.byte price 242 ≤ 1
+@Program.LaneCashSnapshot.decision : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {keys : Venue.RiskWire.Keys},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Program.LaneCashSnapshot.Canonical rows keys →
+      (∃ t f st price, Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price) ∨
+        Program.LaneCashMissing.Denied s ctx ip e a rows
+structure Program.LaneCashTerms.Reads (s : LeanSVM.SvmState) (ctx ip l b : LeanSVM.Ptr)
+  (a : Program.LaneCashWire.Accounts) : Prop
+number of parameters: 6
+fields:
+  Program.LaneCashTerms.Reads.empty : Program.WideMemory.value s (ctx + 112) = 0
+  Program.LaneCashTerms.Reads.lane : Program.OwnerImage.BytesAt s l a.lane.data
+  Program.LaneCashTerms.Reads.lots : 158 ≤ List.length a.lane.data
+  Program.LaneCashTerms.Reads.above : 17179869184 ≤ UInt64.toNat l
+  Program.LaneCashTerms.Reads.budget : Program.OwnerImage.BytesAt s b a.budget.data
+  Program.LaneCashTerms.Reads.stress : 52 ≤ List.length a.budget.data
+  Program.LaneCashTerms.Reads.high : 17179869184 ≤ UInt64.toNat b
+  Program.LaneCashTerms.Reads.cap : Program.LaneCashHealth.funded (Program.LaneCashWire.money a).cash
+        (Program.LaneCashWire.money a).fraction =
+      true
+  Program.LaneCashTerms.Reads.valid : Venue.Portfolio.validLeg (Venue.Release.leg a.position) = true
+constructor:
+  Program.LaneCashTerms.Reads.mk {s : LeanSVM.SvmState} {ctx ip l b : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+    (empty : Program.WideMemory.value s (ctx + 112) = 0) (lane : Program.OwnerImage.BytesAt s l a.lane.data)
+    (lots : 158 ≤ List.length a.lane.data) (above : 17179869184 ≤ UInt64.toNat l)
+    (budget : Program.OwnerImage.BytesAt s b a.budget.data) (stress : 52 ≤ List.length a.budget.data)
+    (high : 17179869184 ≤ UInt64.toNat b)
+    (cap :
+      Program.LaneCashHealth.funded (Program.LaneCashWire.money a).cash (Program.LaneCashWire.money a).fraction = true)
+    (valid : Venue.Portfolio.validLeg (Venue.Release.leg a.position) = true) :
+    Program.LaneCashTerms.Reads s ctx ip l b a
+@Program.LaneCashTerms.priceWord : ∀ {t : LeanSVM.SvmState} {price : Venue.CashWire.Raw} {risk : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt t risk price.data →
+    List.length price.data = 243 →
+      Program.ActivateBounds.Valid price →
+        ∀ (a : Program.LaneCashWire.Accounts),
+          (t.readU64 (risk + 135)).toNat = Program.CollectContribution.price (Program.LaneCashOracle.row a price)
+@Program.LaneCashTerms.inputs : ∀ {s t : LeanSVM.SvmState} {ctx ip l b : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found},
+  Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price →
+    Program.LaneCashTerms.Reads s ctx ip l b a →
+      UInt64.toNat ctx + 472 ≤ 17179869184 →
+        304 ≤ s.stackSp.toNat →
+          Program.LaneCashExit.Terms t ctx ip l b (LeanSVM.AccountView.dataPtr f.risk)
+            (Program.LaneCashOracle.row a price) (Program.LaneCashWire.policy a) (Program.LaneCashWire.money a)
+@Program.LaneCashRelease.carry : ∀ {s t : LeanSVM.SvmState} {ctx ip m r keyPtr : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {older : List Venue.CashAccounts.Key}
+  {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {f : Program.CollectSelected.Found}
+  {D : Program.CollectPoolLocator.Layout},
+  Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price →
+    Program.LaneCashProvision.Original D s ctx m ip r keyPtr a →
+      800 ≤ s.stackSp.toNat → Program.LaneCashProvision.Original D t ctx m ip r keyPtr a
+def Program.LaneCashRelease.Execution : Program.CollectPoolLocator.Layout →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  Program.LaneCashWire.Accounts →
+                    List Venue.CashWire.Raw →
+                      List Venue.CashAccounts.Key → Venue.Governance.Env → Program.LaneCashWire.Request → Prop :=
+fun D s ctx m ip l b r n a rows older e req =>
+  (∃ plan u,
+      Program.LaneCashPlan.plan e a rows req = some plan ∧
+        Program.LaneCash.withdraw ctx m ip l b r n s = LeanSVM.SvmStep.ok () u ∧
+          (Program.LaneCashEvents.changed a plan = true → Program.LaneCashEvents.revision a < 2 ^ 64) ∧
+            ∃ t,
+              Program.CollectView.Effect s t ctx 192 ∧
+                Program.LaneCashApplied.Applied D t u ctx m ip a rows plan older) ∨
+    (Program.LaneCashPlan.plan e a rows req = none ∨ ¬Program.LaneCashEvents.revision a < 2 ^ 64) ∧
+      Program.LaneCashPayRun.Refusal s (Program.LaneCash.withdraw ctx m ip l b r n)
+@Program.LaneCashRelease.decision : ∀ {s : LeanSVM.SvmState} {ctx ip m r l b n keyPtr : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {older : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {D : Program.CollectPoolLocator.Layout}
+  {req : Program.LaneCashWire.Request},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Program.LaneCashSnapshot.Canonical rows keys →
+      800 ≤ s.stackSp.toNat →
+        Program.LaneCashBank.Bank D s ctx rows older →
+          Program.LaneCashWindow.Window D rows →
+            Program.LaneCashProvision.Original D s ctx m ip r keyPtr a →
+              Program.LaneCashTerms.Reads s ctx ip l b a →
+                (∀ (t : LeanSVM.SvmState) (f : Program.CollectSelected.Found) (st price : Venue.CashWire.Raw),
+                    Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price →
+                      Program.LaneCashWithdraw.Addresses D s t ctx m ip l b r keyPtr n a rows
+                        (Program.LaneCashOracle.row a price) (Program.LaneCashOracle.names keys) older e) →
+                  req.into = false →
+                    req.amount = UInt64.toNat n →
+                      Program.LaneCashRelease.Execution D s ctx m ip l b r n a rows older e req
+structure Program.LaneCashPointers.Pointers (s : LeanSVM.SvmState) (ctx m ip : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.LaneCashPointers.Pointers.program : UInt64.toNat ip + 157 ≤ (s.readU64 ctx).toNat
+  Program.LaneCashPointers.Pointers.domain : UInt64.toNat (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) + 32 ≤
+      UInt64.toNat m
+constructor:
+  Program.LaneCashPointers.Pointers.mk {s : LeanSVM.SvmState} {ctx m ip : LeanSVM.Ptr}
+    (program : UInt64.toNat ip + 157 ≤ (s.readU64 ctx).toNat)
+    (domain : UInt64.toNat (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) + 32 ≤ UInt64.toNat m) :
+    Program.LaneCashPointers.Pointers s ctx m ip
+@Program.LaneCashPointers.required : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key},
+  Program.LaneCashInvoice.Provider s ctx ip rows used e a → 17179869184 ≤ (s.readU64 ctx).toNat
+@Program.LaneCashPointers.moved : ∀ {s t u : LeanSVM.SvmState} {ctx ip m r keyPtr : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {older : List Venue.CashAccounts.Key} {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {f : Program.CollectSelected.Found} {D : Program.CollectPoolLocator.Layout} {v : LeanSVM.SvmState}
+  {x : Venue.Portfolio.Row} {y : Program.LaneCashMove.Funds} {used : List Venue.CashAccounts.Key},
+  Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price →
+    Program.LaneCashProvision.Original D t ctx m ip r keyPtr a →
+      Program.LaneCashPointers.Pointers s ctx m ip →
+        Program.LaneCashReleased.Output t u ctx x (Program.LaneCashWire.money a) →
+          Program.LaneCashDebit.Effect u v m ip a (Program.LaneCashPlan.out a x y none used) →
+            Program.LaneCashAttach.Before D v ctx m ip r keyPtr a x y used →
+              Program.CollectShardCheck.Links v ctx (ip + 53) e a.domain.account.key (Program.LaneCashOracle.mid a)
+def Program.LaneCashServices.Calls : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Governance.Env → Program.LaneCashWire.Accounts → Prop :=
+fun s ctx m ip l b n e a =>
+  ∀ (t u : LeanSVM.SvmState) (cash free : LeanSVM.Ptr),
+    Program.LaneCashFree.check ctx m ip l b n s = LeanSVM.SvmStep.ok (cash, free) t →
+      Program.LaneCashDebit.debit ctx m ip cash free t = LeanSVM.SvmStep.ok () u →
+        0 < Program.WideMemory.value u (ctx + 208) →
+          ∃ lk pk,
+            Program.LaneCashKeys.Keys e a lk pk (Program.LaneCashOracle.mid a) ∧
+              Program.LaneCashDerive.address u ctx = some lk ∧
+                ∀ (v : LeanSVM.SvmState),
+                  Program.CollectView.Effect u v ctx 96 → Program.CollectShard.Derived v ctx (ip + 53) pk
+@Program.LaneCashServices.addresses : ∀ {s t : LeanSVM.SvmState} {ctx ip m r l b n keyPtr : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {older : List Venue.CashAccounts.Key} {st price : Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {f : Program.CollectSelected.Found} {D : Program.CollectPoolLocator.Layout},
+  Program.LaneCashInspect.Selected s t ctx ip rows older e a keys f st price →
+    Program.LaneCashProvision.Original D t ctx m ip r keyPtr a →
+      Program.LaneCashPointers.Pointers s ctx m ip →
+        Program.LaneCashServices.Calls s ctx m ip l b n e a →
+          Program.LaneCashWithdraw.Addresses D s t ctx m ip l b r keyPtr n a rows (Program.LaneCashOracle.row a price)
+            (Program.LaneCashOracle.names keys) older e
+@Program.LaneCashServices.decision : ∀ {s : LeanSVM.SvmState} {ctx ip m r l b n keyPtr : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+  {older : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {D : Program.CollectPoolLocator.Layout}
+  {req : Program.LaneCashWire.Request},
+  Program.LaneCashSite.Site s ctx ip rows older e a keys →
+    Program.LaneCashSnapshot.Canonical rows keys →
+      800 ≤ s.stackSp.toNat →
+        Program.LaneCashBank.Bank D s ctx rows older →
+          Program.LaneCashWindow.Window D rows →
+            Program.LaneCashProvision.Original D s ctx m ip r keyPtr a →
+              Program.LaneCashTerms.Reads s ctx ip l b a →
+                Program.LaneCashPointers.Pointers s ctx m ip →
+                  Program.LaneCashServices.Calls s ctx m ip l b n e a →
+                    req.into = false →
+                      req.amount = UInt64.toNat n →
+                        Program.LaneCashRelease.Execution D s ctx m ip l b r n a rows older e req

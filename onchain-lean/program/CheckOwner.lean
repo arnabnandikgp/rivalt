@@ -636,7 +636,11 @@ run_cmd do
             `LaneCashBank,`LaneCashInvoice,`LaneCashAttach,
             `LaneCashProvision,`LaneCashWindow,`LaneCashTable,
             `LaneCashView,`LaneCashCarry,`LaneCashAfter,
-            `LaneCashPayRun,`LaneCashApplied,`LaneCashWithdraw].contains mod do continue
+            `LaneCashPayRun,`LaneCashApplied,`LaneCashWithdraw,
+            `LaneCashOracle,`LaneCashProbe,`LaneCashSite,
+            `LaneCashMissing,`LaneCashInspect,`LaneCashWidths,
+            `LaneCashSnapshot,`LaneCashTerms,`LaneCashRelease,
+            `LaneCashPointers,`LaneCashServices].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3850,5 +3854,21 @@ run_cmd do
       ``Program.LaneCashPayRun.decision,``Program.LaneCashApplied.join,
       ``Program.LaneCashApplied.limits,``Program.LaneCashApplied.prepared,
       ``Program.LaneCashWithdraw.decision,``Program.LaneCashWithdraw.accepted,
-      ``Program.LaneCashWithdraw.sufficient,``Program.LaneCashWithdraw.silent] do
+      ``Program.LaneCashWithdraw.sufficient,``Program.LaneCashWithdraw.silent,
+      ``Program.LaneCashOracle.load,``Program.LaneCashOracle.host,
+      ``Program.LaneCashOracle.ready,``Program.LaneCashOracle.rates,
+      ``Program.LaneCashProbe.header,``Program.LaneCashProbe.state,
+      ``Program.LaneCashProbe.inspectRisk,``Program.LaneCashProbe.rates,
+      ``Program.LaneCashProbe.reject,``Program.LaneCashProbe.absent,
+      ``Program.LaneCashSite.readMarket,``Program.LaneCashSite.selection,
+      ``Program.LaneCashSite.visits,``Program.LaneCashMissing.unavailable,
+      ``Program.LaneCashMissing.early,``Program.LaneCashMissing.state,
+      ``Program.LaneCashMissing.invalid,``Program.LaneCashMissing.riskAbsent,
+      ``Program.LaneCashInspect.necessary,``Program.LaneCashInspect.decideRow,
+      ``Program.LaneCashWidths.fits,``Program.LaneCashWidths.state,
+      ``Program.LaneCashWidths.riskSize,``Program.LaneCashSnapshot.decision,
+      ``Program.LaneCashTerms.priceWord,``Program.LaneCashTerms.inputs,
+      ``Program.LaneCashRelease.carry,``Program.LaneCashRelease.decision,
+      ``Program.LaneCashPointers.required,``Program.LaneCashPointers.moved,
+      ``Program.LaneCashServices.addresses,``Program.LaneCashServices.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -24,9 +24,14 @@ variable {s t u v : SvmState} {ctx m ip r keyPtr l b n risk : Ptr} {D : Layout} 
 
 /-- Only address services for a positively charged row are requested.
 The caller supplies these after the checked provisional debit. -/
-def Addresses (D : Layout) (ctx m ip r keyPtr : Ptr) (ac : Accounts) (rows : List Raw)
+def Addresses (D : Layout) (initial s : SvmState) (ctx m ip l b r keyPtr n : Ptr) (ac : Accounts) (rows : List Raw)
     (x : Row) (used older : List Key) (e : Env) :=
-  ∀ u y, Before D u ctx m ip r keyPtr ac x y used →
+  ∀ t u (y : LaneCashMove.Funds),
+    LaneCashFree.check ctx m ip l b n initial = .ok (UInt64.ofNat y.cash,UInt64.ofNat y.free) t →
+    debit ctx m ip (UInt64.ofNat y.cash) (UInt64.ofNat y.free) t = .ok () u →
+    LaneCashReleased.Output s t ctx x (money ac) →
+    LaneCashDebit.Effect t u m ip ac (LaneCashPlan.out ac x y none used) →
+    Before D u ctx m ip r keyPtr ac x y used →
     Bank D u ctx rows (used ++ older) → 0 < (due x).toNat →
     Provider u ctx ip rows (used ++ older) e ac
 
@@ -41,7 +46,7 @@ theorem decision (op : Collect.snapshot ctx (ip+53) initial = .ok risk s)
     (terms : LaneCashExit.Terms s ctx ip l b risk x (policy ac) (money ac))
     (original : Original D s ctx m ip r keyPtr ac) (bank : Bank D s ctx rows (used ++ older))
     (window : Window D rows)
-    (svc : Addresses D ctx m ip r keyPtr ac rows x used older e)
+    (svc : Addresses D initial s ctx m ip l b r keyPtr n ac rows x used older e)
     (dir : req.into = false) (amount : req.amount = n.toNat)
     (snap : snapshot e ac rows = some (x,used)) :
     Verdict D s initial ctx m ip ac rows older e req (LaneCash.withdraw ctx m ip l b r n) := by
@@ -63,7 +68,8 @@ theorem decision (op : Collect.snapshot ctx (ip+53) initial = .ok risk s)
       rw [bind checked,bind debitOp]
     have silent := write.accounts.quiet.trans (outcome.quiet.trans quiet)
     rw [← amount] at ok
-    rcases LaneCashPayRun.decision before current window (svc u y before current) dir snap ok with
+    rcases LaneCashPayRun.decision before current window
+        (svc t u y checked debitOp outcome write before current) dir snap ok with
       ⟨pair,plan,⟨v,last,after,room⟩|⟨over,_,code,v,last,trace⟩⟩|⟨no,code,v,last,trace⟩
     · exact Or.inl ⟨_,v,plan,eq.trans last,LaneCashApplied.join original outcome write after,room⟩
     · exact Or.inr ⟨Or.inr over,code,v,eq.trans last,trace.trans silent⟩
