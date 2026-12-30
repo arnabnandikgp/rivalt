@@ -4,6 +4,7 @@ import MakerQuoteRule
 import FirmRule
 import MakerManageRule
 import FirmWriteRule
+import LaneEndHost
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -63,6 +64,14 @@ def fixture (b : Bank) : Except String Json := do
     let some [bump] := hit.seeds.getLast? | none
     return (asKey hit.address,bump)
   let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
+  if b.ix.take 8 == LaneEndWire.selector true || b.ix.take 8 == LaneEndWire.selector false then
+    let resolve := fun seeds => (find seeds).map Prod.fst
+    let act := LaneEndHost.run rt resolve b.ix orig
+    let (post,committed) := act.getD (orig,[])
+    let logs := LaneEndHost.attempted rt resolve b.ix orig
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson (post.map (·.data))),
+      ("events",toJson logs),("committedEvents",toJson committed),
+      ("funds",toJson funds),("owners",toJson owners)]
   if b.ix.take 8 == FirmWriteRule.publishTag then
     let act := FirmWriteRule.publish rt b.ix orig
     return Json.mkObj [("accepted",toJson act.isSome),("post",toJson ((act.getD orig).map (·.data))),

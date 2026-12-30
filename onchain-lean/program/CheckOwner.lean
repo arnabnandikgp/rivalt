@@ -518,7 +518,9 @@ run_cmd do
             `LaneEndCredit,`LaneEndMoney,`LaneEndRule,
             `LaneEndEffect,`LaneEndWire,`LaneEndWitness,
             `LaneEndEvents,`LaneEndHost,`LaneEndField,
-            `LaneEndReceipt].contains mod do continue
+            `LaneEndReceipt,
+            `LaneEndAccess,`LaneEndResidual,`LaneEndPay,
+            `LaneEnd,`LaneEndArithmetic].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3074,5 +3076,6 @@ run_cmd do
       ``Program.LaneEndField.same,``Program.LaneEndField.fixed,
       ``Program.LaneEndField.claims,``Program.LaneEndField.cleared,
       ``Program.LaneEndReceipt.posSize,``Program.LaneEndReceipt.closed,
-      ``Program.LaneEndReceipt.effect] do
+      ``Program.LaneEndReceipt.effect,
+      ``Program.LaneEndArithmetic.splitWord,``Program.LaneEndArithmetic.allocation] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

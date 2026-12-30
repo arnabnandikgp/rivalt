@@ -35,7 +35,16 @@ function artifact(path: string, table: string, name: string) {
 const firm = process.argv[4] === "--firm";
 const enroll = process.argv[4] === "--enroll";
 const replace = process.argv[4] === "--replace";
-const binary = enroll ? "enroll" : replace ? "replace" : firm ? "firm" : "exit";
+const laneEnd = process.argv[4] === "--lane";
+const binary = laneEnd
+  ? "lane"
+  : enroll
+    ? "enroll"
+    : replace
+      ? "replace"
+      : firm
+        ? "firm"
+        : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -209,20 +218,21 @@ async function compare(
     const cu = Number(meta.computeUnitsConsumed());
     assert(cu > 0 && cu <= budget.computeUnitLimit);
     if (!enroll) assert.equal(calls.length, 0, label);
-    assert.equal(
-      meta.logs().filter((x) => x.startsWith("Program data: ")).length,
-      0,
-      label,
-    );
+    const events = meta
+      .logs()
+      .filter((x) => x.startsWith("Program data: "))
+      .map((x) => Array.from(Buffer.from(x.slice(14), "base64")));
+    if (!laneEnd) assert.equal(events.length, 0, label);
     assert.equal(meta.returnData().data().length, 0, label);
     const post = images(svm);
     if (failed) assert.deepEqual(post, initial, label);
-    return { cu, error, post, calls };
+    return { cu, error, post, calls, events };
   }
   const first = run(a),
     second = run(b);
   assert.deepEqual(second.error, first.error, label);
   assert.deepEqual(second.calls, first.calls, label);
+  assert.deepEqual(second.events, first.events, label);
   assert.deepEqual(second.post, first.post, label);
   console.log(
     JSON.stringify({
@@ -237,6 +247,7 @@ async function compare(
       pdas,
       post: first.post,
       calls: first.calls,
+      events: first.events,
       error: first.error,
       rust: first.cu,
       lean: second.cu,
@@ -246,7 +257,368 @@ async function compare(
   );
 }
 
-if (enroll || replace) {
+if (laneEnd) {
+  const id = Uint8Array.of(7, 0, 0, 0),
+    market = Uint8Array.of(2, 0, 0, 0),
+    shard = new Uint8Array(2),
+    did = Uint8Array.of(3, 0);
+  const pk = (a: Address) => Uint8Array.from(bytes(a));
+  const pdas: { seeds: number[][]; address: number[] }[] = [];
+  async function derive(label: string, ...parts: Uint8Array[]) {
+    const seeds = [Buffer.from(label), ...parts];
+    const pair = await getProgramDerivedAddress({
+      programAddress: program,
+      seeds,
+    });
+    pdas.push({
+      seeds: [...seeds.map((p) => [...p]), [pair[1]]],
+      address: bytes(pair[0]),
+    });
+    return pair;
+  }
+  const [d, db] = await derive("domain", did),
+    [budgetKey, bb] = await derive("exposure_cap", market, shard),
+    [registration, rb] = await derive("maker", id),
+    [margin, mb] = await derive("margin", pk(owner.address), id),
+    [lane, lb] = await derive("maker_cap", id, market, shard),
+    [position, pb] = await derive("iso", pk(margin), market, shard),
+    [residual, ub] = await derive(
+      "trader_residual",
+      pk(d),
+      pk(owner.address),
+      shard,
+    ),
+    [ledger, cb] = await derive("cash", did, shard);
+  const addresses = [
+    owner.address,
+    budgetKey,
+    registration,
+    margin,
+    lane,
+    position,
+    residual,
+    d,
+    ledger,
+  ];
+  const scale = 1_000_000_000_000n,
+    limit = 1_000_000_000_000_000n;
+  type Exit = Options & {
+    active?: number;
+    children?: number;
+    amount?: bigint;
+    cash?: bigint;
+    assigned?: bigint;
+    slots?: number;
+    session?: boolean;
+    trade?: bigint;
+    funding?: bigint;
+    fraction?: bigint;
+    units?: bigint;
+    pool?: bigint;
+    activeAtoms?: bigint;
+    home?: number;
+    extra?: number[];
+    readonlyIndex?: number;
+    writableDomain?: boolean;
+    suffix?: number;
+    alternate?: number;
+    flip?: [number, number];
+    overflow?: [number, number];
+    duplicate?: boolean;
+  };
+  const carry = { fraction: 1n, units: scale - 1n };
+  const cases: [string, Exit][] = [
+    ["active", {}],
+    ["claim only", { active: 2 }],
+    ["empty", { amount: 0n }],
+    ["empty claim only", { active: 2, amount: 0n }],
+    ["claim only residual", { active: 2, amount: 0n, ...carry }],
+    ["no child", { children: 0 }],
+    ["last child", { children: 65535 }],
+    ["second release", { active: 2, assigned: 0n }],
+    ["budget short", { assigned: 6n }],
+    ["exact budget", { assigned: 7n }],
+    ["cash limit", { cash: limit - 25n }],
+    ["cash excess", { cash: limit - 24n }],
+    ["after carry", { ...carry, cash: limit - 25n }],
+    ["excess credit", { ...carry, cash: limit }],
+    ["retained", { fraction: 1n }],
+    ["last retained", { fraction: scale - 1n }],
+    ["exact atom", { ...carry }],
+    ["full atom", { fraction: scale }],
+    ["several atoms", { fraction: 3n * scale + 7n, units: scale - 2n }],
+    ["full width", { fraction: max, units: scale - 1n, pool: 20_000_000n }],
+    ["no backing", { ...carry, pool: 0n }],
+    ["exact backing", { ...carry, pool: 1n }],
+    ["ledger limit", { ...carry, activeAtoms: limit - 9n }],
+    ["excess allocation", { ...carry, activeAtoms: limit - 8n }],
+    ["overflow allocation", { ...carry, activeAtoms: max }],
+    ["prior whole", { ...carry, units: scale }],
+    ["prior wide", { ...carry, units: 1n << 64n }],
+    ["prior negative encoding", { ...carry, units: 1n << 127n }],
+    ["wrong home", { ...carry, home: 1 }],
+    ["no fraction alternate shard", { home: 1 }],
+    ["missing owner", { ...carry, extra: [] }],
+    ["missing domain", { ...carry, extra: [6, 8] }],
+    ["missing ledger", { ...carry, extra: [7, 6] }],
+    ["domain writable", { ...carry, writableDomain: true }],
+    ["surplus", { extra: [6] }],
+    ["surplus after residual", { fraction: 1n, extra: [6, 7] }],
+    ["duplicate residual", { ...carry, extra: [6, 6, 7, 8] }],
+    ["duplicate position", { duplicate: true }],
+    ["unsigned", { noSign: true }],
+    ["inactive", { active: 0 }],
+    ["unknown state", { active: 3 }],
+    ["trading", { trade: 25n }],
+    ["funding", { trade: 0n, funding: 1n }],
+    ["trading debt", { trade: -1n, funding: 100n }],
+    ["funding debt", { trade: 1n, funding: -1n }],
+    ["both claims", { trade: 1n, funding: 1n }],
+    ["wide claim", { trade: 1n << 64n }],
+    ["largest claim", { trade: (1n << 127n) - 1n }],
+    ["lowest funding", { funding: -(1n << 127n) }],
+    ["no claims", { trade: 0n, funding: 0n }],
+    ["suffix", { suffix: 17, ...carry }],
+  ];
+  for (const extra of [
+    [6, 7, 8],
+    [6, 8, 7],
+    [7, 6, 8],
+    [7, 8, 6],
+    [8, 6, 7],
+    [8, 7, 6],
+  ])
+    cases.push(["order " + extra.join("-"), { ...carry, extra }]);
+  for (let slots = 0; slots <= 16; slots++)
+    cases.push(
+      ["populated " + slots, { slots, ...carry }],
+      ["session " + slots, { session: true, slots, ...carry }],
+    );
+  for (let count = 0; count < 6; count++)
+    cases.push(["count " + count, { count }]);
+  for (let i = 1; i <= 8; i++) {
+    cases.push(
+      ["wrong program " + i, { ...carry, badProgram: i }],
+      ["wrong key " + i, { ...carry, alternate: i }],
+    );
+    if (i !== 2 && i !== 7)
+      cases.push(["readonly " + i, { ...carry, readonlyIndex: i }]);
+  }
+  for (const [i, offsets] of [
+    [1, [0, 8]],
+    [2, [0, 8, 46, 78, 214]],
+    [3, [0, 8, 10, 42, 79, 82]],
+    [4, [0, 8, 10, 46, 150]],
+    [5, [0, 8, 10, 44, 53, 57, 65, 73, 81, 89, 137, 145]],
+    [6, [0, 8, 10, 42, 74]],
+    [7, [0, 8, 10]],
+    [8, [0, 8, 10, 42]],
+  ] as const)
+    for (const off of offsets)
+      cases.push(["field " + i + "-" + off, { ...carry, flip: [i, off] }]);
+  for (const [i, off] of [
+    [1, 68],
+    [3, 101],
+    [4, 158],
+    [4, 166],
+    [5, 129],
+    [6, 92],
+    [8, 68],
+  ])
+    cases.push([
+      "last sequence " + i + "-" + off,
+      { ...carry, overflow: [i, off] },
+    ]);
+  for (const keep of [false, true])
+    for (const [name, o] of cases) {
+      const core = {
+        market: 2,
+        q: 0n,
+        basis: 0n,
+        checkpoint: 0n,
+        trading: o.trade ?? (keep ? 1n : 0n),
+        funding: o.funding ?? 0n,
+        generation: 15n,
+        reservations: 0n,
+        openOrders: 0,
+      };
+      const fraction = o.fraction ?? 0n,
+        units = o.units ?? 0n;
+      const records = [
+        Buffer.alloc(0),
+        Buffer.from(
+          c.getExposureBudgetEncoder().encode({
+            version: 7,
+            bump: bb,
+            market: key(91),
+            maximum: 30n,
+            makerStressBps: 100,
+            riskRevision: 12n,
+            assigned: o.assigned ?? 21n,
+            sequence: 11n,
+          }),
+        ),
+        Buffer.from(
+          c.getMakerRegistrationEncoder().encode({
+            version: 7,
+            bump: rb,
+            id: 7,
+            domain: d,
+            owner: owner.address,
+            margin,
+            producer: key(61),
+            programData: key(62),
+            approvedHash: new Uint8Array(32).fill(63),
+            authorityEpoch: 10n,
+            active: 1,
+          }),
+        ),
+        resize(
+          c.getMarginEncoder().encode({
+            version: 7,
+            bump: mb,
+            domain: d,
+            owner: owner.address,
+            id: 7,
+            mode: 0,
+            kind: 1,
+            homeShard: o.home ?? 0,
+            closed: 0,
+            cash: o.cash ?? 10n,
+            reserved: 1n,
+            children: o.children ?? 2,
+            sequence: 17n,
+            delegate: key(66),
+            delegateExpiry: 888n,
+            delegateFlags: 8,
+            slots: Array.from({ length: o.slots ?? 0 }, (_, i) => ({
+              ...core,
+              market: 2 * i + 1,
+              q: 5n,
+            })),
+            liquidationSession: o.session ? 1n : 0n,
+          }),
+          1698,
+        ),
+        Buffer.from(
+          c.getMakerLaneEncoder().encode({
+            version: 7,
+            bump: lb,
+            registration,
+            market: 2,
+            position,
+            book: key(22),
+            price: key(23),
+            baseLimit: o.active === 2 ? 0n : 7n,
+            reservedBase: 0n,
+            depthEpoch: 14n,
+            sequence: 28n,
+            consumedBid: 2n,
+            consumedAsk: 1n,
+            active: o.active ?? 1,
+          }),
+        ),
+        Buffer.from(
+          c.getIsolatedEncoder().encode({
+            version: 7,
+            bump: pb,
+            margin,
+            subId: 0,
+            closed: 0,
+            cash: o.amount ?? 25n,
+            core,
+            fundedRemainder: fraction,
+          }),
+        ),
+        Buffer.from(
+          c.getTraderResidualBalanceEncoder().encode({
+            version: 7,
+            bump: ub,
+            domain: d,
+            owner: owner.address,
+            shard: 0,
+            units,
+            sequence: 9n,
+          }),
+        ),
+        Buffer.from(
+          c.getDomainEncoder().encode({
+            version: 7,
+            bump: db,
+            id: 3,
+            mint: key(24),
+            vault: key(26),
+            vaultBump: 21,
+            signerBump: 19,
+            nextMarket: 4,
+          }),
+        ),
+        Buffer.from(
+          c.getCashLedgerEncoder().encode({
+            version: 7,
+            bump: cb,
+            domain: d,
+            shard: 0,
+            activeAtoms: o.activeAtoms ?? 500n,
+            feeAtoms: 2n,
+            settlementAtoms: o.pool ?? 7n,
+            sequence: 3n,
+          }),
+        ),
+      ];
+      if (o.flip) records[o.flip[0]][o.flip[1]] ^= 1;
+      if (o.overflow)
+        records[o.overflow[0]].writeBigUInt64LE(max, o.overflow[1]);
+      const common = {
+        owner,
+        budget: budgetKey,
+        registration,
+        margin,
+        lane,
+        position,
+      };
+      const action = keep
+        ? c.getReleaseFlatMakerCapitalInstruction(common)
+        : c.getRetireMakerLaneInstruction(common);
+      const accounts: NonNullable<Instruction["accounts"]>[number][] = [
+        ...action.accounts,
+      ];
+      const extra =
+        o.extra ??
+        (fraction === 0n ? [] : fraction + units < scale ? [6] : [6, 7, 8]);
+      for (const i of extra)
+        accounts.push({
+          address: addresses[i],
+          role: i === 7 && !o.writableDomain ? 0 : 1,
+        });
+      if (o.noSign) accounts[0] = { address: owner.address, role: 0 };
+      if (o.duplicate) accounts[5] = accounts[4];
+      if (o.readonlyIndex)
+        accounts[o.readonlyIndex] = {
+          address: addresses[o.readonlyIndex],
+          role: 0,
+        };
+      const at = (i: number) => (o.alternate === i ? key(92) : addresses[i]);
+      if (o.alternate)
+        accounts[o.alternate] = {
+          address: at(o.alternate),
+          role: accounts[o.alternate].role,
+        };
+      await compare(
+        (keep ? "release " : "retire ") + name,
+        owner,
+        {
+          programAddress: program,
+          accounts: accounts.slice(0, o.count ?? accounts.length),
+          data: resize(action.data, 8 + (o.suffix ?? 0)),
+        },
+        o,
+        records.slice(1).map((data, i) => [i + 1, at(i + 1), data]),
+        pdas,
+        { slot: 98765n, time: 500n },
+      );
+    }
+} else if (enroll || replace) {
   const rawId = Uint8Array.of(7, 0, 0, 0),
     market = Uint8Array.of(2, 0, 0, 0);
   const pda = (...seeds: (string | Uint8Array)[]) =>

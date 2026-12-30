@@ -232,3 +232,135 @@ def install(bank):
         error, = exc.args
         return ({"Custom": error} if isinstance(error, int) else error), rows, calls
     return None, post, calls
+
+
+def lane_exit(bank):
+    """Reconstruct the share of capacity and funded units released by one lane."""
+    rows = bank["accounts"]
+    keys = [bytes(a["address"]) for a in rows]
+    images = [bytearray(a["data"]) for a in rows]
+    events = []
+    scale, limit = 10**12, 10**15
+    slot = int(bank["slot"])
+    selector = bytes(bank["ix"][:8])
+    keep = selector == tag("global", "release_flat_maker_capital")
+    if not keep and selector != tag("global", "retire_maker_lane"):
+        raise ValueError("unexpected lane exit")
+    canonical = {tuple(bytes(p) for p in w["seeds"][:-1]): bytes(w["address"]) for w in bank["pdas"]}
+
+    def named(i, kind, size, *parts):
+        if i != 2:
+            require(rows[i]["writable"], 2000)
+        require(rows[i]["program"] == bank["program"], "IllegalOwner")
+        a = images[i]
+        require(len(a) == size and a[:8] == tag("account", kind), "InvalidAccountData")
+        seeds = [list(p) for p in parts] + [[a[9]]]
+        require(any(w["seeds"] == seeds and bytes(w["address"]) == keys[i] for w in bank["pdas"]),
+                "InvalidSeeds")
+
+    used = set()
+
+    def witness(address, kind, size, missing, writable=True):
+        require(address in keys[6:], missing)
+        i = keys.index(address, 6)
+        used.add(i)
+        row, a = rows[i], images[i]
+        require(not writable or row["writable"], 6028)
+        require(row["program"] == bank["program"] and not row["executable"]
+                and len(a) == size and a[:8] == tag("account", kind), 6004)
+        return a
+
+    try:
+        require(len(rows) >= 6, "NotEnoughAccountKeys")
+        require(rows[0]["signer"], "MissingRequiredSignature")
+        require(len(set(keys[:6])) == 6, 2040)
+        b, reg, m, lane, pos = images[1:6]
+        market, maker = bytes(lane[42:46]), bytes(reg[10:14])
+        domain = bytes(m[10:42])
+        named(1, "ExposureBudget", 76, b"exposure_cap", market, bytes(2))
+        require(b[8] == 7, 6004)
+        named(2, "MakerRegistration", 215, b"maker", maker)
+        require(reg[46:78] == keys[0] and reg[78:110] == keys[3], 2001)
+        require(reg[8] == 7 and reg[214] == 1, 6014)
+        named(3, "Margin", 1698, b"margin", keys[0], maker)
+        require(m[42:74] == keys[0], 2001)
+        require(m[8] == 7 and m[79] == 1 and not m[82] and reg[14:46] == domain, 6014)
+        named(4, "MakerLane", 191, b"maker_cap", maker, market, bytes(2))
+        require(lane[10:42] == keys[2] and lane[46:78] == keys[5], 2001)
+        require(lane[8] == 7 and lane[190] in (1, 2), 6014)
+        named(5, "Isolated", 157, b"iso", keys[3], market, bytes(2))
+        require(pos[10:42] == keys[3], 2001)
+        require(pos[8] == 7 and not pos[44] and pos[53:57] == market, 6014)
+        _, session = portfolio(m)
+        require(not (session or word(lane, 150) or any(pos[57:97]) or any(pos[137:149])), 6012)
+        claims = [int.from_bytes(pos[i:i+16], "little", signed=True) for i in (97, 113)]
+        cash, amount, fraction = word(m, 83), word(pos, 45), word(pos, 149)
+        require(min(claims) >= 0 and bool(sum(claims)) == keep, 6012)
+        require(not keep or lane[190] == 1 or amount or fraction, 6012)
+        require(len(keys[6:]) <= 64, 6011)
+        require(len(set(keys[6:])) == len(keys[6:]), 6008)
+        if fraction:
+            require(not any(m[80:82]), 6012)
+            address = canonical.get((b"trader_residual", domain, keys[0], bytes(2)))
+            r = witness(address, "TraderResidualBalance", 100, 6002)
+            require(r[8] == 7 and r[10:42] == domain and r[42:74] == keys[0] and not any(r[74:76]), 6002)
+            prior = int.from_bytes(r[76:92], "little")
+            require(prior < scale, 6013)
+            atoms, rest = divmod(prior + fraction, scale)
+            if atoms:
+                d = witness(domain, "Domain", 82, 6002, False)
+                did = bytes(d[10:12])
+                require(d[8] == 7 and canonical.get((b"domain", did)) == domain, 6002)
+                ledger = witness(canonical.get((b"cash", did, bytes(2))), "CashLedger", 76, 6013)
+                require(ledger[8] == 7 and ledger[10:42] == domain and not any(ledger[42:44]), 6004)
+                active, fees, settlement = struct.unpack_from("<QQQ", ledger, 44)
+                require(active + fees + settlement <= limit and atoms <= settlement, 6013)
+                struct.pack_into("<QQQ", ledger, 44, active + atoms, fees, settlement - atoms)
+                advance(ledger, 68)
+                cash += atoms
+                require(cash <= limit, 6010)
+            seq = advance(r, 92)
+            r[76:92] = rest.to_bytes(16, "little")
+            pos[149:157] = bytes(8)
+            require(len(used) == len(keys) - 6, 6028)
+            events.append(list(tag("event", "LaneResidualReleased") + b"\x07" + domain + keys[5] +
+                               keys[3] + keys[0] + struct.pack("<Q", fraction) + prior.to_bytes(16, "little")
+                               + r[76:92] + struct.pack("<QQ", atoms, seq)))
+        require(len(used) == len(keys) - 6, 6028)
+        if amount:
+            cash += amount
+            require(cash <= limit, 6009)
+        struct.pack_into("<Q", m, 83, cash)
+        struct.pack_into("<Q", pos, 45, 0)
+        if lane[190] == 1:
+            left = word(b, 60) - word(lane, 142)
+            require(left >= 0, 6010)
+            advance(b, 68)
+            struct.pack_into("<Q", b, 60, left)
+        if keep:
+            lane[190] = 2
+            lane[142:150] = bytes(8)
+        else:
+            children = int.from_bytes(m[99:101], "little")
+            require(children > 0, 6010)
+            m[99:101] = (children - 1).to_bytes(2, "little")
+            lane[190], pos[44] = 0, 1
+            advance(pos, 129)
+        sequence = advance(m, 101)
+        advance(lane, 158)
+        lane_seq = advance(lane, 166)
+        if amount:
+            events.append(list(struct.pack(
+                "<8sB32sQQB32s32s32sQQQ", tag("event", "CustodyMovement"), 7,
+                domain, slot, sequence, 2, keys[0], keys[5], keys[3], amount, 0, cash)))
+        events.append(list(struct.pack(
+            "<8sBQ32s4s32s32sQQBQQQQ", tag("event", "MakerBudgetChanged"), 7, slot,
+            domain, market, keys[4], keys[5], lane_seq, word(b, 52), lane[190],
+            word(lane, 142), 0, 0, word(b, 60))))
+    except Rejected as exc:
+        error, = exc.args
+        return ({"Custom": error} if isinstance(error, int) else error), rows, events
+    post = deepcopy(rows)
+    for row, image in zip(post, images, strict=True):
+        row["data"] = list(image)
+    return None, post, events

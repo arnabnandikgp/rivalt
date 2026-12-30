@@ -12,12 +12,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import install, publication, retire
+from capital_receipts import install, lane_exit, publication, retire
 
 
-def replay(rust_dir, artifact, firm, replace, enroll):
+def replay(rust_dir, artifact, firm, replace, enroll, lane):
     checks = {"retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
-              "publish_binding": install, "enroll_binding": install}
+              "publish_binding": install, "enroll_binding": install,
+              "retire_maker_lane": lane_exit, "release_flat_maker_capital": lane_exit}
     with (HERE / "handlers.tsv").open() as f:
         selectors = {r["selector"]: r["instruction"] for r in csv.DictReader(f, delimiter="\t")
                      if r["program"] == "clearing" and r["instruction"] in checks}
@@ -26,7 +27,7 @@ def replay(rust_dir, artifact, firm, replace, enroll):
     banks = []
     driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
     for program, flags in [(artifact, []), (firm, ["--firm"]),
-                           (replace, ["--replace"]), (enroll, ["--enroll"])]:
+                           (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -46,15 +47,22 @@ def replay(rust_dir, artifact, firm, replace, enroll):
         seen.add(label)
         groups[selector].append(bank)
         predict = checks[selectors[selector]]
-        if predict is install:
+        events = []
+        if predict is lane_exit:
+            error, post, events = predict(args)
+            calls = []
+        elif predict is install:
             error, post, calls = predict(args)
         else:
             error, post = predict(args)
             calls = []
-        if error != bank["error"] or post != bank["post"] or calls != bank["calls"]:
+        if (error != bank["error"] or post != bank["post"] or calls != bank["calls"]
+                or events != bank["events"]):
             raise ValueError(f"Independent receipt mismatch for {label}")
-        expected = dict(accepted=error is None, post=[a["data"] for a in post], events=[],
+        expected = dict(accepted=error is None, post=[a["data"] for a in post], events=events,
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
+        if predict is lane_exit:
+            expected["committedEvents"] = events if error is None else []
         if selectors[selector] == "enroll_binding":
             expected["calls"] = calls
         if json.loads(row) != expected:
@@ -65,6 +73,10 @@ def replay(rust_dir, artifact, firm, replace, enroll):
         commits = sum(b["error"] is None for b in group)
         if not 0 < commits < len(group) or any(min(b["rust"], b["lean"]) <= 0 for b in group):
             raise ValueError(f"Incomplete capital comparison for {name}")
+        if checks[name] is lane_exit:
+            outcomes = {(b["error"] is None, len(b["events"])) for b in group}
+            if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
+                raise ValueError(f"Missing commit or rollback event coverage for {name}")
         if checks[name] is publication:
             for family in (1, 2):
                 outcomes = {b["error"] is None for b in group if len(b["accounts"]) >= 2
@@ -92,10 +104,11 @@ if __name__ == "__main__":
     parser.add_argument("firm", type=Path)
     parser.add_argument("replace", type=Path)
     parser.add_argument("enroll", type=Path)
+    parser.add_argument("lane", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
-                    args.replace.resolve(), args.enroll.resolve())
+                    args.replace.resolve(), args.enroll.resolve(), args.lane.resolve())
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

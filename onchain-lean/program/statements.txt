@@ -71121,3 +71121,363 @@ constructor:
           post = Program.LaneEndHost.outputs r y ∧
             logs = Program.LaneEndEvents.events e.slot r.budget r.margin r.lane r.pos (Program.LaneEndHost.state r) y ∧
               Program.LaneEndReceipt.Effect r y
+def Program.LaneEndAccess.budget : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc lane pid => do
+  Program.MakerExit.header acc pid 76 5055579705208294952
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7310034283827066981
+  LeanSVM.storeU64 buf 72 1885430623
+  Program.Owner.seed buf 0 (buf + 64) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr lane + 42) 4
+  Program.Owner.seed buf 32 (buf + 76) 2
+  Program.Owner.seed buf 48 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 80)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.LaneEndAccess.registration : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b pid => do
+  Program.FirmPublish.header a pid 215 4759695434416047335
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 491327807853
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (r + 10) 4
+  Program.Owner.seed buf 32 (r + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr a) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (r + 78) (LeanSVM.AccountView.keyPtr b) 2001
+  LeanSVM.requireKeyEq (r + 46) (LeanSVM.AccountView.keyPtr o) 2001
+  let __do_lift ← LeanSVM.loadU8 r 8
+  let __do_lift_1 ← LeanSVM.loadU8 r 214
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6014
+def Program.LaneEndAccess.lane : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg account pos pid => do
+  Program.MakerExit.header account pid 191 8116757883379892224
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr account
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 80 7017557589305811309
+  LeanSVM.storeU64 buf 88 112
+  Program.Owner.seed buf 0 (buf + 80) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr reg + 10) 4
+  Program.Owner.seed buf 32 (a + 42) 4
+  Program.Owner.seed buf 48 (buf + 89) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 5 pid (buf + 96)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 96) (LeanSVM.AccountView.keyPtr account) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr reg) 2001
+  LeanSVM.requireKeyEq (a + 46) (LeanSVM.AccountView.keyPtr pos) 2001
+  let active ← LeanSVM.loadU8 a 190
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7 && (active == 1 || active == 2)) 6014
+def Program.LaneEndAccess.position : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m lane acc pid => do
+  Program.MakerExit.header acc pid 157 4491133857386965351
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  have l : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr lane
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU64 buf 80 7304041
+  Program.Owner.seed buf 0 (buf + 80) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr m) 32
+  Program.Owner.seed buf 32 (l + 42) 4
+  Program.Owner.seed buf 48 (buf + 83) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 5 pid (buf + 88)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 88) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 44
+  let __do_lift_2 ← LeanSVM.loadU32 a 53
+  let __do_lift_3 ← LeanSVM.loadU32 l 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == __do_lift_3) 6014
+def Program.LaneEndAccess.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o b r m l p pid => do
+  LeanSVM.requireSigner o
+  LeanSVM.requireNonDup m 2040
+  LeanSVM.requireNonDup p 2040
+  LeanSVM.requireNonDup l 2040
+  let __do_lift ← LeanSVM.AccountView.dataLen l
+  Program.Owner.check (__do_lift == 191)
+  Program.LaneEndAccess.budget b l pid
+  Program.LaneEndAccess.registration o r m pid
+  Program.MakerExit.margin o r m pid
+  Program.LaneEndAccess.lane r l p pid
+  Program.LaneEndAccess.position m l p pid
+@[irreducible] def Program.LaneEndResidual.seek : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun cursor key n fault => Program.LaneEndResidual.seek._unary key fault ⟨cursor, n⟩
+@[irreducible] def Program.LaneEndResidual.validate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor n seen => Program.LaneEndResidual.validate._unary ⟨cursor, ⟨n, seen⟩⟩
+def Program.LaneEndResidual.read : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun a pid size tag => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr a) pid 6004
+  let __do_lift ← LeanSVM.AccountView.isExecutable a
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen a
+  LeanSVM.SolanaM.require (!__do_lift && __do_lift_1 == size) 6004
+  have p : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  let __do_lift ← LeanSVM.loadU64 p
+  LeanSVM.SolanaM.require (__do_lift == tag) 6004
+  pure p
+def Program.LaneEndResidual.residual : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun pos n m pid => do
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 64 8241431622912668276
+  LeanSVM.storeU64 buf 72 30506454308451173
+  LeanSVM.storeU16 buf 80 0
+  Program.Owner.seed buf 0 (buf + 64) 15
+  Program.Owner.seed buf 16 (m + 10) 32
+  Program.Owner.seed buf 32 (m + 42) 32
+  Program.Owner.seed buf 48 (buf + 80) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid (buf + 88) (buf + 120)
+  Program.Owner.check (__do_lift == 0)
+  let a ← Program.LaneEndResidual.seek pos (buf + 88) n 6002
+  LeanSVM.requireWritable a 6028
+  let r ← Program.LaneEndResidual.read a pid 100 1013225137474817395
+  LeanSVM.requireKeyEq (r + 10) (m + 10) 6002
+  LeanSVM.requireKeyEq (r + 42) (m + 42) 6002
+  let __do_lift ← LeanSVM.loadU8 r 8
+  let __do_lift_1 ← LeanSVM.loadU16 r 74
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6002
+  pure r
+def Program.LaneEndResidual.ledger : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun pos n m pid => do
+  let dom ← Program.LaneEndResidual.seek pos (m + 10) n 6002
+  let d ← Program.LaneEndResidual.read dom pid 82 1977970369459896231
+  let buf ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 buf 48 121398885183332
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (d + 10) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 2 pid (buf + 56) (buf + 88)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 56) (m + 10) 6002
+  let __do_lift ← LeanSVM.loadU8 d 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6002
+  LeanSVM.storeU64 buf 48 1752392035
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 32 (buf + 52) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 3 pid (buf + 56) (buf + 88)
+  Program.Owner.check (__do_lift == 0)
+  let a ← Program.LaneEndResidual.seek pos (buf + 56) n 6013
+  LeanSVM.requireWritable a 6028
+  let l ← Program.LaneEndResidual.read a pid 76 11205525030561397375
+  LeanSVM.requireKeyEq (l + 10) (m + 10) 6004
+  let __do_lift ← LeanSVM.loadU8 l 8
+  let __do_lift_1 ← LeanSVM.loadU16 l 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6004
+  pure l
+def Program.LaneEndPay.credit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m l amount => do
+  let active ← LeanSVM.loadU64 l 44
+  let fee ← LeanSVM.loadU64 l 52
+  let pool ← LeanSVM.loadU64 l 60
+  have cap : UInt64 := 1000000000000000
+  LeanSVM.SolanaM.require
+      (decide (active ≤ cap) && decide (fee ≤ cap - active) && decide (pool ≤ cap - active - fee) &&
+        decide (amount ≤ pool))
+      6013
+  Program.Owner.bump l 68
+  LeanSVM.storeU64 l 60 (pool - amount)
+  LeanSVM.storeU64 l 44 (active + amount)
+  let cash ← LeanSVM.loadU64 m 83
+  LeanSVM.SolanaM.require (decide (amount ≤ cap) && decide (cash ≤ cap - amount)) 6010
+  LeanSVM.storeU64 m 83 (cash + amount)
+def Program.LaneEndPay.logRelease : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma pos r fraction prior amount => do
+  let buf ← LeanSVM.stackAlloc 216
+  have e : LeanSVM.Ptr := buf + 16
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 193
+  LeanSVM.storeU64 e 0 2290628100478147124
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (m + 10) 32
+  LeanSVM.memcpy (e + 41) (LeanSVM.AccountView.keyPtr pos) 32
+  LeanSVM.memcpy (e + 73) (LeanSVM.AccountView.keyPtr ma) 32
+  LeanSVM.memcpy (e + 105) (m + 42) 32
+  LeanSVM.storeU64 e 137 fraction
+  LeanSVM.storeU64 e 145 prior
+  LeanSVM.storeU64 e 153 0
+  let __do_lift ← LeanSVM.loadU64 r 76
+  LeanSVM.storeU64 e 161 __do_lift
+  LeanSVM.storeU64 e 169 0
+  LeanSVM.storeU64 e 177 amount
+  let __do_lift ← LeanSVM.loadU64 r 92
+  LeanSVM.storeU64 e 185 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.LaneEndPay.release : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma pos n pid =>
+  have m := LeanSVM.AccountView.dataPtr ma;
+  have p := LeanSVM.AccountView.dataPtr pos;
+  do
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.LaneEndResidual.validate pos n 0
+  let fraction ← LeanSVM.loadU64 p 149
+  if (fraction == 0) = true then do
+      LeanSVM.SolanaM.require (n == 0) 6028
+      pure ()
+    else do
+      let __do_lift ← LeanSVM.loadU16 m 80
+      LeanSVM.SolanaM.require (__do_lift == 0) 6012
+      let __do_lift ← Program.LaneEndResidual.residual pos n m pid
+      let r ← LeanSVM.inputAddr __do_lift 100
+      let prior ← LeanSVM.loadU64 r 76
+      have scale : UInt64 := 1000000000000
+      let __do_lift ← LeanSVM.loadU64 r 84
+      LeanSVM.SolanaM.require (__do_lift == 0 && decide (prior < scale)) 6013
+      have small : UInt64 := fraction % scale + prior
+      have amount : UInt64 := fraction / scale + small / scale
+      have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+        Program.Owner.bump r 92
+        LeanSVM.storeU64 r 76 (small % scale)
+        LeanSVM.storeU64 p 149 0
+        LeanSVM.SolanaM.require (n == if (amount == 0) = true then 1 else 3) 6028
+        Program.LaneEndPay.logRelease ma pos r fraction prior amount
+      if amount > 0 then do
+          let __do_lift ← Program.LaneEndResidual.ledger pos n m pid
+          let l ← LeanSVM.inputAddr __do_lift 76
+          let __r ← Program.LaneEndPay.credit m l amount
+          __do_jp __r
+        else __do_jp ()
+def Program.LaneEnd.eligible : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun m l p keep => do
+  let __do_lift ← LeanSVM.loadU32 m 150
+  have slots : UInt64 := __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU64 l 150
+  let __do_lift_1 ← LeanSVM.loadU64 m (154 + 96 * slots)
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 0) 6012
+  if keep = true then do
+      let __do_lift ← LeanSVM.loadU64 p 57
+      let __do_lift_2 ← LeanSVM.loadU64 p 65
+      let __do_lift_3 ← LeanSVM.loadU64 p 73
+      let __do_lift_4 ← LeanSVM.loadU64 p 81
+      let __do_lift_5 ← LeanSVM.loadU64 p 89
+      let __do_lift_6 ← LeanSVM.loadU64 p 137
+      let __do_lift_7 ← LeanSVM.loadU32 p 145
+      LeanSVM.SolanaM.require
+          (__do_lift == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0 && __do_lift_5 == 0 &&
+              __do_lift_6 == 0 &&
+            __do_lift_7 == 0)
+          6012
+      let t ← LeanSVM.loadU64 p 105
+      let f ← LeanSVM.loadU64 p 121
+      let __do_lift ← LeanSVM.loadU64 p 97
+      let __do_lift_8 ← LeanSVM.loadU64 p 113
+      let __do_lift_9 ← LeanSVM.loadU8 l 190
+      let __do_lift_10 ← LeanSVM.loadU64 p 45
+      let __do_lift_11 ← LeanSVM.loadU64 p 149
+      LeanSVM.SolanaM.require
+          (decide (t < 9223372036854775808) && decide (f < 9223372036854775808) &&
+              (t != 0 || f != 0 || __do_lift != 0 || __do_lift_8 != 0) &&
+            (__do_lift_9 == 1 || __do_lift_10 != 0 || __do_lift_11 != 0))
+          6012
+    else Program.Owner.clearLeg (p + 53)
+def Program.LaneEnd.advance : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun b m l p keep => do
+  let __do_lift ← LeanSVM.loadU8 l 190
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+    have __do_jp := fun __r => do
+      Program.Owner.bump m 101
+      Program.Owner.bump l 158
+      Program.Owner.bump l 166;
+    if keep = true then do
+      LeanSVM.storeU8 l 190 2
+      let __r ← LeanSVM.storeU64 l 142 0
+      __do_jp __r
+    else do
+      let children ← LeanSVM.loadU16 m 99
+      LeanSVM.SolanaM.require (decide (children > 0)) 6010
+      LeanSVM.storeU16 m 99 (children - 1)
+      LeanSVM.storeU8 l 190 0
+      LeanSVM.storeU8 p 44 1
+      let __r ← Program.Owner.bump p 129
+      __do_jp __r
+  if (__do_lift == 1) = true then do
+      let limit ← LeanSVM.loadU64 l 142
+      let assigned ← LeanSVM.loadU64 b 60
+      LeanSVM.SolanaM.require (decide (limit ≤ assigned)) 6010
+      Program.Owner.bump b 68
+      let __r ← LeanSVM.storeU64 b 60 (assigned - limit)
+      __do_jp __r
+    else __do_jp ()
+def Program.LaneEnd.logBudget : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b m lane =>
+  have l := LeanSVM.AccountView.dataPtr lane;
+  do
+  let buf ← LeanSVM.stackAlloc 184
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 166
+  LeanSVM.storeU64 e 0 13142284381683677654
+  LeanSVM.storeU8 e 8 7
+  let __do_lift ← LeanSVM.getClockSlot
+  LeanSVM.storeU64 e 9 __do_lift
+  LeanSVM.memcpy (e + 17) (m + 10) 32
+  LeanSVM.memcpy (e + 49) (l + 42) 4
+  LeanSVM.memcpy (e + 53) (LeanSVM.AccountView.keyPtr lane) 32
+  LeanSVM.memcpy (e + 85) (l + 46) 32
+  let __do_lift ← LeanSVM.loadU64 l 166
+  LeanSVM.storeU64 e 117 __do_lift
+  let __do_lift ← LeanSVM.loadU64 b 52
+  LeanSVM.storeU64 e 125 __do_lift
+  let __do_lift ← LeanSVM.loadU8 l 190
+  LeanSVM.storeU8 e 133 __do_lift
+  let __do_lift ← LeanSVM.loadU64 l 142
+  LeanSVM.storeU64 e 134 __do_lift
+  let __do_lift ← LeanSVM.loadU64 l 150
+  LeanSVM.storeU64 e 142 __do_lift
+  LeanSVM.storeU64 e 150 0
+  let __do_lift ← LeanSVM.loadU64 b 60
+  LeanSVM.storeU64 e 158 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.LaneEnd.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse6 input
+  match __x with
+    | (o, budget, reg, ma, lane, pos, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let tag ← LeanSVM.loadU64 ix.ptr
+      have keep : Bool := tag == 17058136155446004203
+      Program.Owner.check (keep || tag == 18388156144836271647)
+      Program.LaneEndAccess.prepare o budget reg ma lane pos pid
+      have b : LeanSVM.Ptr := budget.dataPtr
+      have m : LeanSVM.Ptr := ma.dataPtr
+      have l : LeanSVM.Ptr := lane.dataPtr
+      have p : LeanSVM.Ptr := pos.dataPtr
+      Program.LaneEnd.eligible m l p keep
+      Program.LaneEndPay.release ma pos (count - 6) pid
+      let amount ← LeanSVM.loadU64 p 45
+      have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+        Program.LaneEnd.advance b m l p keep
+        have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => Program.LaneEnd.logBudget b m lane
+        if amount > 0 then do
+            let __r ← Program.Owner.emit ma pos ma amount 2
+            __do_jp __r
+          else __do_jp ()
+      if amount > 0 then do
+          let __r ← Program.Owner.move (p + 45) (m + 83) amount
+          __do_jp __r
+        else __do_jp ()
+Program.LaneEndArithmetic.splitWord : ∀ (prior fraction : UInt64),
+  prior.toNat < Program.LaneEndCredit.unit →
+    have small := fraction % 1000000000000 + prior;
+    have atoms := fraction / 1000000000000 + small / 1000000000000;
+    atoms.toNat = Program.LaneEndCredit.carry prior.toNat fraction.toNat ∧
+      (small % 1000000000000).toNat = Program.LaneEndCredit.retained prior.toNat fraction.toNat ∧
+        small.toNat = fraction.toNat % Program.LaneEndCredit.unit + prior.toNat
+Program.LaneEndArithmetic.allocation : ∀ (active fees pool amount : UInt64),
+  (decide (active ≤ 1000000000000000) && decide (fees ≤ 1000000000000000 - active) &&
+          decide (pool ≤ 1000000000000000 - active - fees) &&
+        decide (amount ≤ pool)) =
+      true ↔
+    active.toNat + fees.toNat + pool.toNat ≤ Program.LaneEndCredit.limit ∧ amount.toNat ≤ pool.toNat

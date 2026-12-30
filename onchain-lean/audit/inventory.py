@@ -128,7 +128,8 @@ def progress(records, audit=AUDIT):
                           for row in csv.DictReader(f, delimiter="\t")), "capital comparison")
     equal(capital, {("clearing", name) for name in
                     ("retire_maker", "reprice_binding", "revoke_binding",
-                     "publish_binding", "enroll_binding")}, "Capital selectors")
+                     "publish_binding", "enroll_binding", "retire_maker_lane",
+                     "release_flat_maker_capital")}, "Capital selectors")
     require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
     signed.update(capital)
     with (audit / "makers.tsv").open() as f:
