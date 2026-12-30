@@ -537,7 +537,9 @@ run_cmd do
             `LaneEndCarry,`LaneEndCarryLog,`LaneEndCarryBridge,
             `LaneEndCarryTail,`LaneEndStages,
             `LaneEndCursor,`LaneEndMarkers,`LaneEndAliasSeek,
-            `LaneEndUnique,`LaneEndWitnessHeader].contains mod do continue
+            `LaneEndUnique,`LaneEndWitnessHeader,
+            `LaneEndFind,`LaneEndOwnerRow,`LaneEndReads,
+            `LaneEndLookup].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3189,5 +3191,16 @@ run_cmd do
       ``Program.LaneEndUnique.one,``Program.LaneEndUnique.three,
       ``Program.LaneEndUnique.byWidth,``Program.LaneEndWitnessHeader.header,
       ``Program.LaneEndWitnessHeader.account,``Program.LaneEndWitnessHeader.error,
-      ``Program.LaneEndWitnessHeader.denied] do
+      ``Program.LaneEndWitnessHeader.denied,
+      ``Program.LaneEndFind.named,``Program.LaneEndFind.returned,
+      ``Program.LaneEndFind.keyAt,``Program.LaneEndFind.stores,
+      ``Program.LaneEndFind.found,``Program.LaneEndFind.call,
+      ``Program.LaneEndFind.accepted,``Program.LaneEndFind.denied,
+      ``Program.LaneEndOwnerRow.parts,``Program.LaneEndOwnerRow.data,
+      ``Program.LaneEndOwnerRow.loaded,``Program.LaneEndReads.cmp,
+      ``Program.LaneEndReads.sameKey,``Program.LaneEndReads.writable,
+      ``Program.LaneEndReads.header,``Program.LaneEndReads.checkFields,
+      ``Program.LaneEndReads.loadRow,``Program.LaneEndReads.refused,
+      ``Program.LaneEndLookup.lookup,``Program.LaneEndLookup.selected,
+      ``Program.LaneEndLookup.accepted,``Program.LaneEndLookup.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
