@@ -541,7 +541,10 @@ run_cmd do
             `LaneEndFind,`LaneEndOwnerRow,`LaneEndReads,
             `LaneEndLookup,
             `LaneEndCashFind,`LaneEndDomain,`LaneEndCashRow,
-            `LaneEndLedgerView,`LaneEndCashLookup,`LaneEndSelect].contains mod do continue
+            `LaneEndLedgerView,`LaneEndCashLookup,`LaneEndSelect,
+            `LaneEndBankRows,`LaneEndCharge,`LaneEndRebase,
+            `LaneEndAfterPay,`LaneEndPosted,`LaneEndRowBank,
+            `LaneEndOutput,`LaneEndRowDecision,`LaneEndResponse].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3218,5 +3221,31 @@ run_cmd do
       ``Program.LaneEndCashLookup.refused,``Program.LaneEndSelect.identity,
       ``Program.LaneEndSelect.different,``Program.LaneEndSelect.disjoint,
       ``Program.LaneEndSelect.owner,``Program.LaneEndSelect.payment,
-      ``Program.LaneEndSelect.guarded,``Program.LaneEndSelect.comparison] do
+      ``Program.LaneEndSelect.guarded,``Program.LaneEndSelect.comparison,
+      ``Program.LaneEndBankRows.table,``Program.LaneEndBankRows.before,
+      ``Program.LaneEndBankRows.apart,``Program.LaneEndBankRows.position,
+      ``Program.LaneEndBankRows.separated,``Program.LaneEndBankRows.image,
+      ``Program.LaneEndBankRows.inputs,``Program.LaneEndBankRows.setup,
+      ``Program.LaneEndCharge.stable,``Program.LaneEndCharge.missing,
+      ``Program.LaneEndCharge.found,``Program.LaneEndCharge.accepted,
+      ``Program.LaneEndCharge.refused,``Program.LaneEndRebase.kept,
+      ``Program.LaneEndRebase.residual,``Program.LaneEndRebase.keys,
+      ``Program.LaneEndRebase.images,``Program.LaneEndAfterPay.needs,
+      ``Program.LaneEndAfterPay.silent,``Program.LaneEndAfterPay.funded,
+      ``Program.LaneEndAfterPay.early,``Program.LaneEndAfterPay.done,
+      ``Program.LaneEndAfterPay.denied,``Program.LaneEndPosted.transfer,
+      ``Program.LaneEndPosted.untouched,``Program.LaneEndPosted.posted,
+      ``Program.LaneEndPosted.length,``Program.LaneEndPosted.preserved,
+      ``Program.LaneEndRowBank.extra,``Program.LaneEndRowBank.terms,
+      ``Program.LaneEndRowBank.value,``Program.LaneEndRowBank.step,
+      ``Program.LaneEndRowBank.skip,``Program.LaneEndRowBank.charged,
+      ``Program.LaneEndOutput.events,``Program.LaneEndOutput.skipped,
+      ``Program.LaneEndOutput.posted,``Program.LaneEndRowDecision.unpaid,
+      ``Program.LaneEndRowDecision.finishStep,``Program.LaneEndRowDecision.noCredit,
+      ``Program.LaneEndRowDecision.payment,``Program.LaneEndRowDecision.stopped,
+      ``Program.LaneEndRowDecision.missing,``Program.LaneEndRowDecision.requested,
+      ``Program.LaneEndResponse.lift,``Program.LaneEndResponse.selected,
+      ``Program.LaneEndResponse.size,``Program.LaneEndResponse.eligible,
+      ``Program.LaneEndResponse.decideRows,``Program.LaneEndResponse.amountEq,
+      ``Program.LaneEndResponse.response] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
