@@ -83253,3 +83253,422 @@ fun s p len xs env addr find accounts cash x =>
             Program.CreateBank.funds post (Program.LaneStartRoute.position p xs) = Program.CreateBank.cost s 157 ∧
               Program.CreateBank.funds post (Program.LaneStartRoute.lane p xs) = Program.CreateBank.cost s 191 ∧
                 ∃ events, events.length = 2 ∧ post.logs = (Program.OwnerTriple.logged s events).logs
+def Program.LaneControlWire.selector : Venue.Wire.Bytes :=
+[156, 210, 19, 109, 245, 5, 43, 57]
+def Program.LaneControlWire.payload : Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun msg =>
+  Program.MakerManageRule.selector ++ Program.MakerInitRule.part msg 8 8 ++ Program.MakerInitRule.part msg 24 469
+def Program.LaneControlWire.depth : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 16 8
+structure Program.LaneControlWire.Mapped (msg inner : Venue.Wire.Bytes) : Prop
+number of parameters: 2
+fields:
+  Program.LaneControlWire.Mapped.length : List.length inner = 485
+  Program.LaneControlWire.Mapped.tag : List.take 8 inner = Program.MakerManageRule.selector
+  Program.LaneControlWire.Mapped.epoch : Program.MakerInitRule.part inner 8 8 = Program.MakerInitRule.part msg 8 8
+  Program.LaneControlWire.Mapped.curve : Program.MakerInitRule.part inner 16 429 = Program.MakerInitRule.part msg 24 429
+  Program.LaneControlWire.Mapped.delegation : Program.MakerInitRule.part inner 445 40 =
+      Program.MakerInitRule.part msg 453 40
+constructor:
+  Program.LaneControlWire.Mapped.mk {msg inner : Venue.Wire.Bytes} (length : List.length inner = 485)
+    (tag : List.take 8 inner = Program.MakerManageRule.selector)
+    (epoch : Program.MakerInitRule.part inner 8 8 = Program.MakerInitRule.part msg 8 8)
+    (curve : Program.MakerInitRule.part inner 16 429 = Program.MakerInitRule.part msg 24 429)
+    (delegation : Program.MakerInitRule.part inner 445 40 = Program.MakerInitRule.part msg 453 40) :
+    Program.LaneControlWire.Mapped msg inner
+@Program.LaneControlWire.map : ∀ {msg : Venue.Wire.Bytes},
+  493 ≤ List.length msg → Program.LaneControlWire.Mapped msg (Program.LaneControlWire.payload msg)
+@Program.LaneControlWire.epoch : ∀ {msg inner : Venue.Wire.Bytes},
+  Program.LaneControlWire.Mapped msg inner → Venue.Wire.read inner 8 8 = Venue.Wire.read msg 8 8
+@Program.LaneControlWire.suffix : ∀ {msg : Venue.Wire.Bytes},
+  493 ≤ List.length msg →
+    ∀ (extra : Venue.Wire.Bytes),
+      Program.LaneControlWire.payload (msg ++ extra) = Program.LaneControlWire.payload msg ∧
+        Program.LaneControlWire.depth (msg ++ extra) = Program.LaneControlWire.depth msg
+@[reducible] def Program.LaneControlDepth.clear : Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun lane msg =>
+  Venue.Wire.read lane.data 158 8 = Program.LaneControlWire.depth msg ∧ Venue.Wire.read lane.data 150 8 = 0
+@[reducible] def Program.LaneControlDepth.room : Venue.CashWire.Raw → Prop :=
+fun lane => Venue.Wire.read lane.data 158 8 + 1 < 2 ^ 64 ∧ Venue.Wire.read lane.data 166 8 + 1 < 2 ^ 64
+def Program.LaneControlDepth.advance : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun lane =>
+  Program.LaneEndWire.set (Program.LaneEndWire.set lane 158 8 (Venue.Wire.read lane.data 158 8 + 1)) 166 8
+    (Venue.Wire.read lane.data 166 8 + 1)
+def Program.LaneControlDepth.transition : Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → Option Venue.CashWire.Raw :=
+fun lane msg published =>
+  if
+      (decide (Program.LaneControlDepth.clear lane msg) && published && decide (Program.LaneControlDepth.room lane)) =
+        true then
+    some (Program.LaneControlDepth.advance lane)
+  else none
+@Program.LaneControlDepth.decision : ∀ {lane : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} (published : Bool)
+  (out : Venue.CashWire.Raw),
+  Program.LaneControlDepth.transition lane msg published = some out ↔
+    Program.LaneControlDepth.clear lane msg ∧
+      published = true ∧ Program.LaneControlDepth.room lane ∧ out = Program.LaneControlDepth.advance lane
+@Program.LaneControlDepth.denied : ∀ {lane : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} (published : Bool),
+  Program.LaneControlDepth.transition lane msg published = none ↔
+    ¬Program.LaneControlDepth.clear lane msg ∨ published = false ∨ ¬Program.LaneControlDepth.room lane
+@Program.LaneControlDepth.fixed : ∀ {lane : Venue.CashWire.Raw} {i n : Nat},
+  List.length lane.data = 191 →
+    i + n ≤ 158 ∨ 174 ≤ i →
+      Venue.Wire.read (Program.LaneControlDepth.advance lane).data i n = Venue.Wire.read lane.data i n
+@Program.LaneControlDepth.depthOnly : ∀ {lane : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  List.length lane.data = 191 →
+    Program.LaneControlDepth.clear lane msg →
+      Program.LaneControlDepth.room lane →
+        List.length (Program.LaneControlDepth.advance lane).data = 191 ∧
+          Venue.Wire.read (Program.LaneControlDepth.advance lane).data 158 8 = Program.LaneControlWire.depth msg + 1 ∧
+            Venue.Wire.read (Program.LaneControlDepth.advance lane).data 166 8 = Venue.Wire.read lane.data 166 8 + 1 ∧
+              Venue.Wire.read (Program.LaneControlDepth.advance lane).data 142 8 = Venue.Wire.read lane.data 142 8 ∧
+                Venue.Wire.read (Program.LaneControlDepth.advance lane).data 150 8 = 0 ∧
+                  Venue.Wire.read (Program.LaneControlDepth.advance lane).data 174 8 = Venue.Wire.read lane.data 174 8 ∧
+                    Venue.Wire.read (Program.LaneControlDepth.advance lane).data 182 8 =
+                        Venue.Wire.read lane.data 182 8 ∧
+                      Venue.CashWire.byte (Program.LaneControlDepth.advance lane) 190 = Venue.CashWire.byte lane 190
+@Program.LaneControlDepth.stale : ∀ {lane : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  List.length lane.data = 191 →
+    Program.LaneControlDepth.clear lane msg →
+      Program.LaneControlDepth.room lane → ¬Program.LaneControlDepth.clear (Program.LaneControlDepth.advance lane) msg
+def Program.LaneControlBook.linked : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun reg lane book =>
+  book.account.key = Venue.CashWire.key lane 78 ∧
+    book.account.program = Venue.CashWire.key reg 110 ∧
+      book.executable = false ∧
+        book.account.writable = true ∧
+          List.length book.data = 619 ∧
+            List.take 8 book.data = Program.MakerRule.bookTag ∧
+              Venue.CashWire.byte book 8 = 1 ∧
+                Venue.CashWire.key book 10 = Venue.CashWire.key reg 46 ∧
+                  Venue.CashWire.key book 106 = Venue.CashWire.key lane 46 ∧
+                    Venue.Wire.read book.data 138 4 = Venue.Wire.read reg.data 10 4 ∧
+                      Venue.CashWire.key book 42 = Venue.CashWire.key reg 14
+def Program.LaneControlBook.verified : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun reg lane book msg =>
+  Program.LaneControlBook.linked reg lane book ∧
+    Program.MakerInitRule.part book.data 190 429 = Program.MakerInitRule.part msg 24 429 ∧
+      Venue.Wire.read msg 8 8 + 1 < 2 ^ 64 ∧
+        Venue.Wire.read book.data 182 8 = Venue.Wire.read msg 8 8 + 1 ∧
+          Program.MakerInitRule.part book.data 142 40 = Program.MakerInitRule.part msg 453 40
+@Program.LaneControlBook.unchanged : ∀ {msg : Venue.Wire.Bytes} {reg lane book : Venue.CashWire.Raw},
+  493 ≤ List.length msg →
+    619 ≤ List.length book.data →
+      (Program.LaneControlBook.linked reg lane
+          (Program.MakerManageRule.changed book (Program.LaneControlWire.payload msg)) ↔
+        Program.LaneControlBook.linked reg lane book)
+@Program.LaneControlBook.epoch : ∀ {msg : Venue.Wire.Bytes} {book : Venue.CashWire.Raw} {e : Program.MakerRule.Env},
+  493 ≤ List.length msg →
+    Program.MakerManageRule.valid e book (Program.LaneControlWire.payload msg) = true →
+      Venue.Wire.read book.data 182 8 = Venue.Wire.read msg 8 8 ∧ Venue.Wire.read msg 8 8 + 1 < 2 ^ 64
+@Program.LaneControlBook.readback : ∀ {msg : Venue.Wire.Bytes} {reg lane book : Venue.CashWire.Raw}
+  {e : Program.MakerRule.Env},
+  493 ≤ List.length msg →
+    619 ≤ List.length book.data →
+      Program.MakerManageRule.valid e book (Program.LaneControlWire.payload msg) = true →
+        (Program.LaneControlBook.verified reg lane
+            (Program.MakerManageRule.changed book (Program.LaneControlWire.payload msg)) msg ↔
+          Program.LaneControlBook.linked reg lane book)
+@Program.LaneControlBook.quality : ∀ {msg : Venue.Wire.Bytes} {book : Venue.CashWire.Raw} {e : Program.MakerRule.Env},
+  493 ≤ List.length msg →
+    619 ≤ List.length book.data →
+      Program.MakerManageRule.valid e book (Program.LaneControlWire.payload msg) = true →
+        ∀ (price : Venue.CashWire.Raw),
+          Venue.Wire.read price.data 42 8 = Venue.Wire.read book.data 182 8 →
+            ∀ (runtime : Program.MakerRule.Env) (request : Venue.Wire.Bytes),
+              Program.MakerShape.Valid (Program.MakerManageRule.changed book (Program.LaneControlWire.payload msg)).data
+                  190 ∧
+                Program.MakerQuoteRule.live runtime request
+                    (Program.MakerManageRule.changed book (Program.LaneControlWire.payload msg)) price =
+                  false
+structure Program.LaneControlRule.Env : Type
+number of parameters: 0
+fields:
+  Program.LaneControlRule.Env.clearing : Program.FirmWriteRule.Runtime
+  Program.LaneControlRule.Env.producerAddress : Venue.CashAccounts.Key →
+      List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+  Program.LaneControlRule.Env.unix : Int
+constructor:
+  Program.LaneControlRule.Env.mk (clearing : Program.FirmWriteRule.Runtime)
+    (producerAddress : Venue.CashAccounts.Key → List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (unix : Int) :
+    Program.LaneControlRule.Env
+def Program.LaneControlRule.seeds : Venue.CashWire.Raw → List (List UInt8) :=
+fun lane => [[109, 97, 107, 101, 114, 95, 99, 116, 114, 108], Venue.Governance.field lane 46 32]
+def Program.LaneControlRule.producer : Program.LaneControlRule.Env → Venue.CashAccounts.Key → Program.MakerRule.Env :=
+fun e id =>
+  { program := id,
+    address := fun args =>
+      if args.length = 2 then Option.map Prod.fst (e.clearing.find args) else e.producerAddress id args,
+    slot := e.clearing.env.slot, unix := e.unix }
+def Program.LaneControlRule.signer : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun a =>
+  {
+    account :=
+      have __src := a.account;
+      { key := __src.key, program := __src.program, writable := false },
+    signer := true, executable := a.executable, data := a.data }
+def Program.LaneControlRule.target : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun a => { account := a.account, signer := false, executable := a.executable, data := a.data }
+def Program.LaneControlRule.roles : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw :=
+fun o r l c p d b => [o, r, l, c, p, d, b]
+def Program.LaneControlRule.bound : Program.LaneControlRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool :=
+fun e o r l c p d b msg =>
+  List.take 8 msg == Program.LaneControlWire.selector && decide (493 ≤ List.length msg) &&
+                          decide
+                            (List.map (fun x => x.account.key) (Program.LaneControlRule.roles o r l c p d b)).Nodup &&
+                        o.signer &&
+                      l.account.writable &&
+                    b.account.writable &&
+                  Program.FirmWriteRule.records e.clearing.env r l &&
+                Program.FirmWriteRule.registered e.clearing.env o r l &&
+              Venue.CashWire.key r 110 == p.account.key &&
+            Venue.CashWire.key r 142 == d.account.key &&
+          Venue.CashWire.key l 78 == b.account.key &&
+        Option.map Prod.fst (e.clearing.find (Program.LaneControlRule.seeds l)) == some c.account.key &&
+      (Program.ProducerRule.check p d (Venue.CashWire.key r 174)).isNone &&
+    decide (Program.LaneControlDepth.clear l msg)
+def Program.LaneControlRule.invoke : Program.LaneControlRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.Wire.Bytes → Option (List Venue.CashWire.Raw × List Venue.Wire.Bytes) :=
+fun e o c p b msg =>
+  Program.MakerManageRule.execute (Program.LaneControlRule.producer e p.account.key)
+    (Program.LaneControlWire.payload msg)
+    [Program.LaneControlRule.signer o, Program.LaneControlRule.signer c, Program.LaneControlRule.target b]
+structure Program.LaneControlRule.Receipt : Type
+number of parameters: 0
+fields:
+  Program.LaneControlRule.Receipt.rows : List Venue.CashWire.Raw
+  Program.LaneControlRule.Receipt.called : Bool
+  Program.LaneControlRule.Receipt.events : List Venue.Wire.Bytes
+  Program.LaneControlRule.Receipt.success : Bool
+constructor:
+  Program.LaneControlRule.Receipt.mk (rows : List Venue.CashWire.Raw) (called : Bool) (events : List Venue.Wire.Bytes)
+    (success : Bool) : Program.LaneControlRule.Receipt
+def Program.LaneControlRule.reject : List Venue.CashWire.Raw →
+  Bool → List Venue.Wire.Bytes → Program.LaneControlRule.Receipt :=
+fun a called events => { rows := a, called := called, events := events, success := false }
+def Program.LaneControlRule.check : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool :=
+fun r l b msg =>
+  b.account.key == Venue.CashWire.key l 78 && b.account.program == Venue.CashWire.key r 110 && !b.executable &&
+                          b.account.writable &&
+                        List.length b.data == 619 &&
+                      List.take 8 b.data == Program.MakerRule.bookTag &&
+                    Venue.CashWire.byte b 8 == 1 &&
+                  Venue.CashWire.key b 10 == Venue.CashWire.key r 46 &&
+                Venue.CashWire.key b 106 == Venue.CashWire.key l 46 &&
+              Venue.Wire.read b.data 138 4 == Venue.Wire.read r.data 10 4 &&
+            Venue.CashWire.key b 42 == Venue.CashWire.key r 14 &&
+          Program.MakerInitRule.part b.data 190 429 == Program.MakerInitRule.part msg 24 429 &&
+        decide (Venue.Wire.read msg 8 8 + 1 < 2 ^ 64) &&
+      Venue.Wire.read b.data 182 8 == Venue.Wire.read msg 8 8 + 1 &&
+    Program.MakerInitRule.part b.data 142 40 == Program.MakerInitRule.part msg 453 40
+def Program.LaneControlRule.attempt : Program.LaneControlRule.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Program.LaneControlRule.Receipt :=
+fun e msg a =>
+  match a with
+  | [o, r, l, c, p, d, b] =>
+    if Program.LaneControlRule.bound e o r l c p d b msg = true then
+      match Program.LaneControlRule.invoke e o c p b msg with
+      | some ([head, head_1, out], events) =>
+        if (Program.LaneControlRule.check r l out msg && decide (Program.LaneControlDepth.room l)) = true then
+          {
+            rows :=
+              Program.LaneControlRule.roles o r (Program.LaneControlDepth.advance l) c p d
+                { account := b.account, signer := b.signer, executable := b.executable, data := out.data },
+            called := true, events := events, success := true }
+        else Program.LaneControlRule.reject a true events
+      | x => Program.LaneControlRule.reject a true []
+    else Program.LaneControlRule.reject a false []
+  | x => Program.LaneControlRule.reject a false []
+def Program.LaneControlRule.committed : Program.LaneControlRule.Receipt → List Venue.Wire.Bytes :=
+fun result => if result.success = true then result.events else []
+def Program.LaneControlDecision.Caller : Program.LaneControlRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e o r l c p d b msg =>
+  List.take 8 msg = Program.LaneControlWire.selector ∧
+    493 ≤ List.length msg ∧
+      (List.map (fun x => x.account.key) (Program.LaneControlRule.roles o r l c p d b)).Nodup ∧
+        o.signer = true ∧
+          l.account.writable = true ∧
+            b.account.writable = true ∧
+              Program.FirmWriteRule.records e.clearing.env r l = true ∧
+                Program.FirmWriteRule.registered e.clearing.env o r l = true ∧
+                  Venue.CashWire.key r 110 = p.account.key ∧
+                    Venue.CashWire.key r 142 = d.account.key ∧
+                      Venue.CashWire.key l 78 = b.account.key ∧
+                        Option.map Prod.fst (e.clearing.find (Program.LaneControlRule.seeds l)) = some c.account.key ∧
+                          Program.ProducerRule.check p d (Venue.CashWire.key r 174) = none ∧
+                            Program.LaneControlDepth.clear l msg
+def Program.LaneControlDecision.Callee : Program.LaneControlRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e o c p b msg =>
+  Program.MakerManageRule.authority (Program.LaneControlRule.producer e p.account.key)
+        (Program.LaneControlRule.signer o) (Program.LaneControlRule.signer c) (Program.LaneControlRule.target b) =
+      true ∧
+    Program.MakerManageRule.valid (Program.LaneControlRule.producer e p.account.key) (Program.LaneControlRule.target b)
+        (Program.LaneControlWire.payload msg) =
+      true
+def Program.LaneControlDecision.Last : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun r l b => Program.LaneControlBook.linked r l (Program.LaneControlRule.target b) ∧ Program.LaneControlDepth.room l
+@Program.LaneControlDecision.caller : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.LaneControlRule.bound e o r l c p d b msg = true ↔ Program.LaneControlDecision.Caller e o r l c p d b msg
+@Program.LaneControlDecision.readback : ∀ {r l b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.LaneControlRule.check r l b msg = true ↔ Program.LaneControlBook.verified r l b msg
+@Program.LaneControlDecision.call : ∀ {e : Program.LaneControlRule.Env} {o c p b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  493 ≤ List.length msg →
+    Program.LaneControlRule.invoke e o c p b msg =
+      if
+          (Program.MakerManageRule.authority (Program.LaneControlRule.producer e p.account.key)
+                (Program.LaneControlRule.signer o) (Program.LaneControlRule.signer c)
+                (Program.LaneControlRule.target b) &&
+              Program.MakerManageRule.valid (Program.LaneControlRule.producer e p.account.key)
+                (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg)) =
+            true then
+        some
+          ([Program.LaneControlRule.signer o, Program.LaneControlRule.signer c,
+              Program.MakerManageRule.changed (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg)],
+            [Program.MakerManageRule.configured (Program.LaneControlRule.target b)
+                (Program.LaneControlWire.payload msg)])
+      else none
+@Program.LaneControlDecision.last : ∀ {e : Program.LaneControlRule.Env} {o r l c p b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  493 ≤ List.length msg →
+    Program.LaneControlDecision.Callee e o c p b msg →
+      ((Program.LaneControlRule.check r l
+              (Program.MakerManageRule.changed (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg))
+              msg &&
+            decide (Program.LaneControlDepth.room l)) =
+          true ↔
+        Program.LaneControlDecision.Last r l b)
+def Program.LaneControlDecision.receipt : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Program.LaneControlRule.Receipt :=
+fun o r l c p d b msg =>
+  have y := Program.MakerManageRule.changed (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg);
+  have events :=
+    [Program.MakerManageRule.configured (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg)];
+  {
+    rows :=
+      Program.LaneControlRule.roles o r (Program.LaneControlDepth.advance l) c p d
+        { account := b.account, signer := b.signer, executable := b.executable, data := y.data },
+    called := true, events := events, success := true }
+@Program.LaneControlDecision.decision : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true ↔
+    Program.LaneControlDecision.Caller e o r l c p d b msg ∧
+      Program.LaneControlDecision.Callee e o c p b msg ∧ Program.LaneControlDecision.Last r l b
+@Program.LaneControlDecision.first : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  ¬Program.LaneControlDecision.Caller e o r l c p d b msg →
+    Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b) =
+      Program.LaneControlRule.reject (Program.LaneControlRule.roles o r l c p d b) false []
+@Program.LaneControlDecision.producerRefused : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.LaneControlDecision.Caller e o r l c p d b msg →
+    ¬Program.LaneControlDecision.Callee e o c p b msg →
+      Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b) =
+        Program.LaneControlRule.reject (Program.LaneControlRule.roles o r l c p d b) true []
+@Program.LaneControlDecision.after : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.LaneControlDecision.Caller e o r l c p d b msg →
+    Program.LaneControlDecision.Callee e o c p b msg →
+      Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b) =
+        if
+            (Program.LaneControlRule.check r l
+                  (Program.MakerManageRule.changed (Program.LaneControlRule.target b)
+                    (Program.LaneControlWire.payload msg))
+                  msg &&
+                decide (Program.LaneControlDepth.room l)) =
+              true then
+          Program.LaneControlDecision.receipt o r l c p d b msg
+        else
+          Program.LaneControlRule.reject (Program.LaneControlRule.roles o r l c p d b) true
+            [Program.MakerManageRule.configured (Program.LaneControlRule.target b)
+                (Program.LaneControlWire.payload msg)]
+@Program.LaneControlDecision.rollback : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = false →
+    (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).rows =
+        Program.LaneControlRule.roles o r l c p d b ∧
+      Program.LaneControlRule.committed
+          (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)) =
+        []
+@Program.LaneControlDecision.provisional : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.LaneControlDecision.Caller e o r l c p d b msg →
+    Program.LaneControlDecision.Callee e o c p b msg →
+      ¬Program.LaneControlDecision.Last r l b →
+        Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b) =
+          Program.LaneControlRule.reject (Program.LaneControlRule.roles o r l c p d b) true
+            [Program.MakerManageRule.configured (Program.LaneControlRule.target b)
+                (Program.LaneControlWire.payload msg)]
+@Program.LaneControlDecision.success : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b) =
+      Program.LaneControlDecision.receipt o r l c p d b msg
+@Program.LaneControlEffects.updates : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).rows =
+        Program.LaneControlRule.roles o r (Program.LaneControlDepth.advance l) c p d
+          { account := b.account, signer := b.signer, executable := b.executable,
+            data :=
+              (Program.MakerManageRule.changed (Program.LaneControlRule.target b)
+                  (Program.LaneControlWire.payload msg)).data } ∧
+      (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).called = true ∧
+        Program.LaneControlRule.committed
+            (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)) =
+          [Program.MakerManageRule.configured (Program.LaneControlRule.target b) (Program.LaneControlWire.payload msg)]
+@Program.LaneControlEffects.advanceable : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    List.length l.data = 191 ∧ Program.LaneControlDepth.clear l msg ∧ Program.LaneControlDepth.room l
+@Program.LaneControlEffects.consumption : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    Venue.Wire.read (Program.LaneControlDepth.advance l).data 142 8 = Venue.Wire.read l.data 142 8 ∧
+      Venue.Wire.read (Program.LaneControlDepth.advance l).data 150 8 = 0 ∧
+        Venue.Wire.read (Program.LaneControlDepth.advance l).data 174 8 = Venue.Wire.read l.data 174 8 ∧
+          Venue.Wire.read (Program.LaneControlDepth.advance l).data 182 8 = Venue.Wire.read l.data 182 8 ∧
+            Venue.CashWire.byte (Program.LaneControlDepth.advance l) 190 = Venue.CashWire.byte l 190
+@Program.LaneControlEffects.stale : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    ∀ (book : Venue.CashWire.Raw),
+      (Program.LaneControlRule.attempt e msg
+            (Program.LaneControlRule.roles o r (Program.LaneControlDepth.advance l) c p d book)).success =
+        false
+@Program.LaneControlEffects.price : ∀ {e : Program.LaneControlRule.Env} {o r l c p d b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  (Program.LaneControlRule.attempt e msg (Program.LaneControlRule.roles o r l c p d b)).success = true →
+    ∀ (price : Venue.CashWire.Raw),
+      Venue.Wire.read price.data 42 8 = Venue.Wire.read b.data 182 8 →
+        ∀ (runtime : Program.MakerRule.Env) (request : Venue.Wire.Bytes),
+          Program.MakerShape.Valid
+              (Program.MakerManageRule.changed (Program.LaneControlRule.target b)
+                  (Program.LaneControlWire.payload msg)).data
+              190 ∧
+            Program.MakerQuoteRule.live runtime request
+                (Program.MakerManageRule.changed (Program.LaneControlRule.target b)
+                  (Program.LaneControlWire.payload msg))
+                price =
+              false

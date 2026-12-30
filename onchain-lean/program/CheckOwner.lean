@@ -593,7 +593,9 @@ run_cmd do
             `LaneStartPrediction,`LaneStartBank,`LaneStartOutcome,
             `LaneStartOriginal,`LaneStartReadOnly,`LaneStartAliasAuth,
             `LaneStartAliasCode,`LaneStartAliasBook,`LaneStartDistinct,
-            `LaneStartKeys,`LaneStartCompare,`LaneStartProjected].contains mod do continue
+            `LaneStartKeys,`LaneStartCompare,`LaneStartProjected,
+            `LaneControlWire,`LaneControlDepth,`LaneControlBook,
+            `LaneControlRule,`LaneControlDecision,`LaneControlEffects].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3598,5 +3600,19 @@ run_cmd do
       ``Program.LaneStartCompare.duplicate,``Program.LaneStartCompare.same,
       ``Program.LaneStartProjected.complete,``Program.LaneStartProjected.committed,
       ``Program.LaneStartProjected.accepted,``Program.LaneStartProjected.refused,
-      ``Program.LaneStartProjected.conserved] do
+      ``Program.LaneStartProjected.conserved,
+      ``Program.LaneControlWire.map,``Program.LaneControlWire.epoch,
+      ``Program.LaneControlWire.suffix,``Program.LaneControlDepth.decision,
+      ``Program.LaneControlDepth.denied,``Program.LaneControlDepth.fixed,
+      ``Program.LaneControlDepth.depthOnly,``Program.LaneControlDepth.stale,
+      ``Program.LaneControlBook.unchanged,``Program.LaneControlBook.epoch,
+      ``Program.LaneControlBook.readback,``Program.LaneControlBook.quality,
+      ``Program.LaneControlDecision.caller,``Program.LaneControlDecision.readback,
+      ``Program.LaneControlDecision.call,``Program.LaneControlDecision.last,
+      ``Program.LaneControlDecision.decision,``Program.LaneControlDecision.first,
+      ``Program.LaneControlDecision.producerRefused,``Program.LaneControlDecision.after,
+      ``Program.LaneControlDecision.rollback,``Program.LaneControlDecision.provisional,
+      ``Program.LaneControlDecision.success,``Program.LaneControlEffects.updates,
+      ``Program.LaneControlEffects.advanceable,``Program.LaneControlEffects.consumption,
+      ``Program.LaneControlEffects.stale,``Program.LaneControlEffects.price] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
