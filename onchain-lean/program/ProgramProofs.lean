@@ -192,3 +192,4 @@ import LaneCashWithdraw
 import LaneCashServices
 import LaneCashDirection
 import LaneCashIdleMigration
+import LaneCashOldPage
