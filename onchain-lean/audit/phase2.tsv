@@ -36,3 +36,4 @@ clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankRelease
 maker	publish	accepted	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	9bcaabad	52647845387	-
 maker	create_book	accepted	MakerInitComplete.complete	MakerInitComplete.refused	Maker creation across the signed input	a8a5f1e1	52647845387	-
 maker	quote	pending	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Maker quotes across the signed input	39c7fcac	-	-
+clearing	retire_maker	pending	MakerExitComplete.complete	MakerExitComplete.refused	Maker retirement across the signed input	380ddf51	-	-
