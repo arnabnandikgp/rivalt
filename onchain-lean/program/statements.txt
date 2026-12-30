@@ -98453,3 +98453,1228 @@ fun p pos => do
             Program.PackedRule.indexed rt ma ip page number →
               (Program.PackedDecoded.check p pos s = LeanSVM.SvmStep.ok () t ↔
                 Program.PackedRule.reconciled rt ma ip number [other] = true ∧ t = s)
+Program.PackedWrite.first : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (bump : UInt8),
+  UInt64.toNat p + 10 ≤ 2 ^ 64 →
+    Program.FundChunk.Chunk s (((s.writeU64 p 14635533020025196654).writeU8 (p + 8) 1).writeU8 (p + 9) bump) p 10
+      [110, 16, 26, 69, 189, 219, 27, 203, 1, bump]
+@Program.PackedWrite.field : ∀ {msg : Venue.Wire.Bytes},
+  9 ≤ List.length msg → Program.MakerInitRule.part msg 8 1 = [Program.PackedPlan.number msg]
+structure Program.PackedWrite.Sources (s : LeanSVM.SvmState) (x m pos y ix : LeanSVM.Ptr)
+  (a b c : Program.OrderRule.Row) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 10
+fields:
+  Program.PackedWrite.Sources.payer : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr x)
+      (Venue.Governance.asBytes a.raw.account.key)
+  Program.PackedWrite.Sources.margin : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m)
+      (Venue.Governance.asBytes b.raw.account.key)
+  Program.PackedWrite.Sources.position : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr pos)
+      (Venue.Governance.asBytes c.raw.account.key)
+  Program.PackedWrite.Sources.first : UInt64.toNat (LeanSVM.AccountView.keyPtr x) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr y)
+  Program.PackedWrite.Sources.second : UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr y)
+  Program.PackedWrite.Sources.third : UInt64.toNat (LeanSVM.AccountView.keyPtr pos) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr y)
+  Program.PackedWrite.Sources.blank : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y)
+      (List.replicate 6349 0)
+  Program.PackedWrite.Sources.signed : Program.OwnerImage.BytesAt s ix msg
+  Program.PackedWrite.Sources.wide : 9 ≤ List.length msg
+  Program.PackedWrite.Sources.last : UInt64.toNat (LeanSVM.AccountView.dataPtr y) + 6349 ≤ UInt64.toNat ix
+constructor:
+  Program.PackedWrite.Sources.mk {s : LeanSVM.SvmState} {x m pos y ix : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+    {msg : Venue.Wire.Bytes}
+    (payer : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr x) (Venue.Governance.asBytes a.raw.account.key))
+    (margin : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes b.raw.account.key))
+    (position :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr pos) (Venue.Governance.asBytes c.raw.account.key))
+    (first : UInt64.toNat (LeanSVM.AccountView.keyPtr x) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y))
+    (second : UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y))
+    (third : UInt64.toNat (LeanSVM.AccountView.keyPtr pos) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y))
+    (blank : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y) (List.replicate 6349 0))
+    (signed : Program.OwnerImage.BytesAt s ix msg) (wide : 9 ≤ List.length msg)
+    (last : UInt64.toNat (LeanSVM.AccountView.dataPtr y) + 6349 ≤ UInt64.toNat ix) :
+    Program.PackedWrite.Sources s x m pos y ix a b c msg
+@Program.PackedWrite.written : ∀ {s : LeanSVM.SvmState} {x m pos y ix : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes},
+  Program.PackedWrite.Sources s x m pos y ix a b c msg →
+    ∀ (bump : UInt8),
+      ∃ t,
+        Program.PackedStart.write x m pos y ix bump s = LeanSVM.SvmStep.ok () t ∧
+          Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr y) 6349 (Program.PackedPlan.created a b c msg bump)
+def Program.PackedSeeds.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m pos ix =>
+  have p := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have v := (t.writeU64 (p + 145) 8529663154427556463).writeU8 (p + 153) 49;
+  have w := Program.OwnerScratch.pair v p 0 (p + 145) 9;
+  have u := Program.OwnerScratch.pair w p 16 (LeanSVM.AccountView.keyPtr m) 32;
+  have r := Program.OwnerScratch.pair u p 32 (LeanSVM.AccountView.keyPtr pos) 32;
+  Program.OwnerScratch.pair r p 48 (ix + 8) 1
+def Program.PackedSeeds.prepare : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m pos ix => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 8529663154427556463
+  LeanSVM.storeU8 buf 153 49
+  Program.Owner.seed buf 0 (buf + 145) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr m) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.keyPtr pos) 32
+  Program.Owner.seed buf 48 (ix + 8) 1
+  pure buf
+@Program.PackedSeeds.built : ∀ {s : LeanSVM.SvmState} {m pos ix : LeanSVM.Ptr},
+  Program.PackedSeeds.prepare m pos ix s =
+    LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) (Program.PackedSeeds.args s m pos ix)
+@Program.PackedSeeds.digit : ∀ {s t : LeanSVM.SvmState} {p off : LeanSVM.Ptr},
+  Program.OwnerScratch.Below s t p →
+    UInt64.toNat p + UInt64.toNat off + 1 ≤ s.stackSp.toNat → Program.OwnerScratch.Below s (t.writeU8 (p + off) 49) p
+@Program.PackedSeeds.layout : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (m pos ix : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.PackedSeeds.args s m pos ix)
+@Program.PackedSeeds.pay : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr},
+  Program.PackedStart.allocate x m pos y z pid ix s =
+    Program.ProducerSeeds.pay x y z pid 4 6349 (Program.PackedSeeds.prepare m pos ix) s
+@Program.PackedPayment.eligible : ∀ {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPlan.proposed rt msg a b c d sys = some bump ↔
+    Program.PackedPlan.selected msg ∧
+      Program.PackedPlan.distinct a b c d sys ∧
+        Program.PackedPlan.header rt a b c ∧
+          Program.StartRule.fresh d sys ∧
+            rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg)) =
+              some (d.raw.account.key, bump)
+structure Program.PackedPayment.Contract (s : LeanSVM.SvmState) (x m pos y z pid ix : LeanSVM.Ptr)
+  (env : Venue.Governance.Env) (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes)
+  (a b c d sys : Program.OrderRule.Row) : Prop
+number of parameters: 16
+fields:
+  Program.PackedPayment.Contract.stage : Program.ProducerStage.Context s (Program.PackedSeeds.args s m pos ix) x y z pid
+      4 6349 (Program.PackedSeeds.prepare m pos ix) env a.raw d.raw sys.raw d.funds
+      (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg))
+  Program.PackedPayment.Contract.find : rt.find = env.derive
+  Program.PackedPayment.Contract.program : env.runtime.clearing = rt.env.program
+  Program.PackedPayment.Contract.balance : Program.CreateBank.funds s x = a.funds.toNat
+  Program.PackedPayment.Contract.rate : rt.rate = s.rent.lamportsPerByteYear.toNat
+  Program.PackedPayment.Contract.signed : Program.PackedPlan.selected msg
+  Program.PackedPayment.Contract.different : Program.PackedPlan.distinct a b c d sys
+  Program.PackedPayment.Contract.head : Program.PackedPlan.header rt a b c
+constructor:
+  Program.PackedPayment.Contract.mk {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+    {env : Venue.Governance.Env} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+    {a b c d sys : Program.OrderRule.Row}
+    (stage :
+      Program.ProducerStage.Context s (Program.PackedSeeds.args s m pos ix) x y z pid 4 6349
+        (Program.PackedSeeds.prepare m pos ix) env a.raw d.raw sys.raw d.funds
+        (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg)))
+    (find : rt.find = env.derive) (program : env.runtime.clearing = rt.env.program)
+    (balance : Program.CreateBank.funds s x = a.funds.toNat) (rate : rt.rate = s.rent.lamportsPerByteYear.toNat)
+    (signed : Program.PackedPlan.selected msg) (different : Program.PackedPlan.distinct a b c d sys)
+    (head : Program.PackedPlan.header rt a b c) :
+    Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys
+@Program.PackedPayment.price : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys →
+    Program.CreateBank.cost s 6349 = Program.PackedPlan.cost rt
+@Program.PackedPayment.proposedIff : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys →
+    (Program.ProducerStage.Asked env a.raw d.raw sys.raw d.funds
+        (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg)) bump ↔
+      Program.PackedPlan.proposed rt msg a b c d sys = some bump)
+@Program.PackedPayment.reached : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys →
+    ∀ (rest : List Program.OrderRule.Row),
+      Program.ProducerStage.Tried s (Program.PackedSeeds.args s m pos ix) x y z pid 4 6349 d.raw ↔
+        Program.PackedPlan.called rt msg (a :: b :: c :: d :: sys :: rest) = true
+@Program.PackedPayment.funded : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys →
+    ((∃ t, Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok bump t) ↔
+      Program.PackedPlan.proposed rt msg a b c d sys = some bump ∧ Program.PackedPlan.cost rt ≤ a.funds.toNat)
+@Program.PackedPayment.transferred : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys →
+    Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok bump t →
+      Program.CreateBank.Allocated t x y pid 6349 a.raw.account.key rt.env.program a.funds.toNat
+        (Program.PackedPlan.cost rt)
+def Program.PackedPosition.address : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m pos pid =>
+  have a := LeanSVM.AccountView.dataPtr pos;
+  do
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU64 buf 80 7304041
+  Program.Owner.seed buf 0 (buf + 80) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr m) 32
+  Program.Owner.seed buf 32 (a + 53) 4
+  Program.Owner.seed buf 48 (a + 42) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  Program.MakerAddress.verify pos pid buf 5 88
+def Program.PackedPosition.active : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m pos =>
+  have a := LeanSVM.AccountView.dataPtr pos;
+  do
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr m) 6005
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 44
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6005
+@[reducible] def Program.PackedPosition.linked : Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun b c =>
+  Venue.CashWire.key c.raw 10 = b.raw.account.key ∧ Venue.CashWire.byte c.raw 8 = 7 ∧ Venue.CashWire.byte c.raw 44 = 0
+@Program.PackedPosition.parts : ∀ {m pos pid : LeanSVM.Ptr},
+  Program.PackedStart.position m pos pid = do
+    Program.PackedPosition.address m pos pid
+    Program.PackedPosition.active m pos
+@Program.PackedPosition.keyCheck : ∀ {s : LeanSVM.SvmState} {m pos pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) k →
+    120 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.PackedPosition.address m pos pid s) 120
+        (Program.OwnerPosition.key s m pos pid = some k)
+@Program.PackedPosition.live : ∀ {s t : LeanSVM.SvmState} {m pos : LeanSVM.Ptr} {b c : Program.OrderRule.Row},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) b.raw.account.key →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data →
+      List.length c.raw.data = 157 →
+        (Program.PackedPosition.active m pos s = LeanSVM.SvmStep.ok () t ↔ Program.PackedPosition.linked b c ∧ t = s)
+@Program.PackedPosition.check : ∀ {s : LeanSVM.SvmState} {m pos pid : LeanSVM.Ptr} {b c : Program.OrderRule.Row},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) b.raw.account.key →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data →
+        List.length c.raw.data = 157 →
+          s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos) →
+            120 ≤ s.stackSp.toNat →
+              Program.GovernCheck.Spec s (Program.PackedStart.position m pos pid s) 120
+                (Program.OwnerPosition.key s m pos pid = some c.raw.account.key ∧ Program.PackedPosition.linked b c)
+def Program.PackedParents.mode : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m => do
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr m) 78
+  LeanSVM.SolanaM.require (__do_lift == 0) 6006
+def Program.PackedParents.parents : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m pos pid => do
+  Program.OrderStart.marginKey m pid
+  Program.OrderStart.current (LeanSVM.AccountView.dataPtr m)
+  Program.PackedParents.mode m
+  Program.PackedStart.position m pos pid
+@[reducible] def Program.PackedParents.valid : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt b c =>
+  rt.env.derive (Program.StartRule.marginSeeds b.raw) = some b.raw.account.key ∧
+    Program.StartRule.live b.raw ∧
+      Venue.CashWire.byte b.raw 78 = 0 ∧
+        rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw) = some c.raw.account.key ∧
+          Program.PackedPosition.linked b c
+structure Program.PackedParents.Context (s : LeanSVM.SvmState) (x m pos pid : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (a b c : Program.OrderRule.Row) : Prop
+number of parameters: 9
+fields:
+  Program.PackedParents.Context.base : Program.StartLate.Context s x m pid rt a b
+  Program.PackedParents.Context.position : Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key
+  Program.PackedParents.Context.high : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos)
+  Program.PackedParents.Context.data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data
+  Program.PackedParents.Context.len : List.length c.raw.data = 157
+  Program.PackedParents.Context.room : 265 ≤ s.stackSp.toNat
+  Program.PackedParents.Context.lookup : ∀ (u : LeanSVM.SvmState),
+      Program.OrderStart.marginKey m pid s = LeanSVM.SvmStep.ok () u →
+        Program.OwnerPosition.key u m pos pid = rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw)
+constructor:
+  Program.PackedParents.Context.mk {s : LeanSVM.SvmState} {x m pos pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {a b c : Program.OrderRule.Row} (base : Program.StartLate.Context s x m pid rt a b)
+    (position : Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key)
+    (high : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos))
+    (data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data)
+    (len : List.length c.raw.data = 157) (room : 265 ≤ s.stackSp.toNat)
+    (lookup :
+      ∀ (u : LeanSVM.SvmState),
+        Program.OrderStart.marginKey m pid s = LeanSVM.SvmStep.ok () u →
+          Program.OwnerPosition.key u m pos pid = rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw)) :
+    Program.PackedParents.Context s x m pos pid rt a b c
+@Program.PackedParents.isolated : ∀ {s t : LeanSVM.SvmState} {m : LeanSVM.Ptr} {b : Program.OrderRule.Row},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr m) b.raw.data →
+    150 ≤ List.length b.raw.data →
+      (Program.PackedParents.mode m s = LeanSVM.SvmStep.ok () t ↔ Venue.CashWire.byte b.raw 78 = 0 ∧ t = s)
+@Program.PackedParents.check : ∀ {s : LeanSVM.SvmState} {x m pos pid : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedParents.Context s x m pos pid rt a b c →
+    Program.GovernCheck.Spec s (Program.PackedParents.parents m pos pid s) 224 (Program.PackedParents.valid rt b c)
+@[reducible] def Program.PackedGrant.controls : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt msg a b =>
+  rt.env.height = 1 ∧ Program.PackedPlan.number msg < 2 ∧ Program.StartRule.allowed a.raw.account.key b.raw rt.now
+def Program.PackedGrant.authorize : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun x m ix height => do
+  LeanSVM.SolanaM.require (height == 1) 6025
+  let n ← LeanSVM.loadU8 ix 8
+  LeanSVM.SolanaM.require (decide (n < 2)) 6011
+  Program.OrderStart.grant (LeanSVM.AccountView.keyPtr x) (LeanSVM.AccountView.dataPtr m)
+  pure n
+def Program.PackedGrant.check : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun x m pos pid ix height => do
+  Program.PackedParents.parents m pos pid
+  Program.PackedGrant.authorize x m ix height
+@Program.PackedGrant.priceAndChecks : ∀ {a b c : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedPlan.permitted rt msg a b c ↔
+    Program.PackedPlan.cost rt ≤ a.funds.toNat ∧
+      Program.PackedParents.valid rt b c ∧ Program.PackedGrant.controls rt msg a b
+@Program.PackedGrant.auth : ∀ {s t u : LeanSVM.SvmState} {x m pos pid ix : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes} {rt : Program.StartRule.Runtime},
+  Program.PackedParents.Context s x m pos pid rt a b c →
+    Program.OwnerImage.BytesAt s ix msg →
+      s.stackSp.toNat ≤ UInt64.toNat ix →
+        9 ≤ List.length msg →
+          ∀ {n : UInt8},
+            Program.GovernInput.Frame s t 224 →
+              (Program.PackedGrant.authorize x m ix rt.env.height t = LeanSVM.SvmStep.ok n u ↔
+                Program.PackedGrant.controls rt msg a b ∧
+                  n = Program.PackedPlan.number msg ∧ u = Program.MakerClock.stamp t)
+@Program.PackedGrant.checked : ∀ {s u : LeanSVM.SvmState} {x m pos pid ix : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes} {rt : Program.StartRule.Runtime},
+  Program.PackedParents.Context s x m pos pid rt a b c →
+    Program.OwnerImage.BytesAt s ix msg →
+      s.stackSp.toNat ≤ UInt64.toNat ix →
+        9 ≤ List.length msg →
+          ∀ {n : UInt8},
+            Program.PackedGrant.check x m pos pid ix rt.env.height s = LeanSVM.SvmStep.ok n u →
+              Program.PackedParents.valid rt b c ∧
+                Program.PackedGrant.controls rt msg a b ∧
+                  n = Program.PackedPlan.number msg ∧ Program.GovernInput.Frame s u 264
+@Program.PackedGrant.possible : ∀ {s : LeanSVM.SvmState} {x m pos pid ix : LeanSVM.Ptr} {a b c : Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes} {rt : Program.StartRule.Runtime},
+  Program.PackedParents.Context s x m pos pid rt a b c →
+    Program.OwnerImage.BytesAt s ix msg →
+      s.stackSp.toNat ≤ UInt64.toNat ix →
+        9 ≤ List.length msg →
+          Program.PackedParents.valid rt b c →
+            Program.PackedGrant.controls rt msg a b →
+              ∃ t,
+                Program.PackedGrant.check x m pos pid ix rt.env.height s =
+                  LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) t
+def Program.PackedFind.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p =>
+  have b := s.stackSp - 120;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := (t.writeU64 (b + 64) 8529663154427556463).writeU8 (b + 72) 49;
+  have t := Program.OwnerScratch.pair t b 0 (b + 64) 9;
+  have t := Program.OwnerScratch.pair t b 16 (p + 10) 32;
+  have t := Program.OwnerScratch.pair t b 32 (p + 42) 32;
+  Program.OwnerScratch.pair t b 48 (p + 106) 1
+def Program.PackedFind.search : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s p pid =>
+  have b := s.stackSp - 120;
+  LeanSVM.tryFindProgramAddress b 4 pid (b + 80) (b + 112) (Program.PackedFind.args s p)
+def Program.PackedFind.result : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Option (Venue.CashAccounts.Key × UInt8) :=
+fun s p pid =>
+  have b := s.stackSp - 120;
+  match Program.PackedFind.search s p pid with
+  | LeanSVM.SvmStep.ok rc t =>
+    if rc = 0 then some (Program.BankWire.identity (LeanSVM.Verify.readPubkey t (b + 80)), t.readU8 (b + 112)) else none
+  | x => none
+def Program.PackedFind.lookup : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r pid =>
+  have a := LeanSVM.AccountView.dataPtr r;
+  do
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU64 buf 64 8529663154427556463
+  LeanSVM.storeU8 buf 72 49
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (a + 10) 32
+  Program.Owner.seed buf 32 (a + 42) 32
+  Program.Owner.seed buf 48 (a + 106) 1
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid (buf + 80) (buf + 112)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6025
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr r) 6025
+  let __do_lift ← LeanSVM.loadU8 buf 112
+  let __do_lift_1 ← LeanSVM.loadU8 a 9
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6025
+@Program.PackedFind.prep : ∀ {s : LeanSVM.SvmState},
+  120 ≤ s.stackSp.toNat → ∀ (p : LeanSVM.Ptr), Program.GovernInput.Frame s (Program.PackedFind.args s p) 120
+@Program.PackedFind.response : ∀ {s t : LeanSVM.SvmState} {p pid : LeanSVM.Ptr},
+  120 ≤ s.stackSp.toNat →
+    Program.PackedFind.search s p pid = LeanSVM.SvmStep.ok 0 t →
+      Program.GovernInput.Frame s t 120 ∧
+        Program.AccountImage.KeyAt t (s.stackSp - 120 + 80)
+          (Program.BankWire.identity (LeanSVM.Verify.readPubkey t (s.stackSp - 120 + 80)))
+@Program.PackedFind.answer : ∀ {s t : LeanSVM.SvmState} {pid r : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  120 ≤ s.stackSp.toNat →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) page.account.key →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr r) page.data →
+        s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr r) →
+          List.length page.data = 6349 →
+            (Program.PackedFind.lookup r pid s = LeanSVM.SvmStep.ok () t ↔
+              Program.PackedFind.result s (LeanSVM.AccountView.dataPtr r) pid =
+                  some (page.account.key, Venue.CashWire.byte page 9) ∧
+                Program.PackedFind.search s (LeanSVM.AccountView.dataPtr r) pid = LeanSVM.SvmStep.ok 0 t)
+@Program.PackedFind.checked : ∀ {s : LeanSVM.SvmState} {pid r : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  120 ≤ s.stackSp.toNat →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) page.account.key →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr r) page.data →
+        s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr r) →
+          List.length page.data = 6349 →
+            Program.GovernCheck.Spec s (Program.PackedFind.lookup r pid s) 120
+              (Program.PackedFind.result s (LeanSVM.AccountView.dataPtr r) pid =
+                some (page.account.key, Venue.CashWire.byte page 9))
+def Program.PackedOther.base : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r pid => do
+  LeanSVM.requireNonDup r 6004
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr r) pid 6004
+  let __do_lift ← LeanSVM.AccountView.isExecutable r
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen r
+  LeanSVM.SolanaM.require (!__do_lift && __do_lift_1 == 6349) 6004
+def Program.PackedOther.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun r m pos n =>
+  have a := LeanSVM.AccountView.dataPtr r;
+  do
+  let __do_lift ← LeanSVM.loadU64 a
+  LeanSVM.SolanaM.require (__do_lift == 14635533020025196654) 6004
+  let i ← LeanSVM.loadU8 a 106
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 1 && decide (i < 2) && i != n) 6025
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr m) 6025
+  LeanSVM.requireKeyEq (a + 42) (LeanSVM.AccountView.keyPtr pos) 6025
+@[reducible] def Program.PackedOther.owned : Program.StartRule.Runtime → Venue.CashWire.Raw → Prop :=
+fun rt page => page.account.program = rt.env.program ∧ page.executable = false ∧ List.length page.data = 6349
+@[reducible] def Program.PackedOther.belongs : Venue.CashWire.Raw →
+  Program.OrderRule.Row → Program.OrderRule.Row → UInt8 → Prop :=
+fun page b c n =>
+  List.take 8 page.data = [110, 16, 26, 69, 189, 219, 27, 203] ∧
+    Venue.CashWire.byte page 8 = 1 ∧
+      Venue.CashWire.byte page 106 < 2 ∧
+        Venue.CashWire.byte page 106 ≠ n ∧
+          Venue.CashWire.key page 10 = b.raw.account.key ∧ Venue.CashWire.key page 42 = c.raw.account.key
+@Program.PackedOther.parts : ∀ {m pos pid r : LeanSVM.Ptr} {n : UInt8},
+  Program.PackedStart.sibling r m pos pid n = do
+    Program.PackedOther.base r pid
+    Program.PackedOther.check r m pos n
+    Program.PackedFind.lookup r pid
+    Program.PackedDecoded.check (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.dataPtr pos)
+@Program.PackedOther.shape : ∀ {s t : LeanSVM.SvmState} {pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {len r : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.Address.Stored s pid rt.env.program →
+    Program.BankSlot.Slot s r page len →
+      List.length page.data < 2 ^ 64 →
+        (Program.PackedOther.base r pid s = LeanSVM.SvmStep.ok () t ↔ Program.PackedOther.owned rt page ∧ t = s)
+@Program.PackedOther.fields : ∀ {s t : LeanSVM.SvmState} {m pos : LeanSVM.Ptr} {b c : Program.OrderRule.Row}
+  {r : LeanSVM.Ptr} {n : UInt8} {page : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) b.raw.account.key →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr r) page.data →
+        List.length page.data = 6349 →
+          (Program.PackedOther.check r m pos n s = LeanSVM.SvmStep.ok () t ↔
+            Program.PackedOther.belongs page b c n ∧ t = s)
+structure Program.PackedSibling.Context (s : LeanSVM.SvmState) (r m pos pid : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (b c other : Program.OrderRule.Row) (n : UInt8) : Prop
+number of parameters: 10
+fields:
+  Program.PackedSibling.Context.slot : Program.BankSlot.Slot s r other.raw other.funds
+  Program.PackedSibling.Context.fit : List.length other.raw.data < 2 ^ 64
+  Program.PackedSibling.Context.ma : Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) b.raw.account.key
+  Program.PackedSibling.Context.ip : Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key
+  Program.PackedSibling.Context.data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data
+  Program.PackedSibling.Context.high : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos)
+  Program.PackedSibling.Context.len : List.length c.raw.data = 157
+  Program.PackedSibling.Context.id : Program.Address.Stored s pid rt.env.program
+  Program.PackedSibling.Context.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.PackedSibling.Context.room : 120 ≤ s.stackSp.toNat
+  Program.PackedSibling.Context.service : Program.PackedOther.owned rt other.raw →
+      Program.PackedOther.belongs other.raw b c n →
+        Program.PackedFind.result s (LeanSVM.AccountView.dataPtr r) pid =
+          rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Venue.CashWire.byte other.raw 106))
+constructor:
+  Program.PackedSibling.Context.mk {s : LeanSVM.SvmState} {r m pos pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {b c other : Program.OrderRule.Row} {n : UInt8} (slot : Program.BankSlot.Slot s r other.raw other.funds)
+    (fit : List.length other.raw.data < 2 ^ 64)
+    (ma : Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) b.raw.account.key)
+    (ip : Program.Address.Stored s (LeanSVM.AccountView.keyPtr pos) c.raw.account.key)
+    (data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data)
+    (high : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos)) (len : List.length c.raw.data = 157)
+    (id : Program.Address.Stored s pid rt.env.program) (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (room : 120 ≤ s.stackSp.toNat)
+    (service :
+      Program.PackedOther.owned rt other.raw →
+        Program.PackedOther.belongs other.raw b c n →
+          Program.PackedFind.result s (LeanSVM.AccountView.dataPtr r) pid =
+            rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Venue.CashWire.byte other.raw 106))) :
+    Program.PackedSibling.Context s r m pos pid rt b c other n
+@Program.PackedSibling.combine : ∀ {b c other : Program.OrderRule.Row} {rt : Program.StartRule.Runtime} {n : UInt8},
+  Program.PackedRule.indexed rt b.raw c.raw other.raw n ↔
+    Program.PackedOther.owned rt other.raw ∧
+      Program.PackedOther.belongs other.raw b c n ∧
+        rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Venue.CashWire.byte other.raw 106)) =
+          some (other.raw.account.key, Venue.CashWire.byte other.raw 9)
+@Program.PackedSibling.next : ∀ {s : LeanSVM.SvmState} {used : Nat} {f g : LeanSVM.SolanaM Unit} {P Q : Prop},
+  (∀ (t : LeanSVM.SvmState), f s = LeanSVM.SvmStep.ok () t ↔ P ∧ t = s) →
+    (P → Program.GovernCheck.Spec s (g s) used Q) → Program.GovernCheck.Spec s ((f >>= fun x => g) s) used (P ∧ Q)
+@Program.PackedSibling.checked : ∀ {s : LeanSVM.SvmState} {m pos pid : LeanSVM.Ptr} {b c other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {r : LeanSVM.Ptr} {n : UInt8},
+  Program.PackedSibling.Context s r m pos pid rt b c other n →
+    Program.GovernCheck.Spec s (Program.PackedStart.sibling r m pos pid n s) 120
+      (Program.PackedRule.reconciled rt b.raw c.raw n [other] = true)
+def Program.PackedExplain.depth : List Program.OrderRule.Row → Nat :=
+fun x =>
+  match x with
+  | [head] => 120
+  | x => 0
+@Program.PackedExplain.first : ∀ {s : LeanSVM.SvmState} {m pos z pid : LeanSVM.Ptr} {b c : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {n : UInt8},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data →
+    List.length c.raw.data = 157 →
+      Program.GovernCheck.Spec s (Program.PackedStart.explain z m pos pid 5 n s) 0
+        (Program.PackedRule.reconciled rt b.raw c.raw n [] = true)
+@Program.PackedExplain.suffix : ∀ {s t : LeanSVM.SvmState} {m pos z pid count r : LeanSVM.Ptr} {n : UInt8},
+  LeanSVM.AccountView.nextCursor z s = LeanSVM.SvmStep.ok r s →
+    count ≠ 5 →
+      (Program.PackedStart.explain z m pos pid count n s = LeanSVM.SvmStep.ok () t ↔
+        count = 6 ∧ Program.PackedStart.sibling r m pos pid n s = LeanSVM.SvmStep.ok () t)
+@Program.PackedExplain.excess : ∀ {s : LeanSVM.SvmState} {m pos z pid count : LeanSVM.Ptr}
+  {a b c d : Program.OrderRule.Row} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {r : LeanSVM.Ptr} {n : UInt8},
+  LeanSVM.AccountView.nextCursor z s = LeanSVM.SvmStep.ok r s →
+    count ≠ 5 →
+      count ≠ 6 →
+        Program.GovernCheck.Spec s (Program.PackedStart.explain z m pos pid count n s) 0
+          (Program.PackedRule.reconciled rt b.raw c.raw n (a :: d :: tail) = true)
+@Program.PackedExplain.second : ∀ {s : LeanSVM.SvmState} {m pos z pid : LeanSVM.Ptr} {b c other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {r : LeanSVM.Ptr} {n : UInt8},
+  LeanSVM.AccountView.nextCursor z s = LeanSVM.SvmStep.ok r s →
+    (s.mem r = LeanSVM.ABI.nonDupMarker → Program.PackedSibling.Context s r m pos pid rt b c other n) →
+      (Program.PackedRule.indexed rt b.raw c.raw other.raw n → s.mem r = LeanSVM.ABI.nonDupMarker) →
+        Program.GovernCheck.Spec s (Program.PackedStart.explain z m pos pid 6 n s) 120
+          (Program.PackedRule.reconciled rt b.raw c.raw n [other] = true)
+@Program.PackedHeader.markers : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid : LeanSVM.Ptr},
+  Program.PackedStart.headers x m pos y z pid s = LeanSVM.SvmStep.ok () t →
+    s.mem m = LeanSVM.ABI.nonDupMarker ∧
+      s.mem pos = LeanSVM.ABI.nonDupMarker ∧
+        s.mem y = LeanSVM.ABI.nonDupMarker ∧ s.mem z = LeanSVM.ABI.nonDupMarker ∧ t = s
+structure Program.PackedHeader.Slots (s : LeanSVM.SvmState) (x m pos y z pid : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (a b c d sys : Program.OrderRule.Row) : Prop
+number of parameters: 13
+fields:
+  Program.PackedHeader.Slots.base : Program.StartHeader.Slots s x m y z pid rt a b d sys
+  Program.PackedHeader.Slots.position : Program.BankSlot.Slot s pos c.raw c.funds
+  Program.PackedHeader.Slots.size : List.length c.raw.data < 2 ^ 64
+constructor:
+  Program.PackedHeader.Slots.mk {s : LeanSVM.SvmState} {x m pos y z pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {a b c d sys : Program.OrderRule.Row} (base : Program.StartHeader.Slots s x m y z pid rt a b d sys)
+    (position : Program.BankSlot.Slot s pos c.raw c.funds) (size : List.length c.raw.data < 2 ^ 64) :
+    Program.PackedHeader.Slots s x m pos y z pid rt a b c d sys
+@Program.PackedHeader.checked : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {rt : Program.StartRule.Runtime},
+  Program.PackedHeader.Slots s x m pos y z pid rt a b c d sys →
+    (Program.PackedStart.headers x m pos y z pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.PackedPlan.header rt a b c ∧ t = s)
+@[reducible] def Program.PackedInput.First : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => Program.StartInput.First xs ∧ (Program.BankTable.descriptor xs 4).isDup = false
+@Program.PackedInput.many : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) → 5 ≤ xs.length
+@Program.PackedInput.separate : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    (Program.PackedInput.First xs ↔ Program.PackedPlan.distinct a b c d sys)
+@Program.PackedInput.unique : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    Program.PackedStart.headers (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+          (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+          (Program.OwnerPair.program p xs len) s =
+        LeanSVM.SvmStep.ok () t →
+      Program.PackedPlan.distinct a b c d sys
+@Program.PackedInput.slots : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    Program.PackedPlan.distinct a b c d sys →
+      Program.PackedHeader.Slots s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+        (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+        (Program.OwnerPair.program p xs len) rt a b c d sys
+@Program.PackedInput.check : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    (Program.PackedStart.headers (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+          (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+          (Program.OwnerPair.program p xs len) s =
+        LeanSVM.SvmStep.ok () t ↔
+      Program.PackedPlan.distinct a b c d sys ∧ Program.PackedPlan.header rt a b c ∧ t = s)
+structure Program.PackedSpace.Layout (x m pos y z ix : LeanSVM.Ptr) (b c : Program.OrderRule.Row) : Prop
+number of parameters: 8
+fields:
+  Program.PackedSpace.Layout.base : Program.StartSpace.Layout x m y ix b
+  Program.PackedSpace.Layout.payer : UInt64.toNat (LeanSVM.AccountView.keyPtr x) = UInt64.toNat x + 8
+  Program.PackedSpace.Layout.mid : UInt64.toNat (LeanSVM.AccountView.dataPtr m) + List.length b.raw.data ≤
+      UInt64.toNat pos
+  Program.PackedSpace.Layout.key : UInt64.toNat (LeanSVM.AccountView.keyPtr pos) = UInt64.toNat pos + 8
+  Program.PackedSpace.Layout.data : UInt64.toNat (LeanSVM.AccountView.dataPtr pos) = UInt64.toNat pos + 88
+  Program.PackedSpace.Layout.last : UInt64.toNat (LeanSVM.AccountView.dataPtr pos) + List.length c.raw.data ≤
+      UInt64.toNat y
+  Program.PackedSpace.Layout.endAt : UInt64.toNat (LeanSVM.AccountView.dataPtr y) + 10240 ≤ UInt64.toNat z
+  Program.PackedSpace.Layout.next : UInt64.toNat z ≤ UInt64.toNat ix
+constructor:
+  Program.PackedSpace.Layout.mk {x m pos y z ix : LeanSVM.Ptr} {b c : Program.OrderRule.Row}
+    (base : Program.StartSpace.Layout x m y ix b)
+    (payer : UInt64.toNat (LeanSVM.AccountView.keyPtr x) = UInt64.toNat x + 8)
+    (mid : UInt64.toNat (LeanSVM.AccountView.dataPtr m) + List.length b.raw.data ≤ UInt64.toNat pos)
+    (key : UInt64.toNat (LeanSVM.AccountView.keyPtr pos) = UInt64.toNat pos + 8)
+    (data : UInt64.toNat (LeanSVM.AccountView.dataPtr pos) = UInt64.toNat pos + 88)
+    (last : UInt64.toNat (LeanSVM.AccountView.dataPtr pos) + List.length c.raw.data ≤ UInt64.toNat y)
+    (endAt : UInt64.toNat (LeanSVM.AccountView.dataPtr y) + 10240 ≤ UInt64.toNat z)
+    (next : UInt64.toNat z ≤ UInt64.toNat ix) : Program.PackedSpace.Layout x m pos y z ix b c
+@Program.PackedSpace.layout : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    Program.PackedPlan.distinct a b c d sys →
+      Program.PackedSpace.Layout (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+        (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+        (Program.OwnerPair.message p xs) b c
+structure Program.PackedSpace.Suffix (s t : LeanSVM.SvmState) (z : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.PackedSpace.Suffix.level : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.PackedSpace.Suffix.same : ∀ (j : LeanSVM.Ptr), UInt64.toNat z ≤ UInt64.toNat j → t.mem j = s.mem j
+constructor:
+  Program.PackedSpace.Suffix.mk {s t : LeanSVM.SvmState} {z : LeanSVM.Ptr} (level : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (same : ∀ (j : LeanSVM.Ptr), UInt64.toNat z ≤ UInt64.toNat j → t.mem j = s.mem j) : Program.PackedSpace.Suffix s t z
+@Program.PackedSpace.suffix : ∀ {s t u : LeanSVM.SvmState} {x m pos y z ix : LeanSVM.Ptr} {b c : Program.OrderRule.Row}
+  {used : Nat},
+  Program.PackedSpace.Layout x m pos y z ix b c →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.BankSetupMap.Call s u x y 6349 → Program.GovernInput.Frame u t used → Program.PackedSpace.Suffix s t z
+@Program.PackedSuffix.carried : ∀ {s t : LeanSVM.SvmState} {z : LeanSVM.Ptr} {other : Program.OrderRule.Row}
+  {r : LeanSVM.Ptr},
+  Program.PackedSpace.Suffix s t z →
+    UInt64.toNat z ≤ UInt64.toNat r →
+      UInt64.toNat r + 88 < 2 ^ 64 →
+        Program.BankSlot.Slot s r other.raw other.funds → Program.BankSlot.Slot t r other.raw other.funds
+@Program.PackedSuffix.cursor : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    Program.PackedPlan.distinct a b c d sys →
+      Program.PackedSpace.Suffix s t (LeanSVM.Verify.accPtr p xs 4) →
+        LeanSVM.AccountView.nextCursor (LeanSVM.Verify.accPtr p xs 4) t =
+          LeanSVM.SvmStep.ok (LeanSVM.Verify.accPtr p xs 5) t
+@Program.PackedSuffix.marker : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: rest) →
+    Program.PackedSpace.Suffix s t (LeanSVM.Verify.accPtr p xs 4) →
+      5 < xs.length →
+        (t.mem (LeanSVM.Verify.accPtr p xs 5) = LeanSVM.ABI.nonDupMarker ↔
+          (Program.BankTable.descriptor xs 5).isDup = false)
+structure Program.PackedCover.Common (rows : List Program.OrderRule.Row) : Prop
+number of parameters: 1
+fields:
+  Program.PackedCover.Common.payer : ∀ (a : Program.OrderRule.Row) (rest : List Program.OrderRule.Row),
+      rows = a :: rest → a.raw.data = []
+  Program.PackedCover.Common.same : ∀ (x : Program.OrderRule.Row),
+      x ∈ rows →
+        ∀ (y : Program.OrderRule.Row),
+          y ∈ rows →
+            x.raw.account.key = y.raw.account.key → x.raw.data = y.raw.data ∧ x.raw.executable = y.raw.executable
+constructor:
+  Program.PackedCover.Common.mk {rows : List Program.OrderRule.Row}
+    (payer : ∀ (a : Program.OrderRule.Row) (rest : List Program.OrderRule.Row), rows = a :: rest → a.raw.data = [])
+    (same :
+      ∀ (x : Program.OrderRule.Row),
+        x ∈ rows →
+          ∀ (y : Program.OrderRule.Row),
+            y ∈ rows →
+              x.raw.account.key = y.raw.account.key → x.raw.data = y.raw.data ∧ x.raw.executable = y.raw.executable) :
+    Program.PackedCover.Common rows
+@Program.PackedCover.original : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {n : UInt8},
+  Program.StartInput.Input s p len xs rt [a, b, c, d, sys, other] →
+    Program.PackedCover.Common [a, b, c, d, sys, other] →
+      Program.PackedPlan.header rt a b c →
+        Program.StartRule.fresh d sys →
+          Program.PackedRule.indexed rt b.raw c.raw other.raw n → (Program.BankTable.descriptor xs 5).isDup = false
+structure Program.PackedCover.View (t : LeanSVM.SvmState) (m pos pid : LeanSVM.Ptr) (rt : Program.StartRule.Runtime)
+  (b c : Program.OrderRule.Row) : Prop
+number of parameters: 7
+fields:
+  Program.PackedCover.View.ma : Program.Address.Stored t (LeanSVM.AccountView.keyPtr m) b.raw.account.key
+  Program.PackedCover.View.ip : Program.Address.Stored t (LeanSVM.AccountView.keyPtr pos) c.raw.account.key
+  Program.PackedCover.View.data : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr pos) c.raw.data
+  Program.PackedCover.View.high : t.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos)
+  Program.PackedCover.View.len : List.length c.raw.data = 157
+  Program.PackedCover.View.id : Program.Address.Stored t pid rt.env.program
+  Program.PackedCover.View.low : t.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.PackedCover.View.room : 120 ≤ t.stackSp.toNat
+constructor:
+  Program.PackedCover.View.mk {t : LeanSVM.SvmState} {m pos pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {b c : Program.OrderRule.Row} (ma : Program.Address.Stored t (LeanSVM.AccountView.keyPtr m) b.raw.account.key)
+    (ip : Program.Address.Stored t (LeanSVM.AccountView.keyPtr pos) c.raw.account.key)
+    (data : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr pos) c.raw.data)
+    (high : t.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr pos)) (len : List.length c.raw.data = 157)
+    (id : Program.Address.Stored t pid rt.env.program) (low : t.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (room : 120 ≤ t.stackSp.toNat) : Program.PackedCover.View t m pos pid rt b c
+def Program.PackedCover.Lookup : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Program.StartRule.Runtime →
+        Program.OrderRule.Row → Program.OrderRule.Row → UInt8 → List Program.OrderRule.Row → Prop :=
+fun t r pid rt b c n tail =>
+  ∀ (other : Program.OrderRule.Row),
+    tail = [other] →
+      t.mem r = LeanSVM.ABI.nonDupMarker →
+        Program.PackedOther.owned rt other.raw →
+          Program.PackedOther.belongs other.raw b c n →
+            Program.PackedFind.result t (LeanSVM.AccountView.dataPtr r) pid =
+              rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Venue.CashWire.byte other.raw 106))
+@Program.PackedCover.checked : ∀ {s t : LeanSVM.SvmState} {m pos p pid : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {n : UInt8},
+  Program.StartInput.Input s p len xs rt (a :: b :: c :: d :: sys :: tail) →
+    Program.PackedCover.Common (a :: b :: c :: d :: sys :: tail) →
+      Program.PackedPlan.distinct a b c d sys →
+        Program.PackedPlan.header rt a b c →
+          Program.StartRule.fresh d sys →
+            Program.PackedSpace.Suffix s t (LeanSVM.Verify.accPtr p xs 4) →
+              Program.PackedCover.View t m pos pid rt b c →
+                Program.PackedCover.Lookup t (LeanSVM.Verify.accPtr p xs 5) pid rt b c n tail →
+                  Program.GovernCheck.Spec t
+                    (Program.PackedStart.explain (LeanSVM.Verify.accPtr p xs 4) m pos pid (UInt64.ofNat xs.length) n t)
+                    (Program.PackedExplain.depth tail) (Program.PackedRule.reconciled rt b.raw c.raw n tail = true)
+def Program.PackedEffect.body : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x m pos y z pid ix count height => do
+  let k ← Program.PackedStart.allocate x m pos y z pid ix
+  let n ← Program.PackedGrant.check x m pos pid ix height
+  Program.PackedStart.explain z m pos pid count n
+  Program.PackedStart.write x m pos y ix k
+structure Program.PackedEffect.Fresh (s : LeanSVM.SvmState) (x m pos y z pid ix count : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (a b c : Program.OrderRule.Row)
+  (tail : List Program.OrderRule.Row) : Prop
+number of parameters: 15
+fields:
+  Program.PackedEffect.Fresh.context : Program.PackedParents.Context s x m pos pid rt a b c
+  Program.PackedEffect.Fresh.source : Program.PackedWrite.Sources s x m pos y ix a b c msg
+  Program.PackedEffect.Fresh.above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y)
+  Program.PackedEffect.Fresh.explain : ∀ (u : LeanSVM.SvmState),
+      Program.PackedGrant.check x m pos pid ix rt.env.height s = LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) u →
+        Program.GovernInput.Frame s u 264 →
+          Program.GovernCheck.Spec u (Program.PackedStart.explain z m pos pid count (Program.PackedPlan.number msg) u)
+            (Program.PackedExplain.depth tail)
+            (Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true)
+constructor:
+  Program.PackedEffect.Fresh.mk {s : LeanSVM.SvmState} {x m pos y z pid ix count : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {a b c : Program.OrderRule.Row}
+    {tail : List Program.OrderRule.Row} (context : Program.PackedParents.Context s x m pos pid rt a b c)
+    (source : Program.PackedWrite.Sources s x m pos y ix a b c msg)
+    (above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y))
+    (explain :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PackedGrant.check x m pos pid ix rt.env.height s =
+            LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) u →
+          Program.GovernInput.Frame s u 264 →
+            Program.GovernCheck.Spec u (Program.PackedStart.explain z m pos pid count (Program.PackedPlan.number msg) u)
+              (Program.PackedExplain.depth tail)
+              (Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true)) :
+    Program.PackedEffect.Fresh s x m pos y z pid ix count rt msg a b c tail
+@Program.PackedEffect.copied : ∀ {s u : LeanSVM.SvmState} {x m pos y z pid ix count : LeanSVM.Ptr}
+  {a b c : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {rt : Program.StartRule.Runtime}
+  {tail : List Program.OrderRule.Row} {used : Nat},
+  Program.PackedEffect.Fresh s x m pos y z pid ix count rt msg a b c tail →
+    Program.GovernInput.Frame s u used → Program.PackedWrite.Sources u x m pos y ix a b c msg
+structure Program.PackedEffect.Ready (s : LeanSVM.SvmState) (x m pos y z pid ix count : LeanSVM.Ptr)
+  (env : Venue.Governance.Env) (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes)
+  (a b c d sys : Program.OrderRule.Row) (tail : List Program.OrderRule.Row) : Prop
+number of parameters: 18
+fields:
+  Program.PackedEffect.Ready.payment : Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys
+  Program.PackedEffect.Ready.response : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok k t →
+        Program.BankSetupMap.Call s t x y 6349 ∧ Program.PackedEffect.Fresh t x m pos y z pid ix count rt msg a b c tail
+constructor:
+  Program.PackedEffect.Ready.mk {s : LeanSVM.SvmState} {x m pos y z pid ix count : LeanSVM.Ptr}
+    {env : Venue.Governance.Env} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+    {a b c d sys : Program.OrderRule.Row} {tail : List Program.OrderRule.Row}
+    (payment : Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys)
+    (response :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok k t →
+          Program.BankSetupMap.Call s t x y 6349 ∧
+            Program.PackedEffect.Fresh t x m pos y z pid ix count rt msg a b c tail) :
+    Program.PackedEffect.Ready s x m pos y z pid ix count env rt msg a b c d sys tail
+structure Program.PackedEffect.Effect (s t : LeanSVM.SvmState) (x y pid : LeanSVM.Ptr) (rt : Program.StartRule.Runtime)
+  (msg : Venue.Wire.Bytes) (a b c : Program.OrderRule.Row) (tail : List Program.OrderRule.Row) (bump : UInt8) : Prop
+number of parameters: 12
+fields:
+  Program.PackedEffect.Effect.steps : ∃ u,
+      Program.BankSetupMap.Call s u x y 6349 ∧
+        Program.CreateBank.Allocated u x y pid 6349 a.raw.account.key rt.env.program a.funds.toNat
+            (Program.PackedPlan.cost rt) ∧
+          ∃ v,
+            Program.GovernInput.Frame u v (264 + Program.PackedExplain.depth tail) ∧
+              Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr y) 6349
+                (Program.PackedPlan.created a b c msg bump)
+constructor:
+  Program.PackedEffect.Effect.mk {s t : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {msg : Venue.Wire.Bytes} {a b c : Program.OrderRule.Row} {tail : List Program.OrderRule.Row} {bump : UInt8}
+    (steps :
+      ∃ u,
+        Program.BankSetupMap.Call s u x y 6349 ∧
+          Program.CreateBank.Allocated u x y pid 6349 a.raw.account.key rt.env.program a.funds.toNat
+              (Program.PackedPlan.cost rt) ∧
+            ∃ v,
+              Program.GovernInput.Frame u v (264 + Program.PackedExplain.depth tail) ∧
+                Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr y) 6349
+                  (Program.PackedPlan.created a b c msg bump)) :
+    Program.PackedEffect.Effect s t x y pid rt msg a b c tail bump
+@Program.PackedEffect.applied : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid ix count : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row},
+  Program.PackedEffect.Ready s x m pos y z pid ix count env rt msg a b c d sys tail →
+    Program.PackedEffect.body x m pos y z pid ix count rt.env.height s = LeanSVM.SvmStep.ok () t →
+      ∃ k,
+        Program.PackedPlan.proposed rt msg a b c d sys = some k ∧
+          Program.PackedPlan.permitted rt msg a b c ∧
+            Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true ∧
+              Program.PackedEffect.Effect s t x y pid rt msg a b c tail k
+@Program.PackedEffect.accepts : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix count : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row},
+  Program.PackedEffect.Ready s x m pos y z pid ix count env rt msg a b c d sys tail →
+    Program.PackedPlan.proposed rt msg a b c d sys = some bump →
+      Program.PackedPlan.permitted rt msg a b c →
+        Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true →
+          Program.GovernProof.Success (Program.PackedEffect.body x m pos y z pid ix count rt.env.height s)
+structure Program.PackedService.Runtime (s : LeanSVM.SvmState) (x m pos y z r pid ix : LeanSVM.Ptr)
+  (env : Venue.Governance.Env) (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes)
+  (a b c d sys : Program.OrderRule.Row) (tail : List Program.OrderRule.Row) : Prop
+number of parameters: 18
+fields:
+  Program.PackedService.Runtime.find : rt.find = env.derive
+  Program.PackedService.Runtime.program : env.runtime.clearing = rt.env.program
+  Program.PackedService.Runtime.rate : rt.rate = s.rent.lamportsPerByteYear.toNat
+  Program.PackedService.Runtime.clock : rt.now = s.unixTimestamp.toBitVec.toInt
+  Program.PackedService.Runtime.lookup : Program.BankSetupMap.Service s (Program.PackedSeeds.args s m pos ix) x y z pid
+      4 6349 env a.raw d.raw sys.raw (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg))
+  Program.PackedService.Runtime.credit : Program.ProducerOpen.Credit s (Program.PackedSeeds.args s m pos ix) x y z pid 4
+      6349 d.raw
+  Program.PackedService.Runtime.response : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok k t →
+        Program.BankSetupMap.Call s t x y 6349 ∧
+          384 ≤ t.stackSp.toNat ∧
+            t.stackSp.toNat % 8 = 0 ∧
+              t.unixTimestamp = s.unixTimestamp ∧
+                Program.RegisterLookup.userResult t m pid = rt.env.derive (Program.StartRule.marginSeeds b.raw) ∧
+                  (∀ (u : LeanSVM.SvmState),
+                      Program.OrderStart.marginKey m pid t = LeanSVM.SvmStep.ok () u →
+                        Program.OwnerPosition.key u m pos pid =
+                          rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw)) ∧
+                    ∀ (u : LeanSVM.SvmState),
+                      Program.PackedGrant.check x m pos pid ix rt.env.height t =
+                          LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) u →
+                        Program.PackedCover.Lookup u r pid rt b c (Program.PackedPlan.number msg) tail
+constructor:
+  Program.PackedService.Runtime.mk {s : LeanSVM.SvmState} {x m pos y z r pid ix : LeanSVM.Ptr}
+    {env : Venue.Governance.Env} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+    {a b c d sys : Program.OrderRule.Row} {tail : List Program.OrderRule.Row} (find : rt.find = env.derive)
+    (program : env.runtime.clearing = rt.env.program) (rate : rt.rate = s.rent.lamportsPerByteYear.toNat)
+    (clock : rt.now = s.unixTimestamp.toBitVec.toInt)
+    (lookup :
+      Program.BankSetupMap.Service s (Program.PackedSeeds.args s m pos ix) x y z pid 4 6349 env a.raw d.raw sys.raw
+        (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg)))
+    (credit : Program.ProducerOpen.Credit s (Program.PackedSeeds.args s m pos ix) x y z pid 4 6349 d.raw)
+    (response :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok k t →
+          Program.BankSetupMap.Call s t x y 6349 ∧
+            384 ≤ t.stackSp.toNat ∧
+              t.stackSp.toNat % 8 = 0 ∧
+                t.unixTimestamp = s.unixTimestamp ∧
+                  Program.RegisterLookup.userResult t m pid = rt.env.derive (Program.StartRule.marginSeeds b.raw) ∧
+                    (∀ (u : LeanSVM.SvmState),
+                        Program.OrderStart.marginKey m pid t = LeanSVM.SvmStep.ok () u →
+                          Program.OwnerPosition.key u m pos pid =
+                            rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw)) ∧
+                      ∀ (u : LeanSVM.SvmState),
+                        Program.PackedGrant.check x m pos pid ix rt.env.height t =
+                            LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) u →
+                          Program.PackedCover.Lookup u r pid rt b c (Program.PackedPlan.number msg) tail) :
+    Program.PackedService.Runtime s x m pos y z r pid ix env rt msg a b c d sys tail
+@Program.PackedService.payment : ∀ {s : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row} {r : LeanSVM.Ptr},
+  Program.PackedService.Runtime s x m pos y z r pid ix env rt msg a b c d sys tail →
+    Program.PackedHeader.Slots s x m pos y z pid rt a b c d sys →
+      Program.PackedPlan.header rt a b c →
+        Program.PackedPlan.selected msg →
+          160 ≤ s.stackSp.toNat →
+            Program.PackedPlan.distinct a b c d sys →
+              Program.PackedPayment.Contract s x m pos y z pid ix env rt msg a b c d sys
+@Program.PackedService.afterCall : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row} {r : LeanSVM.Ptr},
+  Program.PackedService.Runtime s x m pos y z r pid ix env rt msg a b c d sys tail →
+    Program.PackedHeader.Slots s x m pos y z pid rt a b c d sys →
+      Program.PackedPlan.header rt a b c →
+        Program.PackedPlan.selected msg →
+          160 ≤ s.stackSp.toNat →
+            Program.PackedPlan.distinct a b c d sys →
+              Program.PackedSpace.Layout x m pos y z ix b c →
+                Program.OwnerImage.BytesAt s ix msg →
+                  Program.PackedStart.allocate x m pos y z pid ix s = LeanSVM.SvmStep.ok bump t →
+                    Program.BankSetupMap.Call s t x y 6349 ∧
+                      Program.PackedParents.Context t x m pos pid rt a b c ∧
+                        Program.PackedWrite.Sources t x m pos y ix a b c msg ∧
+                          t.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) ∧
+                            ∀ (u : LeanSVM.SvmState),
+                              Program.PackedGrant.check x m pos pid ix rt.env.height t =
+                                  LeanSVM.SvmStep.ok (Program.PackedPlan.number msg) u →
+                                Program.GovernInput.Frame t u 264 →
+                                  Program.PackedCover.View u m pos pid rt b c ∧
+                                    Program.PackedCover.Lookup u r pid rt b c (Program.PackedPlan.number msg) tail
+structure Program.PackedStored.Written (s t : LeanSVM.SvmState) (x m pos y : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (a b c : Program.OrderRule.Row) (bump : UInt8) : Prop
+number of parameters: 12
+fields:
+  Program.PackedStored.Written.debit : Program.CreateBank.funds t x = a.funds.toNat - Program.PackedPlan.cost rt
+  Program.PackedStored.Written.credit : Program.CreateBank.funds t y = Program.PackedPlan.cost rt
+  Program.PackedStored.Written.conserved : Program.CreateBank.funds t x + Program.CreateBank.funds t y = a.funds.toNat
+  Program.PackedStored.Written.owner : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.ownerPtr y)
+      (Venue.Governance.asBytes rt.env.program)
+  Program.PackedStored.Written.size : t.readU64 (y + LeanSVM.ABI.accDataLenOffset) = 6349
+  Program.PackedStored.Written.payload : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr y)
+      (Program.PackedPlan.created a b c msg bump)
+  Program.PackedStored.Written.margin : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr m) b.raw.data
+  Program.PackedStored.Written.position : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr pos) c.raw.data
+  Program.PackedStored.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.BankSetupMap.Outside x y 6349 j → t.mem j = s.mem j
+  Program.PackedStored.Written.events : t.logs = s.logs
+constructor:
+  Program.PackedStored.Written.mk {s t : LeanSVM.SvmState} {x m pos y : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+    {msg : Venue.Wire.Bytes} {a b c : Program.OrderRule.Row} {bump : UInt8}
+    (debit : Program.CreateBank.funds t x = a.funds.toNat - Program.PackedPlan.cost rt)
+    (credit : Program.CreateBank.funds t y = Program.PackedPlan.cost rt)
+    (conserved : Program.CreateBank.funds t x + Program.CreateBank.funds t y = a.funds.toNat)
+    (owner : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.ownerPtr y) (Venue.Governance.asBytes rt.env.program))
+    (size : t.readU64 (y + LeanSVM.ABI.accDataLenOffset) = 6349)
+    (payload : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr y) (Program.PackedPlan.created a b c msg bump))
+    (margin : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr m) b.raw.data)
+    (position : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr pos) c.raw.data)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.BankSetupMap.Outside x y 6349 j → t.mem j = s.mem j)
+    (events : t.logs = s.logs) : Program.PackedStored.Written s t x m pos y rt msg a b c bump
+@Program.PackedStored.written : ∀ {s t : LeanSVM.SvmState} {x m pos y z pid ix : LeanSVM.Ptr}
+  {a b c : Program.OrderRule.Row} {msg : Venue.Wire.Bytes} {bump : UInt8} {rt : Program.StartRule.Runtime}
+  {tail : List Program.OrderRule.Row},
+  Program.PackedSpace.Layout x m pos y z ix b c →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr m) b.raw.data →
+        Program.PackedPlan.cost rt ≤ a.funds.toNat →
+          Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) c.raw.data →
+            Program.PackedEffect.Effect s t x y pid rt msg a b c tail bump →
+              Program.PackedStored.Written s t x m pos y rt msg a b c bump
+Program.PackedStored.vacant : ∀ (a b c : Program.OrderRule.Row) (msg : Venue.Wire.Bytes) (bump : UInt8),
+  List.drop 107 (Program.PackedPlan.created a b c msg bump) = List.replicate 6242 0
+@[reducible] def Program.PackedRoute.alloc : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p len xs height =>
+  Program.PackedEffect.body (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2)
+    (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4) (Program.OwnerPair.program p xs len)
+    (Program.OwnerPair.message p xs) (UInt64.ofNat xs.length) height
+@[reducible] def Program.PackedRoute.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.PackedStart.headers (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (Program.OwnerPair.program p xs len)
+def Program.PackedRoute.call : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p len xs height => do
+  Program.PackedRoute.headers p len xs
+  Program.PackedRoute.alloc p len xs height
+@Program.PackedRoute.small : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len h : LeanSVM.Ptr},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 5 → Program.PackedStart.run p h s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.PackedRoute.route : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len h : LeanSVM.Ptr},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    5 ≤ xs.length →
+      Program.PackedStart.run p h s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 9)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 13788224018947522275)
+            Program.PackedRoute.call p len xs h)
+          s
+@Program.PackedRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len h : LeanSVM.Ptr},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      5 ≤ xs.length →
+        Program.PackedStart.run p h s =
+          if Program.PackedPlan.selected (Program.BankWire.message s p xs len) then
+            Program.PackedRoute.call p len xs h s
+          else
+            if len ≥ 9 then LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+            else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.PackedBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (env : Venue.Governance.Env) (rt : Program.StartRule.Runtime)
+  (rows : List Program.OrderRule.Row) : Prop
+number of parameters: 7
+fields:
+  Program.PackedBank.Bank.input : Program.StartInput.Input s p len xs rt rows
+  Program.PackedBank.Bank.common : Program.PackedCover.Common rows
+  Program.PackedBank.Bank.service : ∀ (a b c d sys : Program.OrderRule.Row) (tail : List Program.OrderRule.Row),
+      rows = a :: b :: c :: d :: sys :: tail →
+        Program.PackedPlan.selected (Program.BankWire.message s p xs len) →
+          Program.PackedPlan.distinct a b c d sys →
+            Program.PackedPlan.header rt a b c →
+              Program.PackedService.Runtime s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+                (LeanSVM.Verify.accPtr p xs 5) (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs) env
+                rt (Program.BankWire.message s p xs len) a b c d sys tail
+constructor:
+  Program.PackedBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {env : Venue.Governance.Env} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (input : Program.StartInput.Input s p len xs rt rows) (common : Program.PackedCover.Common rows)
+    (service :
+      ∀ (a b c d sys : Program.OrderRule.Row) (tail : List Program.OrderRule.Row),
+        rows = a :: b :: c :: d :: sys :: tail →
+          Program.PackedPlan.selected (Program.BankWire.message s p xs len) →
+            Program.PackedPlan.distinct a b c d sys →
+              Program.PackedPlan.header rt a b c →
+                Program.PackedService.Runtime s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+                  (LeanSVM.Verify.accPtr p xs 5) (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs)
+                  env rt (Program.BankWire.message s p xs len) a b c d sys tail) :
+    Program.PackedBank.Bank s p len xs env rt rows
+def Program.PackedBank.Tried : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Program.OrderRule.Row → Prop :=
+fun s p len xs rows =>
+  5 ≤ xs.length ∧
+    Program.PackedPlan.selected (Program.BankWire.message s p xs len) ∧
+      Program.PackedRoute.headers p len xs s = LeanSVM.SvmStep.ok () s ∧
+        ∃ a b c d sys tail,
+          rows = a :: b :: c :: d :: sys :: tail ∧
+            Program.ProducerStage.Tried s
+              (Program.PackedSeeds.args s (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2)
+                (Program.OwnerPair.message p xs))
+              (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+              (Program.OwnerPair.program p xs len) 4 6349 d.raw
+@Program.PackedBank.prepared : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b c d sys : Program.OrderRule.Row}
+  {env : Venue.Governance.Env} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt (a :: b :: c :: d :: sys :: tail) →
+    Program.PackedPlan.selected (Program.BankWire.message s p xs len) →
+      Program.PackedPlan.distinct a b c d sys →
+        Program.PackedPlan.header rt a b c →
+          Program.PackedEffect.Ready s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+            (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+            (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs) (UInt64.ofNat xs.length) env rt
+            (Program.BankWire.message s p xs len) a b c d sys tail
+@Program.PackedBank.reached : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    (Program.PackedBank.Tried s p len xs rows ↔
+      Program.PackedPlan.called rt (Program.BankWire.message s p xs len) rows = true)
+@Program.PackedRequest.requested : ∀ {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {rows tail : List Program.OrderRule.Row},
+  Program.PackedPlan.attempt rt msg (a :: b :: c :: d :: sys :: tail) = some rows ↔
+    ∃ n,
+      Program.PackedPlan.proposed rt msg a b c d sys = some n ∧
+        Program.PackedPlan.permitted rt msg a b c ∧
+          Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true ∧
+            Program.PackedPlan.result rt msg a b c d sys tail n = rows
+@Program.PackedRequest.shape : ∀ {msg : Venue.Wire.Bytes} {rt : Program.StartRule.Runtime}
+  {rows out : List Program.OrderRule.Row},
+  Program.PackedPlan.attempt rt msg rows = some out →
+    ∃ a b c d sys tail n,
+      rows = a :: b :: c :: d :: sys :: tail ∧
+        Program.PackedPlan.proposed rt msg a b c d sys = some n ∧
+          Program.PackedPlan.permitted rt msg a b c ∧
+            Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true ∧
+              Program.PackedPlan.result rt msg a b c d sys tail n = out
+@Program.PackedRequest.paid : ∀ {a : Program.OrderRule.Row} {rt : Program.StartRule.Runtime},
+  Program.PackedPlan.cost rt ≤ a.funds.toNat →
+    (UInt64.ofNat (a.funds.toNat - Program.PackedPlan.cost rt)).toNat +
+        (UInt64.ofNat (Program.PackedPlan.cost rt)).toNat =
+      a.funds.toNat
+@Program.PackedRequest.returned : ∀ {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {rows tail : List Program.OrderRule.Row},
+  Program.PackedPlan.attempt rt msg (a :: b :: c :: d :: sys :: tail) = some rows →
+    Program.PackedPlan.commit rt msg (a :: b :: c :: d :: sys :: tail) =
+      if a.funds.toNat = Program.PackedPlan.cost rt ∨ Program.PackedPlan.cost rt + 128 * rt.rate ≤ a.funds.toNat then
+        some rows
+      else none
+@Program.PackedSigned.applied : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    Program.PackedStart.run p rt.env.height s = LeanSVM.SvmStep.ok () t →
+      ∃ a b c d sys tail k,
+        rows = a :: b :: c :: d :: sys :: tail ∧
+          Program.PackedPlan.proposed rt (Program.BankWire.message s p xs len) a b c d sys = some k ∧
+            Program.PackedPlan.permitted rt (Program.BankWire.message s p xs len) a b c ∧
+              Program.PackedRule.reconciled rt b.raw c.raw
+                    (Program.PackedPlan.number (Program.BankWire.message s p xs len)) tail =
+                  true ∧
+                Program.PackedStored.Written s t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) rt (Program.BankWire.message s p xs len)
+                  a b c k
+@Program.PackedSigned.complete : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    (Program.GovernProof.Success (Program.PackedStart.run p rt.env.height s) ↔
+      ∃ out, Program.PackedPlan.attempt rt (Program.BankWire.message s p xs len) rows = some out)
+@Program.PackedSigned.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    (Program.PackedPlan.attempt rt (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.PackedStart.run p rt.env.height s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.PackedStart.run p rt.env.height s) = s)
+@Program.PackedRent.settled : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    Program.PackedStart.run p rt.env.height s = LeanSVM.SvmStep.ok () t →
+      ∃ a b c d sys tail k,
+        rows = a :: b :: c :: d :: sys :: tail ∧
+          Program.PackedPlan.proposed rt (Program.BankWire.message s p xs len) a b c d sys = some k ∧
+            Program.PackedPlan.permitted rt (Program.BankWire.message s p xs len) a b c ∧
+              Program.PackedRule.reconciled rt b.raw c.raw
+                    (Program.PackedPlan.number (Program.BankWire.message s p xs len)) tail =
+                  true ∧
+                Program.PackedStored.Written s t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) rt
+                    (Program.BankWire.message s p xs len) a b c k ∧
+                  Program.PackedPlan.commit rt (Program.BankWire.message s p xs len) rows =
+                    if
+                        decide
+                            (Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) = 0 ∨
+                              128 * s.rent.lamportsPerByteYear.toNat ≤
+                                Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0)) =
+                          true then
+                      some (Program.PackedPlan.result rt (Program.BankWire.message s p xs len) a b c d sys tail k)
+                    else none
+@Program.PackedRent.accepted : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    ((∃ t,
+        Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.PackedStart.run p rt.env.height s) =
+          some t) ↔
+      ∃ out, Program.PackedPlan.commit rt (Program.BankWire.message s p xs len) rows = some out)
+@Program.PackedRent.rollback : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    (Program.PackedPlan.commit rt (Program.BankWire.message s p xs len) rows = none ↔
+      Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.PackedStart.run p rt.env.height s) = none)
+def Program.PackedVacant.page : Program.StartRule.Runtime →
+  Program.OrderRule.Row →
+    Program.OrderRule.Row →
+      Program.OrderRule.Row → Program.OrderRule.Row → Venue.Wire.Bytes → UInt8 → Venue.CashWire.Raw :=
+fun rt a b c d msg k =>
+  have __src := d.raw;
+  {
+    account :=
+      have __src := d.raw.account;
+      { key := __src.key, program := rt.env.program, writable := __src.writable },
+    signer := __src.signer, executable := __src.executable, data := Program.PackedPlan.created a b c msg k }
+def Program.PackedVacant.previous : List Program.OrderRule.Row → List Program.OrderRights.Claim :=
+fun tail => List.flatMap (fun x => Program.PackedRule.claims x.raw) tail
+@Program.PackedVacant.mask : ∀ {a b c d : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {n : UInt8},
+  Program.OrderRule.Active (Program.PackedVacant.page rt a b c d msg n) = 0
+@Program.PackedVacant.vacant : ∀ {a b c d : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {n : UInt8},
+  Program.PackedRule.claims (Program.PackedVacant.page rt a b c d msg n) = []
+@Program.PackedVacant.previousBook : ∀ {b c : Program.OrderRule.Row} {rt : Program.StartRule.Runtime}
+  {tail : List Program.OrderRule.Row} {n : UInt8},
+  Program.PackedRule.reconciled rt b.raw c.raw n tail = true →
+    Program.PackedRule.explains c.raw (Program.PackedVacant.previous tail) ∧
+      (List.map Program.OrderRights.Claim.id (Program.PackedVacant.previous tail)).Nodup
+structure Program.PackedVacant.Book (ip dst : Venue.CashWire.Raw) (tail : List Program.OrderRule.Row) : Prop
+number of parameters: 3
+fields:
+  Program.PackedVacant.Book.inactive : Program.OrderRule.Active dst = 0
+  Program.PackedVacant.Book.left : Program.PackedRule.claims dst ++ Program.PackedVacant.previous tail =
+      Program.PackedVacant.previous tail
+  Program.PackedVacant.Book.right : Program.PackedVacant.previous tail ++ Program.PackedRule.claims dst =
+      Program.PackedVacant.previous tail
+  Program.PackedVacant.Book.unique : (List.map Program.OrderRights.Claim.id (Program.PackedVacant.previous tail)).Nodup
+  Program.PackedVacant.Book.count : (Program.PackedVacant.previous tail).length = Venue.Wire.read ip.data 145 4
+  Program.PackedVacant.Book.total : Program.OrderRights.reserved (Program.PackedVacant.previous tail) =
+      (Venue.CashWire.word ip 137).toNat
+constructor:
+  Program.PackedVacant.Book.mk {ip dst : Venue.CashWire.Raw} {tail : List Program.OrderRule.Row}
+    (inactive : Program.OrderRule.Active dst = 0)
+    (left : Program.PackedRule.claims dst ++ Program.PackedVacant.previous tail = Program.PackedVacant.previous tail)
+    (right : Program.PackedVacant.previous tail ++ Program.PackedRule.claims dst = Program.PackedVacant.previous tail)
+    (unique : (List.map Program.OrderRights.Claim.id (Program.PackedVacant.previous tail)).Nodup)
+    (count : (Program.PackedVacant.previous tail).length = Venue.Wire.read ip.data 145 4)
+    (total : Program.OrderRights.reserved (Program.PackedVacant.previous tail) = (Venue.CashWire.word ip 137).toNat) :
+    Program.PackedVacant.Book ip dst tail
+@Program.PackedVacant.preserved : ∀ {a b c d : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row} {n : UInt8},
+  Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true →
+    Program.PackedVacant.Book c.raw (Program.PackedVacant.page rt a b c d msg n) tail
+@Program.PackedVacant.projected : ∀ {a b c d sys : Program.OrderRule.Row} {msg : Venue.Wire.Bytes}
+  {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row} {n : UInt8},
+  (Program.PackedPlan.result rt msg a b c d sys tail n)[3]? =
+      some { raw := Program.PackedVacant.page rt a b c d msg n, funds := UInt64.ofNat (Program.PackedPlan.cost rt) } ∧
+    List.drop 4 (Program.PackedPlan.result rt msg a b c d sys tail n) = sys :: tail
+@Program.PackedRights.receipt : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.PackedStart.run p rt.env.height s) = some t →
+      ∃ a b c d sys tail k,
+        rows = a :: b :: c :: d :: sys :: tail ∧
+          Program.PackedPlan.commit rt (Program.BankWire.message s p xs len) rows =
+              some (Program.PackedPlan.result rt (Program.BankWire.message s p xs len) a b c d sys tail k) ∧
+            Program.PackedPlan.proposed rt (Program.BankWire.message s p xs len) a b c d sys = some k ∧
+              Program.PackedPlan.permitted rt (Program.BankWire.message s p xs len) a b c ∧
+                Program.PackedRule.reconciled rt b.raw c.raw
+                      (Program.PackedPlan.number (Program.BankWire.message s p xs len)) tail =
+                    true ∧
+                  Program.PackedStored.Written s t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                      (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) rt
+                      (Program.BankWire.message s p xs len) a b c k ∧
+                    Program.PackedVacant.Book c.raw
+                        (Program.PackedVacant.page rt a b c d (Program.BankWire.message s p xs len) k) tail ∧
+                      Program.PackedBank.Tried s p len xs rows
+@Program.PackedRights.topLevel : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {env : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {len : LeanSVM.Ptr},
+  Program.PackedBank.Bank s p len xs env rt rows →
+    rt.env.height ≠ 1 →
+      (∃ code st,
+          Program.PackedStart.run p rt.env.height s = LeanSVM.SvmStep.err code st ∧
+            Program.OwnerReceipt.visible s (Program.PackedStart.run p rt.env.height s) = s) ∧
+        Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.PackedStart.run p rt.env.height s) = none
