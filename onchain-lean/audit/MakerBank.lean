@@ -8,6 +8,7 @@ import LaneEndHost
 import ProducerAliases
 import LaneStartHost
 import LaneControlRule
+import LaneCashConservation
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -120,6 +121,12 @@ def fixture (b : Bank) : Except String Json := do
     return Json.mkObj [("accepted",toJson act.isSome),("post",toJson (out.map (·.data))),
       ("events",toJson ([] : List Bytes)),("funds",toJson balances),("calls",toJson calls),
       ("owners",toJson (out.map (Governance.asBytes ·.account.program)))]
+  if b.ix.take 8 == LaneCashWire.selector then
+    let env : Governance.Env := ⟨⟨rt.clearing,0,fun _ _ => none⟩,find,⟨slot,time⟩⟩
+    let result := LaneCashHost.execute ⟨env,service⟩ b.ix orig
+    return Json.mkObj [("accepted",toJson result.committed),("post",toJson (result.rows.map (·.data))),
+      ("events",toJson result.events),("committedEvents",toJson (LaneCashHost.logs result)),
+      ("funds",toJson funds),("owners",toJson (result.rows.map (Governance.asBytes ·.account.program)))]
   if b.ix.take 8 == LaneEndWire.selector true || b.ix.take 8 == LaneEndWire.selector false then
     let resolve := fun seeds => (find seeds).map Prod.fst
     let act := LaneEndHost.run rt resolve b.ix orig

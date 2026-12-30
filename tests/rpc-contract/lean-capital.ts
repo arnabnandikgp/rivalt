@@ -41,21 +41,24 @@ const register = process.argv[4] === "--producer";
 const opening = process.argv[4] === "--opening";
 const control = process.argv[4] === "--control";
 const needsGov = register || enroll || opening;
-const binary = control
-  ? "control"
-  : opening
-    ? "opening"
-    : register
-      ? "producer"
-      : laneEnd
-        ? "lane"
-        : enroll
-          ? "enroll"
-          : replace
-            ? "replace"
-            : firm
-              ? "firm"
-              : "exit";
+const adjust = process.argv[4] === "--adjust";
+const binary = adjust
+  ? "adjust"
+  : control
+    ? "control"
+    : opening
+      ? "opening"
+      : register
+        ? "producer"
+        : laneEnd
+          ? "lane"
+          : enroll
+            ? "enroll"
+            : replace
+              ? "replace"
+              : firm
+                ? "firm"
+                : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -269,7 +272,8 @@ async function compare(
       .logs()
       .filter((x) => x.startsWith("Program data: "))
       .map((x) => Array.from(Buffer.from(x.slice(14), "base64")));
-    if (!laneEnd && !opening && !control) assert.equal(events.length, 0, label);
+    if (!adjust && !laneEnd && !opening && !control)
+      assert.equal(events.length, 0, label);
     assert.equal(meta.returnData().data().length, 0, label);
     const post = images(svm);
     if (failed) assert.deepEqual(post, initial, label);
@@ -309,7 +313,639 @@ const ids = [
   address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
 ];
 
-if (opening || control) {
+if (adjust) {
+  const unit = 10n ** 12n,
+    limit = 10n ** 15n,
+    now = 10000n;
+  const id = Uint8Array.of(7, 0, 0, 0),
+    mid = Uint8Array.of(2, 0, 0, 0),
+    shard = new Uint8Array(2),
+    did = Uint8Array.of(3, 0);
+  const pk = (k: Address) => Uint8Array.from(bytes(k));
+  const pdas: { seeds: number[][]; address: number[] }[] = [];
+  async function derive(label: string, ...parts: Uint8Array[]) {
+    const seeds = [Buffer.from(label), ...parts];
+    const pair = await getProgramDerivedAddress({
+      programAddress: program,
+      seeds,
+    });
+    pdas.push({
+      seeds: [...seeds.map((s) => [...s]), [pair[1]]],
+      address: bytes(pair[0]),
+    });
+    return pair;
+  }
+  const [d, db] = await derive("domain", did),
+    [budgetKey, bb] = await derive("exposure_cap", mid, shard),
+    [registration, rb] = await derive("maker", id),
+    [margin, mb] = await derive("margin", pk(owner.address), id),
+    [lane, lb] = await derive("maker_cap", id, mid, shard),
+    [position, pb] = await derive("iso", pk(margin), mid, shard),
+    [layout, xb] = await derive("risk_layout", mid),
+    [record, eb] = await derive("exec", pk(position)),
+    [market] = await derive("market", mid),
+    [state, sb] = await derive("mstate", mid),
+    [risk, kb] = await derive("risk_snap", did, mid),
+    [ledger, cb] = await derive("cash", did, shard),
+    [pool, tb] = await derive("settle", mid, shard);
+  const fixed = pdas.length;
+  type Test = Options & {
+    into?: boolean;
+    q?: bigint;
+    trade?: bigint;
+    funding?: bigint;
+    index?: bigint;
+    checkpoint?: bigint;
+    price?: bigint;
+    amount?: bigint;
+    cash?: bigint;
+    free?: bigint;
+    fraction?: bigint;
+    width?: bigint;
+    initial?: number;
+    stress?: number;
+    orders?: number;
+    held?: bigint;
+    lots?: bigint;
+    reserved?: bigint;
+    slots?: number;
+    session?: boolean;
+    badSlot?: number;
+    marginSeq?: bigint;
+    laneSeq?: bigint;
+    recSeq?: bigint;
+    generation?: bigint;
+    expectedMargin?: bigint;
+    expectedRecord?: bigint;
+    cap?: bigint;
+    neighbor?: boolean;
+    ledgerSeq?: bigint;
+    poolSeq?: bigint;
+    active?: bigint;
+    dust?: bigint;
+    resources?: bigint;
+    age?: bigint;
+    lag?: bigint;
+    overdue?: boolean;
+    config?: bigint;
+    status?: number;
+    suffix?: number;
+    length?: number;
+    bool?: number;
+    flip?: [number, number];
+    readonlyIndex?: number;
+    omit?: number;
+    extra?: number;
+    duplicate?: [number, number];
+    reverse?: boolean;
+  };
+  const small = { trade: -1n, fraction: 1n };
+  const placed = { q: 1n, cash: 80n, amount: 61n };
+  const moved = { ...placed, trade: -unit - 2n, fraction: 1n };
+  const cases: [string, Test][] = [
+    ["top up", { into: true }],
+    ["release", {}],
+    ["zero top up", { into: true, amount: 0n }],
+    ["zero release", { amount: 0n }],
+    ["empty root", { into: true, free: 0n }],
+    ["exact root", { into: true, free: 5n }],
+    ["release all", { amount: 50n }],
+    ["cash short", { amount: 51n }],
+    ["root cap", { free: limit - 5n }],
+    ["root overflow", { free: limit - 4n }],
+    ["lane cap", { into: true, cash: limit - 5n }],
+    ["lane cap plus remainder", { into: true, cash: limit - 5n, fraction: 1n }],
+    ["fraction above scale", { fraction: unit }],
+    ["source at cap with remainder", { cash: limit, fraction: 1n }],
+    ["full width", { amount: max }],
+    ["top up full width", { amount: max, into: true }],
+    ["tail covered", small],
+    ["tail overdrawn", { trade: -2n, fraction: 1n }],
+    ["tail excess", { trade: -1n, fraction: unit - 1n }],
+    ["whole paid", { trade: -unit, fraction: unit - 1n }],
+    ["whole plus covered", { trade: -unit - 1n, fraction: 1n }],
+    ["whole plus excess", { trade: -unit - 1n, fraction: 2n }],
+    ["whole plus short", { trade: -unit - 1n }],
+    [
+      "wide debt",
+      { cash: limit, trade: -100000000n * unit - 1n, active: 100000001n },
+    ],
+    ["debt at capacity", { trade: -45n * unit }],
+    ["debt after capacity", { trade: -45n * unit - 1n }],
+    ["net claim", { trade: 3n, funding: -1n }],
+    ["offset profit", { trade: -2n, funding: 5n }],
+    ["both owed", { trade: -2n, funding: -3n, fraction: 4n }],
+    ["zero net", { trade: 2n, funding: -2n }],
+    ["gain unspendable", { cash: 4n, trade: 100n * unit }],
+    ["debt unchanged on deposit", { ...small, into: true }],
+    ["ledger exact", { trade: -unit, active: 1n }],
+    ["ledger short", { trade: -unit, active: 0n }],
+    ["empty active tail", { ...small, active: 0n }],
+    ["ledger excess", { ...small, active: limit }],
+    ["ledger exhausted", { ...small, ledgerSeq: max }],
+    ["shard exhausted", { ...small, poolSeq: max }],
+    ["pool overflow", { ...small, resources: (1n << 128n) - 1n }],
+    ["dust overflow", { trade: -1n, dust: (1n << 128n) - 1n }],
+    ["full root slots", { slots: 16 }],
+    ["full root session", { slots: 16, session: true }],
+    ["root session", { session: true }],
+    ["stale root", { expectedMargin: 0n }],
+    ["stale record", { expectedRecord: 0n }],
+    ["root counter", { marginSeq: max }],
+    ["record counter", { recSeq: max }],
+    ["lane counter", { laneSeq: max }],
+    ["last root update", { marginSeq: max - 1n }],
+    ["late root", { ...small, marginSeq: max }],
+    ["late lane", { ...small, laneSeq: max }],
+    ["claim sequence", { ...small, recSeq: max }],
+    ["pending flat", { orders: 1, held: 45n }],
+    ["pending short", { orders: 1, held: 46n }],
+    ["pending open", { orders: 2, q: -2n, held: 3n }],
+    ["orphan reservation", { held: 1n }],
+    ["headroom exact", { q: 1n, reserved: 6n }],
+    ["headroom short", { q: -1n, reserved: 7n }],
+    ["reserved excess", { reserved: 8n }],
+    ["stress excess", { stress: 10001 }],
+    ["stress exact", { q: 1n, cash: 16n }],
+    ["stress short", { q: 1n, cash: 15n }],
+    [
+      "separate ceilings",
+      { q: 1n, price: 100000001n, cash: 17n, fraction: unit - 1n },
+    ],
+    ["separate funded", { q: 1n, price: 100000001n, cash: 18n }],
+    [
+      "exact marked loss",
+      { q: 1n, price: 99999999n, cash: 16n, fraction: 1000000n },
+    ],
+    [
+      "marked loss short",
+      { q: 1n, price: 99999999n, cash: 16n, fraction: 999999n },
+    ],
+    ["large gain", { q: 1n, price: 200000000n, cash: 26n }],
+    ["max age", { age: 600n, lag: 4000n }],
+    ["time stale", { age: 601n }],
+    ["slot stale", { lag: 4001n }],
+    ["funding overdue", { overdue: true }],
+    ["config changed", { config: 4n }],
+    ["default hold", { status: 1 }],
+    ["missing market state", { omit: 9 }],
+    ["missing snapshot", { omit: 10 }],
+    ["missing ledger", { ...small, omit: 11 }],
+    ["missing pool", { ...small, omit: 12 }],
+    ["unused ledger", { extra: 11 }],
+    ["late surplus", { ...small, extra: 1 }],
+    ["duplicate risk", { extra: 10 }],
+    ["duplicate writable", { extra: 4 }],
+    ["missing signer", { noSign: true }],
+    ["reversed settlement", { ...small, reverse: true }],
+    ["suffix", { suffix: 19 }],
+    ["invalid flag", { bool: 2 }],
+    ["missing old page", { ...placed, omit: 13 }],
+    ["missing next page", { ...moved, omit: 14 }],
+    ["stale generation", { ...moved, generation: 3n }],
+    ["same tick", { q: 1n, width: 100000000n, neighbor: true }],
+    ["neighbor", { ...moved, neighbor: true }],
+    ["insufficient cap", { q: 2n, cap: 1n }],
+  ];
+  for (const q of [1n, -1n])
+    for (const into of [true, false]) {
+      const base = { q, into, cash: 80n, free: 100n, amount: 61n };
+      cases.push(
+        ["direction " + q + " " + into, base],
+        ["page order " + q + " " + into, { ...base, reverse: true }],
+        [
+          "funded change " + q + " " + into,
+          {
+            ...base,
+            checkpoint: q * 5n,
+            index: 7n,
+            trade: -unit,
+            fraction: 3n,
+          },
+        ],
+        [
+          "mark change " + q + " " + into,
+          {
+            ...base,
+            price: 101000000n,
+            neighbor: true,
+            trade: unit + 1n,
+            index: -5n,
+          },
+        ],
+        [
+          "small tick " + q + " " + into,
+          { ...base, width: 1n, fraction: unit - 1n },
+        ],
+      );
+    }
+  for (let i = 0; i < 16; i++)
+    cases.push(["occupied slot " + i, { slots: 16, badSlot: i }]);
+  for (let i = 0; i < 9; i++) cases.push(["prefix " + i, { count: i }]);
+  for (let i = 8; i < 33; i++) cases.push(["data " + i, { length: i }]);
+  for (const i of [3, 4, 5, 8, 11, 12, 13, 14])
+    cases.push(["read only " + i, { ...moved, readonlyIndex: i }]);
+  for (const i of [1, 2, 3, 4, 5, 6, 7, 8])
+    cases.push(["wrong owner " + i, { badProgram: i }]);
+  for (const [i, j] of [
+    [2, 46],
+    [2, 78],
+    [2, 214],
+    [3, 78],
+    [3, 80],
+    [3, 91],
+    [4, 10],
+    [4, 46],
+    [4, 190],
+    [5, 10],
+    [5, 42],
+    [5, 44],
+    [5, 53],
+    [8, 74],
+    [8, 75],
+    [8, 81],
+  ] as const)
+    cases.push(["binding " + i + " " + j, { flip: [i, j] }]);
+  for (const i of [3, 4, 5, 8])
+    cases.push(["repeat " + i, { duplicate: [i, 0] }]);
+
+  for (const [label, o] of cases) {
+    pdas.length = fixed;
+    const q = o.q ?? 0n,
+      cash = o.cash ?? 50n,
+      fraction = o.fraction ?? 0n,
+      amount = o.amount ?? 5n,
+      into = o.into ?? false;
+    const index = o.index ?? 0n,
+      width = o.width ?? 1000000n,
+      orders = o.orders ?? 0;
+    const empty = {
+      market: 2,
+      q: 0n,
+      basis: 0n,
+      checkpoint: 0n,
+      trading: 0n,
+      funding: 0n,
+      generation: 15n,
+      reservations: 0n,
+      openOrders: 0,
+    };
+    const core = {
+      ...empty,
+      q,
+      basis: q * 100n * unit,
+      checkpoint: o.checkpoint ?? 0n,
+      trading: o.trade ?? 0n,
+      funding: o.funding ?? 0n,
+      reservations: o.held ?? 0n,
+      openOrders: orders,
+    };
+    const realized = core.trading + core.funding + core.checkpoint - q * index;
+    const loss = into || realized >= 0n ? 0n : -realized,
+      tail = loss % unit,
+      used = tail < fraction ? tail : fraction;
+    const debit = (loss - used + unit - 1n) / unit;
+    const accounts = [
+      owner.address,
+      d,
+      registration,
+      margin,
+      lane,
+      position,
+      budgetKey,
+      layout,
+      record,
+      state,
+      risk,
+      ledger,
+      pool,
+    ];
+    const data = [
+      Buffer.alloc(0),
+      Buffer.from(
+        c.getDomainEncoder().encode({
+          version: 7,
+          bump: db,
+          id: 3,
+          mint: key(24),
+          vault: key(26),
+          vaultBump: 21,
+          signerBump: 19,
+          nextMarket: 4,
+        }),
+      ),
+      Buffer.from(
+        c.getMakerRegistrationEncoder().encode({
+          version: 7,
+          bump: rb,
+          id: 7,
+          domain: d,
+          owner: owner.address,
+          margin,
+          producer: ids[0],
+          programData: key(62),
+          approvedHash: new Uint8Array(32).fill(63),
+          authorityEpoch: 10n,
+          active: 1,
+        }),
+      ),
+      resize(
+        c.getMarginEncoder().encode({
+          version: 7,
+          bump: mb,
+          domain: d,
+          owner: owner.address,
+          id: 7,
+          mode: 0,
+          kind: 1,
+          homeShard: 0,
+          closed: 0,
+          cash: o.free ?? 10n,
+          reserved: 0n,
+          children: 2,
+          sequence: o.marginSeq ?? 17n,
+          delegate: key(66),
+          delegateExpiry: 888n,
+          delegateFlags: 8,
+          slots: Array.from({ length: o.slots ?? 0 }, (_, i) => ({
+            ...empty,
+            market: i + 1,
+            trading: o.badSlot === i ? 1n : 0n,
+          })),
+          liquidationSession: o.session ? 1n : 0n,
+        }),
+        1698,
+      ),
+      Buffer.from(
+        c.getMakerLaneEncoder().encode({
+          version: 7,
+          bump: lb,
+          registration,
+          market: 2,
+          position,
+          book: key(22),
+          price: key(23),
+          baseLimit: o.lots ?? 7n,
+          reservedBase: o.reserved ?? 0n,
+          depthEpoch: 14n,
+          sequence: o.laneSeq ?? 28n,
+          consumedBid: 2n,
+          consumedAsk: 1n,
+          active: 1,
+        }),
+      ),
+      Buffer.from(
+        c.getIsolatedEncoder().encode({
+          version: 7,
+          bump: pb,
+          margin,
+          subId: 0,
+          closed: 0,
+          cash,
+          core,
+          fundedRemainder: fraction,
+        }),
+      ),
+      Buffer.from(
+        c.getExposureBudgetEncoder().encode({
+          version: 7,
+          bump: bb,
+          market,
+          maximum: 30n,
+          makerStressBps: o.stress ?? 100,
+          riskRevision: 12n,
+          assigned: 21n,
+          sequence: 11n,
+        }),
+      ),
+      Buffer.from(
+        c.getRiskLayoutEncoder().encode({
+          version: 7,
+          bump: xb,
+          domain: d,
+          market: 2,
+          tickWidth: width,
+          shards: 8,
+          cohortBaseCap: o.cap ?? 500n,
+        }),
+      ),
+      Buffer.alloc(0),
+      Buffer.from(
+        c
+          .getMarketStateEncoder()
+          .encode({ version: 7, bump: sb, market, revision: 5n, status: 2 }),
+      ),
+      Buffer.from(
+        c.getMarketRiskEntryEncoder().encode({
+          version: 7,
+          bump: kb,
+          profile: 1,
+          domain: d,
+          market,
+          marketId: 2,
+          source: key(37),
+          sourceSequence: 3n,
+          publishSlot: now - (o.lag ?? 0n),
+          publishTime: now - (o.age ?? 0n),
+          price: o.price ?? 100000000n,
+          confidence: 0n,
+          confidenceBps: 1,
+          configRevision: o.config ?? 5n,
+          initialBps: o.initial ?? 1000,
+          maintenanceBps: 500,
+          fundingIndex: index,
+          fundingEpoch: 1n,
+          nextFundingTime: now + (o.overdue ? 0n : 3600n),
+          settlementStatus: o.status ?? 0,
+          riskPolicyVersion: 1n,
+          defaultEpoch: o.status ? 1n : 0n,
+          sequence: 4n,
+          crossHolds: 0,
+          isolatedDefault: false,
+        }),
+      ),
+      Buffer.from(
+        c.getCashLedgerEncoder().encode({
+          version: 7,
+          bump: cb,
+          domain: d,
+          shard: 0,
+          activeAtoms: o.active ?? 500n,
+          feeAtoms: 7n,
+          settlementAtoms: 200n,
+          sequence: o.ledgerSeq ?? 1n,
+        }),
+      ),
+      Buffer.from(
+        c.getSettlementShardEncoder().encode({
+          version: 7,
+          bump: tb,
+          domain: d,
+          market: 2,
+          shard: 0,
+          poolSubatoms: o.resources ?? 7n,
+          dustSubatoms: o.dust ?? 9n,
+          sequence: o.poolSeq ?? 5n,
+        }),
+      ),
+    ];
+    const pages: Address[] = [];
+    let location = {
+      indexed: orders ? 2 : 0,
+      side: 0,
+      pageId: 0n,
+      offset: 0,
+      incarnation: 0n,
+      cohortGeneration: 0n,
+    };
+    if (q !== 0n && !orders) {
+      const side = Number(q < 0n);
+      const coord = (weight: bigint) => {
+        const divide = (x: bigint, y: bigint) => x / y - (x % y < 0n ? 1n : 0n);
+        const tick = divide(
+          side ? -weight : weight,
+          (side ? -q : q) * width * 1000000n,
+        );
+        const pageId = divide(tick, 64n);
+        return { pageId, offset: Number(tick - 64n * pageId) };
+      };
+      const weight =
+        core.basis -
+        cash * unit -
+        fraction -
+        core.trading -
+        core.funding -
+        core.checkpoint;
+      const old = coord(weight);
+      const next = coord(
+        into
+          ? weight - amount * unit
+          : core.basis -
+              (cash - debit - amount) * unit -
+              (fraction - used) -
+              (realized + loss) -
+              q * index,
+      );
+      location = {
+        indexed: 1,
+        side,
+        ...old,
+        incarnation: 1n,
+        cohortGeneration: o.generation ?? 2n,
+      };
+      for (const loc of [old, next]) {
+        const pageBytes = Buffer.alloc(8);
+        pageBytes.writeBigInt64LE(loc.pageId);
+        const [addr, bump] = await derive(
+          "tick",
+          mid,
+          Uint8Array.of(side),
+          shard,
+          pageBytes,
+        );
+        if (pages.includes(addr)) continue;
+        const present = loc.pageId === old.pageId;
+        const page = Buffer.alloc(4393);
+        page.set(
+          c.getRiskTickPageEncoder().encode({
+            version: 7,
+            bump,
+            market: 2,
+            side,
+            shard: 0,
+            pageId: loc.pageId,
+            incarnation: 1n,
+            occupied: present ? 1n << BigInt(old.offset) : 0n,
+          }),
+        );
+        if (present) {
+          const start = 41 + 60 * old.offset,
+            count = o.neighbor ? 2n : 1n;
+          page.writeUInt32LE(Number(count), start);
+          page.writeBigUInt64LE(2n, start + 4);
+          for (const [off, x] of [
+            [12, q],
+            [28, weight],
+            [44, cash * unit + fraction],
+          ] as const) {
+            const v = BigInt.asUintN(128, count * x);
+            page.writeBigUInt64LE(v & max, start + off);
+            page.writeBigUInt64LE(v >> 64n, start + off + 8);
+          }
+          page.writeBigUInt64LE(count * cash, 3881 + old.offset * 8);
+        }
+        pages.push(addr);
+        accounts.push(addr);
+        data.push(page);
+      }
+    }
+    data[8] = Buffer.from(
+      c.getExecutionRecordEncoder().encode({
+        version: 7,
+        bump: eb,
+        financial: position,
+        domain: d,
+        cross: 0,
+        market: 2,
+        shard: 0,
+        ...location,
+        sequence: o.recSeq ?? 11n,
+        orderNonce: 4n,
+      }),
+    );
+    if (o.flip) data[o.flip[0]][o.flip[1]] ^= 1;
+    const ix = c.getAdjustMakerCapitalInstruction({
+      owner,
+      domain: d,
+      registration,
+      margin,
+      lane,
+      position,
+      budget: budgetKey,
+      layout,
+      record,
+      amount,
+      toLane: into,
+      expectedMarginSequence: o.expectedMargin ?? o.marginSeq ?? 17n,
+      expectedRecordSequence: o.expectedRecord ?? o.recSeq ?? 11n,
+    });
+    const metas: NonNullable<Instruction["accounts"]>[number][] = [
+      ...ix.accounts,
+    ];
+    const extra = [
+      ...(into ? [] : [9, 10]),
+      ...(loss > 0n ? [11, 12] : []),
+      ...pages.map((_, i) => 13 + i),
+    ];
+    if (o.reverse) extra.reverse();
+    if (o.extra !== undefined) extra.push(o.extra);
+    for (const i of extra)
+      if (o.omit !== i)
+        metas.push({ address: accounts[i], role: i >= 11 ? 1 : 0 });
+    if (o.noSign) metas[0] = { address: owner.address, role: 0 };
+    if (o.duplicate)
+      metas[o.duplicate[0]] = { address: accounts[o.duplicate[1]], role: 1 };
+    if (o.readonlyIndex !== undefined) {
+      const i = metas.findIndex(
+        (x) => x.address === accounts[o.readonlyIndex!],
+      );
+      assert(i >= 0, label);
+      metas[i] = { address: metas[i].address, role: 0 };
+    }
+    const payload = Buffer.alloc(o.length ?? 33 + (o.suffix ?? 0), 0x51);
+    Buffer.from(ix.data).copy(payload);
+    if (o.bool !== undefined) payload[16] = o.bool;
+    await compare(
+      "adjust " + label,
+      owner,
+      { ...ix, data: payload, accounts: metas.slice(0, o.count) },
+      o,
+      data.slice(1).map((v, i) => [i + 1, accounts[i + 1], v]),
+      pdas,
+      { slot: now, time: now },
+    );
+  }
+} else if (opening || control) {
   type Opening = Options & {
     len?: number;
     flip?: [number, number];

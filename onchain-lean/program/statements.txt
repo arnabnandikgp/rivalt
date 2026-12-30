@@ -86123,3 +86123,597 @@ fun rt a xs msg events =>
               Program.LaneCashEvents.last a p (Program.LaneCashWire.terms msg) rt.venue.clock.slot ∧
           (Program.LaneCashHost.logs result).getLast? = some (Program.LaneCashEvents.budget a p rt.venue.clock.slot) ∧
             3 ≤ (Program.LaneCashHost.logs result).length ∧ (Program.LaneCashHost.logs result).length ≤ 5
+def Program.LaneCashGuard.budget : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc lane pid => do
+  Program.FirmPublish.header acc pid 76 5055579705208294952
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7310034283827066981
+  LeanSVM.storeU64 buf 72 1885430623
+  Program.Owner.seed buf 0 (buf + 64) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr lane + 42) 4
+  Program.Owner.seed buf 32 (buf + 76) 2
+  Program.Owner.seed buf 48 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 80)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.LaneCashGuard.clearLeg : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU64 p 4
+  let __do_lift_1 ← LeanSVM.loadU64 p 12
+  let __do_lift_2 ← LeanSVM.loadU64 p 20
+  let __do_lift_3 ← LeanSVM.loadU64 p 28
+  let __do_lift_4 ← LeanSVM.loadU64 p 36
+  let __do_lift_5 ← LeanSVM.loadU64 p 44
+  let __do_lift_6 ← LeanSVM.loadU64 p 52
+  let __do_lift_7 ← LeanSVM.loadU64 p 60
+  let __do_lift_8 ← LeanSVM.loadU64 p 68
+  let __do_lift_9 ← LeanSVM.loadU64 p 84
+  let __do_lift_10 ← LeanSVM.loadU32 p 92
+  LeanSVM.SolanaM.require
+      (__do_lift == 0 && __do_lift_1 == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0 &&
+                  __do_lift_5 == 0 &&
+                __do_lift_6 == 0 &&
+              __do_lift_7 == 0 &&
+            __do_lift_8 == 0 &&
+          __do_lift_9 == 0 &&
+        __do_lift_10 == 0)
+      6014
+def Program.LaneCashGuard.block : UInt64 → UInt64 → UInt64 → LeanSVM.SolanaM Unit :=
+fun start n i =>
+  if n ≤ i then pure ()
+  else do
+    Program.LaneCashGuard.clearLeg start
+    if n ≤ i + 1 then pure ()
+      else do
+        Program.LaneCashGuard.clearLeg (start + 96)
+        if n ≤ i + 2 then pure ()
+          else do
+            Program.LaneCashGuard.clearLeg (start + 192)
+            if n ≤ i + 3 then pure () else Program.LaneCashGuard.clearLeg (start + 288)
+def Program.LaneCashGuard.checkRoot : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m => do
+  let __do_lift ← LeanSVM.loadU32 m 150
+  have n : UInt64 := __do_lift.toUInt64
+  Program.Owner.check (decide (n ≤ 16))
+  let __do_lift ← LeanSVM.loadU64 m 91
+  let __do_lift_1 ← LeanSVM.loadU64 m (154 + 96 * n)
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 0) 6014
+  Program.LaneCashGuard.block (m + 154) n 0
+  Program.LaneCashGuard.block (m + 538) n 4
+  Program.LaneCashGuard.block (m + 922) n 8
+  Program.LaneCashGuard.block (m + 1306) n 12
+def Program.LaneCashGuard.accounts : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o d reg ma lane pos b layout rec pid => do
+  LeanSVM.requireSigner o
+  LeanSVM.requireNonDup d 2040
+  LeanSVM.requireNonDup ma 2040
+  LeanSVM.requireNonDup lane 2040
+  LeanSVM.requireNonDup pos 2040
+  LeanSVM.requireNonDup rec 2040
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr d) pid LeanSVM.Err.illegalOwner
+  Program.Create.domainRecord d pid
+  Program.LaneEndAccess.registration o reg ma pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr reg + 14) (LeanSVM.AccountView.keyPtr d) 2001
+  Program.MakerExit.margin o reg ma pid
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  let __do_lift ← LeanSVM.loadU8 m 78
+  let __do_lift_1 ← LeanSVM.loadU16 m 80
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 0) 6014
+  Program.LaneCashGuard.checkRoot m
+  Program.LaneEndAccess.lane reg lane pos pid
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr lane) 190
+  LeanSVM.SolanaM.require (__do_lift == 1) 6014
+  Program.LaneEndAccess.position ma lane pos pid
+  let __do_lift ← LeanSVM.loadU16 (LeanSVM.AccountView.dataPtr pos) 42
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  Program.LaneCashGuard.budget b lane pid
+  LeanSVM.requireNonDup layout 2040
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr layout) pid LeanSVM.Err.illegalOwner
+  LeanSVM.requireWritable rec 2000
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr rec) pid LeanSVM.Err.illegalOwner
+  Program.Release.records pos layout rec d pid
+@[irreducible] def Program.LaneCashGuard.scan : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun cursor remaining => Program.LaneCashGuard.scan._unary ⟨cursor, remaining⟩
+@[irreducible] def Program.LaneCashGuard.unique : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun cursor remaining seen => Program.LaneCashGuard.unique._unary ⟨cursor, ⟨remaining, seen⟩⟩
+def Program.LaneCashGuard.witnesses : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun rec count => do
+  let _ ← Program.LaneCashGuard.scan rec (count - 9)
+  LeanSVM.SolanaM.require (decide (count ≤ 73)) 6011
+  Program.LaneCashGuard.unique rec (count - 9) 0
+def Program.LaneCashRisk.previous : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p r a => do
+  let q ← LeanSVM.loadU64 p 57
+  let short : Prop := q ≥ 9223372036854775808
+  Program.Collect.position (p + 53) (if short then 0 - q else q) (decide short)
+  let cash ← LeanSVM.loadU64 p 45
+  let f ← LeanSVM.loadU64 p 149
+  LeanSVM.SolanaM.require
+      (decide (f < 1000000000000) && (decide (cash < 1000000000000000) || cash == 1000000000000000 && f == 0)) 6013
+  Program.Tick.before ctx r p a
+  have old : LeanSVM.Ptr := ctx + 240
+  let __do_lift ← LeanSVM.loadU8 old
+  if (__do_lift == 1) = true then do
+      let __do_lift ← LeanSVM.loadU64 ctx 416
+      let page ← LeanSVM.inputAddr __do_lift 4393
+      let cell ← Program.Tick.cellAt page old
+      let scratch ← LeanSVM.stackAlloc 64
+      LeanSVM.memcpy scratch cell 60
+      let count ← LeanSVM.loadU32 cell
+      let __do_lift ← Program.Wide.less (cell + 44) (old + 59)
+      LeanSVM.SolanaM.require (decide (count > 0) && !__do_lift) 6023
+      LeanSVM.storeU32 scratch 0 (count - 1)
+      Program.Wide.sub (scratch + 12) (cell + 12) (old + 27)
+      Program.Wide.sub (scratch + 28) (cell + 28) (old + 43)
+      Program.Wide.sub (scratch + 44) (cell + 44) (old + 59)
+      Program.Tick.consistent scratch old
+      let _ ← Program.Tick.envelope scratch
+      pure ()
+    else pure ()
+def Program.LaneCashRisk.splitDebt : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx fraction =>
+  have debt := ctx + 208;
+  have dust := ctx + 224;
+  do
+  let n ← Program.Collect.ceiling debt 1000000000000
+  Program.Wide.product dust n 1000000000000
+  Program.Wide.sub dust dust debt
+  let gap ← LeanSVM.loadU64 dust
+  if (gap == 0) = true then do
+      LeanSVM.storeU64 ctx 144 n
+      LeanSVM.storeU64 ctx 464 fraction
+    else
+      have tail := 1000000000000 - gap;
+      if fraction ≥ tail then do
+        LeanSVM.storeU64 ctx 144 (n - 1)
+        LeanSVM.storeU64 ctx 464 (fraction - tail)
+        Program.Wide.set dust 0 0
+      else do
+        LeanSVM.storeU64 ctx 144 n
+        LeanSVM.storeU64 ctx 464 0
+        LeanSVM.storeU64 dust 0 (gap + fraction)
+def Program.LaneCashRisk.mark : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ctx p risk size stress short => do
+  let raw ← LeanSVM.loadU64 risk 135
+  let scratch ← LeanSVM.stackAlloc 48
+  Program.Wide.product (ctx + 432) raw 1000000
+  Program.Wide.copy (ctx + 448) (risk + 181)
+  Program.Wide.product scratch size raw
+  let __do_lift ← LeanSVM.loadU16 risk 177
+  Program.Wide.times (ctx + 96) scratch __do_lift.toUInt64
+  Program.Wide.times (ctx + 80) scratch stress
+  Program.Wide.times scratch scratch 1000000
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    Program.Wide.sub scratch scratch (p + 65)
+    Program.Wide.add scratch scratch (ctx + 176)
+    Program.Wide.add scratch scratch (ctx + 192)
+    let __do_lift ← Program.Wide.sign scratch
+    if __do_lift = true then Program.Wide.negate (ctx + 112) scratch else pure ()
+  if short = true then do
+      let __r ← Program.Wide.negate scratch scratch
+      __do_jp __r
+    else __do_jp ()
+def Program.LaneCashRisk.funded : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx p n => do
+  let cash ← LeanSVM.loadU64 p 45
+  let held ← LeanSVM.loadU64 p 137
+  let charge ← LeanSVM.loadU64 ctx 144
+  LeanSVM.SolanaM.require (decide (charge ≤ cash) && decide (n ≤ cash - charge)) 6012
+  have left : UInt64 := cash - charge - n
+  let normal ← Program.Collect.ceiling (ctx + 96) 10000000000
+  let stress ← Program.Collect.ceiling (ctx + 80) 10000000000
+  LeanSVM.SolanaM.require
+      (decide (held ≤ left) && decide (normal ≤ left - held) && decide (stress ≤ left - held - normal)) 6012
+  let spare ← LeanSVM.stackAlloc 32
+  Program.Wide.product spare (left - held - normal - stress) 1000000000000
+  let __do_lift ← LeanSVM.loadU64 ctx 464
+  Program.Wide.set (spare + 16) __do_lift 0
+  Program.Wide.add spare spare (spare + 16)
+  let __do_lift ← Program.Wide.less spare (ctx + 112)
+  LeanSVM.SolanaM.require (!__do_lift) 6012
+  pure left
+def Program.LaneCashRisk.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx p l b n => do
+  let risk ← Program.Collect.snapshot ctx (p + 53)
+  let q ← LeanSVM.loadU64 p 57
+  let short : Prop := q ≥ 9223372036854775808
+  have size : UInt64 := if short then 0 - q else q
+  let lots ← LeanSVM.loadU64 l 142
+  let reserved ← LeanSVM.loadU64 l 150
+  let __do_lift ← LeanSVM.loadU16 b 50
+  have stress : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require
+      (decide (n > 0) && decide (reserved ≤ lots) && decide (size ≤ lots - reserved) && decide (stress ≤ 10000)) 6012
+  Program.Collect.settle (p + 53) risk (ctx + 160) size (decide short)
+  let __do_lift ← LeanSVM.loadU64 p 149
+  Program.LaneCashRisk.splitDebt ctx __do_lift
+  Program.LaneCashRisk.mark ctx p risk size stress (decide short)
+  Program.LaneCashRisk.funded ctx p n
+def Program.LaneCashPool.ledger : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx => do
+  let domain ← LeanSVM.loadU64 ctx 8
+  let buf ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 buf 48 1752392035
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr domain + 10) 2
+  Program.Owner.seed buf 32 (buf + 52) 2
+  let pid ← LeanSVM.loadU64 ctx
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 3 pid (buf + 56) (buf + 88)
+  Program.Owner.check (__do_lift == 0)
+  let n ← LeanSVM.loadU64 ctx 24
+  let start ← LeanSVM.loadU64 ctx 152
+  let left ← Program.Collect.seek start (buf + 56) n
+  LeanSVM.SolanaM.require (decide (left > 0) && decide (left ≤ n)) 6013
+  have i : UInt64 := n - left
+  let __do_lift ← LeanSVM.loadU64 ctx 32
+  LeanSVM.storeU64 ctx 32 (__do_lift ||| 1 <<< i)
+  let __do_lift ← LeanSVM.Input.skipAccounts start i
+  let acc ← LeanSVM.inputAddr __do_lift 164
+  LeanSVM.requireWritable acc 6028
+  Program.Govern.record acc pid 76 11205525030561397375 6013
+  have l : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  LeanSVM.requireKeyEq (l + 10) (LeanSVM.AccountView.keyPtr domain) 6013
+  let __do_lift ← LeanSVM.loadU16 l 42
+  LeanSVM.SolanaM.require (__do_lift == 0) 6013
+  pure l
+def Program.LaneCashPool.post : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx p => do
+  let __do_lift ← Program.Wide.zero (ctx + 208)
+  if __do_lift = true then pure 0
+    else do
+      let l ← Program.LaneCashPool.ledger ctx
+      let pool ← Program.Collect.shard ctx (p + 53)
+      let atoms ← LeanSVM.loadU64 ctx 144
+      let active ← LeanSVM.loadU64 l 44
+      let fees ← LeanSVM.loadU64 l 52
+      let settlement ← LeanSVM.loadU64 l 60
+      LeanSVM.SolanaM.require
+          (decide (atoms ≤ active) && decide (active ≤ 1000000000000000) && decide (fees ≤ 1000000000000000 - active) &&
+            decide (settlement ≤ 1000000000000000 - active - fees))
+          6013
+      LeanSVM.storeU64 l 44 (active - atoms)
+      LeanSVM.storeU64 l 60 (settlement + atoms)
+      Program.Wide.add (pool + 48) (pool + 48) (ctx + 208)
+      Program.Wide.add (pool + 64) (pool + 64) (ctx + 224)
+      let __do_lift ← Program.Wide.less (pool + 48) (ctx + 208)
+      let __do_lift_1 ← Program.Wide.less (pool + 64) (ctx + 224)
+      LeanSVM.SolanaM.require (!__do_lift && !__do_lift_1) 6010
+      Program.Owner.bump pool 80
+      Program.Owner.bump l 68
+      LeanSVM.loadU64 pool 80
+def Program.LaneCashPool.changed : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun ctx p => do
+  let __do_lift ← LeanSVM.loadU64 p 81
+  let __do_lift_1 ← LeanSVM.loadU64 ctx 160
+  let __do_lift_2 ← LeanSVM.loadU64 p 89
+  let __do_lift_3 ← LeanSVM.loadU64 ctx 168
+  let __do_lift_4 ← LeanSVM.loadU64 p 97
+  let __do_lift_5 ← LeanSVM.loadU64 ctx 176
+  let __do_lift_6 ← LeanSVM.loadU64 p 105
+  let __do_lift_7 ← LeanSVM.loadU64 ctx 184
+  let __do_lift_8 ← LeanSVM.loadU64 p 113
+  let __do_lift_9 ← LeanSVM.loadU64 ctx 192
+  let __do_lift_10 ← LeanSVM.loadU64 p 121
+  let __do_lift_11 ← LeanSVM.loadU64 ctx 200
+  pure
+      (__do_lift != __do_lift_1 || __do_lift_2 != __do_lift_3 || __do_lift_4 != __do_lift_5 ||
+            __do_lift_6 != __do_lift_7 ||
+          __do_lift_8 != __do_lift_9 ||
+        __do_lift_10 != __do_lift_11)
+def Program.LaneCashPool.claim : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx m p r revision => do
+  let seq ← LeanSVM.loadU64 r 108
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  let buf ← LeanSVM.stackAlloc 296
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 e 0 14115388252187834135
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (m + 10) 32
+  LeanSVM.memcpy (e + 41) (p + 53) 4
+  let __do_lift ← LeanSVM.loadU64 ctx 16
+  LeanSVM.memcpy (e + 45) __do_lift 32
+  LeanSVM.memcpy (e + 77) (m + 42) 32
+  LeanSVM.storeU64 e 109 (seq + 1)
+  let __do_lift ← LeanSVM.loadU64 p 129
+  LeanSVM.storeU64 e 117 __do_lift
+  let __do_lift ← LeanSVM.loadU64 p 57
+  LeanSVM.storeU64 e 125 __do_lift
+  LeanSVM.memcpy (e + 133) (ctx + 432) 32
+  LeanSVM.memcpy (e + 165) (p + 65) 16
+  LeanSVM.memcpy (e + 181) (ctx + 160) 48
+  let __do_lift ← LeanSVM.loadU64 p 45
+  LeanSVM.storeU64 e 229 __do_lift
+  LeanSVM.memcpy (e + 237) (ctx + 208) 32
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => LeanSVM.sysLogData buf 1
+  if (revision == 0) = true then do
+      LeanSVM.storeU8 e 269 0
+      let __r ← LeanSVM.storeU64 buf 8 270
+      __do_jp __r
+    else do
+      LeanSVM.storeU8 e 269 1
+      LeanSVM.storeU64 e 270 revision
+      let __r ← LeanSVM.storeU64 buf 8 278
+      __do_jp __r
+def Program.LaneCashPool.fraction : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p r prior => do
+  let buf ← LeanSVM.stackAlloc 128
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 109
+  LeanSVM.storeU64 e 0 11813578020116172065
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (r + 42) 32
+  let __do_lift ← LeanSVM.loadU64 ctx 16
+  LeanSVM.memcpy (e + 41) __do_lift 32
+  LeanSVM.memcpy (e + 73) (p + 53) 4
+  let __do_lift ← LeanSVM.loadU64 p 129
+  LeanSVM.storeU64 e 77 __do_lift
+  LeanSVM.storeU64 e 85 prior
+  let __do_lift ← LeanSVM.loadU64 p 149
+  LeanSVM.storeU64 e 93 __do_lift
+  let __do_lift ← LeanSVM.loadU64 r 108
+  LeanSVM.storeU64 e 101 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.LaneCash.withdraw : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx m p l b r n => do
+  let cash ← Program.LaneCashRisk.prepare ctx p l b n
+  let free ← LeanSVM.loadU64 m 83
+  LeanSVM.SolanaM.require (decide (free ≤ 1000000000000000 - n)) 6009
+  LeanSVM.storeU64 m 83 (free + n)
+  LeanSVM.storeU64 p 45 cash
+  let __do_lift ← LeanSVM.loadU64 ctx 464
+  LeanSVM.storeU64 p 149 __do_lift
+  let revision ← Program.LaneCashPool.post ctx p
+  let __do_lift ← Program.LaneCashPool.changed ctx p
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => LeanSVM.memcpy (p + 81) (ctx + 160) 48
+  if (revision != 0 || __do_lift) = true then do
+      let __r ← Program.LaneCashPool.claim ctx m p r revision
+      __do_jp __r
+    else __do_jp ()
+def Program.LaneCash.migrate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx a r p extra => do
+  let __do_lift ← LeanSVM.loadU64 p 45
+  Program.Tick.after ctx r p a __do_lift
+  Program.Collect.finish ctx
+  LeanSVM.SolanaM.require (extra == 0) 6028
+  Program.Tick.migrate ctx a r
+  Program.Owner.bump r 108
+  Program.Release.changed ctx r
+def Program.LaneCash.run : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain ma lane pos budget layout rec ix pid count =>
+  have m := LeanSVM.AccountView.dataPtr ma;
+  have p := LeanSVM.AccountView.dataPtr pos;
+  have l := LeanSVM.AccountView.dataPtr lane;
+  have b := LeanSVM.AccountView.dataPtr budget;
+  have a := LeanSVM.AccountView.dataPtr layout;
+  have r := LeanSVM.AccountView.dataPtr rec;
+  do
+  let extra ← Program.LaneCashGuard.witnesses rec count
+  let __do_lift ← LeanSVM.loadU64 m 101
+  let __do_lift_1 ← LeanSVM.loadU64 ix 17
+  let __do_lift_2 ← LeanSVM.loadU64 r 108
+  let __do_lift_3 ← LeanSVM.loadU64 ix 25
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3) 6023
+  let ctx ← LeanSVM.stackAlloc 472
+  LeanSVM.storeU64 ctx 0 pid
+  LeanSVM.storeU64 ctx 8 domain
+  LeanSVM.storeU64 ctx 16 (LeanSVM.AccountView.keyPtr pos)
+  let __do_lift ← LeanSVM.AccountView.nextCursor rec
+  Program.Collect.start ctx __do_lift (count - 9)
+  Program.LaneCashRisk.previous ctx p r a
+  let prior ← LeanSVM.loadU64 p 149
+  let n ← LeanSVM.loadU64 ix 8
+  let __do_lift ← LeanSVM.loadU8 ix 16
+  have into : Bool := __do_lift == 1
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    Program.LaneCash.migrate ctx a r p extra
+    Program.Owner.bump l 166
+    Program.Owner.bump m 101
+    let __do_lift ← LeanSVM.loadU64 p 149
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+      have __do_jp := fun __r => do
+        let __do_lift ← LeanSVM.loadU64 p 45
+        Program.LaneStart.logBudget b m lane __do_lift;
+      if into = true then do
+        let __r ← Program.Owner.emit ma ma pos n 2
+        __do_jp __r
+      else do
+        let __r ← Program.Owner.emit ma pos ma n 2
+        __do_jp __r
+    if (__do_lift != prior) = true then do
+        let __r ← Program.LaneCashPool.fraction ctx p r prior
+        __do_jp __r
+      else __do_jp ()
+  if into = true then do
+      Program.Owner.move (m + 83) (p + 45) n
+      let __r ← LeanSVM.memcpy (ctx + 160) (p + 81) 48
+      __do_jp __r
+    else do
+      let __r ← Program.LaneCash.withdraw ctx m p l b r n
+      __do_jp __r
+def Program.LaneCash.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 9)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (count ≤ 255)) 6011
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (o, d, reg, ma, lane, pos, b, layout, rec, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 50939628892593944)
+      Program.LaneCashGuard.accounts o d reg ma lane pos b layout rec pid
+      let __do_lift ← LeanSVM.loadU8 ix.ptr 16
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 33) && decide (__do_lift ≤ 1)) LeanSVM.Err.invalidInstructionData
+      Program.LaneCash.run d ma lane pos b layout rec ix.ptr pid count
+def Program.LaneCashGap.gap : Nat → Nat :=
+fun d => Program.CollectCharge.billed d * Program.LaneEndCredit.unit - d
+Program.LaneCashGap.exactGap : ∀ (d : Nat),
+  Program.LaneCashGap.gap d < Program.LaneEndCredit.unit ∧
+    Program.LaneCashGap.gap d + d = Program.CollectCharge.billed d * Program.LaneEndCredit.unit ∧
+      (Program.LaneCashGap.gap d = 0 ↔ d % Program.LaneEndCredit.unit = 0) ∧
+        (Program.LaneCashGap.gap d ≠ 0 →
+          Program.LaneEndCredit.unit - Program.LaneCashGap.gap d = d % Program.LaneEndCredit.unit ∧
+            0 < Program.CollectCharge.billed d)
+Program.LaneCashGap.full : ∀ (d f : Nat),
+  Program.LaneCashGap.gap d = 0 →
+    Program.LaneCashDebt.charge d f = Program.CollectCharge.billed d ∧
+      Program.LaneCashDebt.used d f = 0 ∧ Program.LaneCashDebt.dust d f = 0
+Program.LaneCashGap.covered : ∀ (d f : Nat),
+  Program.LaneCashGap.gap d ≠ 0 →
+    Program.LaneEndCredit.unit - Program.LaneCashGap.gap d ≤ f →
+      Program.LaneCashDebt.charge d f = Program.CollectCharge.billed d - 1 ∧
+        Program.LaneCashDebt.used d f = Program.LaneEndCredit.unit - Program.LaneCashGap.gap d ∧
+          Program.LaneCashDebt.dust d f = 0 ∧ 0 < Program.CollectCharge.billed d
+Program.LaneCashGap.short : ∀ (d f : Nat),
+  Program.LaneCashGap.gap d ≠ 0 →
+    f < Program.LaneEndCredit.unit - Program.LaneCashGap.gap d →
+      Program.LaneCashDebt.charge d f = Program.CollectCharge.billed d ∧
+        Program.LaneCashDebt.used d f = f ∧
+          Program.LaneCashDebt.dust d f = Program.LaneCashGap.gap d + f ∧
+            Program.LaneCashGap.gap d + f < Program.LaneEndCredit.unit
+@Program.LaneCashGap.tooLarge : ∀ {m y : Program.LaneCashMove.Funds} {n : Nat} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy},
+  2 ^ 64 ≤ Program.CollectCharge.billed (Venue.Portfolio.due x).toNat → Program.LaneCashMove.release m n x p ≠ some y
+def Program.LaneCashSplit.billedAt : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx => do
+  let n ← Program.Collect.ceiling (ctx + 208) 1000000000000
+  Program.Wide.product (ctx + 224) n 1000000000000
+  Program.Wide.sub (ctx + 224) (ctx + 224) (ctx + 208)
+  pure n
+def Program.LaneCashSplit.take : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx n fraction =>
+  have dust := ctx + 224;
+  do
+  let g ← LeanSVM.loadU64 dust
+  if (g == 0) = true then do
+      LeanSVM.storeU64 ctx 144 n
+      LeanSVM.storeU64 ctx 464 fraction
+    else
+      have tail := 1000000000000 - g;
+      if fraction ≥ tail then do
+        LeanSVM.storeU64 ctx 144 (n - 1)
+        LeanSVM.storeU64 ctx 464 (fraction - tail)
+        Program.Wide.set dust 0 0
+      else do
+        LeanSVM.storeU64 ctx 144 n
+        LeanSVM.storeU64 ctx 464 0
+        LeanSVM.storeU64 dust 0 (g + fraction)
+Program.LaneCashSplit.factor : ∀ (ctx fraction : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.LaneCashRisk.splitDebt ctx fraction s =
+    (Program.LaneCashSplit.billedAt ctx >>= fun n => Program.LaneCashSplit.take ctx n fraction) s
+@Program.LaneCashSplit.high : ∀ {s : LeanSVM.SvmState} {ctx fraction : LeanSVM.Ptr} {d : Nat},
+  Program.WideMemory.value s (ctx + 208) = d →
+    ¬Program.CollectCharge.billed d < 2 ^ 64 →
+      Program.LaneCashRisk.splitDebt ctx fraction s = LeanSVM.SvmStep.err 6012 s
+@Program.LaneCashSplit.result : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {d : Nat},
+  UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+    Program.WideMemory.value s (ctx + 208) = d →
+      Program.CollectCharge.billed d < 2 ^ 64 →
+        ∃ t,
+          Program.LaneCashSplit.billedAt ctx s = LeanSVM.SvmStep.ok (UInt64.ofNat (Program.CollectCharge.billed d)) t ∧
+            Program.WideMemory.Stored s t (ctx + 224) (Program.LaneCashGap.gap d) ∧
+              (t.readU64 (ctx + 224)).toNat = Program.LaneCashGap.gap d ∧ t.readU64 (ctx + 224 + 8) = 0
+structure Program.LaneCashWords.Bill : Type
+number of parameters: 0
+fields:
+  Program.LaneCashWords.Bill.atoms : LeanSVM.Ptr
+  Program.LaneCashWords.Bill.left : LeanSVM.Ptr
+  Program.LaneCashWords.Bill.extra : LeanSVM.Ptr
+constructor:
+  Program.LaneCashWords.Bill.mk (atoms left extra : LeanSVM.Ptr) : Program.LaneCashWords.Bill
+def Program.LaneCashWords.split : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Program.LaneCashWords.Bill :=
+fun n g f =>
+  if (g == 0) = true then { atoms := n, left := f, extra := 0 }
+  else
+    if 1000000000000 - g ≤ f then { atoms := n - 1, left := f - (1000000000000 - g), extra := 0 }
+    else { atoms := n, left := 0, extra := g + f }
+@Program.LaneCashWords.bounded : ∀ {d : Nat} {n g f : LeanSVM.Ptr},
+  UInt64.toNat n = Program.CollectCharge.billed d →
+    UInt64.toNat g = Program.LaneCashGap.gap d →
+      have y := Program.LaneCashWords.split n g f;
+      UInt64.toNat y.atoms = Program.LaneCashDebt.charge d (UInt64.toNat f) ∧
+        UInt64.toNat y.left + Program.LaneCashDebt.used d (UInt64.toNat f) = UInt64.toNat f ∧
+          UInt64.toNat y.extra = Program.LaneCashDebt.dust d (UInt64.toNat f)
+def Program.LaneCashWordsImage.store : LeanSVM.SvmState → LeanSVM.Ptr → Program.LaneCashWords.Bill → LeanSVM.SvmState :=
+fun s ctx bill => (s.writeU64 (ctx + 144) bill.atoms).writeU64 (ctx + 464) bill.left
+def Program.LaneCashWordsImage.apply : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s ctx n f =>
+  have g := s.readU64 (ctx + 224);
+  have b := Program.LaneCashWords.split n g f;
+  have u := Program.LaneCashWordsImage.store s ctx b;
+  if (g == 0) = true then u
+  else if 1000000000000 - g ≤ f then Program.WideMemory.put u (ctx + 224) 0 0 else u.writeU64 (ctx + 224) b.extra
+Program.LaneCashWordsImage.run : ∀ (s : LeanSVM.SvmState) (ctx n f : LeanSVM.Ptr),
+  Program.LaneCashSplit.take ctx n f s = LeanSVM.SvmStep.ok () (Program.LaneCashWordsImage.apply s ctx n f)
+Program.LaneCashWordsImage.lowWord : ∀ (s : LeanSVM.SvmState) (p n : LeanSVM.Ptr),
+  Program.WideMemory.Fits p → s.readU64 (p + 8) = 0 → Program.WideMemory.Stored s (s.writeU64 p n) p (UInt64.toNat n)
+Program.LaneCashWordsImage.image : ∀ (s : LeanSVM.SvmState) (ctx n f : LeanSVM.Ptr),
+  s.readU64 (ctx + 224 + 8) = 0 →
+    UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+      have g := s.readU64 (ctx + 224);
+      have b := Program.LaneCashWords.split n g f;
+      Program.WideMemory.Stored (Program.LaneCashWordsImage.store s ctx b) (Program.LaneCashWordsImage.apply s ctx n f)
+        (ctx + 224) (UInt64.toNat b.extra)
+structure Program.LaneCashPayment.Result (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (d f : Nat) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashPayment.Result.debit : (t.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f
+  Program.LaneCashPayment.Result.remainder : (t.readU64 (ctx + 464)).toNat + Program.LaneCashDebt.used d f = f
+  Program.LaneCashPayment.Result.extra : Program.WideMemory.value t (ctx + 224) = Program.LaneCashDebt.dust d f
+  Program.LaneCashPayment.Result.resource : Program.WideMemory.value t (ctx + 208) = d
+  Program.LaneCashPayment.Result.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 224 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 464 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashPayment.Result.level : t.stackSp = s.stackSp
+  Program.LaneCashPayment.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashPayment.Result.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {d f : Nat}
+    (debit : (t.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge d f)
+    (remainder : (t.readU64 (ctx + 464)).toNat + Program.LaneCashDebt.used d f = f)
+    (extra : Program.WideMemory.value t (ctx + 224) = Program.LaneCashDebt.dust d f)
+    (resource : Program.WideMemory.value t (ctx + 208) = d)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx + 144 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 224 ∨ UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 464 ∨ UInt64.toNat ctx + 472 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneCashPayment.Result s t ctx d f
+@Program.LaneCashPayment.account : ∀ {s t u : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {d : Nat}
+  {b : Program.LaneCashWords.Bill} {f : Nat},
+  UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+    Program.WideMemory.value s (ctx + 208) = d →
+      Program.WideMemory.Stored s u (ctx + 224) (Program.LaneCashGap.gap d) →
+        Program.WideMemory.Stored (Program.LaneCashWordsImage.store u ctx b) t (ctx + 224) (UInt64.toNat b.extra) →
+          UInt64.toNat b.atoms = Program.LaneCashDebt.charge d f ∧
+              UInt64.toNat b.left + Program.LaneCashDebt.used d f = f ∧
+                UInt64.toNat b.extra = Program.LaneCashDebt.dust d f →
+            Program.LaneCashPayment.Result s t ctx d f
+@Program.LaneCashPayment.paid : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {d : Nat},
+  UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+    Program.WideMemory.value s (ctx + 208) = d →
+      Program.CollectCharge.billed d < 2 ^ 64 →
+        ∀ (fraction : LeanSVM.Ptr),
+          ∃ t,
+            Program.LaneCashRisk.splitDebt ctx fraction s = LeanSVM.SvmStep.ok () t ∧
+              Program.LaneCashPayment.Result s t ctx d (UInt64.toNat fraction)

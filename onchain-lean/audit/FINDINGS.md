@@ -520,3 +520,11 @@ The revised [18,464-byte ELF](../program/opening.sha256) uses 2,266 instructions
 **Corrected in the experimental program.** With maker 7, market 2, depth 14 and book epoch 5, repeat the owner in the controller slot. Both programs refused before CPI. Rust reported `InvalidSeeds` and the first Lean ELF (`31edc37b`) returned 2040. Repeating the lane as the book instead gave 2040 in Rust and 2001 in the next Lean build (`56d9d1a8`). The [entry](../program/LaneControl.lean) now assigns these two marker errors separately. Both identities matched all 198 messages. The source claim concerns the decision and projected effects. It does not order competing malformed-input errors.
 
 The final [8,544-byte ELF](../program/control.sha256) uses 1,026 instructions, a 128-byte frame, 23 spills and no heap. Lowering, 46 optimization steps and refinement passed. The separate kernel certificate stopped at the stack separation or account-info buffer check in `renderCursorCertModule`. Diagnostics flagged the comparison and copy buffers. Data read bounds also remain uncertified. The compiler pin, production code and economics are unchanged.
+
+## F072 · Maker adjustment owner error
+
+**Corrected in the experimental entry.** The top-level owner check originally reused an account reader whose default error differs from Anchor's error for an account owned by another program. In the flat release control, change only the program owner of the domain. Rust returned `IllegalOwner`. The first adjustment ELF (`04442d44`) returned `InvalidAccountData`. Both refused silently.
+
+[The guard](../program/LaneCashGuard.lean) now checks the domain, layout and execution record program owners explicitly. The signed comparison includes a separate wrong-program case for each of the eight fixed data records. All 197 messages agreed after recompilation. The comparisons do not establish priority between simultaneous unrelated errors.
+
+The [45,776-byte ELF](../program/adjust.sha256) has 5,680 instructions, a 176-byte stack frame, 161 spills and no heap allocation. Lowering, 222 optimization steps and refinement passed. The separate kernel certificate stopped at the stack separation check in `renderCursorCertModule`. Diagnostics also flagged spill, host, log and copy buffer obligations. Read bounds remain uncertified.

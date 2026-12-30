@@ -12,11 +12,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
+from adjust_receipts import adjust
 from capital_receipts import PRODUCERS, install, lane_exit, manage_lane, open_lane, publication, register_maker, retire
 
 
-def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, control, cases_file=None):
-    checks = {"manage_maker_lane": manage_lane, "open_maker_lane": open_lane, "register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
+def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, control, adjustment, cases_file=None):
+    checks = {"adjust_maker_capital": adjust, "manage_maker_lane": manage_lane, "open_maker_lane": open_lane, "register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
               "publish_binding": install, "enroll_binding": install,
               "retire_maker_lane": lane_exit, "release_flat_maker_capital": lane_exit}
     with (HERE / "handlers.tsv").open() as f:
@@ -29,7 +30,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
     for program, flags in [(artifact, []), (firm, ["--firm"]),
                            (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"]),
                            (producer, ["--producer"]), (opening, ["--opening"]),
-                           (control, ["--control"])]:
+                           (control, ["--control"]), (adjustment, ["--adjust"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -52,7 +53,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
         events = []
         if predict in (open_lane, manage_lane):
             error, post, calls, events = predict(args)
-        elif predict is lane_exit:
+        elif predict in (adjust, lane_exit):
             error, post, events = predict(args)
             calls = []
         elif predict in (install, register_maker):
@@ -65,7 +66,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
             raise ValueError(f"Independent receipt mismatch for {label}")
         expected = dict(accepted=error is None, post=[a["data"] for a in post], events=events,
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
-        if predict in (lane_exit, open_lane, manage_lane):
+        if predict in (adjust, lane_exit, open_lane, manage_lane):
             expected["committedEvents"] = events if error is None else []
         if selectors[selector] in ("enroll_binding", "register_maker", "open_maker_lane", "manage_maker_lane"):
             expected["calls"] = calls
@@ -77,6 +78,21 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
         commits = sum(b["error"] is None for b in group)
         if not 0 < commits < len(group) or any(min(b["rust"], b["lean"]) <= 0 for b in group):
             raise ValueError(f"Incomplete capital comparison for {name}")
+        if checks[name] is adjust:
+            outcomes = {(b["error"] is None, len(b["events"])) for b in group}
+            if outcomes != {(True, 3), (True, 4), (True, 5), (False, 0), (False, 1), (False, 2)}:
+                raise ValueError("Missing adjustment commit or rollback event coverage")
+            for direction in (0, 1):
+                cases = [b for b in group if len(b["ix"]) >= 33 and b["ix"][16] == direction]
+                if {b["error"] is None for b in cases} != {True, False}:
+                    raise ValueError("Missing adjustment direction")
+                signs = {int.from_bytes(b["accounts"][5]["data"][57:65], "little", signed=True)
+                         for b in cases if b["error"] is None}
+                if not {-1, 0, 1}.issubset(signs):
+                    raise ValueError("Missing long, short or flat transfer")
+            for b in group:
+                if b["calls"] or (b["error"] is not None and b["post"] != b["accounts"]):
+                    raise ValueError("Unexpected adjustment CPI or retained write")
         if checks[name] is lane_exit:
             outcomes = {(b["error"] is None, len(b["events"])) for b in group}
             if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
@@ -180,12 +196,14 @@ if __name__ == "__main__":
     parser.add_argument("producer", type=Path)
     parser.add_argument("opening", type=Path)
     parser.add_argument("control", type=Path)
+    parser.add_argument("adjustment", type=Path)
     parser.add_argument("--cases", type=Path, help="Write measured per-message resource counts")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
                     args.replace.resolve(), args.enroll.resolve(), args.lane.resolve(),
-                    args.producer.resolve(), args.opening.resolve(), args.control.resolve(), args.cases)
+                    args.producer.resolve(), args.opening.resolve(), args.control.resolve(),
+                    args.adjustment.resolve(), args.cases)
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():
