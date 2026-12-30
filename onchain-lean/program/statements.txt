@@ -64230,3 +64230,398 @@ Program.MakerQuoteLimits.limit : ∀ (b : Venue.CashWire.Raw) (o : Program.Maker
       List.length reply = 166 ∧
         Program.MakerLifetime.Fresh b a e.slot.toNat e.unix ∧
           Program.MakerQuoteRule.valid b.data (Program.MakerQuoteRule.order ix a) = true
+Program.MakerQuoteArea.triangle : ∀ (s n : Nat), s * (n + 1) * n / 2 = s * n * (n - 1) / 2 + s * n
+def Program.MakerQuoteArea.rate : Venue.Wire.Bytes → Nat → Nat → Nat → Nat :=
+fun x p i j =>
+  have r := Program.MakerShape.region x p i;
+  r.offset + r.slope * (j - Program.MakerShape.start x p i)
+def Program.MakerQuoteArea.point : Venue.Wire.Bytes → Nat → Nat → Nat → Nat :=
+fun x p j i =>
+  if Program.MakerShape.start x p i ≤ j ∧ j < (Program.MakerShape.region x p i).stop then
+    Program.MakerQuoteArea.rate x p i j
+  else 0
+def Program.MakerQuoteArea.spread : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun x p j => (List.map (Program.MakerQuoteArea.point x p j) (List.range 8)).sum
+Program.MakerQuoteArea.next : ∀ (x : Venue.Wire.Bytes) (p j i : Nat),
+  Program.MakerQuoteRule.area x p (j + 1) i = Program.MakerQuoteRule.area x p j i + Program.MakerQuoteArea.point x p j i
+Program.MakerQuoteArea.step : ∀ (x : Venue.Wire.Bytes) (p j : Nat),
+  Program.MakerQuoteRule.offsets x p (j + 1) =
+    Program.MakerQuoteRule.offsets x p j + Program.MakerQuoteArea.spread x p j
+@Program.MakerQuoteSpread.active : ∀ {x : Venue.Wire.Bytes} {p c i : Nat},
+  Program.MakerShape.Ladder x p c → i < c → Program.MakerShape.Active x p i
+Program.MakerQuoteSpread.succ : ∀ (x : Venue.Wire.Bytes) (p i : Nat),
+  Program.MakerShape.start x p (i + 1) = (Program.MakerShape.region x p i).stop
+@Program.MakerQuoteSpread.ordered : ∀ {x : Venue.Wire.Bytes} {p c i k : Nat},
+  Program.MakerShape.Ladder x p c →
+    i < k → k ≤ c → (Program.MakerShape.region x p i).stop ≤ Program.MakerShape.start x p k
+def Program.MakerQuoteSpread.Covers : Venue.Wire.Bytes → Nat → Nat → Nat → Prop :=
+fun x p i j => Program.MakerShape.start x p i ≤ j ∧ j < (Program.MakerShape.region x p i).stop
+@Program.MakerQuoteSpread.locate : ∀ {x : Venue.Wire.Bytes} {p c j : Nat},
+  j < Program.MakerShape.depth x p c → ∃ i, i < c ∧ Program.MakerQuoteSpread.Covers x p i j
+@Program.MakerQuoteSpread.unique : ∀ {x : Venue.Wire.Bytes} {p c i k j : Nat},
+  Program.MakerShape.Ladder x p c →
+    i < c → Program.MakerQuoteSpread.Covers x p i j → k < 8 → k ≠ i → Program.MakerQuoteArea.point x p j k = 0
+@Program.MakerQuoteSpread.one : ∀ {i : Nat} (f : Nat → Nat) (l : List Nat),
+  l.Nodup → i ∈ l → (∀ (k : Nat), k ∈ l → k ≠ i → f k = 0) → (List.map f l).sum = f i
+@Program.MakerQuoteSpread.selected : ∀ {x : Venue.Wire.Bytes} {p c i j : Nat},
+  Program.MakerShape.Ladder x p c →
+    i < c →
+      Program.MakerQuoteSpread.Covers x p i j →
+        Program.MakerQuoteArea.spread x p j = Program.MakerQuoteArea.rate x p i j
+@Program.MakerQuoteSlope.price : ∀ {x : Venue.Wire.Bytes} {p i j : Nat},
+  Program.MakerQuoteSpread.Covers x p i j → Program.MakerQuoteArea.rate x p i j ≤ Program.MakerShape.last x p i
+@Program.MakerQuoteSlope.limit : ∀ {x : Venue.Wire.Bytes} {p c j : Nat},
+  Program.MakerShape.Ladder x p c → j < Program.MakerShape.depth x p c → Program.MakerQuoteArea.spread x p j ≤ 1000000
+@Program.MakerQuoteSlope.adjacent : ∀ {x : Venue.Wire.Bytes} {p c j : Nat},
+  Program.MakerShape.Ladder x p c →
+    j + 1 < Program.MakerShape.depth x p c →
+      Program.MakerQuoteArea.spread x p j ≤ Program.MakerQuoteArea.spread x p (j + 1)
+@Program.MakerQuoteSlope.monotone : ∀ {x : Venue.Wire.Bytes} {p c j k : Nat},
+  Program.MakerShape.Ladder x p c →
+    j ≤ k →
+      k < Program.MakerShape.depth x p c → Program.MakerQuoteArea.spread x p j ≤ Program.MakerQuoteArea.spread x p k
+def Program.MakerQuoteSkew.total : Nat → Nat → Nat :=
+fun step d =>
+  have q := d / step;
+  step * q * (q - 1) / 2 + q * (d % step)
+def Program.MakerQuoteSkew.change : Nat → Int → Int :=
+fun step z => if 0 ≤ z then ↑(z.toNat / step) else -↑((-z - 1).toNat / step)
+@Program.MakerQuoteSkew.form : ∀ {s r d q : Nat},
+  0 < s → r < s → d = r + q * s → Program.MakerQuoteSkew.total s d = s * q * (q - 1) / 2 + q * r
+@Program.MakerQuoteSkew.unit : ∀ {s : Nat},
+  0 < s → ∀ (d : Nat), Program.MakerQuoteSkew.total s (d + 1) = Program.MakerQuoteSkew.total s d + d / s
+@Program.MakerQuoteSkew.difference : ∀ {s : Nat},
+  0 < s →
+    ∀ (z : Int),
+      ↑(Program.MakerQuoteSkew.total s (z + 1).natAbs) - ↑(Program.MakerQuoteSkew.total s z.natAbs) =
+        Program.MakerQuoteSkew.change s z
+@Program.MakerQuoteSkew.monotone : ∀ {z w : Int} (s : Nat),
+  z ≤ w → Program.MakerQuoteSkew.change s z ≤ Program.MakerQuoteSkew.change s w
+def Program.MakerQuoteLot.origin : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Int :=
+fun x o =>
+  have target := Venue.RiskWire.signed x 193 8;
+  if o.side = 0 then target - o.inventory else o.inventory - target
+def Program.MakerQuoteLot.adjustment : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Int :=
+fun x o j =>
+  ↑(Program.MakerQuoteArea.spread x (Program.MakerQuoteRule.base o) (o.consumed + j)) +
+    ↑(Venue.Wire.read x 209 8) *
+      Program.MakerQuoteSkew.change (Venue.Wire.read x 201 8) (Program.MakerQuoteLot.origin x o + ↑j)
+Program.MakerQuoteLot.atLot : ∀ (x : Venue.Wire.Bytes) (o : Program.MakerQuoteRule.Order) (j : Nat),
+  Program.MakerQuoteRule.potential x (Program.MakerQuoteRule.inventory o j) =
+    ↑(Venue.Wire.read x 209 8) *
+      ↑(Program.MakerQuoteSkew.total (Venue.Wire.read x 201 8) (Program.MakerQuoteLot.origin x o + ↑j).natAbs)
+@Program.MakerQuoteLot.moved : ∀ {x : Venue.Wire.Bytes},
+  0 < Venue.Wire.read x 201 8 →
+    ∀ (o : Program.MakerQuoteRule.Order) (j : Nat),
+      Program.MakerQuoteRule.potential x (Program.MakerQuoteRule.inventory o (j + 1)) -
+          Program.MakerQuoteRule.potential x (Program.MakerQuoteRule.inventory o j) =
+        ↑(Venue.Wire.read x 209 8) *
+          Program.MakerQuoteSkew.change (Venue.Wire.read x 201 8) (Program.MakerQuoteLot.origin x o + ↑j)
+@Program.MakerQuoteLot.price : ∀ {x : Venue.Wire.Bytes},
+  0 < Venue.Wire.read x 201 8 →
+    ∀ (o : Program.MakerQuoteRule.Order) (j : Nat),
+      Program.MakerQuoteRule.marginal x o j =
+        if o.side = 0 then ↑o.anchor + Program.MakerQuoteLot.adjustment x o j
+        else ↑o.anchor - Program.MakerQuoteLot.adjustment x o j
+def Program.MakerQuoteLot.count : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat :=
+fun x o => Venue.Wire.read x (if o.side = 0 then 234 else 233) 1
+@Program.MakerQuoteLot.monotone : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j k : Nat},
+  Program.MakerShape.Ladder x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) →
+    j ≤ k →
+      o.consumed + k < Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) →
+        Program.MakerQuoteLot.adjustment x o j ≤ Program.MakerQuoteLot.adjustment x o k
+def Program.MakerQuoteTotal.lot : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Int :=
+fun x o j =>
+  if o.side = 0 then ↑o.anchor + Program.MakerQuoteLot.adjustment x o j
+  else ↑o.anchor - Program.MakerQuoteLot.adjustment x o j
+def Program.MakerQuoteTotal.gross : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Int :=
+fun x o n => (List.map (Program.MakerQuoteTotal.lot x o) (List.range n)).sum
+Program.MakerQuoteTotal.sum_step : ∀ (x : Venue.Wire.Bytes) (o : Program.MakerQuoteRule.Order) (n : Nat),
+  Program.MakerQuoteTotal.gross x o (n + 1) = Program.MakerQuoteTotal.gross x o n + Program.MakerQuoteTotal.lot x o n
+@Program.MakerQuoteTotal.exact : ∀ {x : Venue.Wire.Bytes},
+  0 < Venue.Wire.read x 201 8 →
+    ∀ (o : Program.MakerQuoteRule.Order) (n : Nat),
+      Program.MakerQuoteRule.cost x o n = Program.MakerQuoteTotal.gross x o n
+@Program.MakerQuoteTotal.inside : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j : Nat},
+  Program.MakerShape.Ladder x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) →
+    o.consumed + o.lots ≤ Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) →
+      Program.MakerQuoteRule.priced (Program.MakerQuoteTotal.lot x o 0) = true →
+        Program.MakerQuoteRule.priced (Program.MakerQuoteTotal.lot x o (o.lots - 1)) = true →
+          j < o.lots → 1 ≤ Program.MakerQuoteTotal.lot x o j ∧ Program.MakerQuoteTotal.lot x o j ≤ 1000000
+@Program.MakerQuoteTotal.priced_lots : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteRule.valid x o = true →
+    0 < Venue.Wire.read x 201 8 ∧
+      ∀ (j : Nat), j < o.lots → 1 ≤ Program.MakerQuoteTotal.lot x o j ∧ Program.MakerQuoteTotal.lot x o j ≤ 1000000
+@Program.MakerQuoteTotal.bounds : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {n : Nat},
+  Program.MakerQuoteRule.valid x o = true →
+    n ≤ o.lots → ↑n ≤ Program.MakerQuoteTotal.gross x o n ∧ Program.MakerQuoteTotal.gross x o n ≤ ↑n * 1000000
+@Program.MakerQuoteTotal.quote : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteRule.valid x o = true →
+    (Program.MakerQuoteRule.cost x o o.lots).toNat = (Program.MakerQuoteTotal.gross x o o.lots).toNat ∧
+      o.lots ≤ (Program.MakerQuoteRule.cost x o o.lots).toNat ∧
+        (Program.MakerQuoteRule.cost x o o.lots).toNat ≤ o.lots * 1000000
+def Program.MakerQuoteWord.word : Int → LeanSVM.Ptr :=
+fun x => { toBitVec := BitVec.ofInt 64 x }
+Program.MakerQuoteWord.add : ∀ (x y : Int),
+  Program.MakerQuoteWord.word x + Program.MakerQuoteWord.word y = Program.MakerQuoteWord.word (x + y)
+Program.MakerQuoteWord.sub : ∀ (x y : Int),
+  Program.MakerQuoteWord.word x - Program.MakerQuoteWord.word y = Program.MakerQuoteWord.word (x - y)
+Program.MakerQuoteWord.mul : ∀ (x y : Int),
+  Program.MakerQuoteWord.word x * Program.MakerQuoteWord.word y = Program.MakerQuoteWord.word (x * y)
+Program.MakerQuoteWord.nat : ∀ (n : Nat), UInt64.ofNat n = Program.MakerQuoteWord.word ↑n
+Program.MakerQuoteWord.signed : ∀ (x : LeanSVM.Ptr), Program.MakerQuoteWord.word x.toBitVec.toInt = x
+Program.MakerQuoteWord.unsigned : ∀ (x : LeanSVM.Ptr), Program.MakerQuoteWord.word ↑(UInt64.toNat x) = x
+Program.MakerQuoteWord.value : ∀ (x : Int),
+  UInt64.toNat (Program.MakerQuoteWord.word x) = (x % 18446744073709551616).toNat
+@Program.MakerQuoteWord.small : ∀ {x : Int},
+  0 ≤ x → x < 18446744073709551616 → ↑(UInt64.toNat (Program.MakerQuoteWord.word x)) = x
+@Program.MakerQuoteWord.price : ∀ {x : Int},
+  -1000000000000 ≤ x →
+    x ≤ 1000000000000 →
+      (decide (0 < Program.MakerQuoteWord.word x) && decide (Program.MakerQuoteWord.word x ≤ 1000000)) =
+        Program.MakerQuoteRule.priced x
+def Program.MakerQuoteSlice.sum : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun u v a r q =>
+  have stop := if q < v then q else v;
+  have n := stop - u;
+  if stop ≤ u then 0 else n * a + r * n * (n - 1) / 2
+def Program.MakerQuoteSlice.atPoint : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun u v a r q => if q ≥ v then 0 else if q < u then 0 else a + r * (q - u)
+Program.MakerQuoteSlice.progression : ∀ (n a r : LeanSVM.Ptr),
+  0 < UInt64.toNat n →
+    UInt64.toNat n ≤ 100000000 →
+      UInt64.toNat a ≤ 1000000 →
+        UInt64.toNat r ≤ 1000 →
+          UInt64.toNat (n * a + r * n * (n - 1) / 2) =
+            UInt64.toNat n * UInt64.toNat a + UInt64.toNat r * UInt64.toNat n * (UInt64.toNat n - 1) / 2
+@Program.MakerQuoteSlice.interval : ∀ {x : Venue.Wire.Bytes} {k i c : Nat} {u v a r : LeanSVM.Ptr},
+  Program.MakerShape.Ladder x k c →
+    i < 8 →
+      UInt64.toNat u = Program.MakerShape.start x k i →
+        UInt64.toNat v = (Program.MakerShape.region x k i).stop →
+          UInt64.toNat a = (Program.MakerShape.region x k i).offset →
+            UInt64.toNat r = (Program.MakerShape.region x k i).slope →
+              ∀ (q : LeanSVM.Ptr),
+                UInt64.toNat (Program.MakerQuoteSlice.sum u v a r q) =
+                  Program.MakerQuoteRule.area x k (UInt64.toNat q) i
+@Program.MakerQuoteSlice.marginal : ∀ {x : Venue.Wire.Bytes} {k i : Nat} {u v a r : LeanSVM.Ptr},
+  UInt64.toNat u = Program.MakerShape.start x k i →
+    UInt64.toNat v = (Program.MakerShape.region x k i).stop →
+      UInt64.toNat a = (Program.MakerShape.region x k i).offset →
+        UInt64.toNat r = (Program.MakerShape.region x k i).slope →
+          ∀ (q : LeanSVM.Ptr),
+            Program.MakerQuoteSlice.atPoint u v a r q =
+              UInt64.ofNat (Program.MakerQuoteArea.point x k (UInt64.toNat q) i)
+@Program.MakerQuoteRegion.area : ∀ {s : LeanSVM.SvmState} {p q index : LeanSVM.Ptr},
+  Program.MakerQuoteMath.area p index q s =
+    have r := Program.MakerRegionStep.baseWord p index;
+    LeanSVM.SvmStep.ok
+      (Program.MakerQuoteSlice.sum (Program.MakerRegionStep.initial s p index) (s.readU64 r) (s.readU64 (r + 8))
+        (s.readU64 (r + 16)) q)
+      s
+@Program.MakerQuoteRegion.point : ∀ {s : LeanSVM.SvmState} {p q index : LeanSVM.Ptr},
+  Program.MakerQuoteMath.point p index q s =
+    have r := Program.MakerRegionStep.baseWord p index;
+    LeanSVM.SvmStep.ok
+      (Program.MakerQuoteSlice.atPoint (Program.MakerRegionStep.initial s p index) (s.readU64 r) (s.readU64 (r + 8))
+        (s.readU64 (r + 16)) q)
+      s
+@Program.MakerQuoteRegion.read : ∀ {x : Venue.Wire.Bytes} {k i c : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      Program.MakerShape.Ladder x k c →
+        i < 8 →
+          ∀ (q : LeanSVM.Ptr),
+            Program.MakerQuoteMath.area (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i) q s =
+                LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteRule.area x k (UInt64.toNat q) i)) s ∧
+              Program.MakerQuoteMath.point (Program.MakerRegionInput.ptr p k) (UInt64.ofNat i) q s =
+                LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteArea.point x k (UInt64.toNat q) i)) s
+Program.MakerQuoteGrid.eight : ∀ (f : Nat → Nat),
+  UInt64.ofNat (List.map f (List.range 8)).sum =
+    UInt64.ofNat (f 0) + UInt64.ofNat (f 1) + UInt64.ofNat (f 2) + UInt64.ofNat (f 3) + UInt64.ofNat (f 4) +
+          UInt64.ofNat (f 5) +
+        UInt64.ofNat (f 6) +
+      UInt64.ofNat (f 7)
+@Program.MakerQuoteGrid.offsets : ∀ {x : Venue.Wire.Bytes} {k c : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      Program.MakerShape.Ladder x k c →
+        ∀ (q : LeanSVM.Ptr),
+          Program.MakerQuoteMath.offsets (Program.MakerRegionInput.ptr p k) q s =
+            LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteRule.offsets x k (UInt64.toNat q))) s
+@Program.MakerQuoteGrid.spread : ∀ {x : Venue.Wire.Bytes} {k c : Nat} {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    k + 192 ≤ List.length x →
+      Program.MakerShape.Ladder x k c →
+        ∀ (q : LeanSVM.Ptr),
+          Program.MakerQuoteMath.spread (Program.MakerRegionInput.ptr p k) q s =
+            LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteArea.spread x k (UInt64.toNat q))) s
+def Program.MakerQuotePotential.units : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun d u =>
+  have q := d / u;
+  if (q == 0) = true then 0 else u * q * (q - 1) / 2 + q * (d - q * u)
+@Program.MakerQuotePotential.amount : ∀ {d u : LeanSVM.Ptr},
+  UInt64.toNat d ≤ 300000000 →
+    UInt64.toNat (Program.MakerQuotePotential.units d u) =
+      Program.MakerQuoteSkew.total (UInt64.toNat u) (UInt64.toNat d)
+def Program.MakerQuotePotential.distance : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun x => if x ≥ 200000000 then x - 200000000 else 200000000 - x
+Program.MakerQuotePotential.absolute : ∀ (x : LeanSVM.Ptr),
+  UInt64.toNat (Program.MakerQuotePotential.distance x) = (↑(UInt64.toNat x) - 200000000).natAbs
+@Program.MakerQuotePotential.run : ∀ {x u : LeanSVM.Ptr},
+  UInt64.toNat x ≤ 500000000 →
+    0 < UInt64.toNat u →
+      ∀ (s : LeanSVM.SvmState),
+        Program.MakerQuoteMath.potential x u s =
+          LeanSVM.SvmStep.ok
+            (Program.MakerQuoteWord.word
+              ↑(Program.MakerQuoteSkew.total (UInt64.toNat u) (↑(UInt64.toNat x) - 200000000).natAbs))
+            s
+Program.MakerQuoteDelta.scaled : ∀ (d u tick : LeanSVM.Ptr),
+  d / u * tick = Program.MakerQuoteWord.word (↑(UInt64.toNat tick) * ↑(UInt64.toNat d / UInt64.toNat u))
+@Program.MakerQuoteDelta.run : ∀ {u : LeanSVM.Ptr},
+  0 < UInt64.toNat u →
+    ∀ (x tick : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+      Program.MakerQuoteMath.marginal x u tick s =
+        LeanSVM.SvmStep.ok
+          (Program.MakerQuoteWord.word
+            (↑(UInt64.toNat tick) * Program.MakerQuoteSkew.change (UInt64.toNat u) (↑(UInt64.toNat x) - 200000000)))
+          s
+@Program.MakerQuoteDelta.small : ∀ {step : Nat} {z : Int},
+  -200000000 ≤ z →
+    z ≤ 300000000 → -200000000 ≤ Program.MakerQuoteSkew.change step z ∧ Program.MakerQuoteSkew.change step z ≤ 300000000
+@Program.MakerQuoteDelta.impact : ∀ {tick step : Nat} {z : Int},
+  tick ≤ 1000 →
+    -200000000 ≤ z →
+      z ≤ 300000000 →
+        -200000000000 ≤ ↑tick * Program.MakerQuoteSkew.change step z ∧
+          ↑tick * Program.MakerQuoteSkew.change step z ≤ 300000000000
+structure Program.MakerQuoteReady.Admitted (x : Venue.Wire.Bytes) (o : Program.MakerQuoteRule.Order) : Prop
+number of parameters: 2
+fields:
+  Program.MakerQuoteReady.Admitted.shape : Program.MakerShape.Valid x 190
+  Program.MakerQuoteReady.Admitted.active : Venue.Wire.read x 190 1 ≠ 0
+  Program.MakerQuoteReady.Admitted.side : o.side ≤ 1
+  Program.MakerQuoteReady.Admitted.low : 1 ≤ o.anchor
+  Program.MakerQuoteReady.Admitted.high : o.anchor ≤ 1000000
+  Program.MakerQuoteReady.Admitted.inventory : o.inventory.natAbs ≤ 100000000
+  Program.MakerQuoteReady.Admitted.used : o.consumed ≤ 100000000
+  Program.MakerQuoteReady.Admitted.positive : 0 < o.lots
+  Program.MakerQuoteReady.Admitted.room : o.lots ≤ Program.MakerQuoteRule.capacity x o
+constructor:
+  Program.MakerQuoteReady.Admitted.mk {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order}
+    (shape : Program.MakerShape.Valid x 190) (active : Venue.Wire.read x 190 1 ≠ 0) (side : o.side ≤ 1)
+    (low : 1 ≤ o.anchor) (high : o.anchor ≤ 1000000) (inventory : o.inventory.natAbs ≤ 100000000)
+    (used : o.consumed ≤ 100000000) (positive : 0 < o.lots) (room : o.lots ≤ Program.MakerQuoteRule.capacity x o) :
+    Program.MakerQuoteReady.Admitted x o
+@Program.MakerQuoteReady.criteria : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteRule.valid x o = true ↔
+    Program.MakerQuoteReady.Admitted x o ∧
+      Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal x o 0) = true ∧
+        Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal x o (o.lots - 1)) = true
+def Program.MakerQuoteReady.start : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat :=
+fun x o => (Program.MakerQuoteLot.origin x o + 200000000).toNat
+@Program.MakerQuoteReady.ladder : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteReady.Admitted x o →
+    Program.MakerShape.Ladder x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o)
+@Program.MakerQuoteReady.width : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteReady.Admitted x o → Program.MakerQuoteRule.base o + 192 ≤ List.length x
+@Program.MakerQuoteReady.room : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteReady.Admitted x o →
+    o.consumed + o.lots ≤ Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) ∧
+      Program.MakerShape.depth x (Program.MakerQuoteRule.base o) (Program.MakerQuoteLot.count x o) ≤ 100000000
+@Program.MakerQuoteReady.distance : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j : Nat},
+  Program.MakerQuoteReady.Admitted x o →
+    j ≤ o.lots →
+      -200000000 ≤ Program.MakerQuoteLot.origin x o + ↑j ∧
+        Program.MakerQuoteLot.origin x o + ↑j ≤ 300000000 ∧
+          Program.MakerQuoteReady.start x o + j ≤ 500000000 ∧
+            ↑(Program.MakerQuoteReady.start x o + j) - 200000000 = Program.MakerQuoteLot.origin x o + ↑j
+@Program.MakerQuoteReady.limits : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j : Nat},
+  Program.MakerQuoteReady.Admitted x o →
+    j < o.lots →
+      -1000000000000 ≤ Program.MakerQuoteRule.marginal x o j ∧ Program.MakerQuoteRule.marginal x o j ≤ 1000000000000
+@Program.MakerQuoteReady.reads : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {s : LeanSVM.SvmState}
+  {p : LeanSVM.Ptr},
+  Program.MakerQuoteReady.Admitted x o →
+    Program.OwnerImage.BytesAt s p x →
+      (s.readU64 (Program.MakerRegionInput.ptr p 190 + 11)).toNat = Venue.Wire.read x 201 8 ∧
+        (s.readU64 (Program.MakerRegionInput.ptr p 190 + 19)).toNat = Venue.Wire.read x 209 8
+def Program.MakerQuoteCheck.decidePrice : LeanSVM.SvmState →
+  Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → LeanSVM.SvmStep Unit :=
+fun s x o j =>
+  if Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal x o j) = true then LeanSVM.SvmStep.ok () s
+  else LeanSVM.SvmStep.err 6004 s
+Program.MakerQuoteCheck.combine : ∀ (a d : Int) (side : LeanSVM.Ptr),
+  (if (side == 0) = true then Program.MakerQuoteWord.word a + Program.MakerQuoteWord.word d
+    else Program.MakerQuoteWord.word a - Program.MakerQuoteWord.word d) =
+    Program.MakerQuoteWord.word (if UInt64.toNat side = 0 then a + d else a - d)
+@Program.MakerQuoteCheck.run : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j : Nat}
+  {s : LeanSVM.SvmState} {p side anchor : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerQuoteReady.Admitted x o →
+      UInt64.toNat side = o.side →
+        UInt64.toNat anchor = o.anchor →
+          j < o.lots →
+            Program.MakerQuoteMath.checkPrice (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o))
+                (UInt64.ofNat (o.consumed + j)) (UInt64.ofNat (Program.MakerQuoteReady.start x o + j))
+                (Program.MakerRegionInput.ptr p 190) side anchor s =
+              Program.MakerQuoteCheck.decidePrice s x o j
+def Program.MakerQuoteAmount.skew : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Nat :=
+fun x o j => Program.MakerQuoteSkew.total (Venue.Wire.read x 201 8) (Program.MakerQuoteLot.origin x o + ↑j).natAbs
+def Program.MakerQuoteAmount.amount : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun side anchor lots prior next first last tick =>
+  have adjust := next - prior + (last - first) * tick;
+  if (side == 0) = true then anchor * lots + adjust else anchor * lots - adjust
+Program.MakerQuoteAmount.contribution : ∀ (x : Venue.Wire.Bytes) (o : Program.MakerQuoteRule.Order),
+  (↑(Program.MakerQuoteAmount.skew x o o.lots) - ↑(Program.MakerQuoteAmount.skew x o 0)) * ↑(Venue.Wire.read x 209 8) =
+    Program.MakerQuoteRule.potential x (Program.MakerQuoteRule.inventory o o.lots) -
+      Program.MakerQuoteRule.potential x o.inventory
+@Program.MakerQuoteAmount.computed : ∀ {o : Program.MakerQuoteRule.Order} {side anchor : LeanSVM.Ptr}
+  (x : Venue.Wire.Bytes),
+  UInt64.toNat side = o.side →
+    UInt64.toNat anchor = o.anchor →
+      Program.MakerQuoteAmount.amount side anchor (UInt64.ofNat o.lots)
+          (UInt64.ofNat (Program.MakerQuoteRule.offsets x (Program.MakerQuoteRule.base o) o.consumed))
+          (UInt64.ofNat (Program.MakerQuoteRule.offsets x (Program.MakerQuoteRule.base o) (o.consumed + o.lots)))
+          (Program.MakerQuoteWord.word ↑(Program.MakerQuoteAmount.skew x o 0))
+          (Program.MakerQuoteWord.word ↑(Program.MakerQuoteAmount.skew x o o.lots))
+          (Program.MakerQuoteWord.word ↑(Venue.Wire.read x 209 8)) =
+        Program.MakerQuoteWord.word (Program.MakerQuoteRule.cost x o o.lots)
+@Program.MakerQuoteAmount.guard : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteRule.valid x o = true →
+    (decide (UInt64.ofNat o.lots ≤ Program.MakerQuoteWord.word (Program.MakerQuoteRule.cost x o o.lots)) &&
+          decide
+            (Program.MakerQuoteWord.word (Program.MakerQuoteRule.cost x o o.lots) ≤ UInt64.ofNat o.lots * 1000000)) =
+        true ∧
+      Program.MakerQuoteWord.word (Program.MakerQuoteRule.cost x o o.lots) =
+        UInt64.ofNat (Program.MakerQuoteRule.cost x o o.lots).toNat
+@Program.MakerQuoteAmount.unit : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {j : Nat}
+  {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerQuoteReady.Admitted x o →
+      j ≤ o.lots →
+        Program.MakerQuoteMath.potential (UInt64.ofNat (Program.MakerQuoteReady.start x o + j))
+            (s.readU64 (Program.MakerRegionInput.ptr p 190 + 11)) s =
+          LeanSVM.SvmStep.ok (Program.MakerQuoteWord.word ↑(Program.MakerQuoteAmount.skew x o j)) s
+def Program.MakerQuoteGross.run : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.Wire.Bytes → Program.MakerQuoteRule.Order → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p side anchor x o =>
+  Program.MakerQuoteMath.gross (Program.MakerRegionInput.ptr p (Program.MakerQuoteRule.base o))
+    (UInt64.ofNat o.consumed) (UInt64.ofNat o.lots) (UInt64.ofNat (Program.MakerQuoteReady.start x o))
+    (Program.MakerRegionInput.ptr p 190) side anchor
+Program.MakerQuoteGross.prior : ∀ (n m : Nat), 0 < m → UInt64.ofNat n + UInt64.ofNat m - 1 = UInt64.ofNat (n + (m - 1))
+@Program.MakerQuoteGross.stop : ∀ {s : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α},
+  op s = LeanSVM.SvmStep.err 6004 s → ∀ (k : α → LeanSVM.SolanaM β), (op >>= k) s = LeanSVM.SvmStep.err 6004 s
+@Program.MakerQuoteGross.complete : ∀ {x : Venue.Wire.Bytes} {o : Program.MakerQuoteRule.Order} {s : LeanSVM.SvmState}
+  {p side anchor : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p x →
+    Program.MakerQuoteReady.Admitted x o →
+      UInt64.toNat side = o.side →
+        UInt64.toNat anchor = o.anchor →
+          Program.MakerQuoteGross.run p side anchor x o s =
+            if Program.MakerQuoteRule.valid x o = true then
+              LeanSVM.SvmStep.ok (UInt64.ofNat (Program.MakerQuoteRule.cost x o o.lots).toNat) s
+            else LeanSVM.SvmStep.err 6004 s
