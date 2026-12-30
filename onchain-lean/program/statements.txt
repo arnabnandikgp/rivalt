@@ -92500,3 +92500,330 @@ constructor:
       ∀ (c : Venue.Tick.Cell),
         Program.TickHeader.accepts e (Venue.Tick.writeCell r loc c) l shard other ↔
           Program.TickHeader.accepts e r l shard other
+Program.LaneCashMigrationTrace.depart : ∀ (p m : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Tick.depart p m)
+Program.LaneCashMigrationTrace.arrive : ∀ (p m cap : LeanSVM.Ptr) (same : Bool),
+  Program.BankTrace.Silent (Program.Tick.arrive p m cap same)
+@Program.LaneCashMigrationTrace.quiet : ∀ {s : LeanSVM.SvmState} {ctx layout cap : LeanSVM.Ptr}
+  {siteA siteB : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap siteA siteB →
+    ∀ (r : LeanSVM.Ptr),
+      Program.OwnerEvents.observed (Program.Tick.migrate ctx layout r s) = Program.OwnerEvents.traceOf s
+structure Program.LaneCashLiveFinish.Done (s t : LeanSVM.SvmState) (ctx r cap : LeanSVM.Ptr)
+  (a : Program.LaneCashWire.Accounts) (rows : List Venue.CashWire.Raw) (plan : Program.LaneCashPlan.Plan)
+  (src dst : Program.TickPath.Site) (out : Venue.Tick.Change) : Prop
+number of parameters: 11
+fields:
+  Program.LaneCashLiveFinish.Done.updated : Program.OwnerImage.BytesAt t r
+      (Program.LaneCashOutcome.record a out.location).data
+  Program.LaneCashLiveFinish.Done.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.LaneCashEvents.membership a plan out.location])
+  Program.LaneCashLiveFinish.Done.receipt : ∃ c d,
+      Program.ReleaseIndexed.Post s t ctx r a.domain a.layout a.execution (Program.LaneCashPlan.journal plan rows) src
+        dst (Program.LaneCashIdleEvent.sequence a) cap out c d
+constructor:
+  Program.LaneCashLiveFinish.Done.mk {s t : LeanSVM.SvmState} {ctx r cap : LeanSVM.Ptr}
+    {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {plan : Program.LaneCashPlan.Plan}
+    {src dst : Program.TickPath.Site} {out : Venue.Tick.Change}
+    (updated : Program.OwnerImage.BytesAt t r (Program.LaneCashOutcome.record a out.location).data)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged s [Program.LaneCashEvents.membership a plan out.location]))
+    (receipt :
+      ∃ c d,
+        Program.ReleaseIndexed.Post s t ctx r a.domain a.layout a.execution (Program.LaneCashPlan.journal plan rows) src
+          dst (Program.LaneCashIdleEvent.sequence a) cap out c d) :
+    Program.LaneCashLiveFinish.Done s t ctx r cap a rows plan src dst out
+@Program.LaneCashLiveFinish.decision : ∀ {s t : LeanSVM.SvmState} {ctx r layout : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {raw old : Venue.CashWire.Raw} {k dest : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout}
+  {plan : Program.LaneCashPlan.Plan} {cap : LeanSVM.Ptr},
+  Program.LaneCashLanding.Landed D s t ctx r cap e a rows plan k dest old raw →
+    Program.ReleaseLive.Input t ctx layout r cap e a.domain a.layout a.execution
+        (Program.LaneCashPlan.journal plan rows) (Program.LaneCashPageJournal.start D a old)
+        (Program.LaneCashPageJournal.stop D a plan raw) →
+      (∃ out v,
+          Program.LaneCashHost.placement e a rows plan = some out ∧
+            Program.LaneCashMask.finish ctx layout r t = LeanSVM.SvmStep.ok () v ∧
+              Program.LaneCashLiveFinish.Done t v ctx r cap a rows plan (Program.LaneCashPageJournal.start D a old)
+                (Program.LaneCashPageJournal.stop D a plan raw) out) ∨
+        Program.LaneCashHost.placement e a rows plan = none ∧
+          Program.LaneCashPayRun.Refusal t (Program.LaneCashMask.finish ctx layout r)
+@Program.LaneCashLiveMembers.current : ∀ {t u : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request} {width : LeanSVM.Ptr},
+  Program.LaneCashMemberStart.Start t ctx ip width a plan →
+    Program.LaneCashPrior.valid e a rows = true →
+      Program.LaneCashPlan.plan e a rows req = some plan →
+        ¬Program.LaneCashIdle.inactive a →
+          Program.LaneCashDestination.Built t u ctx ip width a plan →
+            Program.LaneCashDestination.fits a plan →
+              Program.TickMemberFrame.Frame t u (ctx + 328) 96 ∧
+                Program.BankReleaseMark.Mark u (ctx + 328) (Program.LaneCashDestination.location a plan)
+                    (Program.LaneCashPlan.destination plan) ∧
+                  Program.TickLocate.valid (Program.LaneCashDestination.location a plan) ∧
+                    (Program.TickMemberTag.tag plan.position (Program.LaneCashPrior.orders a) == 1) = true
+structure Program.LaneCashLiveMembers.Old (D : Program.CollectPoolLocator.Layout) (s : LeanSVM.SvmState)
+  (ctx : LeanSVM.Ptr) (a : Program.LaneCashWire.Accounts) (k : Venue.CashAccounts.Key) : Prop
+number of parameters: 5
+fields:
+  Program.LaneCashLiveMembers.Old.member : Program.BankReleaseMark.Mark s (ctx + 240) (Program.LaneCashPriorImage.loc a)
+      (Program.LaneCashPrior.origin a)
+  Program.LaneCashLiveMembers.Old.gen : (s.readU64 (ctx + 240 + 19)).toNat = Program.LaneCashPrior.generation a
+  Program.LaneCashLiveMembers.Old.ptr : s.readU64 (ctx + 416) = D.ptr k
+constructor:
+  Program.LaneCashLiveMembers.Old.mk {D : Program.CollectPoolLocator.Layout} {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr}
+    {a : Program.LaneCashWire.Accounts} {k : Venue.CashAccounts.Key}
+    (member :
+      Program.BankReleaseMark.Mark s (ctx + 240) (Program.LaneCashPriorImage.loc a) (Program.LaneCashPrior.origin a))
+    (gen : (s.readU64 (ctx + 240 + 19)).toNat = Program.LaneCashPrior.generation a)
+    (ptr : s.readU64 (ctx + 416) = D.ptr k) : Program.LaneCashLiveMembers.Old D s ctx a k
+@Program.LaneCashLiveMembers.copy : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout},
+  Program.LaneCashLiveMembers.Old D s ctx a k →
+    UInt64.toNat ctx + 432 ≤ 17179869184 →
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat ctx + 240 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 323 ∨
+                UInt64.toNat ctx + 416 ≤ UInt64.toNat j ∧ UInt64.toNat j < UInt64.toNat ctx + 424 →
+              t.mem j = s.mem j) →
+        Program.LaneCashLiveMembers.Old D t ctx a k
+@Program.LaneCashLiveMembers.through : ∀ {s t u z : LeanSVM.SvmState} {ctx ip r m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLivePrior.Live D z s ctx ip a e rows k →
+    Program.LaneCashProvision.Original D s ctx m ip r keyPtr a →
+      Program.LaneCashPlan.plan e a rows req = some plan →
+        Program.LaneCashWindow.Window D rows →
+          Program.LaneCashReady.Ready D s t ctx m ip a rows plan [k] req.into →
+            Program.TickMemberFrame.Frame t u (ctx + 328) 96 → Program.LaneCashLiveMembers.Old D u ctx a k
+@Program.LaneCashLiveMembers.looked : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan},
+  Program.LaneCashLiveMembers.Old D s ctx a k →
+    Program.BankReleaseMark.Mark s (ctx + 328) (Program.LaneCashDestination.location a plan)
+        (Program.LaneCashPlan.destination plan) →
+      Program.LaneCashNewFrame.Effect s t ctx →
+        s.stackSp.toNat ≤ UInt64.toNat ctx →
+          UInt64.toNat ctx + 432 ≤ 17179869184 →
+            Program.LaneCashLiveMembers.Old D t ctx a k ∧
+              Program.BankReleaseMark.Mark t (ctx + 328) (Program.LaneCashDestination.location a plan)
+                (Program.LaneCashPlan.destination plan)
+@Program.LaneCashLivePair.pair : ∀ {s t : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {raw old : Venue.CashWire.Raw}
+  {k dest : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {cap : LeanSVM.Ptr},
+  Program.LaneCashLanding.Landed D s t ctx r cap e a rows plan k dest old raw →
+    Program.LaneCashLiveMembers.Old D t ctx a k →
+      Program.BankReleaseMark.Mark t (ctx + 328) (Program.LaneCashDestination.location a plan)
+          (Program.LaneCashPlan.destination plan) →
+        old.account.key = k →
+          17179869184 ≤ UInt64.toNat (D.ptr k) →
+            704 ≤ t.stackSp.toNat →
+              Program.TickHandoff.Pair t (Program.LaneCashPageJournal.start D a old)
+                (Program.LaneCashPageJournal.stop D a plan raw) (ctx + 240) (ctx + 328)
+@Program.LaneCashLivePair.release : ∀ {s t z w : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {raw old : Venue.CashWire.Raw} {k dest : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout}
+  {plan : Program.LaneCashPlan.Plan} {cap keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLanding.Landed D s t ctx r cap e a rows plan k dest old raw →
+    Program.LaneCashLiveMembers.Old D t ctx a k →
+      Program.BankReleaseMark.Mark t (ctx + 328) (Program.LaneCashDestination.location a plan)
+          (Program.LaneCashPlan.destination plan) →
+        Program.LaneCashLivePrior.Live D z w ctx ip a e rows k →
+          old.account.key = k →
+            704 ≤ t.stackSp.toNat →
+              Program.LaneCashAttach.Bounds D ctx m ip r keyPtr →
+                Venue.CashWire.key a.execution 42 = a.domain.account.key →
+                  t.readU64 (layout + 56) = cap →
+                    UInt64.toNat ip + 157 ≤ UInt64.toNat layout →
+                      UInt64.toNat layout + 64 ≤ UInt64.toNat r →
+                        Program.ReleaseLive.Input t ctx layout r cap e a.domain a.layout a.execution
+                          (Program.LaneCashPlan.journal plan rows) (Program.LaneCashPageJournal.start D a old)
+                          (Program.LaneCashPageJournal.stop D a plan raw)
+def Program.LaneCashLiveInput.Tail : Program.CollectPoolLocator.Layout →
+  List Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun D rows ip pid =>
+  UInt64.toNat ip + 157 ≤ UInt64.toNat pid ∧
+    ∀ (raw : Venue.CashWire.Raw),
+      raw ∈ rows → UInt64.toNat (D.ptr raw.account.key) + List.length raw.data ≤ UInt64.toNat pid
+structure Program.LaneCashLiveInput.Input (D : Program.CollectPoolLocator.Layout) (z s t : LeanSVM.SvmState)
+  (ctx m ip r keyPtr layout : LeanSVM.Ptr) (a : Program.LaneCashWire.Accounts) (rows : List Venue.CashWire.Raw)
+  (plan : Program.LaneCashPlan.Plan) (req : Program.LaneCashWire.Request) (e : Venue.Governance.Env)
+  (env : Program.FirmRule.Env) (k : Venue.CashAccounts.Key) : Prop
+number of parameters: 17
+fields:
+  Program.LaneCashLiveInput.Input.orig : Program.LaneCashProvision.Original D s ctx m ip r keyPtr a
+  Program.LaneCashLiveInput.Input.dir : Program.LaneCashWire.directory env a = true
+  Program.LaneCashLiveInput.Input.live : Program.LaneCashLivePrior.Live D z s ctx ip a e rows k
+  Program.LaneCashLiveInput.Input.active : ¬Program.LaneCashIdle.inactive a
+  Program.LaneCashLiveInput.Input.ok : Program.LaneCashPlan.plan e a rows req = some plan
+  Program.LaneCashLiveInput.Input.window : Program.LaneCashWindow.Window D rows
+  Program.LaneCashLiveInput.Input.ready : Program.LaneCashReady.Ready D s t ctx m ip a rows plan [k] req.into
+  Program.LaneCashLiveInput.Input.room : 1728 ≤ s.stackSp.toNat
+  Program.LaneCashLiveInput.Input.layoutData : Program.OwnerImage.BytesAt s layout a.layout.data
+  Program.LaneCashLiveInput.Input.size : List.length a.layout.data = 64
+  Program.LaneCashLiveInput.Input.left : UInt64.toNat ip + 157 ≤ UInt64.toNat layout
+  Program.LaneCashLiveInput.Input.right : UInt64.toNat layout + 64 ≤ UInt64.toNat r
+  Program.LaneCashLiveInput.Input.pid : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx)
+      e.runtime.clearing
+  Program.LaneCashLiveInput.Input.tail : Program.LaneCashLiveInput.Tail D rows ip (s.readU64 ctx)
+  Program.LaneCashLiveInput.Input.envelope : Program.LaneCashPageRule.Envelope e a rows
+  Program.LaneCashLiveInput.Input.assigned : Program.LaneCashLiveDirectory.Assigned e a rows
+  Program.LaneCashLiveInput.Input.apart : Program.LaneCashLiveDirectory.Apart D
+  Program.LaneCashLiveInput.Input.call : Program.LaneCashDestination.licensed a = true →
+      ∀ (u : LeanSVM.SvmState),
+        Program.TickAfter.make ctx ip (t.readU64 (ip + 45)) (t.readU64 (layout + 46)) t = LeanSVM.SvmStep.ok () u →
+          ∃ dest,
+            Program.LaneCashOldVisit.Response u ctx r (ctx + 328) e a (Program.LaneCashDestination.location a plan)
+                dest ∧
+              Program.LaneCashPageTrace.Range u (Program.LaneCashPlan.journal plan rows) dest
+constructor:
+  Program.LaneCashLiveInput.Input.mk {D : Program.CollectPoolLocator.Layout} {z s t : LeanSVM.SvmState}
+    {ctx m ip r keyPtr layout : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw}
+    {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request} {e : Venue.Governance.Env}
+    {env : Program.FirmRule.Env} {k : Venue.CashAccounts.Key}
+    (orig : Program.LaneCashProvision.Original D s ctx m ip r keyPtr a)
+    (dir : Program.LaneCashWire.directory env a = true) (live : Program.LaneCashLivePrior.Live D z s ctx ip a e rows k)
+    (active : ¬Program.LaneCashIdle.inactive a) (ok : Program.LaneCashPlan.plan e a rows req = some plan)
+    (window : Program.LaneCashWindow.Window D rows)
+    (ready : Program.LaneCashReady.Ready D s t ctx m ip a rows plan [k] req.into) (room : 1728 ≤ s.stackSp.toNat)
+    (layoutData : Program.OwnerImage.BytesAt s layout a.layout.data) (size : List.length a.layout.data = 64)
+    (left : UInt64.toNat ip + 157 ≤ UInt64.toNat layout) (right : UInt64.toNat layout + 64 ≤ UInt64.toNat r)
+    (pid : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing)
+    (tail : Program.LaneCashLiveInput.Tail D rows ip (s.readU64 ctx))
+    (envelope : Program.LaneCashPageRule.Envelope e a rows) (assigned : Program.LaneCashLiveDirectory.Assigned e a rows)
+    (apart : Program.LaneCashLiveDirectory.Apart D)
+    (call :
+      Program.LaneCashDestination.licensed a = true →
+        ∀ (u : LeanSVM.SvmState),
+          Program.TickAfter.make ctx ip (t.readU64 (ip + 45)) (t.readU64 (layout + 46)) t = LeanSVM.SvmStep.ok () u →
+            ∃ dest,
+              Program.LaneCashOldVisit.Response u ctx r (ctx + 328) e a (Program.LaneCashDestination.location a plan)
+                  dest ∧
+                Program.LaneCashPageTrace.Range u (Program.LaneCashPlan.journal plan rows) dest) :
+    Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k
+@Program.LaneCashLiveInput.beyond : ∀ {ip p : LeanSVM.Ptr} {a : Program.LaneCashWire.Accounts}
+  {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env} {D : Program.CollectPoolLocator.Layout}
+  {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request},
+  Program.LaneCashPlan.plan e a rows req = some plan →
+    Program.LaneCashLiveInput.Tail D rows ip p →
+      ∀ (j : LeanSVM.Ptr), UInt64.toNat p ≤ UInt64.toNat j → Program.LaneCashBank.outside D plan j
+@Program.LaneCashLiveInput.pid : ∀ {s t u z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 →
+      Program.Address.Stored (Program.CollectTable.input u) (u.readU64 ctx) e.runtime.clearing
+@Program.LaneCashLiveInput.start : ∀ {s t z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.LaneCashMemberStart.Start t ctx ip (t.readU64 (layout + 46)) a plan
+@Program.LaneCashLiveInput.budget : ∀ {s t u z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 → 832 ≤ u.stackSp.toNat
+@Program.LaneCashLiveInput.layoutAt : ∀ {s t u z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 → Program.OwnerImage.BytesAt u layout a.layout.data
+@Program.LaneCashLiveInput.limit : ∀ {s t u v z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 →
+      Program.LaneCashNewFrame.Effect u v ctx → v.readU64 (layout + 56) = u.readU64 (layout + 56)
+@Program.LaneCashLiveService.prepare : ∀ {s t u z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.LaneCashDestination.licensed a = true →
+      Program.TickAfter.make ctx ip (t.readU64 (ip + 45)) (t.readU64 (layout + 46)) t = LeanSVM.SvmStep.ok () u →
+        Program.TickMemberFrame.Frame t u (ctx + 328) 96 →
+          Program.BankReleaseMark.Mark u (ctx + 328) (Program.LaneCashDestination.location a plan)
+              (Program.LaneCashPlan.destination plan) →
+            Program.TickLocate.valid (Program.LaneCashDestination.location a plan) →
+              ∃ old dest, Program.LaneCashLanding.Input D u ctx r (u.readU64 (layout + 56)) e a rows plan k dest old
+@Program.LaneCashLiveService.release : ∀ {s t u v z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {raw old : Venue.CashWire.Raw} {k dest : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout}
+  {plan : Program.LaneCashPlan.Plan} {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env}
+  {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 →
+      Program.BankReleaseMark.Mark u (ctx + 328) (Program.LaneCashDestination.location a plan)
+          (Program.LaneCashPlan.destination plan) →
+        old.account.key = k →
+          Program.LaneCashLanding.Landed D u v ctx r (u.readU64 (layout + 56)) e a rows plan k dest old raw →
+            Program.ReleaseLive.Input v ctx layout r (u.readU64 (layout + 56)) e a.domain a.layout a.execution
+              (Program.LaneCashPlan.journal plan rows) (Program.LaneCashPageJournal.start D a old)
+              (Program.LaneCashPageJournal.stop D a plan raw)
+def Program.LaneCashLiveMigration.Complete : Program.CollectPoolLocator.Layout →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Venue.Governance.Env →
+              Program.LaneCashWire.Accounts →
+                List Venue.CashWire.Raw →
+                  Program.LaneCashPlan.Plan → Venue.CashAccounts.Key → Venue.Tick.Change → Prop :=
+fun D t y ctx r layout e a rows plan k out =>
+  ∃ u v old raw dest,
+    Program.TickMemberFrame.Frame t u (ctx + 328) 96 ∧
+      Program.LaneCashLanding.Landed D u v ctx r (u.readU64 (layout + 56)) e a rows plan k dest old raw ∧
+        Program.LaneCashLiveFinish.Done v y ctx r (u.readU64 (layout + 56)) a rows plan
+          (Program.LaneCashPageJournal.start D a old) (Program.LaneCashPageJournal.stop D a plan raw) out
+def Program.LaneCashLiveMigration.Verdict : Program.CollectPoolLocator.Layout →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Program.LaneCashWire.Accounts →
+              Program.LaneCashPlan.Plan →
+                Venue.Governance.Env → List Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun D t ctx layout r ip a plan e rows k =>
+  have op := Program.LaneCash.migrate ctx layout r ip 0;
+  (Program.LaneCashEvents.revision a < 2 ^ 64 ∧
+      ∃ out y,
+        Program.LaneCashHost.placement e a rows plan = some out ∧
+          op t = LeanSVM.SvmStep.ok () y ∧
+            Program.LaneCashLiveMigration.Complete D t y ctx r layout e a rows plan k out) ∨
+    (¬Program.LaneCashEvents.revision a < 2 ^ 64 ∨ Program.LaneCashHost.placement e a rows plan = none) ∧
+      Program.LaneCashPayRun.Refusal t op
+@Program.LaneCashLiveMigration.afterPage : ∀ {t u : LeanSVM.SvmState} {ctx ip r layout : LeanSVM.Ptr},
+  Program.Tick.after ctx r ip layout (t.readU64 (ip + 45)) t = Program.TickAfter.page ctx r true u →
+    Program.LaneCash.migrate ctx layout r ip 0 t =
+      (Program.LaneCashLanding.run ctx r 0 >>= fun x => Program.LaneCashMask.finish ctx layout r) u
+@Program.LaneCashLiveMigration.decision : ∀ {s t z : LeanSVM.SvmState} {ctx ip r layout m : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {rows : List Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {k : Venue.CashAccounts.Key} {D : Program.CollectPoolLocator.Layout} {plan : Program.LaneCashPlan.Plan}
+  {req : Program.LaneCashWire.Request} {env : Program.FirmRule.Env} {keyPtr : LeanSVM.Ptr},
+  Program.LaneCashLiveInput.Input D z s t ctx m ip r keyPtr layout a rows plan req e env k →
+    Program.LaneCashLiveMigration.Verdict D t ctx layout r ip a plan e rows k
+@Program.LaneCashDestination.produced : ∀ {s : LeanSVM.SvmState} {ctx ip layout : LeanSVM.Ptr}
+  {a : Program.LaneCashWire.Accounts} {plan : Program.LaneCashPlan.Plan} {w : LeanSVM.Ptr},
+  Program.LaneCashMemberStart.Start s ctx ip w a plan →
+    s.readU64 (layout + 46) = w →
+      ∀ (r : LeanSVM.Ptr),
+        have op := Program.Tick.after ctx r ip layout (s.readU64 (ip + 45));
+        (Program.LaneCashDestination.licensed a = true ∧
+            Program.LaneCashDestination.fits a plan ∧
+              ∃ t,
+                Program.TickAfter.make ctx ip (s.readU64 (ip + 45)) w s = LeanSVM.SvmStep.ok () t ∧
+                  Program.LaneCashDestination.Built s t ctx ip w a plan ∧
+                    op s =
+                      Program.TickAfter.page ctx r
+                        (Program.TickMemberTag.tag plan.position (Program.LaneCashPrior.orders a) == 1) t) ∨
+          ¬(Program.LaneCashDestination.licensed a = true ∧ Program.LaneCashDestination.fits a plan) ∧
+            Program.LaneCashPayRun.Refusal s op

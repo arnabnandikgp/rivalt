@@ -46,9 +46,9 @@ theorem route (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) (r 
 def Built (s t : SvmState) (ctx ip w : Ptr) (a : Accounts) (plan : Plan) :=
   Image s t (ctx+328) (s.readU64 (ip+45)) (s.readU64 (ip+149)) w plan.position (orders a)
 
-theorem decision (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) (r : Ptr) :
+theorem produced (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) (r : Ptr) :
     let op := Tick.after ctx r ip layout (s.readU64 (ip+45))
-    (licensed a = true ∧ fits a plan ∧ ∃ t, Built s t ctx ip w a plan ∧
+    (licensed a = true ∧ fits a plan ∧ ∃ t, make ctx ip (s.readU64 (ip+45)) w s = .ok () t ∧ Built s t ctx ip w a plan ∧
       op s = page ctx r (tag plan.position (orders a) == 1) t) ∨
     (¬(licensed a = true ∧ fits a plan) ∧ Refusal s op) := by
   dsimp only
@@ -60,7 +60,7 @@ theorem decision (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) 
   · obtain ⟨t,step,im⟩ := (TickMemberImage.decideLocation h.inputs h.funds).1 ((equivalent h).mpr fit)
     have act : make ctx ip (s.readU64 (ip+45)) w s = .ok () t := step
     have tagEq := (TickMemberTag.classification im).1
-    refine Or.inl ⟨rfl,fit,t,im,?_⟩
+    refine Or.inl ⟨rfl,fit,t,act,im,?_⟩
     rw [route h wd,go,bind pass,bind act,bind (show loadU8 (ctx+328) 0 t =
         .ok (tag plan.position (orders a)) t by
       rw [← tagEq];simp only [loadU8,rawLoadU8,UInt64.add_zero])]
@@ -68,5 +68,14 @@ theorem decision (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) 
     have act : make ctx ip (s.readU64 (ip+45)) w s = .err 6021 t := no
     refine Or.inr ⟨fun ok => fit ok.2,6021,t,?_,quiet⟩
     rw [route h wd,go,bind pass,refused act]
+
+theorem decision (h : Start s ctx ip w a plan) (wd : s.readU64 (layout+46) = w) (r : Ptr) :
+    let op := Tick.after ctx r ip layout (s.readU64 (ip+45))
+    (licensed a = true ∧ fits a plan ∧ ∃ t, Built s t ctx ip w a plan ∧
+      op s = page ctx r (tag plan.position (orders a) == 1) t) ∨
+    (¬(licensed a = true ∧ fits a plan) ∧ Refusal s op) := by
+  rcases produced h wd r with ⟨go,fit,t,_,im,step⟩|no
+  · exact Or.inl ⟨go,fit,t,im,step⟩
+  · exact Or.inr no
 
 end Program.LaneCashDestination

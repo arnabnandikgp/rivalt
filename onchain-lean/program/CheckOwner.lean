@@ -661,7 +661,10 @@ run_cmd do
             `LaneCashLivePrior,
             `LaneCashPageJournal,`LaneCashDestinationRule,`LaneCashLiveDirectory,
             `LaneCashLiveMask,`LaneCashNewVisit,`LaneCashNewFrame,
-            `LaneCashLanding].contains mod do continue
+            `LaneCashLanding,
+            `LaneCashMigrationTrace,`LaneCashLiveFinish,`LaneCashLiveMembers,
+            `LaneCashLivePair,`LaneCashLiveInput,`LaneCashLiveService,
+            `LaneCashLiveMigration].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3916,7 +3919,8 @@ run_cmd do
       ``Program.LaneCashMemberStart.nextInputs,``Program.LaneCashMemberStart.budget,
       ``Program.LaneCashMemberStart.start,``Program.LaneCashMemberStop.location,
       ``Program.LaneCashMemberStop.invalid,``Program.LaneCashDestination.equivalent,
-      ``Program.LaneCashDestination.route,``Program.LaneCashDestination.decision,
+      ``Program.LaneCashDestination.route,``Program.LaneCashDestination.produced,
+      ``Program.LaneCashDestination.decision,
       ``Program.LaneCashPlacement.pageFit,``Program.LaneCashPlacement.findFit,
       ``Program.LaneCashPlacement.located,``Program.LaneCashPlacement.necessary,
       ``Program.LaneCashPlacement.excluded,``Program.LaneCashRetained.present,
@@ -3987,5 +3991,15 @@ run_cmd do
       ``Program.LaneCashNewFrame.inputs,``Program.LaneCashNewFrame.link,
       ``Program.LaneCashNewFrame.test,``Program.LaneCashNewFrame.bankAfter,
       ``Program.LaneCashLanding.missing,``Program.LaneCashLanding.reached,
-      ``Program.LaneCashLanding.decision] do
+      ``Program.LaneCashLanding.decision,
+      ``Program.LaneCashMigrationTrace.depart,``Program.LaneCashMigrationTrace.arrive,
+      ``Program.LaneCashMigrationTrace.quiet,``Program.LaneCashLiveFinish.decision,
+      ``Program.LaneCashLiveMembers.current,``Program.LaneCashLiveMembers.copy,
+      ``Program.LaneCashLiveMembers.through,``Program.LaneCashLiveMembers.looked,
+      ``Program.LaneCashLivePair.pair,``Program.LaneCashLivePair.release,
+      ``Program.LaneCashLiveInput.beyond,``Program.LaneCashLiveInput.pid,
+      ``Program.LaneCashLiveInput.start,``Program.LaneCashLiveInput.budget,
+      ``Program.LaneCashLiveInput.layoutAt,``Program.LaneCashLiveInput.limit,
+      ``Program.LaneCashLiveService.prepare,``Program.LaneCashLiveService.release,
+      ``Program.LaneCashLiveMigration.afterPage,``Program.LaneCashLiveMigration.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
