@@ -58,6 +58,10 @@ Investors subscribe to one fixed trading term before the manager takes risk. The
 
 The owner approved the direct packed array for durable orders only, with a 32-order limit subject to signed qualification. A full pair at that bound supplies four position-local pages and releases up to 64 live orders atomically. Keep the 16-order bound for individual schema-6 orders. The new bound applies to the opt-in unified profile. It does not change the keeper's authority, reservations, the emergency eligibility test, cross-margin storage or the risk directory. Further increases require another full-pair resource and rollback check. [Qualification and rollout boundary](verification/packed-orders.md)
 
+### 30 December 2026 · Apply the cancellation mandate to both order formats
+
+The owner approved the isolated implementation correction following the 29 December Phase 2 decision. A live order on a healthy account holds one atom. Its owner may delegate cancellation with mask 2 so the delegate can free that atom without receiving trade authority. Mask 1 alone permits trading and cannot authorize that release directly. A grant expires at the first instant when the clock reaches its expiry. Order expiry and a proved maintenance breach remain independent grounds for cancellation.
+
 ## 26 December 2026 · Fully backed payment during an isolated risk pause
 
 The owner selected the recommended settlement-only rule. Two flat creditors are owed 50 atoms each. A pool of 80 with a further 20 of unpaid debt cannot make either payment under this rule. Once every obligation is reconciled, no other hold applies and the available pool holds 100, both may collect even if funded insurance is empty. After the first full payment, the remaining claim and available pool must both be 50. Prior valid payments stand. No creditor receives a haircut or a claim on another market.

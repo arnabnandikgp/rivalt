@@ -38,6 +38,8 @@ The coordinated R01–R03 implementation adds an opt-in fresh schema-7 profile. 
 
 ## Qualified local behavior
 
+The [direct cancellation rule](DECISIONS.md#30-december-2026--apply-the-cancellation-mandate-to-both-order-formats) uses mask 2 for live individual and packed orders. The [signed LiteSVM fixture](../tests/rpc-contract/cancellation-mandate.ts) covers both order formats, every trader mask, grant replacement, revocation, expiry and the two independent keeper paths on schema 7. A repeated revision cannot release the same atom twice. These are local signed comparisons. The default financial write gate remains in place.
+
 - One collateral mint, isolated capital and bounded cross portfolios. The BTC/ETH browser demo exercises owner-funded isolated positions. Cross accounts support up to 16 occupied market slots.
 - Up to three signed maker candidates and two executed legs in an atomic market fill. The SDK retains the explicit-leg comparator. A bounded search can refuse a feasible fill. The P12 search sweep recorded 232 such refusals in 768 cases and optimal all-in terms for every committed fill.
 - Initial margin uses funded admission. Liquidation uses exact normal maintenance. Realized debt and due funding settle before ordinary withdrawals, and remaining open losses count in full. Cross settlement rounds once and allocates in market-ID order.
