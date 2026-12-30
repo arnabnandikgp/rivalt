@@ -18,7 +18,7 @@ variable {s t u : SvmState} {ctx ip r m keyPtr j : Ptr} {a : Accounts} {rows : L
     {D : Layout} {plan : Plan} {req : Request} {out : Venue.Tick.Change} {older : List Key}
 
 def free (D : Layout) (ctx m ip r : Ptr) (plan : Plan) (out : Venue.Tick.Change) (j : Ptr) :=
-  (j.toNat < ctx.toNat ∨ ctx.toNat+472 ≤ j.toNat) ∧
+  (j.toNat < ctx.toNat+32 ∨ ctx.toNat+472 ≤ j.toNat) ∧
   (j.toNat < m.toNat ∨ m.toNat+1698 ≤ j.toNat) ∧
   (j.toNat < ip.toNat ∨ ip.toNat+157 ≤ j.toNat) ∧ ¬ inSpanNat r 124 j ∧
   outside D plan j ∧ clear D out j
@@ -29,9 +29,11 @@ structure Settled (D : Layout) (s u : SvmState) (ctx m ip r : Ptr) (a : Accounts
   margin : BytesAt u m (root a plan).data
   positionData : BytesAt u ip (position a plan).data
   names : out.pages.map (·.account.key) = rows.map (·.account.key)
+  pages : ∀ k ∈ out.used, D.size k = 4393
   sizes : Sized D out.pages
   data : Data D u out.pages
   trace : traceOf u = traceOf (logged s (early a plan out.location))
+  align : u.stackSp.toNat % 8 = s.stackSp.toNat % 8
   level : u.stackSp.toNat ≤ s.stackSp.toNat ∧ s.stackSp.toNat ≤ u.stackSp.toNat+1728
   keep : ∀ j : Ptr, s.stackSp.toNat ≤ j.toNat → free D ctx m ip r plan out j → u.mem j = s.mem j
 
@@ -59,7 +61,7 @@ theorem combine (orig : Original D s ctx m ip r keyPtr a)
   have keep (j : Ptr) (ge : m.toNat ≤ j.toNat) (lt : j.toNat < r.toNat) :
       u.mem j = t.mem j :=
     move.keep j (by omega) (by omega) (by unfold inSpanNat;omega) (clearBefore move (by omega))
-  refine ⟨move.recordData,?_,?_,move.names,move.sizes,move.data,?_,⟨by omega,by omega⟩,?_⟩
+  refine ⟨move.recordData,?_,?_,move.names,move.pages,move.sizes,move.data,?_,?_,⟨by omega,by omega⟩,?_⟩
   · apply FundEvent.move step.margin
     intro j ge lt
     rw [LaneCashProvisional.ms orig.shape] at lt
@@ -70,6 +72,13 @@ theorem combine (orig : Original D s ctx m ip r keyPtr a)
     exact keep j (by omega) (by omega)
   · rw [move.trace,LaneCashAfter.trace _ step.trace,append]
     rfl
+  · rw [move.align,← dep,Nat.add_mod]
+    have aligned : LaneCashReady.cost a plan req.into % 8 = 0 := by
+      unfold LaneCashReady.cost LaneCashNotify.cost LaneCashBank.spent
+      split
+      · decide
+      · split <;> split <;> decide
+    rw [aligned,Nat.add_zero,Nat.mod_mod]
   · intro j ge free
     obtain ⟨off,ma,pos,rec,away,unused⟩ := free
     exact (move.keep j (by omega) off rec unused).trans

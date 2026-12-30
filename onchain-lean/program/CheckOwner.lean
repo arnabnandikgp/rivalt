@@ -667,7 +667,11 @@ run_cmd do
             `LaneCashLiveMigration,
             `LaneCashPageNames,`LaneCashPageFrame,`LaneCashPageImages,
             `LaneCashMigrated,`LaneCashMigration,`LaneCashSettled,
-            `LaneCashThrough,`LaneCashPriorState,`LaneCashChain].contains mod do continue
+            `LaneCashThrough,`LaneCashPriorState,`LaneCashChain,
+            `LaneCashRevisions,`LaneCashRecordFields,`LaneCashBudgetFields,
+            `LaneCashMovementFields,`LaneCashMovement,`LaneCashLast,
+            `LaneCashLastFrame,`LaneCashFinalLogs,`LaneCashEndInput,
+            `LaneCashEndFrame,`LaneCashEndService,`LaneCashFinalState].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4018,5 +4022,24 @@ run_cmd do
       ``Program.LaneCashSettled.combine,``Program.LaneCashThrough.decision,
       ``Program.LaneCashPriorState.cost,``Program.LaneCashPriorState.decision,
       ``Program.LaneCashPriorState.updated,``Program.LaneCashChain.paid,
-      ``Program.LaneCashChain.initial,``Program.LaneCashChain.decision] do
+      ``Program.LaneCashChain.initial,``Program.LaneCashChain.decision,
+      ``Program.LaneCashRevisions.held,``Program.LaneCashRevisions.finalMargin,
+      ``Program.LaneCashRevisions.allowed,``Program.LaneCashRevisions.depth,
+      ``Program.LaneCashRevisions.decision,``Program.LaneCashRecordFields.location,
+      ``Program.LaneCashRecordFields.size,``Program.LaneCashRecordFields.domain,
+      ``Program.LaneCashRecordFields.sequence,``Program.LaneCashRecordFields.payload,
+      ``Program.LaneCashBudgetFields.marginPrefix,``Program.LaneCashBudgetFields.lanePrefix,
+      ``Program.LaneCashBudgetFields.pair,``Program.LaneCashBudgetFields.budget,
+      ``Program.LaneCashMovementFields.size,``Program.LaneCashMovementFields.name,
+      ``Program.LaneCashMovementFields.values,``Program.LaneCashMovement.send,
+      ``Program.LaneCashMovement.payload,``Program.LaneCashLast.ordered,
+      ``Program.LaneCashLastFrame.moved,``Program.LaneCashLastFrame.test,
+      ``Program.LaneCashFinalLogs.prepare,``Program.LaneCashFinalLogs.emit,
+      ``Program.LaneCashEndInput.clearAt,``Program.LaneCashEndInput.held,
+      ``Program.LaneCashEndInput.bookAt,``Program.LaneCashEndFrame.level,
+      ``Program.LaneCashEndFrame.preserve,``Program.LaneCashEndFrame.account,
+      ``Program.LaneCashEndFrame.images,``Program.LaneCashEndFrame.keys,
+      ``Program.LaneCashEndFrame.keySource,``Program.LaneCashEndService.inputs,
+      ``Program.LaneCashEndService.events,``Program.LaneCashFinalState.commit,
+      ``Program.LaneCashFinalState.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -61,6 +61,7 @@ structure Paid (D : Layout) (z u : SvmState) (ctx m ip r : Ptr) (a : Accounts)
   migrated : placement e a rows plan = some out
   effects : ∃ s, Settled D s u ctx m ip r a rows plan out
   trace : traceOf u = traceOf (logged z (early a plan out.location))
+  align : u.stackSp.toNat % 8 = z.stackSp.toNat % 8
   level : u.stackSp.toNat ≤ z.stackSp.toNat ∧ z.stackSp.toNat ≤ u.stackSp.toNat+2352
   keep : ∀ j : Ptr, z.stackSp.toNat ≤ j.toNat → free D ctx m ip r plan out j → u.mem j = z.mem j
 
@@ -71,7 +72,7 @@ theorem paid (pre : Prior D z s ctx ip a rows e older) (ok : LaneCashPlan.plan e
   have one := pre.level
   have two := done.level
   refine ⟨pre.valid,ok,rev,put,⟨s,done⟩,done.trace.trans (LaneCashAfter.trace _ pre.trace),
-    ⟨by omega,by omega⟩,?_⟩
+    done.align.trans pre.align,⟨by omega,by omega⟩,?_⟩
   intro j ge clear
   have off := clear.1
   exact (done.keep j (by omega) clear).trans (pre.keep j ge (by unfold Outside;omega))

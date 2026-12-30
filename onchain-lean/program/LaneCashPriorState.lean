@@ -23,6 +23,7 @@ structure Prior (D : Layout) (z s : SvmState) (ctx ip : Ptr) (a : Accounts)
   mode : Mode D z s ctx ip a rows e older
   valid : LaneCashPrior.valid e a rows
   bank : Bank D s ctx rows older
+  align : s.stackSp.toNat % 8 = z.stackSp.toNat % 8
   level : s.stackSp.toNat ≤ z.stackSp.toNat ∧ z.stackSp.toNat ≤ s.stackSp.toNat+624
   trace : traceOf s = traceOf z
   keep : ∀ j : Ptr, z.stackSp.toNat ≤ j.toNat → Outside ctx j → s.mem j = z.mem j
@@ -45,12 +46,14 @@ theorem decision (pre : Prefix z ctx ip r layout a) (bank : Bank D z ctx rows []
       have level := eff.level
       have afterBank := LaneCashCarry.carry (t:=s) window bank ⟨by omega,
         fun j ge => eff.keep j (by omega) (by omega),fun j ge lt => eff.keep j (by omega) (by omega)⟩
-      exact Or.inl ⟨[],s,run,Or.inl ⟨off,rfl,ok,eff.absent⟩,ok,afterBank,⟨by omega,by omega⟩,
+      exact Or.inl ⟨[],s,run,Or.inl ⟨off,rfl,ok,eff.absent⟩,ok,afterBank,by unfold spent CollectPosition.used at level;split at level <;> omega,
+        ⟨by omega,by omega⟩,
         eff.trace,fun j ge out => eff.keep j ge out.2.1⟩
     · exact Or.inr no
   · rcases LaneCashLivePrior.decision pre off bank (svc off) with ⟨k,s,run,live⟩|no
     · have level := live.effect.level
-      exact Or.inl ⟨[k],s,run,Or.inr ⟨off,k,rfl,live⟩,live.valid,live.bank,⟨by omega,by omega⟩,
+      exact Or.inl ⟨[k],s,run,Or.inr ⟨off,k,rfl,live⟩,live.valid,live.bank,
+        by unfold spent CollectPosition.used at level;split at level <;> omega,⟨by omega,by omega⟩,
         live.effect.trace,live.effect.keep⟩
     · exact Or.inr no
 

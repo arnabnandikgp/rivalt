@@ -33,9 +33,10 @@ structure Migrated (D : Layout) (s t : SvmState) (ctx r : Ptr) (a : Accounts)
   sizes : Sized D out.pages
   data : Data D t out.pages
   trace : traceOf t = traceOf (logged s [membership a plan out.location])
+  align : t.stackSp.toNat % 8 = s.stackSp.toNat % 8
   level : t.stackSp.toNat ≤ s.stackSp.toNat ∧ s.stackSp.toNat ≤ t.stackSp.toNat+928
   keep : ∀ j : Ptr, s.stackSp.toNat ≤ j.toNat →
-    (j.toNat < ctx.toNat ∨ ctx.toNat+472 ≤ j.toNat) →
+    (j.toNat < ctx.toNat+32 ∨ ctx.toNat+472 ≤ j.toNat) →
     ¬ inSpanNat r 124 j → clear D out j → t.mem j = s.mem j
 
 theorem visitedBoth (land : Landed D s t ctx r cap e a rows plan k dest old raw)
@@ -74,7 +75,7 @@ theorem active (proof : Complete D s t ctx r layout e a rows plan k out)
   obtain ⟨sizes,data⟩ := LaneCashPageImages.result land done bounds sep ok
   have trace := land.frame.trace.trans fr.quiet
   refine ⟨done.updated,(LaneCashPageNames.migrated land ok).trans (LaneCashView.names _ _),
-    pages land ok,sizes,data,done.trace.trans (LaneCashAfter.trace _ trace),⟨by omega,by omega⟩,?_⟩
+    pages land ok,sizes,data,done.trace.trans (LaneCashAfter.trace _ trace),by omega,⟨by omega,by omega⟩,?_⟩
   intro j ge off away free
   obtain ⟨one,two⟩ := visitedBoth land ok
   exact (unchanged land done (by omega) ⟨free _ one,free _ two⟩
@@ -90,11 +91,11 @@ theorem idle (bank : Bank D s ctx (journal plan rows) (witnesses plan))
   obtain ⟨hi,low,mid,key,last,endAt⟩ := bounds
   have pos : (ctx+328).toNat = ctx.toNat+328 := u64_add_ofNat_toNat_noWrap (k:=328) (by omega)
   have retained (j : Ptr) (ge : s.stackSp.toNat ≤ j.toNat)
-      (off : j.toNat < ctx.toNat ∨ ctx.toNat+472 ≤ j.toNat)
+      (off : j.toNat < ctx.toNat+32 ∨ ctx.toNat+472 ≤ j.toNat)
       (away : ¬ inSpanNat r 124 j) : t.mem j = s.mem j :=
     (done.keep j (by omega) away).trans (fr.keep j ge (by omega))
   refine ⟨done.updated,LaneCashView.names _ _,by simp [result],bank.sz,?_,
-    done.trace.trans (LaneCashAfter.trace _ fr.quiet),⟨by omega,by omega⟩,
+    done.trace.trans (LaneCashAfter.trace _ fr.quiet),by omega,⟨by omega,by omega⟩,
     fun j ge off away _ => retained j ge off away⟩
   have lo := bank.view.lo
   intro x mem
