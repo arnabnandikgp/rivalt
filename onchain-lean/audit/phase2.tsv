@@ -35,3 +35,4 @@ clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.
 clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	659a0132	52637140024	-
 maker	publish	pending	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	9bcaabad	-	-
 maker	create_book	pending	MakerInitComplete.complete	MakerInitComplete.refused	Maker creation across the signed input	a8a5f1e1	-	-
+maker	quote	pending	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Maker quotes across the signed input	39c7fcac	-	-
