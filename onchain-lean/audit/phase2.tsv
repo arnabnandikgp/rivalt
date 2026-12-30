@@ -42,5 +42,5 @@ clearing	revoke_binding	accepted	FirmComplete.revoked	FirmComplete.revokeRefused
 maker	manage	accepted	MakerManageComplete.complete	MakerManageComplete.refused	Maker management across the signed input	0500cac1	52663137296	-
 clearing	publish_binding	accepted	FirmReplaceComplete.complete	FirmReplaceComplete.refused	Firm replacement across the signed input	d9d0a98d	52764114476	-
 clearing	enroll_binding	accepted	FirmEnrollComplete.receipt	FirmEnrollComplete.refused	Firm enrollment across the signed input	8f03f4fd	52764114476	-
-clearing	release_flat_maker_capital	pending	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	-	-
-clearing	retire_maker_lane	pending	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	-	-
+clearing	release_flat_maker_capital	accepted	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	52777678120	-
+clearing	retire_maker_lane	accepted	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	52777678120	-
