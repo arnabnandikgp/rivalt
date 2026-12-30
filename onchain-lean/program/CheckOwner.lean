@@ -626,7 +626,12 @@ run_cmd do
             `LaneCashLookup,`LaneCashVisit,`LaneCashDerive,
             `LaneCashSchema,`LaneCashWitness,`LaneCashShard,
             `LaneCashKeys,`LaneCashLocate,`LaneCashPair,
-            `LaneCashReads,`LaneCashPay].contains mod do continue
+            `LaneCashReads,`LaneCashPay,
+            `LaneCashEventKey,`LaneCashFraction,`LaneCashClaimBuffer,
+            `LaneCashClaimClose,`LaneCashClaimStart,`LaneCashClaimBody,
+            `LaneCashClaim,`LaneCashChange,`LaneCashPacked,
+            `LaneCashProvisional,`LaneCashClaimTerms,`LaneCashClaimFrame,
+            `LaneCashNotify,`LaneCashCopy,`LaneCashDebit].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3786,5 +3791,33 @@ run_cmd do
       ``Program.LaneCashReads.keep,``Program.LaneCashReads.inputs,
       ``Program.LaneCashReads.failed,``Program.LaneCashPay.zero,
       ``Program.LaneCashPay.noPair,``Program.LaneCashPay.denied,
-      ``Program.LaneCashPay.decision] do
+      ``Program.LaneCashPay.decision,
+      ``Program.LaneCashEventKey.copy,``Program.LaneCashEventKey.level,
+      ``Program.LaneCashEventKey.word,``Program.LaneCashFraction.parts,
+      ``Program.LaneCashFraction.run,``Program.LaneCashFraction.host,
+      ``Program.LaneCashFraction.stable,``Program.LaneCashFraction.depth,
+      ``Program.LaneCashClaimBuffer.replace,``Program.LaneCashClaimBuffer.start,
+      ``Program.LaneCashClaimClose.close,``Program.LaneCashClaimClose.run,
+      ``Program.LaneCashClaimStart.run,``Program.LaneCashClaimStart.stable,
+      ``Program.LaneCashClaimBody.run,``Program.LaneCashClaimBody.stable,
+      ``Program.LaneCashClaim.parts,``Program.LaneCashClaim.overflow,
+      ``Program.LaneCashClaim.run,``Program.LaneCashClaim.tail,
+      ``Program.LaneCashClaim.host,``Program.LaneCashChange.split,
+      ``Program.LaneCashChange.run,``Program.LaneCashChange.checked,
+      ``Program.LaneCashChange.inputs,``Program.LaneCashPacked.released,
+      ``Program.LaneCashPacked.keep,``Program.LaneCashPacked.words,
+      ``Program.LaneCashPacked.body,``Program.LaneCashPacked.px,
+      ``Program.LaneCashPacked.inputs,``Program.LaneCashProvisional.shape,
+      ``Program.LaneCashProvisional.ms,``Program.LaneCashProvisional.ps,
+      ``Program.LaneCashProvisional.fixed,``Program.LaneCashProvisional.fieldAt,
+      ``Program.LaneCashProvisional.signed,``Program.LaneCashProvisional.cash,
+      ``Program.LaneCashProvisional.copied,``Program.LaneCashClaimTerms.fromPlan,
+      ``Program.LaneCashClaimTerms.keyAt,``Program.LaneCashClaimTerms.payload,
+      ``Program.LaneCashClaimTerms.room,``Program.LaneCashClaimFrame.seqRead,
+      ``Program.LaneCashClaimFrame.check,``Program.LaneCashClaimFrame.emit,
+      ``Program.LaneCashNotify.step,``Program.LaneCashNotify.decision,
+      ``Program.LaneCashNotify.exhausted,``Program.LaneCashCopy.size,
+      ``Program.LaneCashCopy.copy,``Program.LaneCashCopy.accepted,
+      ``Program.LaneCashCopy.exhausted,``Program.LaneCashDebit.branch,
+      ``Program.LaneCashDebit.parts,``Program.LaneCashDebit.run] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
