@@ -133,4 +133,4 @@ import BankReleaseDecision
 import BankReleaseSigned
 import BankReleaseComplete
 import MakerCommit
-import MakerShapeFull
+import MakerInitFinish

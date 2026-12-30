@@ -62497,3 +62497,324 @@ fun s p => Program.MakerCurve.ladder (p + 237) (s.readU8 (p + 44)).toUInt64
     k + 429 ≤ List.length x →
       Program.MakerLadderStep.Checked s (Program.MakerCurve.validate (Program.MakerRegionInput.ptr p k) s)
         (Program.MakerShape.Valid x k)
+structure Program.MakerInitClock.Ready (s : LeanSVM.SvmState) (ix : LeanSVM.Ptr) (rt : Program.MakerInitRule.Runtime)
+  (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 4
+fields:
+  Program.MakerInitClock.Ready.image : Program.OwnerImage.BytesAt s ix msg
+  Program.MakerInitClock.Ready.above : s.stackSp.toNat ≤ UInt64.toNat ix
+  Program.MakerInitClock.Ready.room : 704 ≤ s.stackSp.toNat
+  Program.MakerInitClock.Ready.aligned : s.stackSp.toNat % 8 = 0
+  Program.MakerInitClock.Ready.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.MakerInitClock.Ready.slot : s.slot.toNat = rt.slot
+  Program.MakerInitClock.Ready.width : 577 ≤ List.length msg
+constructor:
+  Program.MakerInitClock.Ready.mk {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {rt : Program.MakerInitRule.Runtime}
+    {msg : Venue.Wire.Bytes} (image : Program.OwnerImage.BytesAt s ix msg) (above : s.stackSp.toNat ≤ UInt64.toNat ix)
+    (room : 704 ≤ s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (slot : s.slot.toNat = rt.slot)
+    (width : 577 ≤ List.length msg) : Program.MakerInitClock.Ready s ix rt msg
+@Program.MakerInitClock.read : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {rt : Program.MakerInitRule.Runtime}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerInitClock.Ready s ix rt msg →
+    LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+        LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40 ∧
+        ((Program.MakerClock.stamp s).readU64 (Program.MakerClock.ptr s)).toNat = rt.slot
+def Program.MakerInitClock.current : Program.MakerInitRule.Runtime → Venue.Wire.Bytes → Bool :=
+fun rt msg =>
+  if (Venue.Wire.read msg 537 32 == 0) = true then Venue.Wire.read msg 569 8 == 0
+  else decide (rt.slot < Venue.Wire.read msg 569 8)
+Program.MakerInitClock.checkSlot : ∀ (slot expiry : LeanSVM.Ptr) (key now untilExpiry : Nat),
+  UInt64.toNat slot = now →
+    UInt64.toNat expiry = untilExpiry →
+      (decide (key ≠ 0) && decide (slot < expiry) || !decide (key ≠ 0) && expiry == 0) =
+        if (key == 0) = true then untilExpiry == 0 else decide (now < untilExpiry)
+@Program.MakerInitClock.updater : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {rt : Program.MakerInitRule.Runtime}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerInitClock.Ready s ix rt msg →
+    (Program.MakerCurve.updater (ix + 537) (s.readU64 (ix + 569)) s =
+        if Program.MakerInitClock.current rt msg = true then LeanSVM.SvmStep.ok () (Program.MakerClock.stamp s)
+        else LeanSVM.SvmStep.err 6002 (Program.MakerClock.stamp s)) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40
+def Program.MakerConfigure.keys : Venue.Wire.Bytes → Bool :=
+fun msg =>
+  decide (Venue.Wire.read msg 8 32 ≠ 0) && decide (Venue.Wire.read msg 40 32 ≠ 0) &&
+    decide (Venue.Wire.read msg 72 32 ≠ 0)
+def Program.MakerConfigure.fault : Program.MakerInitRule.Runtime → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun rt msg =>
+  if (!Program.MakerConfigure.keys msg) = true then some 6001
+  else
+    if (!Program.MakerShapeCheck.shape msg 108) = true then some 6004
+    else if (!Program.MakerInitClock.current rt msg) = true then some 6002 else none
+@Program.MakerConfigure.valid : ∀ {rt : Program.MakerInitRule.Runtime} {msg : Venue.Wire.Bytes},
+  577 ≤ List.length msg →
+    List.take 8 msg = Program.MakerInitRule.selector →
+      (Program.MakerConfigure.fault rt msg = none ↔ Program.MakerInitRule.terms rt msg = true)
+def Program.MakerConfigure.tailStep : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun owner book price ix bb pb => do
+  let __do_lift ← LeanSVM.loadU64 ix 569
+  Program.MakerCurve.updater (ix + 537) __do_lift
+  Program.MakerInit.write owner book price ix bb pb
+@Program.MakerConfigure.last : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {rt : Program.MakerInitRule.Runtime} {msg : Venue.Wire.Bytes} {bb pb : UInt8},
+  Program.MakerInitClock.Ready s ix rt msg →
+    Program.MakerConfigure.tailStep owner book price ix bb pb s =
+      if Program.MakerInitClock.current rt msg = true then
+        Program.MakerInit.write owner book price ix bb pb (Program.MakerClock.stamp s)
+      else LeanSVM.SvmStep.err 6002 (Program.MakerClock.stamp s)
+@Program.MakerConfigure.first : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {rt : Program.MakerInitRule.Runtime} {msg : Venue.Wire.Bytes} {bb pb : UInt8},
+  Program.MakerInitClock.Ready s ix rt msg →
+    Program.MakerInit.configure owner book price ix bb pb s =
+      (LeanSVM.SolanaM.require (Program.MakerConfigure.keys msg) 6001 >>= fun __r => do
+          Program.MakerCurve.validate (ix + 108)
+          Program.MakerConfigure.tailStep owner book price ix bb pb)
+        s
+@Program.MakerConfigure.complete : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {rt : Program.MakerInitRule.Runtime} {msg : Venue.Wire.Bytes} {bb pb : UInt8},
+  Program.MakerInitClock.Ready s ix rt msg →
+    Program.MakerInit.configure owner book price ix bb pb s =
+      match Program.MakerConfigure.fault rt msg with
+      | none => Program.MakerInit.write owner book price ix bb pb (Program.MakerClock.stamp s)
+      | some code => LeanSVM.SvmStep.err code (if (code == 6002) = true then Program.MakerClock.stamp s else s)
+@Program.MakerInitSpan.copy : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s q ys →
+    ∀ (n : LeanSVM.Ptr),
+      List.length ys = UInt64.toNat n →
+        UInt64.toNat p + UInt64.toNat n ≤ 2 ^ 64 →
+          UInt64.toNat p + UInt64.toNat n ≤ UInt64.toNat q ∨ UInt64.toNat q + UInt64.toNat n ≤ UInt64.toNat p →
+            ∃ t, LeanSVM.memcpy p q n s = LeanSVM.SvmStep.ok () t ∧ Program.FundChunk.Chunk s t p (UInt64.toNat n) ys
+@Program.MakerInitSpan.append : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes} {i : Nat},
+  Program.FundChunk.Chunk s t p i xs →
+    Program.OwnerImage.BytesAt s q ys →
+      ∀ (n : Nat),
+        List.length ys = n →
+          0 < n →
+            UInt64.toNat p + i + n ≤ 2 ^ 64 →
+              UInt64.toNat p + i + n ≤ UInt64.toNat q ∨ UInt64.toNat q + n ≤ UInt64.toNat p →
+                ∃ u,
+                  LeanSVM.memcpy (p + UInt64.ofNat i) q (UInt64.ofNat n) t = LeanSVM.SvmStep.ok () u ∧
+                    Program.FundChunk.Chunk s u p (i + n) (xs ++ ys)
+@Program.MakerInitSpan.field : ∀ {s t : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {p : LeanSVM.Ptr}
+  {xs : Venue.Wire.Bytes} {i : Nat},
+  Program.FundChunk.Chunk s t p i xs →
+    Program.OwnerImage.BytesAt s ix msg →
+      ∀ (off n : Nat),
+        off + n ≤ List.length msg →
+          UInt64.toNat p + i + n ≤ UInt64.toNat ix →
+            autoParam (0 < n) Program.MakerInitSpan.field._auto_1 →
+              ∃ u,
+                LeanSVM.memcpy (p + UInt64.ofNat i) (ix + UInt64.ofNat off) (UInt64.ofNat n) t =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.FundChunk.Chunk s u p (i + n) (xs ++ Program.MakerInitRule.part msg off n)
+@Program.MakerInitSpan.header : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState) (tag : LeanSVM.Ptr) (bump : UInt8),
+  UInt64.toNat p + 10 ≤ 2 ^ 64 →
+    Program.FundChunk.Chunk s (((s.writeU64 p tag).writeU8 (p + 8) 1).writeU8 (p + 9) bump) p 10
+      (Venue.Wire.encode 8 (UInt64.toNat tag) ++ [1, bump])
+def Program.MakerInitBook.namedHeader : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun p q tag bump => do
+  LeanSVM.storeU64 p 0 tag
+  LeanSVM.storeU8 p 8 1
+  LeanSVM.storeU8 p 9 bump
+  LeanSVM.memcpy (p + 10) q 32
+@Program.MakerInitBook.named : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s q (Venue.Governance.asBytes k) →
+    ∀ (tag : LeanSVM.Ptr) (bump : UInt8),
+      UInt64.toNat p + 42 ≤ 2 ^ 64 →
+        UInt64.toNat q + 32 ≤ UInt64.toNat p →
+          ∃ t,
+            Program.MakerInitBook.namedHeader p q tag bump s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p 42
+                (Venue.Wire.encode 8 (UInt64.toNat tag) ++ [1, bump] ++ Venue.Governance.asBytes k)
+def Program.MakerInitBook.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun p q ix bb => do
+  Program.MakerInitBook.namedHeader p q 16020779810598494841 bb
+  LeanSVM.memcpy (p + 42) (ix + 40) 64
+  LeanSVM.memcpy (p + 106) (ix + 8) 32
+  LeanSVM.memcpy (p + 138) (ix + 104) 4
+  LeanSVM.memcpy (p + 142) (ix + 537) 40
+  LeanSVM.storeU64 p 182 1
+  LeanSVM.memcpy (p + 190) (ix + 108) 429
+@Program.MakerInitBook.written : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {who : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {p q : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s q (Venue.Governance.asBytes who.account.key) →
+    Program.OwnerImage.BytesAt s ix msg →
+      577 ≤ List.length msg →
+        UInt64.toNat q + 32 ≤ UInt64.toNat p →
+          UInt64.toNat p + 619 ≤ UInt64.toNat ix →
+            ∀ (bb : UInt8),
+              ∃ t,
+                Program.MakerInitBook.save p q ix bb s = LeanSVM.SvmStep.ok () t ∧
+                  Program.FundChunk.Chunk s t p 619 (Program.MakerInitRule.bookData who msg bb)
+@Program.MakerInitPrice.freshTail : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p (List.replicate 82 0) →
+    Program.FundChunk.Chunk s t p 42 xs → Program.FundChunk.Chunk s t p 82 (xs ++ List.replicate 40 0)
+@Program.MakerInitPrice.written : ∀ {s : LeanSVM.SvmState} {b : Venue.CashWire.Raw} {p q : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s q (Venue.Governance.asBytes b.account.key) →
+    Program.OwnerImage.BytesAt s p (List.replicate 82 0) →
+      UInt64.toNat q + 32 ≤ UInt64.toNat p →
+        ∀ (pb : UInt8),
+          ∃ t,
+            Program.MakerInitBook.namedHeader p q 5415337016868956978 pb s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p 82 (Program.MakerInitRule.priceData b pb)
+def Program.MakerInitEvent.body : Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun b data =>
+  Venue.Wire.encode 8 (UInt64.toNat 898350249500123949) ++ [1] ++ Venue.Governance.asBytes b.account.key ++
+            Program.MakerInitRule.part data 42 96 ++
+          Program.MakerInitRule.part data 10 32 ++
+        Program.MakerInitRule.part data 182 8 ++
+      Program.MakerInitRule.part data 142 40 ++
+    Program.MakerInitRule.part data 190 429
+Program.MakerInitEvent.fields : ∀ (h k m id updater shape : Venue.Wire.Bytes),
+  List.length h = 10 →
+    List.length k = 32 →
+      List.length m = 96 →
+        List.length id = 4 →
+          List.length updater = 40 →
+            List.length shape = 429 →
+              have row := h ++ k ++ m ++ id ++ updater ++ Venue.Wire.encode 8 1 ++ shape;
+              Program.MakerInitRule.part row 42 96 = m ∧
+                Program.MakerInitRule.part row 10 32 = k ∧
+                  Program.MakerInitRule.part row 182 8 = Venue.Wire.encode 8 1 ∧
+                    Program.MakerInitRule.part row 142 40 = updater ∧ Program.MakerInitRule.part row 190 429 = shape
+@Program.MakerInitEvent.payload : ∀ {msg : Venue.Wire.Bytes} (who b : Venue.CashWire.Raw) (bb : UInt8),
+  577 ≤ List.length msg →
+    Program.MakerInitEvent.body b (Program.MakerInitRule.bookData who msg bb) =
+      Program.MakerInitRule.configured who b msg
+@[reducible] def Program.MakerInitEmit.tag : LeanSVM.Ptr :=
+898350249500123949
+@[reducible] def Program.MakerInitEmit.pos : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 664
+def Program.MakerInitEmit.start : LeanSVM.SolanaM LeanSVM.Ptr :=
+do
+  let p ← LeanSVM.stackAlloc 664
+  LeanSVM.storeU64 p 0 (p + 16)
+  LeanSVM.storeU64 p 8 646
+  LeanSVM.storeU64 (p + 16) 0 Program.MakerInitEmit.tag
+  LeanSVM.storeU8 (p + 16) 8 1
+  pure p
+@Program.MakerInitEmit.head : ∀ {s : LeanSVM.SvmState},
+  664 ≤ s.stackSp.toNat →
+    ∃ t,
+      Program.MakerInitEmit.start s = LeanSVM.SvmStep.ok (Program.MakerInitEmit.pos s) t ∧
+        Program.FundBuffer.Prefix 664 s t (Program.MakerInitEmit.pos s)
+          (Program.EventBuffer.descriptor (Program.MakerInitEmit.pos s) 646 ++
+              Venue.Wire.encode 8 (UInt64.toNat Program.MakerInitEmit.tag) ++
+            [1])
+          9
+@Program.MakerInitEmit.run : ∀ {s : LeanSVM.SvmState} {book : LeanSVM.Ptr} {who b : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {bb : UInt8},
+  577 ≤ List.length msg →
+    664 ≤ s.stackSp.toNat →
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr book) (Venue.Governance.asBytes b.account.key) →
+        Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr book) (Program.MakerInitRule.bookData who msg bb) →
+          ∃ t,
+            Program.MakerInit.emit book s = LeanSVM.SvmStep.ok () t ∧
+              Program.GovernEmit.Emits s t (Program.MakerInitRule.configured who b msg)
+structure Program.MakerInitWrite.Input (s : LeanSVM.SvmState) (owner book price ix : LeanSVM.Ptr)
+  (who b : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.MakerInitWrite.Input.ownerKey : Program.OwnerImage.BytesAt s (Program.MakerDynamic.name owner)
+      (Venue.Governance.asBytes who.account.key)
+  Program.MakerInitWrite.Input.bookKey : Program.OwnerImage.BytesAt s (Program.MakerDynamic.name book)
+      (Venue.Governance.asBytes b.account.key)
+  Program.MakerInitWrite.Input.zero : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data price)
+      (List.replicate 82 0)
+  Program.MakerInitWrite.Input.signed : Program.OwnerImage.BytesAt s ix msg
+  Program.MakerInitWrite.Input.width : 577 ≤ List.length msg
+  Program.MakerInitWrite.Input.room : 664 ≤ s.stackSp.toNat
+  Program.MakerInitWrite.Input.above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.name book)
+  Program.MakerInitWrite.Input.before : UInt64.toNat (Program.MakerDynamic.name owner) + 32 ≤
+      UInt64.toNat (Program.MakerDynamic.data book)
+  Program.MakerInitWrite.Input.keyBefore : UInt64.toNat (Program.MakerDynamic.name book) + 32 ≤
+      UInt64.toNat (Program.MakerDynamic.data book)
+  Program.MakerInitWrite.Input.apart : UInt64.toNat (Program.MakerDynamic.data book) + 619 ≤
+      UInt64.toNat (Program.MakerDynamic.data price)
+  Program.MakerInitWrite.Input.after : UInt64.toNat (Program.MakerDynamic.data price) + 82 ≤ UInt64.toNat ix
+constructor:
+  Program.MakerInitWrite.Input.mk {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+    {who b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes}
+    (ownerKey :
+      Program.OwnerImage.BytesAt s (Program.MakerDynamic.name owner) (Venue.Governance.asBytes who.account.key))
+    (bookKey : Program.OwnerImage.BytesAt s (Program.MakerDynamic.name book) (Venue.Governance.asBytes b.account.key))
+    (zero : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data price) (List.replicate 82 0))
+    (signed : Program.OwnerImage.BytesAt s ix msg) (width : 577 ≤ List.length msg) (room : 664 ≤ s.stackSp.toNat)
+    (above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.name book))
+    (before : UInt64.toNat (Program.MakerDynamic.name owner) + 32 ≤ UInt64.toNat (Program.MakerDynamic.data book))
+    (keyBefore : UInt64.toNat (Program.MakerDynamic.name book) + 32 ≤ UInt64.toNat (Program.MakerDynamic.data book))
+    (apart : UInt64.toNat (Program.MakerDynamic.data book) + 619 ≤ UInt64.toNat (Program.MakerDynamic.data price))
+    (after : UInt64.toNat (Program.MakerDynamic.data price) + 82 ≤ UInt64.toNat ix) :
+    Program.MakerInitWrite.Input s owner book price ix who b msg
+structure Program.MakerInitWrite.Result (s t : LeanSVM.SvmState) (book price : LeanSVM.Ptr) (who b : Venue.CashWire.Raw)
+  (msg : Venue.Wire.Bytes) (bb pb : UInt8) : Prop
+number of parameters: 9
+fields:
+  Program.MakerInitWrite.Result.image : Program.OwnerImage.BytesAt t (Program.MakerDynamic.data book)
+      (Program.MakerInitRule.bookData who msg bb)
+  Program.MakerInitWrite.Result.priceImage : Program.OwnerImage.BytesAt t (Program.MakerDynamic.data price)
+      (Program.MakerInitRule.priceData b pb)
+  Program.MakerInitWrite.Result.eventLog : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.MakerInitRule.configured who b msg])
+  Program.MakerInitWrite.Result.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data book) 619 j →
+          ¬LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data price) 82 j → t.mem j = s.mem j
+constructor:
+  Program.MakerInitWrite.Result.mk {s t : LeanSVM.SvmState} {book price : LeanSVM.Ptr} {who b : Venue.CashWire.Raw}
+    {msg : Venue.Wire.Bytes} {bb pb : UInt8}
+    (image : Program.OwnerImage.BytesAt t (Program.MakerDynamic.data book) (Program.MakerInitRule.bookData who msg bb))
+    (priceImage : Program.OwnerImage.BytesAt t (Program.MakerDynamic.data price) (Program.MakerInitRule.priceData b pb))
+    (eventLog :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.MakerInitRule.configured who b msg]))
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data book) 619 j →
+            ¬LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data price) 82 j → t.mem j = s.mem j) :
+    Program.MakerInitWrite.Result s t book price who b msg bb pb
+@Program.MakerInitWrite.splitWrite : ∀ {owner book price ix : LeanSVM.Ptr} {bb pb : UInt8},
+  Program.MakerInit.write owner book price ix bb pb = do
+    Program.MakerInitBook.save (Program.MakerDynamic.data book) (Program.MakerDynamic.name owner) ix bb
+    Program.MakerInitBook.namedHeader (Program.MakerDynamic.data price) (Program.MakerDynamic.name book)
+        5415337016868956978 pb
+    Program.MakerInit.emit book
+@Program.MakerInitWrite.committed : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {who b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerInitWrite.Input s owner book price ix who b msg →
+    ∀ (bb pb : UInt8),
+      ∃ t,
+        Program.MakerInit.write owner book price ix bb pb s = LeanSVM.SvmStep.ok () t ∧
+          Program.MakerInitWrite.Result s t book price who b msg bb pb
+@Program.MakerInitFinish.inputs : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {rt : Program.MakerInitRule.Runtime} {who b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerInitClock.Ready s ix rt msg →
+    Program.MakerInitWrite.Input s owner book price ix who b msg →
+      s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.name owner) →
+        Program.MakerInitWrite.Input (Program.MakerClock.stamp s) owner book price ix who b msg
+@Program.MakerInitFinish.success : ∀ {s : LeanSVM.SvmState} {owner book price ix : LeanSVM.Ptr}
+  {rt : Program.MakerInitRule.Runtime} {who b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerInitClock.Ready s ix rt msg →
+    Program.MakerInitRule.terms rt msg = true →
+      s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.name owner) →
+        ∀ (bb pb : UInt8),
+          Program.MakerInitWrite.Input s owner book price ix who b msg →
+            ∃ t,
+              Program.MakerInit.configure owner book price ix bb pb s = LeanSVM.SvmStep.ok () t ∧
+                Program.MakerInitWrite.Result s t book price who b msg bb pb ∧
+                  Program.MakerShape.Valid (Program.MakerInitRule.bookData who msg bb) 190
+@Program.MakerInitFinish.refused : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {rt : Program.MakerInitRule.Runtime}
+  {msg : Venue.Wire.Bytes},
+  Program.MakerInitClock.Ready s ix rt msg →
+    List.take 8 msg = Program.MakerInitRule.selector →
+      Program.MakerInitRule.terms rt msg ≠ true →
+        ∀ (owner book price : LeanSVM.Ptr) (bb pb : UInt8),
+          ∃ code t,
+            Program.MakerInit.configure owner book price ix bb pb s = LeanSVM.SvmStep.err code t ∧
+              Program.MakerConfigure.fault rt msg = some code ∧
+                Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                  (∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j) ∧
+                    Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code t) = s

@@ -445,7 +445,10 @@ run_cmd do
             `MakerShapeWire,`MakerInitImage,`MakerRegionPrice,
             `MakerRegionStep,`MakerRegionRule,`MakerRegionInput,
             `MakerLadderStep,`MakerLadder,`MakerShapeRead,
-            `MakerShapeFull].contains mod do continue
+            `MakerShapeFull,
+            `MakerInitClock,`MakerConfigure,`MakerInitSpan,
+            `MakerInitBook,`MakerInitPrice,`MakerInitEvent,
+            `MakerInitEmit,`MakerInitWrite,`MakerInitFinish].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2688,5 +2691,17 @@ run_cmd do
       ``Program.MakerShapeRead.byteAt,``Program.MakerShapeRead.shift,
       ``Program.MakerShapeRead.target,``Program.MakerShapeRead.guard,
       ``Program.MakerShapeFull.runShape,``Program.MakerShapeFull.both,
-      ``Program.MakerShapeFull.complete] do
+      ``Program.MakerShapeFull.complete,
+      ``Program.MakerInitClock.read,``Program.MakerInitClock.checkSlot,
+      ``Program.MakerInitClock.updater,``Program.MakerConfigure.valid,
+      ``Program.MakerConfigure.last,``Program.MakerConfigure.first,
+      ``Program.MakerConfigure.complete,``Program.MakerInitSpan.copy,
+      ``Program.MakerInitSpan.append,``Program.MakerInitSpan.field,
+      ``Program.MakerInitSpan.header,``Program.MakerInitBook.named,
+      ``Program.MakerInitBook.written,``Program.MakerInitPrice.freshTail,
+      ``Program.MakerInitPrice.written,``Program.MakerInitEvent.fields,
+      ``Program.MakerInitEvent.payload,``Program.MakerInitEmit.head,
+      ``Program.MakerInitEmit.run,``Program.MakerInitWrite.splitWrite,
+      ``Program.MakerInitWrite.committed,``Program.MakerInitFinish.inputs,
+      ``Program.MakerInitFinish.success,``Program.MakerInitFinish.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
