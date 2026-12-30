@@ -747,7 +747,10 @@ run_cmd do
             `PackedPrior,`PackedApproval,
             `PlacementPreview,`PlacementFunding,`PlacementCharge,
             `PlacementExtras,`PlacementTable,`PlacementVisits,
-            `PlacementFinish].contains mod do continue
+            `PlacementFinish,
+            `PlacementSlot,`PlacementSlotResult,`PlacementPosting,
+            `PlacementFundedSlot,`PlacementFirst,`PlacementRecord,
+            `PlacementBooked].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4419,5 +4422,12 @@ run_cmd do
       ``Program.PlacementCharge.exactQuote,``Program.PlacementCharge.funded,
       ``Program.PlacementTable.position,``Program.PlacementTable.result,
       ``Program.PlacementVisits.consume,``Program.PlacementVisits.complete,
-      ``Program.PlacementFinish.packed,``Program.PlacementFinish.individual] do
+      ``Program.PlacementFinish.packed,``Program.PlacementFinish.individual,
+      ``Program.PlacementSlotResult.capacity,``Program.PlacementSlotResult.result,
+      ``Program.PlacementSlotResult.stored,``Program.PlacementFundedSlot.narrow,
+      ``Program.PlacementFundedSlot.diff,``Program.PlacementFundedSlot.applyQuote,
+      ``Program.PlacementFirst.build,``Program.PlacementFirst.created,
+      ``Program.PlacementRecord.clear,``Program.PlacementRecord.result,
+      ``Program.PlacementBooked.retained,``Program.PlacementBooked.continued,
+      ``Program.PlacementBooked.outcome,``Program.PlacementBooked.admitted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -102483,3 +102483,202 @@ fun msg rec legacy => Venue.CashWire.key rec 10 :: if Program.CrossApproval.revi
     UInt64.toNat n ≤ 64 →
       ((∃ t, Program.PlaceExit.finish m r false (Program.PlacementExtras.complete n 0) u = LeanSVM.SvmStep.ok () t) ↔
         n = 0 ∧ Program.PlaceOutcome.Available margin record)
+def Program.PlacementSlot.change : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun slot previous held total isolated opening => do
+  let orders ← LeanSVM.loadU32 slot 92
+  Program.RestingCalc.capacity isolated opening orders
+  let before ← LeanSVM.loadU64 slot 84
+  let reserved ← Program.RestingCalc.move before previous held 6013
+  let count ← Program.RestingCalc.count orders opening false
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    LeanSVM.storeU64 slot 84 reserved
+    LeanSVM.storeU32 slot 92 count.toUInt32
+  if isolated = true then do
+      let __r ← LeanSVM.SolanaM.require (reserved == total) 6013
+      __do_jp __r
+    else __do_jp ()
+def Program.PlacementSlotResult.store : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p reserved count => (s.writeU64 (p + 84) reserved).writeU32 (p + 92) (UInt64.toUInt32 count)
+def Program.PlacementSlotResult.Success : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s p previous held total isolated opening amount count =>
+  have n := (s.readU32 (p + 92)).toNat;
+  have before := (s.readU64 (p + 84)).toNat;
+  (isolated = true → opening = true → n < 32) ∧
+    UInt64.toNat previous ≤ before ∧
+      UInt64.toNat amount + UInt64.toNat previous = before + UInt64.toNat held ∧
+        UInt64.toNat count = n + Program.RestingSlot.bit opening ∧
+          UInt64.toNat count < 2 ^ 32 ∧ (isolated = true → amount = total)
+@Program.PlacementSlotResult.capacity : ∀ {s t : LeanSVM.SvmState} {isolated opening : Bool} {n : UInt32},
+  Program.RestingCalc.capacity isolated opening n s = LeanSVM.SvmStep.ok () t ↔
+    (isolated = true → opening = true → n.toNat < 32) ∧ t = s
+@Program.PlacementSlotResult.result : ∀ {s t : LeanSVM.SvmState} {p previous held total : LeanSVM.Ptr}
+  {isolated opening : Bool},
+  Program.PlacementSlot.change p previous held total isolated opening s = LeanSVM.SvmStep.ok () t ↔
+    ∃ amount count,
+      Program.PlacementSlotResult.Success s p previous held total isolated opening amount count ∧
+        t = Program.PlacementSlotResult.store s p amount count
+@Program.PlacementSlotResult.stored : ∀ {s t : LeanSVM.SvmState} {p previous held total : LeanSVM.Ptr}
+  {isolated opening : Bool},
+  UInt64.toNat p + 96 ≤ 2 ^ 64 →
+    Program.PlacementSlot.change p previous held total isolated opening s = LeanSVM.SvmStep.ok () t →
+      (t.readU64 (p + 84)).toNat + UInt64.toNat previous = (s.readU64 (p + 84)).toNat + UInt64.toNat held ∧
+        (t.readU32 (p + 92)).toNat = (s.readU32 (p + 92)).toNat + Program.RestingSlot.bit opening ∧
+          (isolated = true → t.readU64 (p + 84) = total) ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+              ∀ (z : LeanSVM.Ptr),
+                UInt64.toNat z < UInt64.toNat p + 84 ∨ UInt64.toNat p + 96 ≤ UInt64.toNat z → t.mem z = s.mem z
+def Program.PlacementPosting.first : LeanSVM.Ptr → UInt32 → LeanSVM.SolanaM Unit :=
+fun ma market =>
+  have p := ma + 154;
+  do
+  LeanSVM.storeU32 p 0 market
+  LeanSVM.storeU64 p 4 0
+  LeanSVM.storeU64 p 12 0
+  LeanSVM.storeU64 p 20 0
+  LeanSVM.storeU64 p 28 0
+  LeanSVM.storeU64 p 36 0
+  LeanSVM.storeU64 p 44 0
+  LeanSVM.storeU64 p 52 0
+  LeanSVM.storeU64 p 60 0
+  LeanSVM.storeU64 p 68 0
+  LeanSVM.storeU64 p 76 1
+  LeanSVM.storeU64 p 84 0
+  LeanSVM.storeU32 p 92 0
+  LeanSVM.storeU64 p 96 0
+  LeanSVM.storeU32 ma 150 1
+def Program.PlacementPosting.record : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r slot => do
+  let live ← LeanSVM.loadU32 slot 92
+  LeanSVM.storeU8 r 81 (if (live == 0) = true then 0 else 2)
+  LeanSVM.memset (r + 82) 0 26
+def Program.PlacementPosting.book : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun ma r slot previous held total packed opening complete => do
+  Program.PlacementSlot.change slot previous held total packed opening
+  Program.PlaceExit.finish ma r packed complete
+  if packed = true then Program.PlacementPosting.record r slot else LeanSVM.storeU64 ma 91 total
+def Program.PlacementPosting.write : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Bool → LeanSVM.SolanaM Unit :=
+fun dst ix margin r signer id gen revision risk total bump packed =>
+  have index := id &&& 15;
+  have __do_jp := fun __r =>
+    have row := if packed = true then dst + 109 + 390 * index else dst;
+    Program.PlaceNotify.persist row ix margin (r + 10) signer id gen revision risk total bump packed;
+  if packed = true then do
+    let __r ← Program.PlaceRow.mark dst index true
+    __do_jp __r
+  else __do_jp ()
+def Program.PlacementFundedSlot.word : Int → LeanSVM.Ptr :=
+fun n => UInt64.ofNat n.toNat
+@Program.PlacementFundedSlot.narrow : ∀ {n : Int},
+  0 ≤ n → n < 2 ^ 64 → ↑(UInt64.toNat (Program.PlacementFundedSlot.word n)) = n
+@Program.PlacementFundedSlot.diff : ∀ {a b : LeanSVM.Ptr},
+  UInt64.toNat b ≤ UInt64.toNat a → UInt64.toNat (a - b) = UInt64.toNat a - UInt64.toNat b
+@Program.PlacementFundedSlot.applyQuote : ∀ {s : LeanSVM.SvmState} {p aggregate siblings : LeanSVM.Ptr}
+  {isolated opening : Bool} {msg : Venue.Wire.Bytes} {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {cash risk next : Int} {restricted : Bool},
+  Program.PlacementCharge.quote msg cash (↑(UInt64.toNat siblings)) pre post x restricted = some (risk, next) →
+    UInt64.toNat p + 96 ≤ 2 ^ 64 →
+      (s.readU64 (p + 84)).toNat ≤ UInt64.toNat aggregate →
+        UInt64.toNat aggregate ≤ (s.readU64 (p + 84)).toNat + UInt64.toNat siblings →
+          (isolated = true → s.readU64 (p + 84) = aggregate) →
+            (isolated = true → opening = true → (s.readU32 (p + 92)).toNat < 32) →
+              (s.readU32 (p + 92)).toNat + Program.RestingSlot.bit opening < 2 ^ 32 →
+                UInt64.toNat siblings ≤ UInt64.toNat aggregate →
+                  have old := aggregate - siblings;
+                  have total := Program.PlacementFundedSlot.word next;
+                  have held := total - siblings;
+                  ↑(UInt64.toNat held) = risk + Program.PlacementCharge.fee msg ∧
+                    ↑(UInt64.toNat total) = next ∧
+                      ∃ t,
+                        Program.PlacementSlot.change p old held total isolated opening s = LeanSVM.SvmStep.ok () t ∧
+                          (t.readU64 (p + 84)).toNat ≤ UInt64.toNat total
+def Program.PlacementFirst.image : LeanSVM.SvmState → LeanSVM.Ptr → UInt32 → LeanSVM.SvmState :=
+fun s ma market => Program.OwnerFresh.metadata (Program.OwnerFresh.fresh s (ma + 154) market) ma (ma + 154) 0
+@Program.PlacementFirst.build : ∀ {s : LeanSVM.SvmState} {ma : LeanSVM.Ptr} {market : UInt32},
+  Program.PlacementPosting.first ma market s = LeanSVM.SvmStep.ok () (Program.PlacementFirst.image s ma market)
+@Program.PlacementFirst.created : ∀ {s : LeanSVM.SvmState} {ma : LeanSVM.Ptr} {market : UInt32},
+  UInt64.toNat ma + 1698 ≤ 2 ^ 64 →
+    ∃ t,
+      Program.PlacementPosting.first ma market s = LeanSVM.SvmStep.ok () t ∧
+        Program.OwnerFresh.Empty t (ma + 154) market ∧
+          t.readU32 (ma + 150) = 1 ∧
+            t.readU64 (ma + 154 + 96) = 0 ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                ∀ (z : LeanSVM.Ptr),
+                  UInt64.toNat z < UInt64.toNat ma + 150 ∨ UInt64.toNat ma + 258 ≤ UInt64.toNat z → t.mem z = s.mem z
+def Program.PlacementRecord.flag : LeanSVM.SvmState → LeanSVM.Ptr → UInt8 :=
+fun s p => if (s.readU32 (p + 92) == 0) = true then 0 else 2
+Program.PlacementRecord.clear : ∀ (p : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  p ≠ 0 →
+    UInt64.toNat p + 26 ≤ 2 ^ 64 →
+      ∃ t, LeanSVM.memset p 0 26 s = LeanSVM.SvmStep.ok () t ∧ Program.FundChunk.Chunk s t p 26 (List.replicate 26 0)
+@Program.PlacementRecord.result : ∀ {s : LeanSVM.SvmState} {r p : LeanSVM.Ptr},
+  UInt64.toNat r + 124 ≤ 2 ^ 64 →
+    ∃ t,
+      Program.PlacementPosting.record r p s = LeanSVM.SvmStep.ok () t ∧
+        Program.FundChunk.Chunk s t (r + 81) 27 (Program.PlacementRecord.flag s p :: List.replicate 26 0)
+structure Program.PlacementBooked.Layout (m r p : LeanSVM.Ptr) (ma rec : Venue.Wire.Bytes) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementBooked.Layout.fits : UInt64.toNat p + 96 ≤ 2 ^ 64
+  Program.PlacementBooked.Layout.afterMa : UInt64.toNat m + List.length ma ≤ UInt64.toNat p
+  Program.PlacementBooked.Layout.apart : UInt64.toNat p + 96 ≤ UInt64.toNat r ∨
+      UInt64.toNat r + List.length rec ≤ UInt64.toNat p
+constructor:
+  Program.PlacementBooked.Layout.mk {m r p : LeanSVM.Ptr} {ma rec : Venue.Wire.Bytes}
+    (fits : UInt64.toNat p + 96 ≤ 2 ^ 64) (afterMa : UInt64.toNat m + List.length ma ≤ UInt64.toNat p)
+    (apart : UInt64.toNat p + 96 ≤ UInt64.toNat r ∨ UInt64.toNat r + List.length rec ≤ UInt64.toNat p) :
+    Program.PlacementBooked.Layout m r p ma rec
+@Program.PlacementBooked.retained : ∀ {s u : LeanSVM.SvmState} {p previous held total : LeanSVM.Ptr}
+  {packed opening : Bool} {q : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s q xs →
+    UInt64.toNat p + 96 ≤ 2 ^ 64 →
+      UInt64.toNat p + 96 ≤ UInt64.toNat q ∨ UInt64.toNat q + List.length xs ≤ UInt64.toNat p →
+        Program.PlacementSlot.change p previous held total packed opening s = LeanSVM.SvmStep.ok () u →
+          Program.FundBuffer.Source u q xs
+@Program.PlacementBooked.continued : ∀ {s u : LeanSVM.SvmState} {m r p previous held total : LeanSVM.Ptr}
+  {ma rec : Venue.Wire.Bytes} {packed opening : Bool},
+  Program.PlaceStages.Inputs s m r ma rec →
+    Program.PlacementBooked.Layout m r p ma rec →
+      Program.PlacementSlot.change p previous held total packed opening s = LeanSVM.SvmStep.ok () u →
+        Program.PlaceStages.Inputs u m r ma rec
+def Program.PlacementBooked.Last : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun u t m r p total packed =>
+  if packed = true then
+    Program.FundChunk.Chunk u t (r + 81) 27 (Program.PlacementRecord.flag u p :: List.replicate 26 0)
+  else Program.FundChunk.Chunk u t (m + 91) 8 (Venue.Wire.encode 8 (UInt64.toNat total))
+@Program.PlacementBooked.outcome : ∀ {s u : LeanSVM.SvmState} {m r p previous held total : LeanSVM.Ptr}
+  {ma rec : Venue.Wire.Bytes} {packed opening : Bool},
+  Program.PlaceStages.Inputs s m r ma rec →
+    Program.PlacementBooked.Layout m r p ma rec →
+      Program.PlacementSlot.change p previous held total packed opening s = LeanSVM.SvmStep.ok () u →
+        ∀ (complete : Bool),
+          have op := Program.PlacementPosting.book m r p previous held total packed opening complete s;
+          match Program.PlaceOutcome.Expected packed complete ma rec with
+          | none =>
+            ∃ v t,
+              op = LeanSVM.SvmStep.ok () t ∧
+                Program.PlaceOutcome.Updated u v m r packed ma rec ∧ Program.PlacementBooked.Last v t m r p total packed
+          | some code =>
+            ∃ t,
+              op = LeanSVM.SvmStep.err code t ∧
+                Program.OwnerReceipt.visible s op = s ∧
+                  Program.OwnerEvents.traceOf t =
+                    Program.OwnerEvents.traceOf
+                      (Program.OwnerTriple.logged s (Program.PlaceOutcome.attempted packed rec))
+@Program.PlacementBooked.admitted : ∀ {s : LeanSVM.SvmState} {m r p previous held total : LeanSVM.Ptr}
+  {ma rec : Venue.Wire.Bytes} {packed opening complete : Bool},
+  Program.PlaceStages.Inputs s m r ma rec →
+    Program.PlacementBooked.Layout m r p ma rec →
+      ((∃ t,
+          Program.PlacementPosting.book m r p previous held total packed opening complete s = LeanSVM.SvmStep.ok () t) ↔
+        (∃ a n, Program.PlacementSlotResult.Success s p previous held total packed opening a n) ∧
+          complete = true ∧ Program.PlaceOutcome.Available ma rec)

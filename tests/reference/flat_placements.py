@@ -1,7 +1,8 @@
 """Independent projection for the signed flat placement fixtures.
 
-The fixture authenticates fixed accounts and supplies the legacy PDA. No
-other open orders, tick memberships, funding balances or portfolio markets.
+The fixture authenticates fixed accounts and supplies the legacy PDA.
+Other orders may reserve funds in the same market. No tick memberships,
+funding balances or other portfolio markets.
 Only the original bank, clock and instruction enter this calculation.
 """
 from base64 import b64decode, b64encode
@@ -89,6 +90,13 @@ def placement(bank, instruction, slot, now, legacy):
     prior = dst[off:off+390]
     previous = 201 + 44*read(prior, 197, 4)
     old_rev = read(prior, previous+8)
+    if packed and not rev and any(prior):
+        # A newer ID reuses the terminal row at the same address.
+        assert prior[:8] == tag("account:RestingOrder") and prior[8] == 7 and prior[9:42] == dst[9:42]
+        assert prior[50:82] == financial and not read(dst, 107, 2) & (1 << index)
+        assert prior[previous+56] in (2, 3, 4) and 64 <= read(prior, 42) < ident
+        assert read(prior, 42) % 64 == ident % 64
+        old_rev = 0
     slots = read(ma, 150, 4)
     assert slots <= 1
     if read(ma, 154+96*slots) or rev != old_rev:
@@ -116,24 +124,32 @@ def placement(bank, instruction, slot, now, legacy):
         assert len(pos) == 157 and pos[10:42] == margin and not any(pos[57:129])
         cash = read(pos, 45)
         held = read(pos, 137)
-        assert rec[81] == (2 if rev else 0) and read(pos, 129) == 1
+        orders = read(pos, 145, 4)
+        assert rec[81] == (2 if orders else 0) and read(pos, 129) == 1
     else:
-        assert financial == margin and slots == int(bool(rev))
-        assert not slots or not any(ma[158:230])
+        assert financial == margin and (not rev or slots)
+        assert not slots or (not any(ma[158:230]) and read(ma, 154, 4) == market)
         cash, held = read(ma, 83), read(ma, 91)
+        orders = read(ma, 246, 4) if slots else 0
+        assert held == (read(ma, 238) if slots else 0)
     allowed = actor == ma[42:74] or (actor == ma[109:141] and ma[149] & 1
                                    and now < read(ma, 141, signed=True))
     if not (allowed and genesis == signing[42:74] and schema == version == read(signing, 74, 2) == 7
             and market == read(listing, 42, 4) and expected_ma == seq and expected_record == current
             and generation == 1 and nonce == next_nonce and slot < expires and now < until):
         return reject(6025)
-    assert held == (read(prior, previous+40) + read(prior, previous+48) if rev else 0)
-    # Flat prior, no siblings. Marked PnL on opening equals signed size times mark minus cost.
+    if packed and not rev and orders >= 32:
+        return reject(6011)
+    assert not rev or orders > 0
+    prior_hold = read(prior, previous+40) + read(prior, previous+48) if rev else 0
+    assert prior_hold <= held
+    siblings = held - prior_hold
+    # Flat prior. Marked PnL on opening equals signed size times mark minus cost.
     mark = Fraction(read(risk, 135, 16), 10**6)
     loss = (Fraction(limit, 10**6)-mark) * (qty if buy else -qty)
     im = ceil(qty * mark * Fraction(read(risk, 177, 2), 10000))
     reserved_risk = im + max(0, ceil(loss))
-    total = reserved_risk + fee
+    total = siblings + reserved_risk + fee
     if reduce or not fee or risk[213] or cash < total:
         return reject(6012)
     exit_input = (packed, not extras, bytes(ma[:109] + rec), reserved_risk, total)
@@ -152,12 +168,12 @@ def placement(bank, instruction, slot, now, legacy):
     struct.pack_into("<Q", ma, 101, seq+1)
     struct.pack_into("<QQ", rec, 108, current+1, next_nonce+1)
     if packed:
-        struct.pack_into("<QI", pos, 137, total, 1)
+        struct.pack_into("<QI", pos, 137, total, orders + int(not rev))
         rec[81] = 2
     else:
         struct.pack_into("<Q", ma, 91, total)
         struct.pack_into("<II", ma, 150, 1, market)
-        struct.pack_into("<QQIQ", ma, 230, 1, total, 1, 0)
+        struct.pack_into("<QQIQ", ma, 230, 1, total, orders + int(not rev), 0)
     terms = struct.pack("<4?QBQQQq", buy, explicit, partial, reduce, limit, trigger, trigger_price,
                         all_in, expires, until)
     tail = struct.pack("<7QB", generation, rev+1, qty, reserved_risk, qty, reserved_risk, fee, 1)

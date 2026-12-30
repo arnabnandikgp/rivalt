@@ -108,6 +108,12 @@ const snapshots = {
 const cases = [
   ...Object.keys(snapshots),
   "replace",
+  "siblings",
+  "siblings short",
+  "full pages",
+  "reuse 2",
+  "reuse 3",
+  "reuse 4",
   "delegated",
   "no trade",
   "expired grant",
@@ -159,41 +165,33 @@ for (const packed of [false, true]) {
     if (
       !packed &&
       (label.startsWith("location ") ||
+        label.startsWith("reuse ") ||
+        label === "full pages" ||
         label === "no witness" ||
         label === "no position")
     )
       continue;
-    const offset = label.startsWith("location ") ? Number(label.slice(9)) : 0;
-    const number = Math.floor(offset / 16);
-    const id = BigInt(64 + offset);
-    const [legacy, legacyBump] = await pda(
-      "resting",
-      bytes(margin),
-      Uint8Array.of(Number(id), 0, 0, 0, 0, 0, 0, 0),
-    );
-    const [order, ob] = packed
-      ? await pda(
-          "orders_v1",
-          bytes(margin),
-          bytes(position),
-          Uint8Array.of(number),
-        )
-      : [legacy, legacyBump];
+    const reuse = label.startsWith("reuse ");
+    const siblings = label.startsWith("siblings");
+    const fillPages = label === "full pages";
     const delegated = ["delegated", "expired grant", "no trade"].includes(
       label,
     );
     const signer = delegated ? delegate : owner;
-    const cash =
-      label === "unfunded"
-        ? 0n
-        : label === "exact cash"
-          ? 11n
-          : label === "cash minus one"
-            ? 10n
-            : 100n;
+    const cash = fillPages
+      ? 500n
+      : label === "siblings short"
+        ? 31n
+        : label === "unfunded"
+          ? 0n
+          : label === "exact cash"
+            ? 11n
+            : label === "cash minus one"
+              ? 10n
+              : 100n;
     const sequence = label === "counter end" ? max : 4n,
       nonce = label === "nonce end" ? max : 0n;
-    const parentSeq = label === "parent end" ? max : 1n;
+    const parentSeq = label === "parent end" ? max : reuse ? 2n : 1n;
     const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
     svm.addProgram(clearing, elf);
     for (const actor of [payer, owner, delegate])
@@ -375,32 +373,119 @@ for (const packed of [false, true]) {
           fundedRemainder: 0n,
         }),
       );
-      put(
-        order,
-        pad(
-          c.getOrderPageEncoder().encode({
-            format: 1,
-            bump: ob,
-            margin,
-            financial,
-            payer: owner.address,
-            number,
-            active: 0,
-          }),
-          6349,
-        ),
-      );
-    } else {
-      const initial = Buffer.alloc(390);
-      initial.set(c.RESTING_ORDER_DISCRIMINATOR);
-      initial[8] = 7;
-      initial[9] = ob;
-      initial.set(bytes(margin), 10);
-      initial.writeBigUInt64LE(id, 42);
-      put(order, initial);
     }
-    const rounds = label === "replace" ? 3 : 1;
+    // Keep the same bank across the whole history. Prepare each address
+    // once and retain both the prior reservation and any neighboring rows.
+    const rounds = fillPages
+      ? 33
+      : label === "siblings short"
+        ? 2
+        : label === "replace" || siblings
+          ? 3
+          : 1;
     for (let round = 0; round < rounds; round++) {
+      const offset = label.startsWith("location ")
+        ? Number(label.slice(9))
+        : fillPages
+          ? Math.min(31, round)
+          : siblings
+            ? Math.min(round, 1)
+            : 0;
+      const number = Math.floor(offset / 16);
+      const id = BigInt(
+        (Number(reuse) + 1 + (siblings || fillPages ? offset : 0)) * 64 +
+          offset,
+      );
+      const encodedId = Buffer.alloc(8);
+      encodedId.writeBigUInt64LE(id);
+      const [legacy, legacyBump] = await pda(
+        "resting",
+        bytes(margin),
+        encodedId,
+      );
+      const [order, ob] = packed
+        ? await pda(
+            "orders_v1",
+            bytes(margin),
+            bytes(position),
+            Uint8Array.of(number),
+          )
+        : [legacy, legacyBump];
+      if (!svm.getAccount(order).exists) {
+        if (packed) {
+          const page = pad(
+            c.getOrderPageEncoder().encode({
+              format: 1,
+              bump: ob,
+              margin,
+              financial,
+              payer: owner.address,
+              number,
+              active: 0,
+            }),
+            6349,
+          );
+          if (reuse) {
+            // Synthetic terminal predecessor at the same page and row.
+            page.set(
+              c.getRestingOrderEncoder().encode({
+                version: 7,
+                bump: ob,
+                margin,
+                financial,
+                signer: owner.address,
+                id: 64n,
+                revision: 2n,
+                generation: 1n,
+                status: Number(label.slice(6)),
+                remaining: 0n,
+                placedLots: 1n,
+                placedRisk: 10n,
+                feeLeft: 0n,
+                risk: 0n,
+                genesis,
+                signatureVersion: 7,
+                market: 3,
+                buy: true,
+                terms: {
+                  partial: false,
+                  explicit: false,
+                  reduceOnly: false,
+                  trigger: 0,
+                  triggerPrice: 0n,
+                  limitPrice: 100000000n,
+                },
+                allIn: 101n,
+                expirySlot: now,
+                expiryTime: now,
+                candidates: [1, 2, 3].map((id) => ({
+                  id,
+                  authorityEpoch: 1n,
+                  controlEpoch: 1n,
+                  shapeEpoch: 1n,
+                  depthEpoch: 1n,
+                  exactLots: 0n,
+                })),
+              }),
+              109,
+            );
+          }
+          put(order, page);
+        } else {
+          const initial = Buffer.alloc(390);
+          initial.set(c.RESTING_ORDER_DISCRIMINATOR);
+          initial[8] = 7;
+          initial[9] = ob;
+          initial.set(bytes(margin), 10);
+          initial.writeBigUInt64LE(id, 42);
+          put(order, initial);
+        }
+      }
+      const creating = fillPages
+        ? round < 32
+        : siblings
+          ? round < 2
+          : round === 0;
       const n =
         round === 1
           ? 1
@@ -486,14 +571,13 @@ for (const packed of [false, true]) {
         order,
         terms,
         route,
-        revision:
-          label === "stale revision" ? 2n : round === 2 ? 1n : BigInt(round),
+        revision: label === "stale revision" ? 2n : creating ? 0n : 1n,
         readonlyWitnesses:
           label === "extra"
             ? packed
               ? [legacy, third.address]
               : [third.address]
-            : packed && round === 0 && label !== "no witness"
+            : packed && creating && label !== "no witness"
               ? [legacy]
               : [],
         writableWitnesses: packed && label !== "no position" ? [position] : [],
@@ -580,6 +664,13 @@ for (const packed of [false, true]) {
       assert.equal(meta.returnData().data().length, 0);
       assert(meta.logs().includes("Program " + clearing + " invoke [1]"));
       if (failed) assert.deepEqual(post, before, label);
+      if (reuse || siblings || fillPages) {
+        assert.equal(
+          failed,
+          label === "siblings short" && round === 1,
+          label + " " + round,
+        );
+      }
       const cu = Number(meta.computeUnitsConsumed());
       assert(cu > 0 && cu <= 1400000);
       console.log(

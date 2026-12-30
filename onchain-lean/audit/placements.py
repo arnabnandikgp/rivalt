@@ -45,6 +45,106 @@ def price(banks, balances):
     return quotes
 
 
+def check_postings(banks, balances, masks, quotes):
+    cases = []
+    for tx in banks:
+        quote = quotes.get(id(tx), "refuse")
+        if quote == "refuse":
+            continue
+        packed, pre = tx["packed"], tx["before"]
+        indices = [7, 8]
+        if packed:
+            address = b64decode(pre[8]["data"])[10:42]
+            matches = [i for i in range(10, len(pre)) if b64decode(pre[i]["key"]) == address]
+            if len(matches) != 1:
+                raise ValueError("expected unique isolated position")
+            indices.extend(matches)
+        indices.append(9)
+        keys = b64decode(pre[0]["key"])+b64decode(pre[7]["key"])
+        msg = b64decode(tx["ix"])
+        before = keys+b"".join(b64decode(pre[i]["data"]) for i in indices)+msg
+        after = keys+b"".join(b64decode(tx["post"][i]["data"]) for i in indices)+msg
+        for i, (a, b) in enumerate(zip(pre, tx["post"], strict=True)):
+            if (dict(a, data=b["data"]) if i in indices else a) != b:
+                raise ValueError(f"unexpected metadata or account change at {i}")
+        params = [int(packed), len(pre)-10, masks[id(tx)] if packed else 0,
+                  balances[id(tx)].split()[1], *quote.split()]
+        cases.append(((packed, tx["label"], tx["round"]), " ".join(map(str, [*params, *before])),
+                      str(tx["error"]["Custom"] if tx["error"] else 0), b64encode(after).decode(),
+                      "|".join("Program data: " + event for event in tx["events"])))
+    actual = subprocess.run(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                             HERE / "FlatCommit.lean"], input="".join(c[1]+"\n" for c in cases),
+                            cwd=ROOT, text=True, capture_output=True)
+    if actual.returncode:
+        raise ValueError(actual.stdout[-200:]+actual.stderr[-500:])
+    lines = iter(actual.stdout.splitlines())
+    for context, _, code, bank, logs in cases:
+        observed, image, events = next(lines), next(lines), next(lines)
+        if observed != code:
+            raise ValueError(f"{context} Lean posting returned {observed}, Rust {code}")
+        if image != bank:
+            changes = [i for i, (a, b) in enumerate(zip(b64decode(image), b64decode(bank), strict=True))
+                       if a != b]
+            raise ValueError(f"{context} posting bytes differ at {changes[:10]}")
+        if events != logs:
+            raise ValueError(f"{context} posting events differ")
+    if next(lines, None) is not None:
+        raise ValueError("unexpected trailing posting result")
+    print(len(cases), "Lean flat postings with bank and logs,",
+          sum(c[2] != "0" for c in cases), "rolled back")
+
+
+def check_histories(banks):
+    """Reconcile active rows with the aggregate after every committed step."""
+    selected = {(packed, label): count for packed in (False, True)
+                for label, count in (("siblings", 3), ("siblings short", 2))}
+    selected[True, "full pages"] = 33
+    for status in (2, 3, 4):
+        selected[True, f"reuse {status}"] = 1
+    for (packed, label), length in selected.items():
+        history = [tx for tx in banks if tx["packed"] == packed and tx["label"] == label]
+        if [tx["round"] for tx in history] != list(range(length)):
+            raise ValueError(f"missing {packed} {label} history")
+        prior, live = {}, {}
+        for tx in history:
+            before = tx["before"]
+            for a in before:
+                if a["key"] in prior and prior[a["key"]] != a["data"]:
+                    raise ValueError(f"{label} changed between steps")
+            post = tx["post"]
+            prior.update({a["key"]: a["data"] for a in post})
+            msg = b64decode(tx["ix"])
+            data = b64decode(post[9]["data"])
+            if packed:
+                ident = int.from_bytes(msg[-8:], "little")
+                start = 109+390*(ident % 16)
+                row = data[start:start+390]
+                addr = b64decode(post[8]["data"])[10:42]
+                position = next(b64decode(a["data"]) for a in post[10:] if b64decode(a["key"]) == addr)
+                actual = position[137:149]
+            else:
+                ident = int.from_bytes(data[42:50], "little")
+                row = data
+                ma = b64decode(post[7]["data"])
+                actual = ma[238:250]
+                if ma[91:99] != actual[:8]:
+                    raise ValueError("cross aggregate differs from its only market")
+            if not tx["error"]:
+                end = 201+44*int.from_bytes(row[197:201], "little")
+                if row[end+56] != 1 or int.from_bytes(row[42:50], "little") != ident:
+                    raise ValueError("expected active order")
+                live[ident] = sum(int.from_bytes(row[i:i+8], "little") for i in (end+40, end+48))
+            if packed:
+                mask = sum(1 << (i % 16) for i in live if i % 64 // 16 == data[106])
+                if mask != int.from_bytes(data[107:109], "little"):
+                    raise ValueError("active rows do not match the mask")
+            if actual != sum(live.values()).to_bytes(8, "little")+len(live).to_bytes(4, "little"):
+                raise ValueError(f"{label} count or hold differs from the active rows")
+        if label == "full pages" and (len(live), sum(live.values())) != (32, 362):
+            raise ValueError("expected 32 orders holding 362 after the replacement")
+    print(len(selected), "signed histories reconciled through both pages")
+
+
 def main(rust):
     result = subprocess.run(["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust],
                             cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
@@ -52,11 +152,13 @@ def main(rust):
     records, resources, exits = [], [], []
     locations = set()
     banks = [json.loads(line) for line in result.stdout.splitlines()]
+    check_histories(banks)
     check_selection([tx for tx in banks if tx["packed"]])
     check_positions(banks, snapshot_error)
     balances, masks = check_pages([tx for tx in banks if tx["packed"]], snapshot_error)
     balances.update(check_cross([tx for tx in banks if not tx["packed"]], snapshot_error))
     quotes = price(banks, balances)
+    check_postings(banks, balances, masks, quotes)
     for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]
         prediction, record, entry = placement(tx["before"], tx["ix"], tx["slot"], tx["time"], tx["legacy"])
