@@ -101265,3 +101265,231 @@ fun page j expected current reserved =>
               Venue.CashWire.word page (Program.PackedRule.terms page (UInt64.toNat i)) = current ∧
                 current ≠ 0 ∧
                   UInt64.toNat out + (Program.PackedRule.claim page (UInt64.toNat i)).held = UInt64.toNat reserved
+@[irreducible] def Program.PlacePosition.find : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ma target =>
+  WellFounded.Nat.fix (fun x => UInt64.toNat x) fun n a =>
+    if _done : n = 0 then pure 16
+    else
+      let i := n - 1;
+      do
+      let id ← LeanSVM.loadU32 (ma + 154 + i * 96)
+      if h : (id.toUInt64 == target) = true then pure i else a i ⋯
+def Program.PlacePosition.locate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ma target => do
+  let __do_lift ← LeanSVM.loadU32 ma 150
+  have n : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (n ≤ 16)) 6027
+  let i ← Program.PlacePosition.find ma target n
+  LeanSVM.SolanaM.require (decide (i < 16) || decide (n < 16)) 6011
+  pure i
+def Program.PlacePosition.ready : LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ma packed => do
+  let __do_lift ← LeanSVM.loadU8 ma 78
+  LeanSVM.SolanaM.require (__do_lift == if packed = true then 0 else 1) 6006
+  let __do_lift ← LeanSVM.loadU32 ma 150
+  have n : UInt64 := __do_lift.toUInt64
+  Program.Owner.check (decide (n ≤ 16))
+  let __do_lift ← LeanSVM.loadU64 (ma + 154 + n * 96)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6025
+def Program.PlacePosition.cross : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun margin ma record market => do
+  LeanSVM.requireKeyEq (record + 10) margin 6027
+  let __do_lift ← LeanSVM.loadU8 record 81
+  let __do_lift_1 ← LeanSVM.loadU8 market 46
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 1) 6027
+  let __do_lift ← LeanSVM.loadU32 market 42
+  let i ← Program.PlacePosition.locate ma __do_lift.toUInt64
+  if (i == 16) = true then pure 1 else LeanSVM.loadU64 (ma + 154 + i * 96) 76
+def Program.PlacePosition.isolated : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun margin position ip record market => do
+  LeanSVM.requireKeyEq (record + 10) position 6023
+  LeanSVM.requireKeyEq (ip + 10) margin 6023
+  let __do_lift ← LeanSVM.loadU8 ip 8
+  let __do_lift_1 ← LeanSVM.loadU8 ip 44
+  let __do_lift_2 ← LeanSVM.loadU32 ip 53
+  let __do_lift_3 ← LeanSVM.loadU32 market 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == __do_lift_3) 6023
+  let __do_lift ← LeanSVM.loadU8 record 81
+  let __do_lift_4 ← LeanSVM.loadU32 ip 145
+  LeanSVM.SolanaM.require ((__do_lift == 2) == (__do_lift_4 != 0)) 6023
+  LeanSVM.loadU64 ip 129
+def Program.PlacePosition.check : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p a b x m r d slot now packed lookup => do
+  Program.PlacePosition.ready m packed
+  Program.PlaceWire.conditions p
+  let gen ← lookup
+  Program.RouteCheck.verify (p + 28) a b x m r d gen slot now
+def Program.PlaceIndex.start : Nat → Nat :=
+fun i => 154 + 96 * i
+def Program.PlaceIndex.market : Venue.CashWire.Raw → Nat → Nat :=
+fun ma i => Venue.Wire.read ma.data (Program.PlaceIndex.start i) 4
+def Program.PlaceIndex.count : Venue.CashWire.Raw → Nat :=
+fun ma => Venue.Wire.read ma.data 150 4
+def Program.PlaceIndex.Last : Venue.CashWire.Raw → Nat → Nat → Nat → Prop :=
+fun ma wanted n i =>
+  (i = 16 ∧ ∀ (j : Nat), j < n → Program.PlaceIndex.market ma j ≠ wanted) ∨
+    i < n ∧
+      Program.PlaceIndex.market ma i = wanted ∧ ∀ (j : Nat), i < j → j < n → Program.PlaceIndex.market ma j ≠ wanted
+@Program.PlaceIndex.hit : ∀ {ma : Venue.CashWire.Raw} {wanted n i : Nat},
+  Program.PlaceIndex.market ma n = wanted → (Program.PlaceIndex.Last ma wanted (n + 1) i ↔ i = n)
+@Program.PlaceIndex.miss : ∀ {ma : Venue.CashWire.Raw} {wanted n i : Nat},
+  Program.PlaceIndex.market ma n ≠ wanted →
+    (Program.PlaceIndex.Last ma wanted (n + 1) i ↔ Program.PlaceIndex.Last ma wanted n i)
+Program.PlaceIndex.address : ∀ (p i : LeanSVM.Ptr),
+  p + 154 + i * 96 = Program.PackedBytes.atOffset p (Program.PlaceIndex.start (UInt64.toNat i))
+@Program.PlaceIndex.search : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p target n i : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      UInt64.toNat n ≤ 16 →
+        (Program.PlacePosition.find p target n s = LeanSVM.SvmStep.ok i t ↔
+          Program.PlaceIndex.Last ma (UInt64.toNat target) (UInt64.toNat n) (UInt64.toNat i) ∧ t = s)
+def Program.PlaceVector.Selected : Venue.CashWire.Raw → Nat → Nat → Prop :=
+fun ma wanted i =>
+  Program.PlaceIndex.count ma ≤ 16 ∧
+    Program.PlaceIndex.Last ma wanted (Program.PlaceIndex.count ma) i ∧ (i < 16 ∨ Program.PlaceIndex.count ma < 16)
+def Program.PlaceVector.Ready : Venue.CashWire.Raw → Bool → Prop :=
+fun ma packed =>
+  (Venue.CashWire.byte ma 78 = if packed = true then 0 else 1) ∧
+    Program.PlaceIndex.count ma ≤ 16 ∧
+      Venue.CashWire.word ma (Program.PlaceIndex.start (Program.PlaceIndex.count ma)) = 0
+@Program.PlaceVector.selection : ∀ {ma : Venue.CashWire.Raw} {wanted j : Nat},
+  Program.PlaceVector.Selected ma wanted j →
+    (j = 16 ∧
+        Program.PlaceIndex.count ma < 16 ∧
+          ∀ (k : Nat), k < Program.PlaceIndex.count ma → Program.PlaceIndex.market ma k ≠ wanted) ∨
+      j < Program.PlaceIndex.count ma ∧ Program.PlaceIndex.market ma j = wanted
+@Program.PlaceVector.countAt : ∀ {s : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 → (s.readU32 (p + 150)).toUInt64.toNat = Program.PlaceIndex.count ma
+@Program.PlaceVector.locate : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p target i : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      (Program.PlacePosition.locate p target s = LeanSVM.SvmStep.ok i t ↔
+        Program.PlaceVector.Selected ma (UInt64.toNat target) (UInt64.toNat i) ∧ t = s)
+@Program.PlaceVector.session : ∀ {s : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      ∀ (n : LeanSVM.Ptr),
+        UInt64.toNat n = Program.PlaceIndex.count ma →
+          Program.PlaceIndex.count ma ≤ 16 →
+            LeanSVM.loadU64 (p + 154 + n * 96) 0 s =
+              LeanSVM.SvmStep.ok (Venue.CashWire.word ma (Program.PlaceIndex.start (Program.PlaceIndex.count ma))) s
+@Program.PlaceVector.ready : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p : LeanSVM.Ptr} {packed : Bool},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      (Program.PlacePosition.ready p packed s = LeanSVM.SvmStep.ok () t ↔ Program.PlaceVector.Ready ma packed ∧ t = s)
+def Program.PlaceCross.value : Venue.CashWire.Raw → Nat → LeanSVM.Ptr :=
+fun ma j => if j = 16 then 1 else Venue.CashWire.word ma (Program.PlaceIndex.start j + 76)
+def Program.PlaceCross.Bound : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun ma record listing gen =>
+  Venue.CashWire.key record 10 = ma.account.key ∧
+    Venue.CashWire.byte record 81 = 0 ∧
+      Venue.CashWire.byte listing 46 = 1 ∧
+        ∃ j, Program.PlaceVector.Selected ma (Venue.Wire.read listing.data 42 4) j ∧ gen = Program.PlaceCross.value ma j
+@Program.PlaceCross.selected : ∀ {s t : LeanSVM.SvmState} {p i out : LeanSVM.Ptr} {ma : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      ∀ {wanted : Nat},
+        Program.PlaceVector.Selected ma wanted (UInt64.toNat i) →
+          ((if i = 16 then pure 1 else LeanSVM.loadU64 (p + 154 + i * 96) 76) s = LeanSVM.SvmStep.ok out t ↔
+            out = Program.PlaceCross.value ma (UInt64.toNat i) ∧ t = s)
+@Program.PlaceCross.cross : ∀ {s t : LeanSVM.SvmState} {p r a m out : LeanSVM.Ptr}
+  {ma record listing : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      Program.AccountImage.KeyAt s m ma.account.key →
+        Program.OwnerImage.BytesAt s r record.data →
+          124 ≤ List.length record.data →
+            Program.OwnerImage.BytesAt s a listing.data →
+              83 ≤ List.length listing.data →
+                (Program.PlacePosition.cross m p r a s = LeanSVM.SvmStep.ok out t ↔
+                  Program.PlaceCross.Bound ma record listing out ∧ t = s)
+def Program.PlaceIsolated.Bound : Venue.CashAccounts.Key →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun margin ip record listing =>
+  Venue.CashWire.key record 10 = ip.account.key ∧
+    Venue.CashWire.key ip 10 = margin ∧
+      Venue.CashWire.byte ip 8 = 7 ∧
+        Venue.CashWire.byte ip 44 = 0 ∧
+          Venue.Wire.read ip.data 53 4 = Venue.Wire.read listing.data 42 4 ∧
+            (Venue.CashWire.byte record 81 = 2 ↔ 0 < Venue.Wire.read ip.data 145 4)
+@Program.PlaceIsolated.isolated : ∀ {s t : LeanSVM.SvmState} {m x p r a out : LeanSVM.Ptr}
+  {ip record listing : Venue.CashWire.Raw} {margin : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s m margin →
+    Program.AccountImage.KeyAt s x ip.account.key →
+      Program.OwnerImage.BytesAt s p ip.data →
+        List.length ip.data = 157 →
+          Program.OwnerImage.BytesAt s r record.data →
+            124 ≤ List.length record.data →
+              Program.OwnerImage.BytesAt s a listing.data →
+                83 ≤ List.length listing.data →
+                  (Program.PlacePosition.isolated m x p r a s = LeanSVM.SvmStep.ok out t ↔
+                    Program.PlaceIsolated.Bound margin ip record listing ∧ out = Venue.CashWire.word ip 129 ∧ t = s)
+def Program.PlaceBinding.generation : Venue.Wire.Bytes → UInt64 :=
+fun msg => Program.PlaceTerms.word msg 108
+def Program.PlaceBinding.Route : Venue.Wire.Bytes →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg signing market ma record risk actor slot now =>
+  Program.RouteRule.Valid (List.drop 28 msg) signing market ma record risk actor (Program.PlaceBinding.generation msg)
+    (UInt64.toNat slot) now.toBitVec.toInt
+@Program.PlaceBinding.exactGeneration : ∀ {slot now : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {gen : LeanSVM.Ptr},
+  Program.RouteRule.Valid (List.drop 28 msg) signing market ma record risk actor gen (UInt64.toNat slot)
+      now.toBitVec.toInt →
+    gen = Program.PlaceBinding.generation msg ∧ gen ≠ 0
+@Program.PlaceBinding.selected : ∀ {s t : LeanSVM.SvmState} {p a b x m r d slot now : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {packed : Bool} {lookup : LeanSVM.SolanaM LeanSVM.Ptr} {Spec : LeanSVM.Ptr → Prop},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg packed →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        List.length ma.data = 1698 →
+          (∀ (gen : LeanSVM.Ptr) (u : LeanSVM.SvmState), lookup s = LeanSVM.SvmStep.ok gen u ↔ Spec gen ∧ u = s) →
+            (Program.PlacePosition.check p a b x m r d slot now packed lookup s = LeanSVM.SvmStep.ok () t ↔
+              Program.PlaceVector.Ready ma packed ∧
+                Program.PlaceTerms.Policy msg ∧
+                  Spec (Program.PlaceBinding.generation msg) ∧
+                    Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)
+@Program.PlaceBinding.cross : ∀ {s t : LeanSVM.SvmState} {p a b x m r d slot now keyPtr : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg false →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        List.length ma.data = 1698 →
+          83 ≤ List.length market.data →
+            Program.AccountImage.KeyAt s keyPtr ma.account.key →
+              (Program.PlacePosition.check p a b x m r d slot now false (Program.PlacePosition.cross keyPtr m r b) s =
+                  LeanSVM.SvmStep.ok () t ↔
+                Program.PlaceVector.Ready ma false ∧
+                  Program.PlaceTerms.Policy msg ∧
+                    Program.PlaceCross.Bound ma record market (Program.PlaceBinding.generation msg) ∧
+                      Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)
+@Program.PlaceBinding.isolated : ∀ {s t : LeanSVM.SvmState} {p a b x m r d slot now keyPtr posPtr ipPtr : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk ip : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg true →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        List.length ma.data = 1698 →
+          83 ≤ List.length market.data →
+            Program.AccountImage.KeyAt s keyPtr ma.account.key →
+              Program.AccountImage.KeyAt s posPtr ip.account.key →
+                Program.OwnerImage.BytesAt s ipPtr ip.data →
+                  List.length ip.data = 157 →
+                    (Program.PlacePosition.check p a b x m r d slot now true
+                          (Program.PlacePosition.isolated keyPtr posPtr ipPtr r b) s =
+                        LeanSVM.SvmStep.ok () t ↔
+                      Program.PlaceVector.Ready ma true ∧
+                        Program.PlaceTerms.Policy msg ∧
+                          (Program.PlaceIsolated.Bound ma.account.key ip record market ∧
+                              Program.PlaceBinding.generation msg = Venue.CashWire.word ip 129) ∧
+                            Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)

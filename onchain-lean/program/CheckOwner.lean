@@ -734,7 +734,9 @@ run_cmd do
             `PlaceStages,`PlaceOutcome,
             `PackedPick,`PackedBlank,`PackedChoice,
             `PackedUse,`PackedTarget,`PackedReuse,
-            `PlaceReplace,`PackedRemaining].contains mod do continue
+            `PlaceReplace,`PackedRemaining,
+            `PlacePosition,`PlaceIndex,`PlaceVector,
+            `PlaceCross,`PlaceIsolated,`PlaceBinding].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4373,5 +4375,13 @@ run_cmd do
       ``Program.PackedTarget.pick,``Program.PackedReuse.creation,
       ``Program.PackedReuse.lookup,
       ``Program.PackedRemaining.complete,``Program.PackedRemaining.selected,
-      ``Program.PackedRemaining.generation] do
+      ``Program.PackedRemaining.generation,
+      ``Program.PlaceIndex.hit,``Program.PlaceIndex.miss,
+      ``Program.PlaceIndex.address,``Program.PlaceIndex.search,
+      ``Program.PlaceVector.selection,``Program.PlaceVector.countAt,
+      ``Program.PlaceVector.locate,``Program.PlaceVector.session,
+      ``Program.PlaceVector.ready,``Program.PlaceCross.selected,
+      ``Program.PlaceCross.cross,``Program.PlaceIsolated.isolated,
+      ``Program.PlaceBinding.exactGeneration,``Program.PlaceBinding.selected,
+      ``Program.PlaceBinding.cross,``Program.PlaceBinding.isolated] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from packed_selection import check_selection
+from placement_position import check_positions
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -22,6 +23,7 @@ def main(rust):
     locations = set()
     banks = [json.loads(line) for line in result.stdout.splitlines()]
     check_selection([tx for tx in banks if tx["packed"]])
+    check_positions(banks)
     for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]
         prediction, record, entry = placement(tx["before"], tx["ix"], tx["slot"], tx["time"], tx["legacy"])

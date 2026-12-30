@@ -215,3 +215,4 @@ import PlaceReceipt
 import PlaceOutcome
 import PackedReuse
 import PackedRemaining
+import PlaceBinding
