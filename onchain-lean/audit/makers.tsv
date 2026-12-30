@@ -1,5 +1,5 @@
 identity	instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
 maker-a	publish	81b1b6a0b8e0db05	28	35	63	3898	2451	1397	6
 maker-b	publish	81b1b6a0b8e0db05	28	35	63	3898	2451	1397	6
-maker-a	create_book	afdafb125b13c267	19	47	66	17107	9747	1430	7
-maker-b	create_book	afdafb125b13c267	19	47	66	18249	9424	1430	7
+maker-a	create_book	afdafb125b13c267	20	49	69	17107	9747	1430	7
+maker-b	create_book	afdafb125b13c267	20	49	69	18249	9424	1430	7

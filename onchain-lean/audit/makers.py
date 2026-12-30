@@ -41,9 +41,12 @@ def replay(rust_dir, artifact, instruction):
             calls = []
         if (err, post, events, calls) != (bank["error"], bank["post"], bank["events"], bank["calls"]):
             raise ValueError(f"Independent receipt mismatch for {side} {label}")
-        if json.loads(row) != dict(accepted=err is None, post=[a["data"] for a in post],
-                                   funds=[int(a["lamports"]) for a in post],
-                                   owners=[a["program"] for a in post], events=events):
+        prediction = dict(accepted=err is None, post=[a["data"] for a in post],
+                          funds=[int(a["lamports"]) for a in post],
+                          owners=[a["program"] for a in post], events=events)
+        if instruction == "create_book":
+            prediction["committedEvents"] = events if err is None else []
+        if json.loads(row) != prediction:
             raise ValueError(f"Lean host mismatch for {side} {label}")
         groups[side][label] = bank
     first, second = groups.values()
@@ -58,6 +61,9 @@ def replay(rust_dir, artifact, instruction):
             raise ValueError(f"Missing {instruction} commits or refusals for {side}")
         if instruction == "create_book":
             attempts = {len(b["calls"]) for b in group.values() if b["error"] is not None}
+            late = [b for b in group.values() if b["error"] == "InsufficientFundsForRent"]
+            if len(late) != 2 or any(len(b["events"]) != 1 or len(b["calls"]) != 2 for b in late):
+                raise ValueError(f"Missing post-event rent rollback for {side}")
             if attempts != {0, 1, 2}:
                 raise ValueError(f"Missing creation refusal stage for {side}")
         peaks = [max(b[k] for b in group.values()) for k in ("lean", "rust", "size", "keys")]

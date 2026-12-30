@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import MakerInitRule
+import MakerInitPlan
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -62,10 +62,12 @@ def fixture (b : Bank) : Except String Json := do
       return (asKey hit.address,bump)
     let rt : MakerInitRule.Runtime := ⟨asKey b.program,find,slot,b.rate⟩
     let action := MakerInitRule.create rt b.ix orig funds
-    let (post,balances,logs) := action.getD (orig.map (·.data),funds,[])
+    let (post,balances,committed) := action.getD (orig.map (·.data),funds,[])
+    let logs := MakerInitPlan.logs rt b.ix orig funds
     let programs := if action.isSome then (owners.set 1 b.program).set 2 b.program else owners
     return Json.mkObj [("accepted",toJson action.isSome),("post",toJson post),
-      ("events",toJson logs),("funds",toJson balances),("owners",toJson programs)]
+      ("events",toJson logs),("committedEvents",toJson committed),
+      ("funds",toJson balances),("owners",toJson programs)]
   let action := MakerRule.publish e b.ix orig
   let (post,logs) := action.getD (orig,[])
   return Json.mkObj [("accepted",toJson action.isSome),("post",toJson (post.map (·.data))),

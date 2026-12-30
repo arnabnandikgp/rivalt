@@ -147,7 +147,6 @@ def create(bank):
         return rollback(6004)
     if (expiry != 0 if updater == zero else expiry <= int(bank["slot"])):
         return rollback(6002)
-    assert not remaining or remaining >= bank["base"]
     config = domain + market + capital
     epoch = struct.pack("<Q", 1)
     outputs[0]["data"] = list(bytes.fromhex("792279235b3e55de01") + bytes([bumps[0]]) +
@@ -155,4 +154,7 @@ def create(bank):
     outputs[1]["data"] = list(bytes.fromhex("326b7f3d5324274b01") + bytes([bumps[1]]) +
                               book_key + bytes(40))
     event = bytes.fromhex("2da356d1ca94770c01") + book_key + config + payer + epoch + ix[537:577] + shape
+    # This final check belongs to the bank. The event is already in the trace.
+    if 0 < remaining < bank["base"]:
+        return "InsufficientFundsForRent", accounts, [list(event)], calls
     return None, [dict(owner, lamports=str(remaining)), *outputs, system], [list(event)], calls

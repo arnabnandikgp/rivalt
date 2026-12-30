@@ -107,7 +107,13 @@ type Case = {
   noDomain?: boolean;
   noMarket?: boolean;
   noCapital?: boolean;
-  rent?: "short book" | "short price" | "exact";
+  rent?:
+    | "short book"
+    | "short price"
+    | "exact"
+    | "one left"
+    | "below base"
+    | "at base";
 };
 
 const cases: [string, Case][] = [
@@ -177,6 +183,9 @@ const createCases: [string, Case][] = [
   ["one short of book", { rent: "short book" }],
   ["one short of price", { rent: "short price" }],
   ["exact creation rent", { rent: "exact" }],
+  ["one lamport remaining", { rent: "one left" }],
+  ["one short of exempt remainder", { rent: "below base" }],
+  ["exact exempt remainder", { rent: "at base" }],
   ["no updater", { noUpdater: true }],
   ["first valid expiry", { expiry: now + 1n }],
   ["expiry now", { expiry: now }],
@@ -328,14 +337,16 @@ for (const [index, program] of programs.entries()) {
       svm.addProgram(program, elf);
       const bookRent = svm.minimumBalanceForRentExemption(619n);
       const cost = bookRent + svm.minimumBalanceForRentExemption(82n);
-      const balance =
-        o.rent === "short book"
-          ? bookRent - 1n
-          : o.rent === "short price"
-            ? cost - 1n
-            : o.rent === "exact"
-              ? cost
-              : 1000000000n;
+      const base = svm.minimumBalanceForRentExemption(0n);
+      const balances = {
+        "short book": bookRent - 1n,
+        "short price": cost - 1n,
+        exact: cost,
+        "one left": cost + 1n,
+        "below base": cost + base - 1n,
+        "at base": cost + base,
+      };
+      const balance = o.rent ? balances[o.rent] : 1000000000n;
       fundLocalWallet(svm, payer.address, lamports(1000000000n));
       fundLocalWallet(svm, actor.address, lamports(balance));
       const clock = svm.getClock();
@@ -455,7 +466,19 @@ for (const [index, program] of programs.entries()) {
       const tx = svm.sendTransaction(getTransactionDecoder().decode(wire));
       const failed = tx instanceof FailedTransactionMetadata;
       const meta = failed ? tx.meta() : tx;
-      const error = failed ? svmInstructionError(tx) : null;
+      function transactionError(failure: FailedTransactionMetadata) {
+        const err = failure.err();
+        if (typeof err === "object" && "accountIndex" in err) {
+          assert.equal(
+            err.constructor.name,
+            "TransactionErrorInsufficientFundsForRent",
+          );
+          assert.equal(keys[err.accountIndex], actor.address);
+          return "InsufficientFundsForRent";
+        }
+        return svmInstructionError(failure);
+      }
+      const error = failed ? transactionError(tx) : null;
       const calls = meta
         .innerInstructions()
         .flat()

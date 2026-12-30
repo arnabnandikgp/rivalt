@@ -444,3 +444,9 @@ The [signed driver](../../tests/rpc-contract/lean-maker.ts) adds six cases per m
 ## F058 · Maker creation binary
 
 **Open.** The [maker creation binary](../program/book.sha256) at `891e3195` used 8,944 bytes, a 56-byte frame and no heap under compiler `bfc8ff5a`. Lowering, 52 optimization steps and refinement passed. The kernel certificate refused the combined check for separation from the stack cell or placement of CPI account information. Data-length read bounds remain uncertified. The [signed results](../PHASE2.md#maker-book-creation) cover the exercised programs and messages only.
+
+## F059 · A rolled-back creation can emit an event
+
+**Corrected the scope of the reference.** With an ordinary empty System wallet as owner, a separate transaction fee payer and 4,861,561 lamports, the program can pay both rents and emit the book configuration. The resulting one lamport fails the bank's rent check. Both [signed banks](../../tests/rpc-contract/lean-maker.ts) report `InsufficientFundsForRent` for the owner on both maker identities. They preserve both attempted calls and the event in transaction metadata, while restoring the initial balances, owners and data. A remainder of 650,239 also fails. Exactly 650,240 or zero commits.
+
+The previous Python fixture excluded a positive remainder below the base rent. The Lean host reported committed events only. [The reference](../../tests/reference/maker_receipts.py) now predicts the attempted event and bank failure separately. [MakerInitPlan.finalization](../program/MakerInitPlan.lean) relates program submission and the final payer check to the original four-account commitment rule. The host comparison tests both the observed trace and the committed event list. This distinction affects the evidence and leaves the executable and production rules unchanged.

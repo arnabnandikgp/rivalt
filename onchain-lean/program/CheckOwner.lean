@@ -448,7 +448,13 @@ run_cmd do
             `MakerShapeFull,
             `MakerInitClock,`MakerConfigure,`MakerInitSpan,
             `MakerInitBook,`MakerInitPrice,`MakerInitEvent,
-            `MakerInitEmit,`MakerInitWrite,`MakerInitFinish].contains mod do continue
+            `MakerInitEmit,`MakerInitWrite,`MakerInitFinish,
+            `MakerInitSeeds,`MakerInitOpen,`MakerInitPlan,
+            `MakerInitFunds,`MakerInitTerms,`MakerInitRoute,
+            `MakerInitBank,`MakerInitPlace,`MakerInitInputs,
+            `MakerInitDecision,`MakerInitFrame,`MakerInitRead,
+            `MakerInitStop,`MakerInitCalls,`MakerInitBinding,
+            `MakerInitProjection,`MakerInitIdentity,`MakerInitComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2703,5 +2709,33 @@ run_cmd do
       ``Program.MakerInitEvent.payload,``Program.MakerInitEmit.head,
       ``Program.MakerInitEmit.run,``Program.MakerInitWrite.splitWrite,
       ``Program.MakerInitWrite.committed,``Program.MakerInitFinish.inputs,
-      ``Program.MakerInitFinish.success,``Program.MakerInitFinish.refused] do
+      ``Program.MakerInitFinish.success,``Program.MakerInitFinish.refused,
+      ``Program.MakerInitSeeds.bookFrame,``Program.MakerInitSeeds.priceFrame,
+      ``Program.MakerInitSeeds.derived,``Program.MakerInitOpen.opened,
+      ``Program.MakerInitOpen.first,``Program.MakerInitOpen.second,
+      ``Program.MakerInitPlan.finalization,``Program.MakerInitFunds.charge,
+      ``Program.MakerInitFunds.bookMap,``Program.MakerInitFunds.priceMap,
+      ``Program.MakerInitFunds.priceCost,``Program.MakerInitFunds.paid,
+      ``Program.MakerInitFunds.funded,``Program.MakerInitTerms.freshBoth,
+      ``Program.MakerInitTerms.admission,``Program.MakerInitTerms.residual,
+      ``Program.MakerInitRoute.small,``Program.MakerInitRoute.tag,
+      ``Program.MakerInitRoute.route,``Program.MakerInitRoute.accepted,
+      ``Program.MakerInitBank.table,``Program.MakerInitBank.distinct,
+      ``Program.MakerInitBank.links,``Program.MakerInitBank.mapping,
+      ``Program.MakerInitPlace.layout,``Program.MakerInitPlace.keep,
+      ``Program.MakerInitInputs.ready,``Program.MakerInitInputs.inputs,
+      ``Program.MakerInitDecision.header,``Program.MakerInitDecision.commit,
+      ``Program.MakerInitDecision.decision,``Program.MakerInitFrame.fixed,
+      ``Program.MakerInitRead.fit,``Program.MakerInitRead.readback,
+      ``Program.MakerInitStop.dispatch,``Program.MakerInitStop.invalid,
+      ``Program.MakerInitStop.stopped,``Program.MakerInitStop.failed,
+      ``Program.MakerInitCalls.tried,``Program.MakerInitCalls.attempts,
+      ``Program.MakerInitCalls.both,``Program.MakerInitBinding.split,
+      ``Program.MakerInitBinding.keys,``Program.MakerInitBinding.sequence,
+      ``Program.MakerInitBinding.registration,``Program.MakerInitProjection.other,
+      ``Program.MakerInitProjection.source,``Program.MakerInitProjection.finalization,
+      ``Program.MakerInitProjection.denied,``Program.MakerInitProjection.project,
+      ``Program.MakerInitIdentity.bound,``Program.MakerInitComplete.complete,
+      ``Program.MakerInitComplete.committed,``Program.MakerInitComplete.accepted,
+      ``Program.MakerInitComplete.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
