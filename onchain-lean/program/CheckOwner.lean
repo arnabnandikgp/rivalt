@@ -738,7 +738,10 @@ run_cmd do
             `PlacePosition,`PlaceIndex,`PlaceVector,
             `PlaceCross,`PlaceIsolated,`PlaceBinding,
             `TradeSnapshot,`TradePolicy,`TradeDecision,
-            `TradeAdmission].contains mod do continue
+            `TradeAdmission,
+            `Individual,`IndividualRead,`IndividualIdentity,
+            `RestingBalance,`IndividualPrior,`CrossRequest,
+            `CrossApproval].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4390,5 +4393,11 @@ run_cmd do
       ``Program.TradeDecision.pass,``Program.TradeDecision.price,
       ``Program.TradeDecision.valid,``Program.TradeDecision.result,
       ``Program.TradeDecision.accepted,``Program.TradeDecision.refused,
-      ``Program.TradeAdmission.rates,``Program.TradeAdmission.selected] do
+      ``Program.TradeAdmission.rates,``Program.TradeAdmission.selected,
+      ``Program.IndividualRead.room,``Program.IndividualRead.address,
+      ``Program.IndividualRead.fields,``Program.IndividualIdentity.load,
+      ``Program.RestingBalance.readWord,``Program.RestingBalance.status,
+      ``Program.RestingBalance.decode,``Program.RestingBalance.complete,
+      ``Program.IndividualPrior.prior,``Program.IndividualPrior.remaining,
+      ``Program.CrossApproval.check] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

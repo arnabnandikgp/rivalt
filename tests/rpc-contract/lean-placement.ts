@@ -558,6 +558,15 @@ for (const packed of [false, true]) {
         });
       }
       const before = images();
+      // Supply the address service from the actual stored ID for an individual
+      // order. A packed creation uses the ID in the instruction instead.
+      const [address, addressBump] = await pda(
+        "resting",
+        bytes(margin),
+        packed
+          ? Buffer.from(instructionData).subarray(-8)
+          : Buffer.from(before[9].data, "base64").subarray(42, 50),
+      );
       const res = svm.sendTransaction(tx);
       const failed = res instanceof FailedTransactionMetadata;
       const meta = failed ? res.meta() : res;
@@ -578,7 +587,8 @@ for (const packed of [false, true]) {
           label,
           round,
           packed,
-          legacy: encode(bytes(legacy)),
+          legacy: encode(bytes(address)),
+          legacyBump: addressBump,
           slot: Number(now),
           time: Number(now),
           before,

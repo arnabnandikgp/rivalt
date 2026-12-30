@@ -101639,3 +101639,226 @@ Program.TradeDecision.price : ∀ (a : Venue.CashWire.Raw),
                         (Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
                             Spec (Program.PlaceBinding.generation msg)) ∧
                           Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)
+def Program.Individual.fields : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun row => do
+  let __do_lift ← LeanSVM.loadU64 row
+  LeanSVM.SolanaM.require (__do_lift == 7547698011699255165) 6004
+  let __do_lift ← LeanSVM.loadU8 row 152
+  let __do_lift_1 ← LeanSVM.loadU8 row 153
+  let __do_lift_2 ← LeanSVM.loadU8 row 154
+  let __do_lift_3 ← LeanSVM.loadU8 row 155
+  LeanSVM.SolanaM.require
+      (decide (__do_lift ≤ 1) && decide (__do_lift_1 ≤ 1) && decide (__do_lift_2 ≤ 1) && decide (__do_lift_3 ≤ 1)) 6004
+  let n ← LeanSVM.loadU32 row 197
+  LeanSVM.SolanaM.require (decide (n ≤ 3)) 6004
+  pure (row + 201 + n.toUInt64 * 44)
+def Program.Individual.load : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun row margin account derived bump => do
+  let tail ← Program.Individual.fields row
+  LeanSVM.requireKeyEq (row + 10) margin 6025
+  let __do_lift ← LeanSVM.loadU8 row 8
+  let __do_lift_1 ← LeanSVM.loadU8 row 9
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == bump) 6025
+  LeanSVM.requireKeyEq account derived 6025
+  pure tail
+def Program.Individual.prior : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun row tail record market revision => do
+  let __do_lift ← LeanSVM.loadU64 tail 8
+  LeanSVM.SolanaM.require (__do_lift == revision) 6025
+  let __do_lift ← LeanSVM.loadU8 tail 56
+  if (__do_lift == 0) = true then pure ()
+    else do
+      LeanSVM.requireKeyEq (row + 50) (record + 10) 6025
+      let __do_lift ← LeanSVM.loadU32 row 148
+      let __do_lift_1 ← LeanSVM.loadU32 market 42
+      LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6025
+def Program.Individual.available : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun tail revision gen reserved => do
+  let __do_lift ← LeanSVM.loadU8 tail 56
+  if (__do_lift == 0) = true then pure reserved else Program.PlaceReplace.available tail revision gen reserved
+def Program.IndividualRead.count : Venue.CashWire.Raw → Nat :=
+fun row => Venue.Wire.read row.data 197 4
+def Program.IndividualRead.terms : Venue.CashWire.Raw → Nat :=
+fun row => 201 + Program.IndividualRead.count row * 44
+def Program.IndividualRead.Codec : Venue.CashWire.Raw → Prop :=
+fun row =>
+  Venue.Governance.field row 0 8 = [125, 151, 65, 43, 90, 207, 190, 104] ∧
+    Venue.CashWire.byte row 152 ≤ 1 ∧
+      Venue.CashWire.byte row 153 ≤ 1 ∧
+        Venue.CashWire.byte row 154 ≤ 1 ∧ Venue.CashWire.byte row 155 ≤ 1 ∧ Program.IndividualRead.count row ≤ 3
+@Program.IndividualRead.room : ∀ {row : Venue.CashWire.Raw},
+  Program.IndividualRead.Codec row → Program.IndividualRead.terms row + 57 ≤ 390
+Program.IndividualRead.address : ∀ (p : LeanSVM.Ptr) (n : UInt32),
+  p + 201 + n.toUInt64 * 44 = Program.PackedBytes.atOffset p (201 + n.toNat * 44)
+@Program.IndividualRead.fields : ∀ {s t : LeanSVM.SvmState} {p out : LeanSVM.Ptr} {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      (Program.Individual.fields p s = LeanSVM.SvmStep.ok out t ↔
+        Program.IndividualRead.Codec row ∧
+          out = Program.PackedBytes.atOffset p (Program.IndividualRead.terms row) ∧ t = s)
+def Program.IndividualIdentity.seeds : Venue.CashAccounts.Key → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun margin row =>
+  [[114, 101, 115, 116, 105, 110, 103], Venue.Governance.asBytes margin, Venue.Governance.field row 42 8]
+def Program.IndividualIdentity.Identified : Program.StartRule.Runtime →
+  Venue.CashAccounts.Key → Venue.CashWire.Raw → Prop :=
+fun rt margin row =>
+  Program.IndividualRead.Codec row ∧
+    Venue.CashWire.key row 10 = margin ∧
+      Venue.CashWire.byte row 8 = 7 ∧
+        rt.find (Program.IndividualIdentity.seeds margin row) = some (row.account.key, Venue.CashWire.byte row 9)
+@Program.IndividualIdentity.load : ∀ {s t : LeanSVM.SvmState} {p m account derived out : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw} {margin address : Venue.CashAccounts.Key} {bump : UInt8} (rt : Program.StartRule.Runtime),
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.AccountImage.KeyAt s m margin →
+        Program.AccountImage.KeyAt s account row.account.key →
+          rt.find (Program.IndividualIdentity.seeds margin row) = some (address, bump) →
+            Program.AccountImage.KeyAt s derived address →
+              (Program.Individual.load p m account derived bump s = LeanSVM.SvmStep.ok out t ↔
+                Program.IndividualIdentity.Identified rt margin row ∧
+                  out = Program.PackedBytes.atOffset p (Program.IndividualRead.terms row) ∧ t = s)
+def Program.RestingBalance.held : Venue.CashWire.Raw → Nat → Nat :=
+fun page j => (Venue.CashWire.word page (j + 40)).toNat + (Venue.CashWire.word page (j + 48)).toNat
+def Program.RestingBalance.opened : Venue.CashWire.Raw → Nat → Prop :=
+fun page j =>
+  Venue.CashWire.byte page (j + 56) = 1 ∧
+    0 < Venue.CashWire.word page (j + 32) ∧
+      Venue.CashWire.word page (j + 32) ≤ Venue.CashWire.word page (j + 16) ∧
+        Venue.CashWire.word page (j + 40) ≤ Venue.CashWire.word page (j + 24)
+@Program.RestingBalance.readWord : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    j + 57 ≤ List.length page.data →
+      ∀ (i : LeanSVM.Ptr),
+        UInt64.toNat i ≤ 48 →
+          LeanSVM.loadU64 (Program.PackedBytes.atOffset p j) i s =
+            LeanSVM.SvmStep.ok (Venue.CashWire.word page (j + UInt64.toNat i)) s
+@Program.RestingBalance.status : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    j + 57 ≤ List.length page.data →
+      LeanSVM.loadU8 (Program.PackedBytes.atOffset p j) 56 s = LeanSVM.SvmStep.ok (Venue.CashWire.byte page (j + 56)) s
+@Program.RestingBalance.decode : ∀ {s t : LeanSVM.SvmState} {p out : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    j + 57 ≤ List.length page.data →
+      (Program.PackedRead.amount (Program.PackedBytes.atOffset p j) s = LeanSVM.SvmStep.ok out t ↔
+        Program.RestingBalance.opened page j ∧ UInt64.toNat out = Program.RestingBalance.held page j ∧ t = s)
+def Program.RestingBalance.Eligible : Venue.CashWire.Raw → Nat → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun page j expected current reserved =>
+  Venue.CashWire.word page (j + 8) = expected ∧
+    UInt64.toNat expected + 1 < 2 ^ 64 ∧
+      Program.RestingBalance.opened page j ∧
+        Venue.CashWire.word page j = current ∧ current ≠ 0 ∧ Program.RestingBalance.held page j ≤ UInt64.toNat reserved
+@Program.RestingBalance.complete : ∀ {s t : LeanSVM.SvmState} {p expected current reserved out : LeanSVM.Ptr}
+  {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    j + 57 ≤ List.length page.data →
+      (Program.PlaceReplace.available (Program.PackedBytes.atOffset p j) expected current reserved s =
+          LeanSVM.SvmStep.ok out t ↔
+        Program.RestingBalance.Eligible page j expected current reserved ∧
+          UInt64.toNat out + Program.RestingBalance.held page j = UInt64.toNat reserved ∧ t = s)
+def Program.IndividualPrior.Prepared : Venue.CashWire.Raw → Prop :=
+fun row => Venue.CashWire.byte row (Program.IndividualRead.terms row + 56) = 0
+def Program.IndividualPrior.Matches : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun row rec listing expected =>
+  Venue.CashWire.word row (Program.IndividualRead.terms row + 8) = expected ∧
+    (Program.IndividualPrior.Prepared row ∨
+      Venue.CashWire.key row 50 = Venue.CashWire.key rec 10 ∧
+        Venue.Wire.read row.data 148 4 = Venue.Wire.read listing.data 42 4)
+def Program.IndividualPrior.Prior : Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Prop :=
+fun row expected gen reserved left =>
+  Program.IndividualPrior.Prepared row ∧ left = UInt64.toNat reserved ∨
+    Program.RestingBalance.Eligible row (Program.IndividualRead.terms row) expected gen reserved ∧
+      left + Program.RestingBalance.held row (Program.IndividualRead.terms row) = UInt64.toNat reserved
+@Program.IndividualPrior.prior : ∀ {s t : LeanSVM.SvmState} {p r b expected : LeanSVM.Ptr}
+  {row rec listing : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.IndividualRead.Codec row →
+        Program.OwnerImage.BytesAt s r rec.data →
+          List.length rec.data = 124 →
+            Program.OwnerImage.BytesAt s b listing.data →
+              List.length listing.data = 83 →
+                (Program.Individual.prior p (Program.PackedBytes.atOffset p (Program.IndividualRead.terms row)) r b
+                      expected s =
+                    LeanSVM.SvmStep.ok () t ↔
+                  Program.IndividualPrior.Matches row rec listing expected ∧ t = s)
+@Program.IndividualPrior.remaining : ∀ {s t : LeanSVM.SvmState} {p expected gen reserved out : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.IndividualRead.Codec row →
+        (Program.Individual.available (Program.PackedBytes.atOffset p (Program.IndividualRead.terms row)) expected gen
+              reserved s =
+            LeanSVM.SvmStep.ok out t ↔
+          Program.IndividualPrior.Prior row expected gen reserved (UInt64.toNat out) ∧ t = s)
+def Program.CrossRequest.check : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ix len row maKey account derived signing listing actor ma rec risk st slot now bump => do
+  let endArgs ← Program.PlaceWire.decode ix len false
+  let revision ← LeanSVM.loadU64 endArgs
+  let tail ← Program.Individual.load row maKey account derived bump
+  Program.Individual.prior row tail rec listing revision
+  Program.PlacePosition.check ix signing listing actor ma rec risk slot now false do
+      Program.TradeSnapshot.verify st risk slot now
+      Program.PlacePosition.cross maKey ma rec listing
+  let gen ← LeanSVM.loadU64 ix 108
+  let reserved ← LeanSVM.loadU64 ma 91
+  Program.Individual.available tail revision gen reserved
+def Program.CrossApproval.revision : Venue.Wire.Bytes → UInt64 :=
+fun msg => Program.PlaceTerms.word msg (Program.PlaceShape.revision msg)
+def Program.CrossApproval.Request : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun rt msg signing market ma rec risk st row actor slot now out =>
+  Program.PlaceShape.Format msg false ∧
+    Program.IndividualIdentity.Identified rt ma.account.key row ∧
+      Program.IndividualPrior.Matches row rec market (Program.CrossApproval.revision msg) ∧
+        Program.PlaceVector.Ready ma false ∧
+          Program.PlaceTerms.Policy msg ∧
+            (Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
+                Program.PlaceCross.Bound ma rec market (Program.PlaceBinding.generation msg)) ∧
+              Program.PlaceBinding.Route msg signing market ma rec risk actor slot now ∧
+                Program.IndividualPrior.Prior row (Program.CrossApproval.revision msg)
+                  (Program.PlaceBinding.generation msg) (Venue.CashWire.word ma 91) (UInt64.toNat out)
+@Program.CrossApproval.check : ∀ {s t : LeanSVM.SvmState} {p len a b x m r d u k q dest aux slot now out : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma rec risk st row : Venue.CashWire.Raw}
+  {actor address : Venue.CashAccounts.Key} {bump : UInt8} {rt : Program.StartRule.Runtime},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      Program.RouteAccepted.Images s a b x m r d signing market ma rec risk actor →
+        List.length ma.data = 1698 →
+          List.length rec.data = 124 →
+            List.length market.data = 83 →
+              Program.OwnerImage.BytesAt s u st.data →
+                List.length st.data = 51 →
+                  List.length risk.data = 243 →
+                    Program.OwnerImage.BytesAt s q row.data →
+                      List.length row.data = 390 →
+                        Program.AccountImage.KeyAt s k ma.account.key →
+                          Program.AccountImage.KeyAt s dest row.account.key →
+                            rt.find (Program.IndividualIdentity.seeds ma.account.key row) = some (address, bump) →
+                              Program.AccountImage.KeyAt s aux address →
+                                (Program.CrossRequest.check p len q k dest aux a b x m r d u slot now bump s =
+                                    LeanSVM.SvmStep.ok out t ↔
+                                  Program.CrossApproval.Request rt msg signing market ma rec risk st row actor slot now
+                                      out ∧
+                                    t = s)
