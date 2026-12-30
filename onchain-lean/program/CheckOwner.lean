@@ -597,7 +597,11 @@ run_cmd do
             `LaneControlWire,`LaneControlDepth,`LaneControlBook,
             `LaneControlRule,`LaneControlDecision,`LaneControlEffects,
             `LaneControl,`LaneControlRoute,`LaneControlOriginal,
-            `LaneControlFront].contains mod do continue
+            `LaneControlFront,
+            `LaneControlPermit,`LaneControlSigner,`LaneControlReady,
+            `LaneControlAccess,`LaneControlPrefix,`LaneControlPayload,
+            `LaneControlTable,`LaneControlPacket,`LaneControlEqual,
+            `LaneControlPublished,`LaneControlTerms,`LaneControlAdvance].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3622,5 +3626,23 @@ run_cmd do
       ``Program.LaneControlRoute.wrong,``Program.LaneControlOriginal.image,
       ``Program.LaneControlOriginal.original,``Program.LaneControlOriginal.count,
       ``Program.LaneControlOriginal.unique,``Program.LaneControlFront.image,
-      ``Program.LaneControlFront.start] do
+      ``Program.LaneControlFront.start,
+      ``Program.LaneControlPermit.spec,``Program.LaneControlSigner.scratch,
+      ``Program.LaneControlSigner.unpack,``Program.LaneControlSigner.result,
+      ``Program.LaneControlSigner.frame,``Program.LaneControlReady.prepared,
+      ``Program.LaneControlReady.late,``Program.LaneControlAccess.slots,
+      ``Program.LaneControlAccess.split,``Program.LaneControlAccess.auth,
+      ``Program.LaneControlAccess.controller,``Program.LaneControlAccess.signerFrame,
+      ``Program.LaneControlPrefix.route,``Program.LaneControlPrefix.parts,
+      ``Program.LaneControlPrefix.staged,``Program.LaneControlPrefix.decision,
+      ``Program.LaneControlPrefix.refused,``Program.LaneControlPayload.written,
+      ``Program.LaneControlTable.metaSeq,``Program.LaneControlTable.infoSeq,
+      ``Program.LaneControlTable.fields,``Program.LaneControlTable.fit,
+      ``Program.LaneControlTable.silent,``Program.LaneControlTable.split,
+      ``Program.LaneControlPacket.marshal,``Program.LaneControlPacket.prepare,
+      ``Program.LaneControlEqual.same,``Program.LaneControlEqual.moved,
+      ``Program.LaneControlEqual.read,``Program.LaneControlEqual.spec,
+      ``Program.LaneControlPublished.publication,``Program.LaneControlTerms.check,
+      ``Program.LaneControlTerms.spec,``Program.LaneControlTerms.readback,
+      ``Program.LaneControlAdvance.step,``Program.LaneControlAdvance.success] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

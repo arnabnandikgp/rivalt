@@ -83944,3 +83944,539 @@ fun s p xs e =>
         ∀ (t : LeanSVM.SvmState),
           Program.LaneControlRoute.gate p len xs s = LeanSVM.SvmStep.ok () t ↔
             Program.LaneControlFront.Front s p xs e ∧ t = s
+def Program.LaneControlPermit.verify : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o a b p d c pid => do
+  Program.FirmPublish.registration o a pid
+  Program.LaneStartAccess.linked a p d
+  Program.FirmPublish.lane a b pid
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data b + 78) (Program.MakerDynamic.name c) 2001
+@Program.LaneControlPermit.spec : ∀ {s : LeanSVM.SvmState} {o a b c p d pid : LeanSVM.Ptr}
+  {owner reg cap book prod code : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.Address.Stored s (Program.MakerDynamic.name o) owner.account.key →
+    Program.MakerHeader.Image s a reg →
+      Program.MakerHeader.Image s b cap →
+        Program.MakerHeader.Image s p prod →
+          Program.MakerHeader.Image s d code →
+            Program.MakerHeader.Image s c book →
+              Program.FirmWriteRule.records e reg cap = true →
+                216 ≤ s.stackSp.toNat →
+                  Program.FirmPermit.Service s o a b pid reg cap e →
+                    Program.GovernCheck.Spec s (Program.LaneControlPermit.verify o a b p d c pid s) 216
+                      (Program.FirmWriteRule.registered e owner reg cap = true ∧
+                        Venue.CashWire.key reg 110 = prod.account.key ∧
+                          Venue.CashWire.key reg 142 = code.account.key ∧ Venue.CashWire.key cap 78 = book.account.key)
+def Program.LaneControlSigner.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b =>
+  have h := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := h, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := (t.writeU64 (h + 145) 8386651876026442093).writeU16 (h + 153) 27762;
+  have v := Program.OwnerScratch.pair u h 0 (h + 145) 10;
+  Program.OwnerScratch.pair v h 16 (Program.MakerDynamic.data b + 46) 32
+def Program.LaneControlSigner.step : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s b pid => Program.CreateFind.lookup (Program.LaneControlSigner.args s b) (Program.BankSetupSearch.base s) 2 pid
+def Program.LaneControlSigner.search : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Option (Venue.CashAccounts.Key × UInt8) :=
+fun s b pid => Program.CreateFind.result (Program.BankSetupSearch.base s) (Program.LaneControlSigner.step s b pid)
+@Program.LaneControlSigner.scratch : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat → ∀ (b : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.LaneControlSigner.args s b)
+def Program.LaneControlSigner.make : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun c b pid => do
+  let seeds ← LeanSVM.stackAlloc 160
+  Program.LaneControl.find c b pid seeds
+  pure seeds
+@Program.LaneControlSigner.unpack : ∀ {s t : LeanSVM.SvmState} {b c pid buf : LeanSVM.Ptr},
+  Program.LaneControlSigner.make c b pid s = LeanSVM.SvmStep.ok buf t ↔
+    buf = Program.BankSetupSearch.base s ∧
+      ∃ k,
+        Program.Create.find c pid (Program.BankSetupSearch.base s) 2 (Program.LaneControlSigner.args s b) =
+          LeanSVM.SvmStep.ok k t
+@Program.LaneControlSigner.result : ∀ {s t : LeanSVM.SvmState} {b c pid buf : LeanSVM.Ptr}
+  {id : Venue.CashAccounts.Key},
+  160 ≤ s.stackSp.toNat →
+    Program.Address.Stored s (Program.MakerDynamic.name c) id →
+      (Program.LaneControlSigner.make c b pid s = LeanSVM.SvmStep.ok buf t ↔
+        buf = Program.BankSetupSearch.base s ∧
+          Option.map Prod.fst (Program.LaneControlSigner.search s b pid) = some id ∧
+            ∃ u,
+              Program.LaneControlSigner.step s b pid = LeanSVM.SvmStep.ok 0 u ∧
+                t = Program.CreateFind.finish u (Program.BankSetupSearch.base s) 2)
+@Program.LaneControlSigner.frame : ∀ {s t : LeanSVM.SvmState} {b c pid buf : LeanSVM.Ptr} {id : Venue.CashAccounts.Key},
+  160 ≤ s.stackSp.toNat →
+    Program.Address.Stored s (Program.MakerDynamic.name c) id →
+      Program.LaneControlSigner.make c b pid s = LeanSVM.SvmStep.ok buf t → Program.GovernInput.Frame s t 160
+@Program.LaneControlReady.prepared : ∀ {s : LeanSVM.SvmState} {l q : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (Program.MakerDynamic.data l) a.data →
+    Program.OwnerImage.BytesAt s q msg →
+      List.length a.data = 191 →
+        493 ≤ List.length msg →
+          ∀ (t : LeanSVM.SvmState),
+            Program.LaneControl.prepare l q s = LeanSVM.SvmStep.ok () t ↔ Program.LaneControlDepth.clear a msg ∧ t = s
+def Program.LaneControlReady.Last : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs =>
+  493 ≤ UInt64.toNat len ∧
+    Program.ProducerRule.check (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 5)
+          (Venue.CashWire.key (Program.MakerWire.row s p xs 1) 174) =
+        none ∧
+      Program.LaneControlDepth.clear (Program.MakerWire.row s p xs 2) (Program.BankWire.message s p xs len)
+@Program.LaneControlReady.late : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.BankTable.Table s p xs len →
+    xs.length = 7 →
+      Program.LaneControlFront.Front s p xs e →
+        Program.GovernInput.Frame s t 376 →
+          1200 ≤ s.stackSp.toNat →
+            s.stackSp.toNat % 8 = 0 →
+              Program.GovernCheck.Spec t (Program.LaneControlRoute.ready p len xs t) 48
+                (Program.LaneControlReady.Last s p len xs)
+def Program.LaneControlAccess.request : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneControlRule.Env → Prop :=
+fun s p len xs e =>
+  Program.LaneControlDecision.Caller e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4)
+    (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6) (Program.BankWire.message s p xs len)
+def Program.LaneControlAccess.Links : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneControlRule.Env → Prop :=
+fun s p xs e =>
+  Program.FirmWriteRule.registered e.clearing.env (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+        (Program.MakerWire.row s p xs 2) =
+      true ∧
+    Venue.CashWire.key (Program.MakerWire.row s p xs 1) 110 = (Program.MakerWire.row s p xs 4).account.key ∧
+      Venue.CashWire.key (Program.MakerWire.row s p xs 1) 142 = (Program.MakerWire.row s p xs 5).account.key ∧
+        Venue.CashWire.key (Program.MakerWire.row s p xs 2) 78 = (Program.MakerWire.row s p xs 6).account.key
+def Program.LaneControlAccess.Controller : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneControlRule.Env → Prop :=
+fun s p xs e =>
+  Option.map Prod.fst (e.clearing.find (Program.LaneControlRule.seeds (Program.MakerWire.row s p xs 2))) =
+    some (Program.MakerWire.row s p xs 3).account.key
+structure Program.LaneControlAccess.Context (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Program.LaneControlRule.Env) : Prop
+number of parameters: 5
+fields:
+  Program.LaneControlAccess.Context.table : Program.BankTable.Table s p xs len
+  Program.LaneControlAccess.Context.count : xs.length = 7
+  Program.LaneControlAccess.Context.tag : Program.LaneControlRoute.Select s p len xs
+  Program.LaneControlAccess.Context.distinct : (List.map (fun x => x.account.key)
+        (Program.BankTable.records s p xs)).Nodup
+  Program.LaneControlAccess.Context.pid : Program.BankWire.program s p xs len = e.clearing.env.clearing
+  Program.LaneControlAccess.Context.room : 1200 ≤ s.stackSp.toNat
+  Program.LaneControlAccess.Context.align : s.stackSp.toNat % 8 = 0
+  Program.LaneControlAccess.Context.auth : Program.LaneControlFront.Front s p xs e →
+      Program.FirmPermit.Service s (Program.LaneControlRoute.owner p xs) (Program.LaneControlRoute.reg p xs)
+        (Program.LaneControlRoute.lane p xs) (Program.LaneControlRoute.program p xs len)
+        (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) e.clearing.env
+  Program.LaneControlAccess.Context.find : Program.LaneControlFront.Front s p xs e →
+      ∀ (t : LeanSVM.SvmState),
+        Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.LaneControlSigner.search t (Program.LaneControlRoute.lane p xs)
+              (Program.LaneControlRoute.program p xs len) =
+            e.clearing.find (Program.LaneControlRule.seeds (Program.MakerWire.row s p xs 2))
+constructor:
+  Program.LaneControlAccess.Context.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env}
+    (table : Program.BankTable.Table s p xs len) (count : xs.length = 7)
+    (tag : Program.LaneControlRoute.Select s p len xs)
+    (distinct : (List.map (fun x => x.account.key) (Program.BankTable.records s p xs)).Nodup)
+    (pid : Program.BankWire.program s p xs len = e.clearing.env.clearing) (room : 1200 ≤ s.stackSp.toNat)
+    (align : s.stackSp.toNat % 8 = 0)
+    (auth :
+      Program.LaneControlFront.Front s p xs e →
+        Program.FirmPermit.Service s (Program.LaneControlRoute.owner p xs) (Program.LaneControlRoute.reg p xs)
+          (Program.LaneControlRoute.lane p xs) (Program.LaneControlRoute.program p xs len)
+          (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) e.clearing.env)
+    (find :
+      Program.LaneControlFront.Front s p xs e →
+        ∀ (t : LeanSVM.SvmState),
+          Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t →
+            Program.LaneControlSigner.search t (Program.LaneControlRoute.lane p xs)
+                (Program.LaneControlRoute.program p xs len) =
+              e.clearing.find (Program.LaneControlRule.seeds (Program.MakerWire.row s p xs 2))) :
+    Program.LaneControlAccess.Context s p len xs e
+@Program.LaneControlAccess.slots : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} (s : LeanSVM.SvmState)
+  (p : LeanSVM.Ptr),
+  xs.length = 7 →
+    Program.BankTable.records s p xs =
+      Program.LaneControlRule.roles (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+        (Program.MakerWire.row s p xs 2) (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4)
+        (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6)
+@Program.LaneControlAccess.split : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    (Program.LaneControlAccess.request s p len xs e ↔
+      Program.LaneControlFront.Front s p xs e ∧
+        Program.LaneControlAccess.Links s p xs e ∧
+          Program.LaneControlAccess.Controller s p xs e ∧ Program.LaneControlReady.Last s p len xs)
+@Program.LaneControlAccess.auth : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    Program.LaneControlFront.Front s p xs e →
+      Program.GovernCheck.Spec s (Program.LaneControlRoute.identify p len xs s) 216
+        (Program.LaneControlAccess.Links s p xs e)
+@Program.LaneControlAccess.controller : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    Program.LaneControlFront.Front s p xs e →
+      Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t →
+        ((∃ k u, Program.LaneControlRoute.signer p len xs t = LeanSVM.SvmStep.ok k u) ↔
+          Program.LaneControlAccess.Controller s p xs e)
+@Program.LaneControlAccess.signerFrame : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env} {seeds : LeanSVM.Ptr},
+  Program.LaneControlAccess.Context s p len xs e →
+    Program.LaneControlFront.Front s p xs e →
+      Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.LaneControlRoute.signer p len xs t = LeanSVM.SvmStep.ok seeds u →
+          seeds = Program.BankSetupSearch.base t ∧ Program.GovernInput.Frame s u 376
+def Program.LaneControlPrefix.preflight : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len xs => do
+  Program.LaneControlRoute.gate p len xs
+  Program.LaneControlRoute.identify p len xs
+  let seeds ← Program.LaneControlRoute.signer p len xs
+  Program.LaneControlRoute.ready p len xs
+  pure seeds
+def Program.LaneControlPrefix.finish : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs seeds => do
+  Program.LaneControlRoute.send p xs seeds
+  Program.LaneControlRoute.verify p xs
+  Program.LaneControl.advance (Program.LaneControlRoute.lane p xs)
+structure Program.LaneControlPrefix.Staged (s v : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (seeds : LeanSVM.Ptr) : Prop
+number of parameters: 6
+fields:
+  Program.LaneControlPrefix.Staged.identity : ∃ t u,
+      Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t ∧
+        Program.LaneControlRoute.signer p len xs t = LeanSVM.SvmStep.ok seeds u ∧
+          Program.LaneControlRoute.ready p len xs u = LeanSVM.SvmStep.ok () v ∧
+            seeds = Program.BankSetupSearch.base t ∧
+              Program.GovernInput.Frame s t 216 ∧ Program.GovernInput.Frame s u 376
+  Program.LaneControlPrefix.Staged.frame : Program.GovernInput.Frame s v 424
+constructor:
+  Program.LaneControlPrefix.Staged.mk {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {seeds : LeanSVM.Ptr}
+    (identity :
+      ∃ t u,
+        Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t ∧
+          Program.LaneControlRoute.signer p len xs t = LeanSVM.SvmStep.ok seeds u ∧
+            Program.LaneControlRoute.ready p len xs u = LeanSVM.SvmStep.ok () v ∧
+              seeds = Program.BankSetupSearch.base t ∧
+                Program.GovernInput.Frame s t 216 ∧ Program.GovernInput.Frame s u 376)
+    (frame : Program.GovernInput.Frame s v 424) : Program.LaneControlPrefix.Staged s v p len xs seeds
+@Program.LaneControlPrefix.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    Program.LaneControl.entry p s =
+      (Program.LaneControlPrefix.preflight p len xs >>= Program.LaneControlPrefix.finish p xs) s
+@Program.LaneControlPrefix.parts : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env} {seeds : LeanSVM.Ptr},
+  Program.LaneControlAccess.Context s p len xs e →
+    (Program.LaneControlPrefix.preflight p len xs s = LeanSVM.SvmStep.ok seeds v ↔
+      Program.LaneControlFront.Front s p xs e ∧
+        ∃ t u,
+          Program.LaneControlRoute.identify p len xs s = LeanSVM.SvmStep.ok () t ∧
+            Program.LaneControlRoute.signer p len xs t = LeanSVM.SvmStep.ok seeds u ∧
+              Program.LaneControlRoute.ready p len xs u = LeanSVM.SvmStep.ok () v)
+@Program.LaneControlPrefix.staged : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env} {seeds : LeanSVM.Ptr},
+  Program.LaneControlAccess.Context s p len xs e →
+    Program.LaneControlPrefix.preflight p len xs s = LeanSVM.SvmStep.ok seeds v →
+      Program.LaneControlAccess.request s p len xs e ∧ Program.LaneControlPrefix.Staged s v p len xs seeds
+@Program.LaneControlPrefix.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    ((∃ seeds v, Program.LaneControlPrefix.preflight p len xs s = LeanSVM.SvmStep.ok seeds v) ↔
+      Program.LaneControlAccess.request s p len xs e)
+@Program.LaneControlPrefix.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.LaneControlAccess.Context s p len xs e →
+    ¬Program.LaneControlAccess.request s p len xs e →
+      ∃ code t,
+        Program.LaneControlPrefix.preflight p len xs s = LeanSVM.SvmStep.err code t ∧
+          Program.LaneControl.entry p s = LeanSVM.SvmStep.err code t ∧
+            Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code t) = s
+@Program.LaneControlPayload.written : ∀ {s : LeanSVM.SvmState} {q b : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s q msg →
+    493 ≤ List.length msg →
+      s.stackSp.toNat ≤ UInt64.toNat q →
+        UInt64.toNat b + 488 = s.stackSp.toNat →
+          ∃ t,
+            Program.LaneControl.payload q b
+                  { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot,
+                    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch,
+                    leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+                    returnData := s.returnData, returnDataProgramId := s.returnDataProgramId,
+                    callerProgramId := s.callerProgramId, txDataAllocated := s.txDataAllocated,
+                    cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+                    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+                    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+                    secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+                    callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots } =
+                LeanSVM.SvmStep.ok () t ∧
+              Program.OwnerImage.BytesAt t b (Program.LaneControlWire.payload msg) ∧
+                t.stackSp = b ∧ Program.GovernInput.Frame s t 488
+structure Program.LaneControlTable.Views : Type
+number of parameters: 0
+fields:
+  Program.LaneControlTable.Views.producer : LeanSVM.Ptr
+  Program.LaneControlTable.Views.owner : LeanSVM.Ptr
+  Program.LaneControlTable.Views.ctrl : LeanSVM.Ptr
+  Program.LaneControlTable.Views.book : LeanSVM.Ptr
+constructor:
+  Program.LaneControlTable.Views.mk (producer owner ctrl book : LeanSVM.Ptr) : Program.LaneControlTable.Views
+def Program.LaneControlTable.entries : Program.LaneControlTable.Views → List LeanSVM.Verify.CpiInvokeAuto.MetaEntry :=
+fun a => [(a.owner, 0, 1), (a.ctrl, 0, 1), (a.book, 1, 0)]
+def Program.LaneControlTable.views : Program.LaneControlTable.Views → List LeanSVM.AccountView :=
+fun a => [a.owner, a.ctrl, a.book]
+def Program.LaneControlTable.layout : Program.LaneControlTable.Views →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Verify.CpiInvokeAuto.CpiBufLayout :=
+fun a b g =>
+  { ixPtr := b, metasPtr := b + 40, infosPtr := b + 88, entries := Program.LaneControlTable.entries a,
+    views := Program.LaneControlTable.views a, groups := g, count := 1 }
+def Program.LaneControlTable.tables : Program.LaneControlTable.Views →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a b g msg =>
+  LeanSVM.Verify.CpiInvokeAuto.marshalLayout LeanSVM.Verify.CpiInvokeAuto.CpiMarshalOrder.metasFirst
+    (Program.LaneControlTable.layout a b g) a.producer { ptr := msg, len := 485 }
+def Program.LaneControlTable.invoke : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b g => do
+  let rc ← LeanSVM.sysInvokeSignedC b (b + 88) 3 g 1
+  LeanSVM.SolanaM.require (rc == 0) rc
+Program.LaneControlTable.metaSeq : ∀ (a : Program.LaneControlTable.Views) (p : LeanSVM.Ptr) (k : LeanSVM.SolanaM Unit),
+  (do
+      LeanSVM.Verify.writeMetasList p (Program.LaneControlTable.entries a)
+      k) =
+    do
+    LeanSVM.CPI.writeMeta p a.owner 0 1
+    LeanSVM.CPI.writeMeta (p + 16) a.ctrl 0 1
+    LeanSVM.CPI.writeMeta (p + 32) a.book 1 0
+    k
+Program.LaneControlTable.infoSeq : ∀ (a : Program.LaneControlTable.Views) (p : LeanSVM.Ptr) (k : LeanSVM.SolanaM Unit),
+  (do
+      LeanSVM.Verify.writeInfosList p (Program.LaneControlTable.views a)
+      k) =
+    do
+    LeanSVM.CPI.writeAccountInfo p a.owner
+    LeanSVM.CPI.writeAccountInfo (p + 56) a.ctrl
+    LeanSVM.CPI.writeAccountInfo (p + 112) a.book
+    k
+Program.LaneControlTable.fields : ∀ (a : Program.LaneControlTable.Views) (b g msg : LeanSVM.Ptr),
+  Program.LaneControlTable.tables a b g msg =
+    have ms := b + 40;
+    have is := b + 88;
+    do
+    LeanSVM.CPI.writeMeta ms a.owner 0 1
+    LeanSVM.CPI.writeMeta (ms + 16) a.ctrl 0 1
+    LeanSVM.CPI.writeMeta (ms + 32) a.book 1 0
+    LeanSVM.CPI.writeAccountInfo is a.owner
+    LeanSVM.CPI.writeAccountInfo (is + 56) a.ctrl
+    LeanSVM.CPI.writeAccountInfo (is + 112) a.book
+    LeanSVM.CPI.writeInstruction b (LeanSVM.AccountView.keyPtr a.producer) ms 3 msg 485
+@Program.LaneControlTable.fit : ∀ {b h : LeanSVM.Ptr} (a : Program.LaneControlTable.Views) (g : LeanSVM.Ptr),
+  UInt64.toNat b + 256 ≤ UInt64.toNat h →
+    UInt64.toNat h ≤ LeanSVM.Verify.STACK_MEM_HI.toNat → (Program.LaneControlTable.layout a b g).Fits b h
+Program.LaneControlTable.silent : ∀ (a : Program.LaneControlTable.Views) (b g msg : LeanSVM.Ptr),
+  Program.CashPacket.Quiet (Program.LaneControlTable.tables a b g msg)
+Program.LaneControlTable.split : ∀ (a : Program.LaneControlTable.Views) (seeds msg : LeanSVM.Ptr),
+  Program.LaneControl.invoke a.owner a.ctrl a.book a.producer seeds msg = do
+    let b ← LeanSVM.stackAlloc 256
+    Program.LaneControlTable.tables a b (seeds + 96) msg
+    Program.LaneControlTable.invoke b (seeds + 96)
+def Program.LaneControlPacket.roles : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → Program.LaneControlTable.Views :=
+fun p xs =>
+  { producer := Program.LaneControlRoute.producer p xs, owner := Program.LaneControlRoute.owner p xs,
+    ctrl := Program.LaneControlRoute.ctrl p xs, book := Program.LaneControlRoute.book p xs }
+structure Program.LaneControlPacket.Packet (s u : LeanSVM.SvmState) (a : Program.LaneControlTable.Views)
+  (seeds b : LeanSVM.Ptr) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.LaneControlPacket.Packet.data : Program.OwnerImage.BytesAt u (s.stackSp - 488)
+      (Program.LaneControlWire.payload msg)
+  Program.LaneControlPacket.Packet.size : UInt64.toNat b + 744 = s.stackSp.toNat
+  Program.LaneControlPacket.Packet.record : ∃ t,
+      Program.GovernInput.Frame s t 488 ∧
+        t.stackSp = s.stackSp - 488 ∧
+          LeanSVM.Verify.CpiInvokeAuto.CpiInvokeSpec t u (Program.LaneControlTable.layout a b (seeds + 96)).call
+            a.producer { ptr := s.stackSp - 488, len := 485 } (Program.LaneControlTable.entries a)
+            (Program.LaneControlTable.views a)
+  Program.LaneControlPacket.Packet.frame : Program.GovernInput.Frame s u 744
+constructor:
+  Program.LaneControlPacket.Packet.mk {s u : LeanSVM.SvmState} {a : Program.LaneControlTable.Views}
+    {seeds b : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+    (data : Program.OwnerImage.BytesAt u (s.stackSp - 488) (Program.LaneControlWire.payload msg))
+    (size : UInt64.toNat b + 744 = s.stackSp.toNat)
+    (record :
+      ∃ t,
+        Program.GovernInput.Frame s t 488 ∧
+          t.stackSp = s.stackSp - 488 ∧
+            LeanSVM.Verify.CpiInvokeAuto.CpiInvokeSpec t u (Program.LaneControlTable.layout a b (seeds + 96)).call
+              a.producer { ptr := s.stackSp - 488, len := 485 } (Program.LaneControlTable.entries a)
+              (Program.LaneControlTable.views a))
+    (frame : Program.GovernInput.Frame s u 744) : Program.LaneControlPacket.Packet s u a seeds b msg
+@Program.LaneControlPacket.marshal : ∀ {t : LeanSVM.SvmState} {b : LeanSVM.Ptr} (a : Program.LaneControlTable.Views)
+  (g q : LeanSVM.Ptr),
+  UInt64.toNat b + 256 = t.stackSp.toNat →
+    t.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+      (∀ (v : LeanSVM.AccountView), v ∈ Program.LaneControlTable.views a → LeanSVM.Verify.CpiInvokeAuto.AccWindow v) →
+        ∃ u,
+          Program.LaneControlTable.tables a b g q
+                { mem := t.mem, logs := t.logs, stackSp := b, slot := t.slot,
+                  epochStartTimestamp := t.epochStartTimestamp, epoch := t.epoch,
+                  leaderScheduleEpoch := t.leaderScheduleEpoch, unixTimestamp := t.unixTimestamp, rent := t.rent,
+                  returnData := t.returnData, returnDataProgramId := t.returnDataProgramId,
+                  callerProgramId := t.callerProgramId, txDataAllocated := t.txDataAllocated,
+                  cpiHandler := t.cpiHandler, linkedCalleeProgs := t.linkedCalleeProgs,
+                  cpiBaselineMem := t.cpiBaselineMem, cpiBaselineSlots := t.cpiBaselineSlots,
+                  cpiReturnDataHandler := t.cpiReturnDataHandler, cpiTrace := t.cpiTrace, cpiCalls := t.cpiCalls,
+                  secp256k1RecoverHandler := t.secp256k1RecoverHandler, callerSlotPrivileges := t.callerSlotPrivileges,
+                  callerSlots := t.callerSlots } =
+              LeanSVM.SvmStep.ok () u ∧
+            LeanSVM.Verify.CpiInvokeAuto.CpiInvokeSpec t u (Program.LaneControlTable.layout a b g).call a.producer
+                { ptr := q, len := 485 } (Program.LaneControlTable.entries a) (Program.LaneControlTable.views a) ∧
+              Program.GovernInput.Frame t u 256
+@Program.LaneControlPacket.prepare : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {msg : Venue.Wire.Bytes} (seeds : LeanSVM.Ptr),
+  Program.OwnerImage.BytesAt s (Program.LaneControlRoute.ix p xs) msg →
+    493 ≤ List.length msg →
+      s.stackSp.toNat ≤ UInt64.toNat (Program.LaneControlRoute.ix p xs) →
+        744 < s.stackSp.toNat →
+          s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+            (∀ (v : LeanSVM.AccountView),
+                v ∈ Program.LaneControlTable.views (Program.LaneControlPacket.roles p xs) →
+                  LeanSVM.Verify.CpiInvokeAuto.AccWindow v) →
+              ∃ b u,
+                Program.LaneControlRoute.send p xs seeds s = Program.LaneControlTable.invoke b (seeds + 96) u ∧
+                  Program.LaneControlPacket.Packet s u (Program.LaneControlPacket.roles p xs) seeds b msg
+@Program.LaneControlEqual.same : ∀ {s : LeanSVM.SvmState} {a b n : LeanSVM.Ptr} {x y : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s a x →
+    Program.OwnerImage.BytesAt s b y →
+      List.length x = UInt64.toNat n →
+        List.length y = UInt64.toNat n → (s.memcmpLoop a b (UInt64.toNat n) 0 = 0 ↔ x = y)
+@Program.LaneControlEqual.moved : ∀ {s : LeanSVM.SvmState} {a b : LeanSVM.Ptr} (p : LeanSVM.Ptr) (i : Nat)
+  (k : LeanSVM.Ptr),
+  { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+          epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp,
+          rent := s.rent, returnData := s.returnData, returnDataProgramId := s.returnDataProgramId,
+          callerProgramId := s.callerProgramId, txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+          linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+          cpiBaselineSlots := s.cpiBaselineSlots, cpiReturnDataHandler := s.cpiReturnDataHandler,
+          cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls, secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+          callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots }.memcmpLoop
+      a b i k =
+    s.memcmpLoop a b i k
+def Program.LaneControlEqual.out : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s a b n =>
+  have p := s.stackSp - 8;
+  { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+        epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp,
+        rent := s.rent, returnData := s.returnData, returnDataProgramId := s.returnDataProgramId,
+        callerProgramId := s.callerProgramId, txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+        linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+        cpiBaselineSlots := s.cpiBaselineSlots, cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace,
+        cpiCalls := s.cpiCalls, secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+        callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots }.writeU32
+    p (s.memcmpLoop a b (UInt64.toNat n) 0)
+@Program.LaneControlEqual.read : ∀ {s : LeanSVM.SvmState} {a b n : LeanSVM.Ptr} {x y : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s a x →
+    Program.OwnerImage.BytesAt s b y →
+      List.length x = UInt64.toNat n →
+        List.length y = UInt64.toNat n →
+          8 ≤ s.stackSp.toNat →
+            s.stackSp.toNat % 4 = 0 →
+              Program.LaneControl.equal a b n s =
+                if x = y then LeanSVM.SvmStep.ok () (Program.LaneControlEqual.out s a b n)
+                else LeanSVM.SvmStep.err 6014 (Program.LaneControlEqual.out s a b n)
+@Program.LaneControlEqual.spec : ∀ {s : LeanSVM.SvmState} {a b n : LeanSVM.Ptr} {x y : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s a x →
+    Program.OwnerImage.BytesAt s b y →
+      List.length x = UInt64.toNat n →
+        List.length y = UInt64.toNat n →
+          8 ≤ s.stackSp.toNat →
+            s.stackSp.toNat % 4 = 0 → Program.GovernCheck.Spec s (Program.LaneControl.equal a b n s) 8 (x = y)
+@Program.LaneControlPublished.publication : ∀ {s : LeanSVM.SvmState} {r l b : LeanSVM.Ptr}
+  {reg lane book : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s r reg →
+    Program.MakerHeader.Image s l lane →
+      Program.LaneStartPublished.Image s b book →
+        List.length reg.data = 215 →
+          List.length lane.data = 191 →
+            619 ≤ List.length book.data →
+              ∀ (t : LeanSVM.SvmState),
+                Program.LaneControl.publication r l b s = LeanSVM.SvmStep.ok () t ↔
+                  Program.LaneControlBook.linked reg lane book ∧ t = s
+def Program.LaneControlTerms.epoch : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b q => do
+  let x ← LeanSVM.loadU64 q 8
+  LeanSVM.SolanaM.require (x != 18446744073709551615) 6010
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr b) 182
+  LeanSVM.SolanaM.require (__do_lift == x + 1) 6014
+def Program.LaneControlTerms.matchesEpoch : Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun book msg => Venue.Wire.read msg 8 8 + 1 < 2 ^ 64 ∧ Venue.Wire.read book.data 182 8 = Venue.Wire.read msg 8 8 + 1
+def Program.LaneControlTerms.Matches : Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun book msg =>
+  Program.MakerInitRule.part book.data 190 429 = Program.MakerInitRule.part msg 24 429 ∧
+    Program.LaneControlTerms.matchesEpoch book msg ∧
+      Program.MakerInitRule.part book.data 142 40 = Program.MakerInitRule.part msg 453 40
+@Program.LaneControlTerms.check : ∀ {s : LeanSVM.SvmState} {b q : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr b) book.data →
+    Program.OwnerImage.BytesAt s q msg →
+      619 ≤ List.length book.data →
+        493 ≤ List.length msg →
+          ∀ (u : LeanSVM.SvmState),
+            Program.LaneControlTerms.epoch b q s = LeanSVM.SvmStep.ok () u ↔
+              Program.LaneControlTerms.matchesEpoch book msg ∧ u = s
+@Program.LaneControlTerms.spec : ∀ {s : LeanSVM.SvmState} {b q : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr b) book.data →
+    Program.OwnerImage.BytesAt s q msg →
+      619 ≤ List.length book.data →
+        493 ≤ List.length msg →
+          s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr b) →
+            s.stackSp.toNat ≤ UInt64.toNat q →
+              16 ≤ s.stackSp.toNat →
+                s.stackSp.toNat % 4 = 0 →
+                  Program.GovernCheck.Spec s (Program.LaneControl.terms b q s) 16
+                    (Program.LaneControlTerms.Matches book msg)
+@Program.LaneControlTerms.readback : ∀ {s : LeanSVM.SvmState} {r l b q : LeanSVM.Ptr}
+  {reg lane book : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerHeader.Image s r reg →
+    Program.MakerHeader.Image s l lane →
+      Program.LaneStartPublished.Image s b book →
+        Program.OwnerImage.BytesAt s q msg →
+          List.length reg.data = 215 →
+            List.length lane.data = 191 →
+              619 ≤ List.length book.data →
+                493 ≤ List.length msg →
+                  s.stackSp.toNat ≤ UInt64.toNat q →
+                    16 ≤ s.stackSp.toNat →
+                      s.stackSp.toNat % 4 = 0 →
+                        Program.GovernCheck.Spec s
+                          ((Program.LaneControl.publication r l b >>= fun x => Program.LaneControl.terms b q) s) 16
+                          (Program.LaneControlBook.verified reg lane book msg)
+@Program.LaneControlAdvance.step : ∀ {s : LeanSVM.SvmState} {l : LeanSVM.Ptr} {lane : Venue.CashWire.Raw},
+  Program.LaneEndFrame.At s (LeanSVM.AccountView.dataPtr l) 191 lane →
+    (Program.LaneControlDepth.room lane ∧
+        ∃ u,
+          Program.LaneControl.advance l s = LeanSVM.SvmStep.ok () u ∧
+            Program.StoreImage.Updated s u (LeanSVM.AccountView.dataPtr l)
+              (Program.LaneControlDepth.advance lane).data) ∨
+      ¬Program.LaneControlDepth.room lane ∧
+        ∃ v,
+          Program.LaneControl.advance l s = LeanSVM.SvmStep.err 6010 v ∧
+            Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s
+@Program.LaneControlAdvance.success : ∀ {s u : LeanSVM.SvmState} {l : LeanSVM.Ptr} {lane : Venue.CashWire.Raw},
+  Program.LaneEndFrame.At s (LeanSVM.AccountView.dataPtr l) 191 lane →
+    Program.LaneControl.advance l s = LeanSVM.SvmStep.ok () u →
+      Program.LaneControlDepth.room lane ∧
+        Program.StoreImage.Updated s u (LeanSVM.AccountView.dataPtr l) (Program.LaneControlDepth.advance lane).data
