@@ -684,7 +684,11 @@ run_cmd do
             `LaneCashRights,`LaneCashFixed,`LaneCashBookGuard,
             `LaneCashMakerGuard,`LaneCashFixedLookup,`LaneCashFixedGuard,
             `LaneCashQuiet,`LaneCashRoute,`LaneCashAuthorize,
-            `LaneCashEntry].contains mod do continue
+            `LaneCashEntry,
+            `LaneCashPartial,`LaneCashPartialBook,`LaneCashPrefix,
+            `LaneCashSurplus,`LaneCashCut,`LaneCashAlias,
+            `LaneCashWitnessKinds,`LaneCashPageKinds,`LaneCashProjectedKeys,
+            `LaneCashProjected].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4118,5 +4122,28 @@ run_cmd do
       ``Program.LaneCashRoute.directed,``Program.LaneCashAuthorize.noPlan,
       ``Program.LaneCashAuthorize.decision,``Program.LaneCashAuthorize.view,
       ``Program.LaneCashEntry.few,``Program.LaneCashEntry.skipped,
-      ``Program.LaneCashEntry.original] do
+      ``Program.LaneCashEntry.original,
+      ``Program.LaneCashPartial.head,``Program.LaneCashPartial.keyList,
+      ``Program.LaneCashPartial.imageAt,``Program.LaneCashPartial.writableAt,
+      ``Program.LaneCashPartialBook.budgetFrame,``Program.LaneCashPartialBook.tailFrame,
+      ``Program.LaneCashPartialBook.liveFrame,``Program.LaneCashPartialBook.makerFrame,
+      ``Program.LaneCashPrefix.registration,``Program.LaneCashPrefix.layoutMarker,
+      ``Program.LaneCashPrefix.fixed,``Program.LaneCashPrefix.view,
+      ``Program.LaneCashPrefix.opened,``Program.LaneCashSurplus.seenKeys,
+      ``Program.LaneCashSurplus.excess,``Program.LaneCashSurplus.atIndex,
+      ``Program.LaneCashSurplus.writers,``Program.LaneCashSurplus.decision,
+      ``Program.LaneCashCut.afterStop,``Program.LaneCashCut.branch,
+      ``Program.LaneCashCut.cut,``Program.LaneCashCut.remaining,
+      ``Program.LaneCashCut.rollback,``Program.LaneCashAlias.revisions,
+      ``Program.LaneCashAlias.after,``Program.LaneCashAlias.failed,
+      ``Program.LaneCashAlias.provisional,``Program.LaneCashWitnessKinds.marketRows,
+      ``Program.LaneCashWitnessKinds.pair,``Program.LaneCashWitnessKinds.paid,
+      ``Program.LaneCashPageKinds.found,``Program.LaneCashPageKinds.priorPage,
+      ``Program.LaneCashPageKinds.pages,``Program.LaneCashPageKinds.untouched,
+      ``Program.LaneCashPageKinds.journalPage,``Program.LaneCashPageKinds.allRows,
+      ``Program.LaneCashProjectedKeys.classOf,``Program.LaneCashProjectedKeys.noWriters,
+      ``Program.LaneCashProjectedKeys.unique,``Program.LaneCashProjectedKeys.rejected,
+      ``Program.LaneCashProjected.predictedYes,``Program.LaneCashProjected.complete,
+      ``Program.LaneCashProjected.accepted,``Program.LaneCashProjected.refused,
+      ``Program.LaneCashProjected.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
