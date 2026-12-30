@@ -573,3 +573,66 @@ def open_lane(bank):
         error, = exc.args
         return ({"Custom": error} if isinstance(error, int) else error), rows, calls, events
     return None, out, calls, events
+
+
+def manage_lane(bank):
+    """Signed clearing request, a provisional maker update and clearing readback."""
+    from maker_receipts import manage
+
+    rows, msg, program = bank["accounts"], bytes(bank["ix"]), bytes(bank["program"])
+    keys = [bytes(a["address"]) for a in rows]
+    calls, events = [], []
+    addresses = {(bytes(p["program"]), *map(bytes, p["seeds"][:-1])):
+                 (bytes(p["address"]), p["seeds"][-1][0]) for p in bank["pdas"]}
+
+    def record(i, name, size):
+        require(bytes(rows[i]["program"]) == program, "IllegalOwner")
+        data = bytearray(rows[i]["data"])
+        require(len(data) == size and data[:8] == tag("account", name), "InvalidAccountData")
+        return data
+
+    try:
+        require(len(rows) >= 7, "NotEnoughAccountKeys")
+        require(msg[:8] == tag("global", "manage_maker_lane"), "InvalidInstructionData")
+        require(rows[0]["signer"], "MissingRequiredSignature")
+        require(keys.count(keys[2]) == keys.count(keys[6]) == 1, 2040)
+        require(rows[2]["writable"] and rows[6]["writable"], 2000)
+        reg, lane = record(1, "MakerRegistration", 215), record(2, "MakerLane", 191)
+        id_bytes, position = bytes(reg[10:14]), bytes(lane[46:78])
+        require(addresses.get((program, b"maker", id_bytes)) == (keys[1], reg[9]), "InvalidSeeds")
+        require(reg[46:78] == keys[0] and reg[110:174] == keys[4] + keys[5], 2001)
+        require(reg[8] == 7 and reg[214] == 1, 6014)
+        lane_seeds = program, b"maker_cap", id_bytes, bytes(lane[42:46]), bytes(2)
+        require(addresses.get(lane_seeds) == (keys[2], lane[9]), "InvalidSeeds")
+        require(lane[10:42] == keys[1] and lane[78:110] == keys[6], 2001)
+        require(lane[8] == 7 and lane[190] == 1, 6014)
+        controller = addresses.get((program, b"maker_ctrl", position))
+        require(controller and controller[0] == keys[3], "InvalidSeeds")
+        require(len(msg) >= 493, "InvalidInstructionData")
+        require(len(rows) == 7, 6000)
+        require(producer_digest(rows[4], rows[5]) == reg[174:206], 6015)
+        require(word(lane, 158) == word(msg, 16) and word(lane, 150) == 0, 6014)
+        owner, signer = (dict(rows[i], signer=True, writable=False) for i in (0, 3))
+        book = dict(rows[6], signer=False)
+        inner = list(tag("global", "manage") + msg[8:16] + msg[24:493])
+        pdas = [dict(p, seeds=p["seeds"][:-1]) for p in bank["pdas"]
+                if p["program"] == bank["program"] and bytes(p["seeds"][0]) == b"maker_ctrl"]
+        pdas.extend(p for p in bank["pdas"] if bytes(p["program"]) == keys[4])
+        failure, provisional, events, calls = manage(dict(
+            bank, accounts=[owner, signer, book], program=list(keys[4]), ix=inner, pdas=pdas), True)
+        if failure is not None:
+            return failure, rows, calls, events
+        raw = bytes(provisional[2]["data"])
+        require(not book["executable"] and book["writable"] and bytes(book["program"]) == keys[4], 6014)
+        require(len(raw) == 619 and raw[:9] == tag("account", "Book") + bytes([1]), 6014)
+        require(raw[10:74] == keys[0] + reg[14:46] and raw[106:142] == position + id_bytes, 6014)
+        require(raw[190:] == msg[24:453] and word(raw, 182) == word(msg, 8) + 1, 6014)
+        require(raw[142:182] == msg[453:493], 6014)
+        advance(lane, 158)
+        advance(lane, 166)
+        post = list(rows)
+        post[2], post[6] = dict(rows[2], data=list(lane)), dict(rows[6], data=list(raw))
+        return None, post, calls, events
+    except Rejected as exc:
+        error, = exc.args
+        return ({"Custom": error} if isinstance(error, int) else error), rows, calls, events

@@ -127,7 +127,7 @@ def progress(records, audit=AUDIT):
         capital = unique(((("clearing", row["instruction"]), row)
                           for row in csv.DictReader(f, delimiter="\t")), "capital comparison")
     equal(capital, {("clearing", name) for name in
-                    ("open_maker_lane", "register_maker", "retire_maker", "reprice_binding", "revoke_binding",
+                    ("manage_maker_lane", "open_maker_lane", "register_maker", "retire_maker", "reprice_binding", "revoke_binding",
                      "publish_binding", "enroll_binding", "retire_maker_lane",
                      "release_flat_maker_capital")}, "Capital selectors")
     require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")

@@ -595,7 +595,9 @@ run_cmd do
             `LaneStartAliasCode,`LaneStartAliasBook,`LaneStartDistinct,
             `LaneStartKeys,`LaneStartCompare,`LaneStartProjected,
             `LaneControlWire,`LaneControlDepth,`LaneControlBook,
-            `LaneControlRule,`LaneControlDecision,`LaneControlEffects].contains mod do continue
+            `LaneControlRule,`LaneControlDecision,`LaneControlEffects,
+            `LaneControl,`LaneControlRoute,`LaneControlOriginal,
+            `LaneControlFront].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3614,5 +3616,11 @@ run_cmd do
       ``Program.LaneControlDecision.rollback,``Program.LaneControlDecision.provisional,
       ``Program.LaneControlDecision.success,``Program.LaneControlEffects.updates,
       ``Program.LaneControlEffects.advanceable,``Program.LaneControlEffects.consumption,
-      ``Program.LaneControlEffects.stale,``Program.LaneControlEffects.price] do
+      ``Program.LaneControlEffects.stale,``Program.LaneControlEffects.price,
+      ``Program.LaneControlRoute.small,``Program.LaneControlRoute.route,
+      ``Program.LaneControlRoute.select,``Program.LaneControlRoute.dispatch,
+      ``Program.LaneControlRoute.wrong,``Program.LaneControlOriginal.image,
+      ``Program.LaneControlOriginal.original,``Program.LaneControlOriginal.count,
+      ``Program.LaneControlOriginal.unique,``Program.LaneControlFront.image,
+      ``Program.LaneControlFront.start] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

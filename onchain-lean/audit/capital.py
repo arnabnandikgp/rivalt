@@ -12,11 +12,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import PRODUCERS, install, lane_exit, open_lane, publication, register_maker, retire
+from capital_receipts import PRODUCERS, install, lane_exit, manage_lane, open_lane, publication, register_maker, retire
 
 
-def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, cases_file=None):
-    checks = {"open_maker_lane": open_lane, "register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
+def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, control, cases_file=None):
+    checks = {"manage_maker_lane": manage_lane, "open_maker_lane": open_lane, "register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
               "publish_binding": install, "enroll_binding": install,
               "retire_maker_lane": lane_exit, "release_flat_maker_capital": lane_exit}
     with (HERE / "handlers.tsv").open() as f:
@@ -28,7 +28,8 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
     driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
     for program, flags in [(artifact, []), (firm, ["--firm"]),
                            (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"]),
-                           (producer, ["--producer"]), (opening, ["--opening"])]:
+                           (producer, ["--producer"]), (opening, ["--opening"]),
+                           (control, ["--control"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -49,7 +50,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
         groups[selector].append(bank)
         predict = checks[selectors[selector]]
         events = []
-        if predict is open_lane:
+        if predict in (open_lane, manage_lane):
             error, post, calls, events = predict(args)
         elif predict is lane_exit:
             error, post, events = predict(args)
@@ -64,9 +65,9 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
             raise ValueError(f"Independent receipt mismatch for {label}")
         expected = dict(accepted=error is None, post=[a["data"] for a in post], events=events,
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
-        if predict in (lane_exit, open_lane):
+        if predict in (lane_exit, open_lane, manage_lane):
             expected["committedEvents"] = events if error is None else []
-        if selectors[selector] in ("enroll_binding", "register_maker", "open_maker_lane"):
+        if selectors[selector] in ("enroll_binding", "register_maker", "open_maker_lane", "manage_maker_lane"):
             expected["calls"] = calls
         if json.loads(row) != expected:
             raise ValueError(f"Lean host mismatch for {label}")
@@ -80,6 +81,21 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, c
             outcomes = {(b["error"] is None, len(b["events"])) for b in group}
             if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
                 raise ValueError(f"Missing commit or rollback event coverage for {name}")
+        if checks[name] is manage_lane:
+            for key in PRODUCERS:
+                cases = [b for b in group if len(b["accounts"]) >= 7
+                         and bytes(b["accounts"][4]["address"]) == key]
+                outcomes = {(b["error"] is None, len(b["calls"]), len(b["events"])) for b in cases}
+                if outcomes != {(True, 1, 1), (False, 0, 0), (False, 1, 0), (False, 1, 1)}:
+                    raise ValueError("Missing management commit, refusal or rollback after producer log")
+                for b in cases:
+                    if b["error"] is not None and b["post"] != b["accounts"]:
+                        raise ValueError("Management refusal retained a write")
+                    if b["calls"] and len(b["accounts"][5]["data"]) <= 8192:
+                        raise ValueError("Missing full producer code on CPI")
+                for code in (6010, 6014):
+                    if not any(b["error"] == {"Custom": code} and b["events"] for b in cases):
+                        raise ValueError("Missing counter or readback rollback after configuration")
         if checks[name] is open_lane:
             for key in PRODUCERS:
                 cases = [b for b in group if len(b["accounts"]) >= 14
@@ -163,12 +179,13 @@ if __name__ == "__main__":
     parser.add_argument("lane", type=Path)
     parser.add_argument("producer", type=Path)
     parser.add_argument("opening", type=Path)
+    parser.add_argument("control", type=Path)
     parser.add_argument("--cases", type=Path, help="Write measured per-message resource counts")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
                     args.replace.resolve(), args.enroll.resolve(), args.lane.resolve(),
-                    args.producer.resolve(), args.opening.resolve(), args.cases)
+                    args.producer.resolve(), args.opening.resolve(), args.control.resolve(), args.cases)
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

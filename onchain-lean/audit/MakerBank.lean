@@ -7,6 +7,7 @@ import FirmWriteRule
 import LaneEndHost
 import ProducerAliases
 import LaneStartHost
+import LaneControlRule
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -67,7 +68,7 @@ def fixture (b : Bank) : Except String Json := do
     let some [bump] := hit.seeds.getLast? | none
     return (asKey hit.address,bump)
   let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
-  if b.ix.take 8 == LaneStartWire.selector then
+  if b.ix.take 8 == LaneStartWire.selector || b.ix.take 8 == LaneControlWire.selector then
     unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
     unless b.pdas.all (fun a => (a.program.getD []).length == 32) do throw "missing PDA program"
     let locate : LaneStartWire.Find := fun pid seeds => do
@@ -79,6 +80,19 @@ def fixture (b : Bank) : Except String Json := do
       (b.pdas.find? (fun x => x.program == some b.program && x.seeds == seeds)).map
         (fun x => asKey x.address)
     let ctx : FirmWriteRule.Runtime := ⟨{rt with address := clearing},locate rt.clearing,b.rate⟩
+    if b.ix.take 8 == LaneControlWire.selector then
+      let lookup := fun pid seeds =>
+        (b.pdas.find? (fun x => x.program == some (Governance.asBytes pid) && x.seeds == seeds)).map
+          (fun x => asKey x.address)
+      let result := LaneControlRule.attempt ⟨ctx,lookup,time⟩ b.ix orig
+      let address := fun i : Nat => (b.accounts[i]?.map Image.address).getD []
+      let calls := if result.called then
+        [Json.mkObj [("program",toJson (address 4)),("accounts",toJson ([0,3,6].map address)),
+          ("data",toJson (LaneControlWire.payload b.ix))]] else []
+      return Json.mkObj [("accepted",toJson result.success),("post",toJson (result.rows.map (·.data))),
+        ("events",toJson result.events),("committedEvents",toJson (LaneControlRule.committed result)),
+        ("funds",toJson funds),("calls",toJson calls),
+        ("owners",toJson (result.rows.map (Governance.asBytes ·.account.program)))]
     let candidate := LaneStartHost.attempt ctx locate b.ix orig funds
     let act := LaneStartHost.commit ctx candidate
     let out := (act.map LaneStartHost.Receipt.rows).getD orig

@@ -39,20 +39,23 @@ const replace = process.argv[4] === "--replace";
 const laneEnd = process.argv[4] === "--lane";
 const register = process.argv[4] === "--producer";
 const opening = process.argv[4] === "--opening";
+const control = process.argv[4] === "--control";
 const needsGov = register || enroll || opening;
-const binary = opening
-  ? "opening"
-  : register
-    ? "producer"
-    : laneEnd
-      ? "lane"
-      : enroll
-        ? "enroll"
-        : replace
-          ? "replace"
-          : firm
-            ? "firm"
-            : "exit";
+const binary = control
+  ? "control"
+  : opening
+    ? "opening"
+    : register
+      ? "producer"
+      : laneEnd
+        ? "lane"
+        : enroll
+          ? "enroll"
+          : replace
+            ? "replace"
+            : firm
+              ? "firm"
+              : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -160,7 +163,7 @@ async function compare(
         programAddress:
           o.badProgram === i
             ? key(91)
-            : opening && (i === 11 || i === 12)
+            : (opening && (i === 11 || i === 12)) || (control && i === 6)
               ? o.producer!.id
               : program,
         executable: false,
@@ -261,12 +264,12 @@ async function compare(
       });
     const cu = Number(meta.computeUnitsConsumed());
     assert(cu > 0 && cu <= budget.computeUnitLimit);
-    if (!needsGov) assert.equal(calls.length, 0, label);
+    if (!needsGov && !control) assert.equal(calls.length, 0, label);
     const events = meta
       .logs()
       .filter((x) => x.startsWith("Program data: "))
       .map((x) => Array.from(Buffer.from(x.slice(14), "base64")));
-    if (!laneEnd && !opening) assert.equal(events.length, 0, label);
+    if (!laneEnd && !opening && !control) assert.equal(events.length, 0, label);
     assert.equal(meta.returnData().data().length, 0, label);
     const post = images(svm);
     if (failed) assert.deepEqual(post, initial, label);
@@ -306,7 +309,7 @@ const ids = [
   address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
 ];
 
-if (opening) {
+if (opening || control) {
   type Opening = Options & {
     len?: number;
     flip?: [number, number];
@@ -467,7 +470,7 @@ if (opening) {
       [market, kb] = await derive(program, "market", marketWord),
       [capAccount, bb] = await derive(program, "exposure_cap", marketWord, sub),
       [position] = await derive(program, "iso", addr(margin), marketWord, sub),
-      [lane] = await derive(program, "maker_cap", idWord, marketWord, sub),
+      [lane, lb] = await derive(program, "maker_cap", idWord, marketWord, sub),
       [book, hb] = await derive(
         producer,
         "book",
@@ -475,6 +478,222 @@ if (opening) {
         addr(position),
       ),
       [price, pb] = await derive(producer, "price", addr(book));
+    if (control) {
+      type Control = Options & {
+        len?: number;
+        ro?: number;
+        rw?: number;
+        wrong?: number;
+        alias?: [number, number];
+        flip?: [number, number];
+        bookSize?: number;
+        seq?: bigint;
+        depth?: bigint;
+        epoch?: bigint;
+        reserved?: bigint;
+        expectedDepth?: bigint;
+        expectedEpoch?: bigint;
+        slot?: bigint;
+        expiry?: bigint;
+        remove?: boolean;
+        mode?: number;
+        ttl?: number;
+        full?: boolean;
+        consumed?: bigint;
+        stale?: boolean;
+      };
+      const controls: [string, Control][] = [
+        ["rotate", {}],
+        ["disable", { mode: 0 }],
+        ["both ladders", { full: true }],
+        ["remove updater", { remove: true }],
+        ["expiry without updater", { remove: true, expiry: 1n }],
+        ["first valid expiry", { expiry: 32n }],
+        ["expire now", { expiry: 31n }],
+        ["expired", { expiry: 30n }],
+        ["last expiry", { slot: max - 1n, expiry: max }],
+        ["last slot", { slot: max, expiry: max }],
+        ["last without updater", { slot: max, remove: true }],
+        ["bad mode", { mode: 2 }],
+        ["short ttl", { ttl: 0 }],
+        ["max ttl", { ttl: 800 }],
+        ["over ttl", { ttl: 801 }],
+        ["one reserved", { reserved: 1n }],
+        ["fully reserved", { reserved: 7n }],
+        ["fully consumed", { consumed: 7n }],
+        ["stale epoch", { expectedEpoch: 4n }],
+        ["stale depth", { expectedDepth: 13n }],
+        ["replay", { stale: true }],
+        ["last epoch", { epoch: max - 1n }],
+        ["full epoch", { epoch: max }],
+        ["last depth", { depth: max - 1n }],
+        ["full depth", { depth: max }],
+        ["last sequence", { seq: max - 1n }],
+        ["full sequence", { seq: max }],
+        ["stale before shape", { expectedEpoch: 4n, mode: 2 }],
+        ["reservation before expiry", { reserved: 1n, expiry: 31n }],
+        ["missing owner", { noSign: true }],
+        ["short book", { bookSize: 618 }],
+        ["extended book", { bookSize: 620 }],
+      ];
+      for (const len of [
+        8, 15, 16, 23, 24, 452, 453, 484, 485, 492, 493, 494, 512,
+      ])
+        controls.push(["width " + len, { len }]);
+      for (const ro of [2, 6]) controls.push(["read only " + ro, { ro }]);
+      for (const rw of [0, 1, 3]) controls.push(["writable " + rw, { rw }]);
+      for (const wrong of [1, 2, 3, 4, 5, 6])
+        controls.push(["wrong " + wrong, { wrong }]);
+      for (const count of [0, 1, 2, 3, 4, 5, 6, 8])
+        controls.push(["count " + count, { count }]);
+      for (const badProgram of [1, 2, 6])
+        controls.push(["program " + badProgram, { badProgram }]);
+      for (const [dest, src] of [
+        [3, 0],
+        [4, 1],
+        [5, 4],
+        [6, 2],
+      ])
+        controls.push(["repeat " + dest, { alias: [dest, src] }]);
+      for (const [j, offsets] of [
+        [1, [10, 14, 46, 110, 142, 174, 205, 214]],
+        [2, [10, 42, 46, 78, 190]],
+        [6, [10, 42, 74, 106, 138, 182]],
+      ] as const)
+        for (const offset of [0, 8, 9, ...offsets])
+          controls.push(["byte " + j + " " + offset, { flip: [j, offset] }]);
+      const [controller] = await derive(program, "maker_ctrl", addr(position));
+      const eight = Array.from({ length: 8 }, (_, j) => ({
+        endLots: BigInt(j + 1),
+        offset: BigInt(j),
+        slope: 0n,
+      }));
+      for (const [test, t] of controls) {
+        const epoch = t.epoch ?? 5n,
+          depth = t.depth ?? 14n;
+        const records: [number, Address, Buffer][] = [
+          [
+            1,
+            registration,
+            Buffer.from(
+              c.getMakerRegistrationEncoder().encode({
+                version: 7,
+                bump: rb,
+                id,
+                domain,
+                owner: owner.address,
+                margin,
+                producer,
+                programData: linked,
+                approvedHash: createHash("sha256").update(code.data).digest(),
+                authorityEpoch: 1n,
+                active: 1,
+              }),
+            ),
+          ],
+          [
+            2,
+            lane,
+            Buffer.from(
+              c.getMakerLaneEncoder().encode({
+                version: 7,
+                bump: lb,
+                registration,
+                market: marketId,
+                position,
+                book,
+                price,
+                baseLimit: 7n,
+                reservedBase: t.reserved ?? 0n,
+                depthEpoch: depth,
+                sequence: t.seq ?? 28n,
+                consumedBid: t.consumed ?? 2n,
+                consumedAsk: 1n,
+                active: 1,
+              }),
+            ),
+          ],
+          [
+            6,
+            book,
+            resize(
+              maker.getBookEncoder().encode({
+                version: 1,
+                bump: hb,
+                owner: owner.address,
+                domain,
+                market,
+                capital: position,
+                id,
+                updater: other.address,
+                expirySlot: 60n,
+                structuralEpoch: epoch,
+                shape,
+              }),
+              t.bookSize ?? 619,
+            ),
+          ],
+        ];
+        if (t.flip)
+          records.find((x) => x[0] === t.flip![0])![2][t.flip[1]] ^= 1;
+        const action = c.getManageMakerLaneInstruction({
+          owner,
+          registration,
+          lane,
+          controller,
+          producer,
+          programData: linked,
+          book,
+          expectedEpoch: t.stale ? epoch - 1n : (t.expectedEpoch ?? epoch),
+          expectedDepth: t.stale ? depth - 1n : (t.expectedDepth ?? depth),
+          ...shape,
+          mode: t.mode === 2 ? 3 : (t.mode ?? 3),
+          ttlSlots: t.ttl ?? 120,
+          target: -1n,
+          ...(t.full
+            ? { bids: eight, asks: eight, bidCount: 8, askCount: 8 }
+            : {}),
+          updater: t.remove ? zero : updater.address,
+          expiry: t.expiry ?? (t.remove ? 0n : 90n),
+        });
+        const accounts: NonNullable<Instruction["accounts"]>[number][] = [
+          ...action.accounts,
+        ];
+        if (t.noSign) accounts[0] = { address: owner.address, role: 0 };
+        if (t.ro !== undefined)
+          accounts[t.ro] = { address: accounts[t.ro].address, role: 0 };
+        if (t.rw !== undefined)
+          accounts[t.rw] = {
+            address: accounts[t.rw].address,
+            role: t.rw === 0 ? 3 : 1,
+          };
+        if (t.alias) accounts[t.alias[0]] = accounts[t.alias[1]];
+        if (t.wrong !== undefined) {
+          const address = key(32 + t.wrong);
+          accounts[t.wrong] = { address, role: accounts[t.wrong].role };
+          const rec = records.find((x) => x[0] === t.wrong);
+          if (rec) rec[1] = address;
+        }
+        if (t.count === 8) accounts.push({ address: key(93), role: 0 });
+        const data = resize(action.data, t.len ?? action.data.length);
+        // The public SDK rejects unsupported modes before signing.
+        if (t.mode === 2) data[24] = t.mode;
+        await compare(
+          "control " + name + " " + test,
+          owner,
+          {
+            programAddress: program,
+            accounts: accounts.slice(0, t.count ?? 7),
+            data,
+          },
+          { ...t, producer: { id: producer, elf, linked } },
+          records,
+          pdas,
+          { slot: t.slot ?? 31n, time: 3n },
+        );
+      }
+      continue;
+    }
     for (const [test, t] of cases) {
       const data = Buffer.from(
         t.real ? code.data : code.data.subarray(0, t.codeSize ?? 96),

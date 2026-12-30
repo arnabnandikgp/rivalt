@@ -83672,3 +83672,275 @@ fun o r l c p d b msg =>
                   (Program.LaneControlWire.payload msg))
                 price =
               false
+def Program.LaneControl.find : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctrl lane pid seeds => do
+  LeanSVM.storeU64 seeds 145 8386651876026442093
+  LeanSVM.storeU16 seeds 153 27762
+  Program.Owner.seed seeds 0 (seeds + 145) 10
+  Program.Owner.seed seeds 16 (LeanSVM.AccountView.dataPtr lane + 46) 32
+  let _ ← Program.MakerInit.derive ctrl pid seeds 2
+  pure ()
+def Program.LaneControl.prepare : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun lane ix =>
+  have l := LeanSVM.AccountView.dataPtr lane;
+  do
+  let __do_lift ← LeanSVM.loadU64 l 158
+  let __do_lift_1 ← LeanSVM.loadU64 ix 16
+  let __do_lift_2 ← LeanSVM.loadU64 l 150
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && __do_lift_2 == 0) 6014
+def Program.LaneControl.payload : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix dst => do
+  LeanSVM.storeU64 dst 0 2619008450277117352
+  LeanSVM.memcpy (dst + 8) (ix + 8) 8
+  LeanSVM.memcpy (dst + 16) (ix + 24) 469
+def Program.LaneControl.invoke : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner ctrl book producer seeds msg => do
+  let buf ← LeanSVM.stackAlloc 256
+  have metas : LeanSVM.Ptr := buf + 40
+  have infos : LeanSVM.Ptr := buf + 88
+  LeanSVM.CPI.writeMeta metas owner 0 1
+  LeanSVM.CPI.writeMeta (metas + 16) ctrl 0 1
+  LeanSVM.CPI.writeMeta (metas + 32) book 1 0
+  LeanSVM.CPI.writeAccountInfo infos owner
+  LeanSVM.CPI.writeAccountInfo (infos + 56) ctrl
+  LeanSVM.CPI.writeAccountInfo (infos + 112) book
+  LeanSVM.CPI.writeInstruction buf (LeanSVM.AccountView.keyPtr producer) metas 3 msg 485
+  let rc ← LeanSVM.sysInvokeSignedC buf infos 3 (seeds + 96) 1
+  LeanSVM.SolanaM.require (rc == 0) rc
+def Program.LaneControl.publication : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg lane book =>
+  have r := LeanSVM.AccountView.dataPtr reg;
+  have l := LeanSVM.AccountView.dataPtr lane;
+  have b := LeanSVM.AccountView.dataPtr book;
+  do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.keyPtr book) (l + 78) 6014
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr book) (r + 110) 6014
+  let __do_lift ← LeanSVM.AccountView.isWritable book
+  let __do_lift_1 ← LeanSVM.AccountView.isExecutable book
+  let __do_lift_2 ← LeanSVM.AccountView.dataLen book
+  LeanSVM.SolanaM.require (__do_lift && !__do_lift_1 && __do_lift_2 == 619) 6014
+  let __do_lift ← LeanSVM.loadU64 b
+  let __do_lift_3 ← LeanSVM.loadU8 b 8
+  LeanSVM.SolanaM.require (__do_lift == 16020779810598494841 && __do_lift_3 == 1) 6014
+  LeanSVM.requireKeyEq (b + 10) (r + 46) 6014
+  LeanSVM.requireKeyEq (b + 106) (l + 46) 6014
+  let __do_lift ← LeanSVM.loadU32 b 138
+  let __do_lift_4 ← LeanSVM.loadU32 r 10
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_4) 6014
+  LeanSVM.requireKeyEq (b + 42) (r + 14) 6014
+def Program.LaneControl.equal : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a b n => do
+  let out ← LeanSVM.stackAlloc 8
+  LeanSVM.sysMemcmp a b n out
+  let __do_lift ← LeanSVM.loadU32 out
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+def Program.LaneControl.terms : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book ix =>
+  have b := LeanSVM.AccountView.dataPtr book;
+  do
+  Program.LaneControl.equal (b + 190) (ix + 24) 429
+  let epoch ← LeanSVM.loadU64 ix 8
+  LeanSVM.SolanaM.require (epoch != 18446744073709551615) 6010
+  let __do_lift ← LeanSVM.loadU64 b 182
+  LeanSVM.SolanaM.require (__do_lift == epoch + 1) 6014
+  Program.LaneControl.equal (b + 142) (ix + 453) 40
+def Program.LaneControl.advance : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun lane =>
+  have l := LeanSVM.AccountView.dataPtr lane;
+  do
+  Program.Owner.bump l 158
+  Program.Owner.bump l 166
+def Program.LaneControl.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 7)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse7 input
+  match __x with
+    | (owner, reg, lane, ctrl, producer, code, book, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 4119392835815592604)
+      LeanSVM.requireNonDup owner 2040
+      LeanSVM.requireSigner owner
+      Program.FirmPublish.headers reg lane pid
+      LeanSVM.requireWritable lane 2000
+      LeanSVM.requireNonDup ctrl LeanSVM.Err.invalidSeeds
+      LeanSVM.requireNonDup book 2040
+      LeanSVM.requireWritable book 2000
+      Program.FirmPublish.registration owner reg pid
+      Program.LaneStartAccess.linked reg producer code
+      Program.FirmPublish.lane reg lane pid
+      LeanSVM.requireKeyEq (lane.dataPtr + 78) book.keyPtr 2001
+      let seeds ← LeanSVM.stackAlloc 160
+      Program.LaneControl.find ctrl lane pid seeds
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 493)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 7) 6000
+      Program.ProducerCode.verify producer code (reg.dataPtr + 174)
+      Program.LaneControl.prepare lane ix.ptr
+      let msg ← LeanSVM.stackAlloc 488
+      Program.LaneControl.payload ix.ptr msg
+      Program.LaneControl.invoke owner ctrl book producer seeds msg
+      Program.LaneControl.publication reg lane book
+      Program.LaneControl.terms book ix.ptr
+      Program.LaneControl.advance lane
+@[reducible] def Program.LaneControlRoute.owner : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 0
+@[reducible] def Program.LaneControlRoute.reg : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 1
+@[reducible] def Program.LaneControlRoute.lane : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 2
+@[reducible] def Program.LaneControlRoute.ctrl : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 3
+@[reducible] def Program.LaneControlRoute.producer : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 4
+@[reducible] def Program.LaneControlRoute.code : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 5
+@[reducible] def Program.LaneControlRoute.book : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 6
+@[reducible] def Program.LaneControlRoute.program : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → UInt64 → LeanSVM.Ptr :=
+Program.OwnerPair.program
+@[reducible] def Program.LaneControlRoute.ix : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+Program.OwnerPair.message
+def Program.LaneControlRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  LeanSVM.requireNonDup (Program.LaneControlRoute.owner p xs) 2040
+  LeanSVM.requireSigner (Program.LaneControlRoute.owner p xs)
+  Program.FirmPublish.headers (Program.LaneControlRoute.reg p xs) (Program.LaneControlRoute.lane p xs)
+      (Program.LaneControlRoute.program p xs len)
+  LeanSVM.requireWritable (Program.LaneControlRoute.lane p xs) 2000
+  LeanSVM.requireNonDup (Program.LaneControlRoute.ctrl p xs) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireNonDup (Program.LaneControlRoute.book p xs) 2040
+  LeanSVM.requireWritable (Program.LaneControlRoute.book p xs) 2000
+def Program.LaneControlRoute.identify : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  Program.FirmPublish.registration (Program.LaneControlRoute.owner p xs) (Program.LaneControlRoute.reg p xs)
+      (Program.LaneControlRoute.program p xs len)
+  Program.LaneStartAccess.linked (Program.LaneControlRoute.reg p xs) (Program.LaneControlRoute.producer p xs)
+      (Program.LaneControlRoute.code p xs)
+  Program.FirmPublish.lane (Program.LaneControlRoute.reg p xs) (Program.LaneControlRoute.lane p xs)
+      (Program.LaneControlRoute.program p xs len)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr (Program.LaneControlRoute.lane p xs) + 78)
+      (LeanSVM.AccountView.keyPtr (Program.LaneControlRoute.book p xs)) 2001
+def Program.LaneControlRoute.signer : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len xs => do
+  let seeds ← LeanSVM.stackAlloc 160
+  Program.LaneControl.find (Program.LaneControlRoute.ctrl p xs) (Program.LaneControlRoute.lane p xs)
+      (Program.LaneControlRoute.program p xs len) seeds
+  pure seeds
+def Program.LaneControlRoute.ready : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  LeanSVM.SolanaM.require (decide (len ≥ 493)) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (UInt64.ofNat xs.length == 7) 6000
+  Program.ProducerCode.verify (Program.LaneControlRoute.producer p xs) (Program.LaneControlRoute.code p xs)
+      (LeanSVM.AccountView.dataPtr (Program.LaneControlRoute.reg p xs) + 174)
+  Program.LaneControl.prepare (Program.LaneControlRoute.lane p xs) (Program.LaneControlRoute.ix p xs)
+def Program.LaneControlRoute.send : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs seeds => do
+  let msg ← LeanSVM.stackAlloc 488
+  Program.LaneControl.payload (Program.LaneControlRoute.ix p xs) msg
+  Program.LaneControl.invoke (Program.LaneControlRoute.owner p xs) (Program.LaneControlRoute.ctrl p xs)
+      (Program.LaneControlRoute.book p xs) (Program.LaneControlRoute.producer p xs) seeds msg
+def Program.LaneControlRoute.verify : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p xs => do
+  Program.LaneControl.publication (Program.LaneControlRoute.reg p xs) (Program.LaneControlRoute.lane p xs)
+      (Program.LaneControlRoute.book p xs)
+  Program.LaneControl.terms (Program.LaneControlRoute.book p xs) (Program.LaneControlRoute.ix p xs)
+def Program.LaneControlRoute.run : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  Program.LaneControlRoute.gate p len xs
+  Program.LaneControlRoute.identify p len xs
+  let seeds ← Program.LaneControlRoute.signer p len xs
+  Program.LaneControlRoute.ready p len xs
+  Program.LaneControlRoute.send p xs seeds
+  Program.LaneControlRoute.verify p xs
+  Program.LaneControl.advance (Program.LaneControlRoute.lane p xs)
+def Program.LaneControlRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs =>
+  8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.LaneControlWire.selector
+@Program.LaneControlRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 7 → Program.LaneControl.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.LaneControlRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    7 ≤ xs.length →
+      Program.LaneControl.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 4119392835815592604)
+            Program.LaneControlRoute.run p len xs)
+          s
+@Program.LaneControlRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = 4119392835815592604 ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.LaneControlWire.selector)
+@Program.LaneControlRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      7 ≤ xs.length →
+        Program.LaneControlRoute.Select s p len xs →
+          Program.LaneControl.entry p s = Program.LaneControlRoute.run p len xs s
+@Program.LaneControlRoute.wrong : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      7 ≤ xs.length →
+        ¬Program.LaneControlRoute.Select s p len xs → ∃ c, Program.LaneControl.entry p s = LeanSVM.SvmStep.err c s
+@Program.LaneControlOriginal.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    ∀ {i : Nat},
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.LaneControlOriginal.original : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    7 ≤ xs.length →
+      Program.LaneControlRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.LaneControlRoute.identify p len xs t = LeanSVM.SvmStep.ok () u →
+          ∀ (i : Nat), i < 7 → (Program.BankTable.descriptor xs i).isDup = false
+@Program.LaneControlOriginal.count : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.LaneControlRoute.ready p len xs t = LeanSVM.SvmStep.ok () u → 493 ≤ UInt64.toNat len ∧ xs.length = 7
+@Program.LaneControlOriginal.unique : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.LaneControl.entry p s = LeanSVM.SvmStep.ok () post → Program.BankOriginal.Unique xs ∧ xs.length = 7
+def Program.LaneControlFront.Front : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneControlRule.Env → Prop :=
+fun s p xs e =>
+  (Program.MakerWire.row s p xs 0).signer = true ∧
+    (Program.MakerWire.row s p xs 2).account.writable = true ∧
+      (Program.MakerWire.row s p xs 6).account.writable = true ∧
+        Program.FirmWriteRule.records e.clearing.env (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) =
+          true
+@Program.LaneControlFront.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    xs.length = 7 →
+      ∀ (i : Nat), i < 7 → Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.LaneControlFront.start : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.LaneControlRule.Env},
+  Program.BankTable.Table s p xs len →
+    xs.length = 7 →
+      Program.BankWire.program s p xs len = e.clearing.env.clearing →
+        ∀ (t : LeanSVM.SvmState),
+          Program.LaneControlRoute.gate p len xs s = LeanSVM.SvmStep.ok () t ↔
+            Program.LaneControlFront.Front s p xs e ∧ t = s
