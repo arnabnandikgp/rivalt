@@ -695,7 +695,14 @@ run_cmd do
             `OrderHeader,`OrderAuthority,`OrderRefund,
             `OrderWrites,`OrderQuiet,`OrderRoute,
             `OrderPair,`OrderInput,`OrderSigned,
-            `OrderRights].contains mod do continue
+            `OrderRights,
+            `OrderStart,`StartRule,`StartPlan,
+            `StartGrant,`StartWrite,`StartSeeds,
+            `StartPayment,`StartLate,`StartEffect,
+            `StartHeader,`StartInput,`StartSpace,
+            `StartService,`StartStored,`StartRoute,
+            `StartBank,`StartSigned,`StartRent,
+            `StartRights].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4183,5 +4190,33 @@ run_cmd do
       ``Program.OrderSigned.complete,``Program.OrderSigned.quiet,
       ``Program.OrderSigned.refused,``Program.OrderRights.empty,
       ``Program.OrderRights.unaffected,``Program.OrderRights.receipt,
-      ``Program.OrderRights.topLevel] do
+      ``Program.OrderRights.topLevel,
+      ``Program.StartPlan.proposedIff,``Program.StartPlan.requested,
+      ``Program.StartPlan.paid,``Program.StartPlan.returned,
+      ``Program.StartGrant.authorize,``Program.StartGrant.read,
+      ``Program.StartGrant.grant,``Program.StartWrite.vacant,
+      ``Program.StartWrite.beginRecord,``Program.StartWrite.record,
+      ``Program.StartSeeds.built,``Program.StartSeeds.layout,
+      ``Program.StartSeeds.pay,``Program.StartSeeds.recordAddress,
+      ``Program.StartPayment.price,``Program.StartPayment.proposedIff,
+      ``Program.StartPayment.reached,``Program.StartPayment.funded,
+      ``Program.StartPayment.transferred,``Program.StartLate.gate,
+      ``Program.StartLate.current,``Program.StartLate.access,
+      ``Program.StartEffect.write,``Program.StartEffect.finished,
+      ``Program.StartEffect.possible,``Program.StartEffect.applied,
+      ``Program.StartEffect.accepts,``Program.StartHeader.markers,
+      ``Program.StartHeader.linked,``Program.StartHeader.checked,
+      ``Program.StartInput.many,``Program.StartInput.first,
+      ``Program.StartInput.separate,``Program.StartInput.unique,
+      ``Program.StartInput.slot,``Program.StartInput.slots,
+      ``Program.StartInput.check,``Program.StartSpace.layout,
+      ``Program.StartService.payment,``Program.StartService.ready,
+      ``Program.StartStored.written,``Program.StartStored.vacant,
+      ``Program.StartRoute.small,``Program.StartRoute.route,
+      ``Program.StartRoute.dispatch,``Program.StartBank.prepared,
+      ``Program.StartBank.shape,``Program.StartBank.reached,
+      ``Program.StartSigned.applied,``Program.StartSigned.complete,
+      ``Program.StartSigned.refused,``Program.StartRent.settled,
+      ``Program.StartRent.accepted,``Program.StartRent.rollback,
+      ``Program.StartRights.receipt,``Program.StartRights.topLevel] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

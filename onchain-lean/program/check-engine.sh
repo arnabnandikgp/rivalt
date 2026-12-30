@@ -73,13 +73,16 @@ fi
   # F074 is a pinned diagnostic. The two explicitly scoped test programs never
   # substitute for an entry that reads invocation depth at runtime.
   lean -DautoImplicit=false -DwarningAsError=true --run "$here/../audit/OrderRuntime.lean"
-  for mod in OrderCaller OrderDepth; do
+  for mod in OrderCaller OrderDepth StartCaller StartDepth; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/$mod.olean" "$here/../audit/$mod.lean"
   done
   "$bin/lean-svm" build OrderCaller OrderCaller.entry --certify -o "$out/order-caller.so"
   "$bin/lean-svm" build OrderDepth OrderDepth.direct --certify -o "$out/order-direct.so"
   "$bin/lean-svm" build OrderDepth OrderDepth.nested --certify -o "$out/order-nested.so"
-  (cd "$out" && shasum -a 256 -c "$here/../audit/order-depth.sha256")
+  "$bin/lean-svm" build StartCaller StartCaller.entry --certify -o "$out/start-caller.so"
+  "$bin/lean-svm" build StartDepth StartDepth.direct --certify -o "$out/start-direct.so"
+  "$bin/lean-svm" build StartDepth StartDepth.nested --certify -o "$out/start-nested.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/order-depth.sha256" "$here/../audit/start-depth.sha256")
   (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/opening.sha256" "$here/control.sha256" "$here/adjust.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
@@ -170,11 +173,12 @@ if [[ ${3:-} == --kernel ]]; then
       --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
     tail -6 "$out/$name.kernel"
   done
-  for kind in direct nested caller; do
-    mod=OrderDepth
-    fn=$kind
-    if [[ $kind == caller ]]; then mod=OrderCaller; fn=entry; fi
-    name="order-$kind"
+  for name in order-direct order-nested order-caller start-direct start-nested start-caller; do
+    fixture=Order
+    if [[ $name == start-* ]]; then fixture=Start; fi
+    mod="${fixture}Depth"
+    fn=${name#*-}
+    if [[ $fn == caller ]]; then mod="${fixture}Caller"; fn=entry; fi
     "$bin/cert-diagnostics" "$mod" "$mod.$fn" "$out/$name.so" >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "$mod.$fn" --so "$out/$name.so" --kernel-proof \
       --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1

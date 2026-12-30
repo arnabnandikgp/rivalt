@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import OrderRule
+import StartRule
 
 /-! Inputs contain the signed instruction, account images and runtime services.
 No transaction outcome or label is available to the prediction. -/
@@ -33,6 +33,9 @@ structure Bank where
   accounts : List Image
   pdas : List Witness
   height : Nat
+  rate : Nat
+  base : Nat
+  time : String
   deriving FromJson
 
 def asKey (b : Bytes) := BitVec.ofNat 256 (decode b)
@@ -50,12 +53,22 @@ def fixture (b : Bank) : Except String Json := do
     let some n := a.lamports.toNat? | throw "expected balance"
     unless n < 2^64 do throw "invalid lamport balance"
     pure ({raw := ofImage a,funds := UInt64.ofNat n} : OrderRule.Row)
-  let res := OrderRule.close e b.ix orig
+  let some now := b.time.toInt? | throw "expected time"
+  unless -(2^63) ≤ now && now < 2^63 && b.rate > 0 && b.base == 128*b.rate do
+    throw "unsupported clock or rent"
+  let find (seeds : List Bytes) := do
+    let hit ← b.pdas.find? (fun x => x.seeds.dropLast == seeds)
+    let some [bump] := hit.seeds.getLast? | none
+    return (asKey hit.address,bump)
+  let rt : StartRule.Runtime := ⟨e,find,now,b.rate⟩
+  let creating := b.ix.take 8 == StartRule.selector
+  let res := if creating then StartRule.commit rt b.ix orig else OrderRule.close e b.ix orig
+  let called := creating && StartRule.called rt b.ix orig
   let post := res.getD orig
   return Json.mkObj [("accepted",toJson res.isSome),("post",toJson (post.map (·.raw.data))),
     ("funds",toJson (post.map (·.funds.toNat))),
     ("owners",toJson (post.map fun r => Governance.asBytes r.raw.account.program)),
-    ("events",toJson ([] : List Bytes))]
+    ("called",toJson called),("events",toJson ([] : List Bytes))]
 
 def main : IO Unit := do
   let input ← IO.getStdin
