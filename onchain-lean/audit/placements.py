@@ -54,7 +54,7 @@ def main(rust):
     banks = [json.loads(line) for line in result.stdout.splitlines()]
     check_selection([tx for tx in banks if tx["packed"]])
     check_positions(banks, snapshot_error)
-    balances = check_pages([tx for tx in banks if tx["packed"]], snapshot_error)
+    balances, masks = check_pages([tx for tx in banks if tx["packed"]], snapshot_error)
     balances.update(check_cross([tx for tx in banks if not tx["packed"]], snapshot_error))
     quotes = price(banks, balances)
     for tx in banks:
@@ -76,7 +76,11 @@ def main(rust):
             after[101:109] = b64decode(tx["post"][7]["data"])[101:109]
             after[217:] = b64decode(tx["post"][8]["data"])[108:124]
             attempted = tx["events"][:-1] if record else tx["events"]
-            exits.append((" ".join(map(str, [int(packed), int(complete), *original])),
+            used = masks[id(tx)] if packed else 0
+            count = len(tx["before"])-10
+            if (used == 2**count-1) != complete:
+                raise ValueError(f"{context} unexpected used-account mask {used}")
+            exits.append((" ".join(map(str, [int(packed), count, used, *original])),
                           str(tx["error"]["Custom"] if tx["error"] else 0),
                           b64encode(after).decode(),
                           "|".join("Program data: " + event for event in attempted)))

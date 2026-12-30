@@ -28,7 +28,9 @@ def witness(tx, entries, old=0, sequence=None):
     keys = [account["key"] for account in entries]
     assert len(keys) == len(set(keys)) <= 64
     raw = [v for account in entries for v in serialized(account)]
-    row = [0, len(keys), old, 0, *raw, *b64decode(tx["legacy"]), *b64decode(tx["program"]), *ma, *msg]
+    rec = b64decode(tx["before"][8]["data"])
+    row = [0, len(keys), old, 0, *raw, *b64decode(tx["legacy"]), *b64decode(tx["program"]),
+           *ma, *rec, *msg]
     predicted = f"used {old}"
     if not rev:
         predicted = "refuse"
@@ -36,6 +38,18 @@ def witness(tx, entries, old=0, sequence=None):
             pos = keys.index(tx["legacy"])
             if entries[pos]["owner"] != tx["program"]:
                 predicted = f"used {old | (1 << pos)}"
+    if predicted != "refuse":
+        financial = b64encode(rec[10:42]).decode()
+        used = int(predicted.split()[-1])
+        result = "missing"
+        if financial in keys:
+            index = keys.index(financial)
+            ip = entries[index]
+            data = b64decode(ip["data"])
+            if (ip["writable"] and ip["owner"] == tx["program"] and len(data) == 157
+                    and data[:8] == sha256(b"account:Isolated").digest()[:8] and data[8] == 7):
+                result = str(used | 1 << index)
+        predicted += " "+result
     return " ".join(map(str, row)), predicted
 
 
@@ -92,6 +106,12 @@ def check_pages(banks, snapshot_error):
     entries = base["before"][10:]
     legacy = next(a for a in entries if a["key"] == base["legacy"])
     visits.append(witness(base, entries[::-1]))
+    position = next(a for a in entries if a["key"] != base["legacy"])
+    raw = b64decode(position["data"])
+    for change in (dict(writable=False), dict(owner=legacy["owner"]), dict(data=""),
+                   dict(data=b64encode(bytes(8)+raw[8:]).decode()),
+                   dict(data=b64encode(raw[:8]+bytes(1)+raw[9:]).decode())):
+        visits.append(witness(base, [legacy, dict(position, **change)]))
     visits.append(witness(base, [dict(legacy, writable=True)]))
     visits.append(witness(base, [dict(legacy, owner=base["program"])]))
     visits.append(witness(base, []))
@@ -104,6 +124,8 @@ def check_pages(banks, snapshot_error):
     for i in (0, 1, 7, 31, 32, 62, 63):
         full = padded.copy()
         full[i] = legacy
+        visits.append(witness(base, full, old=5))
+        full[(i+1) % 64] = position
         visits.append(witness(base, full, old=5))
         full[i] = dict(legacy, owner=base["program"])
         visits.append(witness(base, full, old=5))
@@ -131,9 +153,12 @@ def check_pages(banks, snapshot_error):
           dict(Counter(v for _, v in rows)))
     output = run.stdout.splitlines()
     decisions = iter(output[len(visits):len(visits)+initial])
-    prior = {}
+    prior, masks = {}, {}
     for tx, visit in zip(banks, output[:len(banks)], strict=True):
         current = next(decisions) if project(tx) is not None else "refuse"
-        prior[id(tx)] = current if visit != "refuse" else "refuse"
+        loaded = visit != "refuse" and not visit.endswith("missing")
+        prior[id(tx)] = current if loaded else "refuse"
+        if loaded:
+            masks[id(tx)] = int(visit.split()[-1])
     assert next(decisions, None) is None
-    return prior
+    return prior, masks

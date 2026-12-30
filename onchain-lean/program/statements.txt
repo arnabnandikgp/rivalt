@@ -102375,3 +102375,111 @@ fun msg cash held pre post x restricted risk next =>
     0 ≤ risk ∧
       risk ≤ Program.RestingAdmission.cap ∧
         next = held + risk + Program.PlacementCharge.fee msg ∧ held < next ∧ next ≤ cash ∧ next < 2 ^ 64
+def Program.PlacementExtras.position : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid => do
+  LeanSVM.requireWritable acc 6028
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid 6004
+  let __do_lift ← LeanSVM.AccountView.dataLen acc
+  LeanSVM.SolanaM.require (__do_lift == 157) 6004
+  have ip : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let __do_lift ← LeanSVM.loadU64 ip
+  LeanSVM.SolanaM.require (__do_lift == 4491133857386965351) 6004
+  let __do_lift ← LeanSVM.loadU8 ip 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6023
+def Program.PlacementExtras.index : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun first n key pid => do
+  let left ← Program.Collect.seek first key n
+  LeanSVM.SolanaM.require (left != 0 && decide (left ≤ n)) 6023
+  have i : LeanSVM.Ptr := n - left
+  let acc ← LeanSVM.Input.skipAccounts first i
+  Program.PlacementExtras.position acc pid
+  pure i
+def Program.PlacementExtras.consume : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun first n record pid used => do
+  let i ← Program.PlacementExtras.index first n (record + 10) pid
+  pure (used ||| 1 <<< i)
+def Program.PlacementExtras.complete : LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun n used => used == if (n == 64) = true then 18446744073709551615 else 1 <<< n - 1
+def Program.PlacementTable.Header : Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun x owner =>
+  x.account.writable = true ∧
+    x.account.program = owner ∧
+      x.executable = false ∧
+        List.length x.data = 157 ∧
+          List.take 8 x.data = [103, 169, 71, 192, 114, 182, 83, 62] ∧ Venue.CashWire.byte x 8 = 7
+@Program.PlacementTable.position : ∀ {s t : LeanSVM.SvmState} {pid p : LeanSVM.Ptr} {x : Venue.CashWire.Raw}
+  {owner : Venue.CashAccounts.Key},
+  Program.GovernInput.Image (Program.CollectTable.input s) p x →
+    Program.AccountImage.KeyAt s pid owner →
+      (Program.PlacementExtras.position p pid s = LeanSVM.SvmStep.ok () t ↔
+        Program.PlacementTable.Header x owner ∧ t = s)
+@Program.PlacementTable.result : ∀ {s : LeanSVM.SvmState} {first n q pid : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {k owner : Venue.CashAccounts.Key},
+  Program.CollectTable.Table s first xs →
+    UInt64.toNat n = xs.length →
+      Program.AccountImage.KeyAt s q k →
+        Program.AccountImage.KeyAt s pid owner →
+          match Venue.RiskWire.lookup xs k with
+          | none => Program.PlacementExtras.index first n q pid s = LeanSVM.SvmStep.err 6023 s
+          | some row =>
+            ∃ i,
+              UInt64.toNat i < xs.length ∧
+                xs[UInt64.toNat i]? = some row ∧
+                  ∃ addr,
+                    LeanSVM.Input.skipAccounts first i s = LeanSVM.SvmStep.ok addr s ∧
+                      Program.GovernInput.Image (Program.CollectTable.input s) addr row ∧
+                        ∀ (j : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+                          Program.PlacementExtras.index first n q pid s = LeanSVM.SvmStep.ok j t ↔
+                            Program.PlacementTable.Header row owner ∧ j = i ∧ t = s
+def Program.PlacementVisits.Loaded : List Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun xs rec owner =>
+  ∃ x, Venue.RiskWire.lookup xs (Venue.CashWire.key rec 10) = some x ∧ Program.PlacementTable.Header x owner
+@Program.PlacementVisits.consume : ∀ {s t : LeanSVM.SvmState} {first n r pid used bits : LeanSVM.Ptr}
+  {xs : List Venue.CashWire.Raw} {rec : Venue.CashWire.Raw} {owner : Venue.CashAccounts.Key}
+  {keys : List Venue.CashAccounts.Key},
+  Program.CollectTable.Table s first xs →
+    UInt64.toNat n = xs.length →
+      xs.length ≤ 64 →
+        (List.map (fun x => x.account.key) xs).Nodup →
+          Program.CollectMask.Tracked used xs keys →
+            Program.OwnerImage.BytesAt s r rec.data →
+              List.length rec.data = 124 →
+                Program.AccountImage.KeyAt s pid owner →
+                  (Program.PlacementExtras.consume first n r pid used s = LeanSVM.SvmStep.ok bits t ↔
+                    Program.PlacementVisits.Loaded xs rec owner ∧
+                      Program.CollectMask.Tracked bits xs (Venue.CashWire.key rec 10 :: keys) ∧ t = s)
+@Program.PlacementVisits.complete : ∀ {n bits : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {keys : List Venue.CashAccounts.Key},
+  UInt64.toNat n = xs.length →
+    xs.length ≤ 64 →
+      Program.CollectMask.Tracked bits xs keys →
+        (Program.PlacementExtras.complete n bits = true ↔ ∀ (a : Venue.CashWire.Raw), a ∈ xs → a.account.key ∈ keys)
+def Program.PlacementFinish.required : Venue.Wire.Bytes →
+  Venue.CashWire.Raw → Venue.CashAccounts.Key → List Venue.CashAccounts.Key :=
+fun msg rec legacy => Venue.CashWire.key rec 10 :: if Program.CrossApproval.revision msg = 0 then [legacy] else []
+@Program.PlacementFinish.packed : ∀ {s u : LeanSVM.SvmState} {n r pid used mask p len m first q : LeanSVM.Ptr}
+  {ma rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {legacy owner : Venue.CashAccounts.Key}
+  {msg : Venue.Wire.Bytes},
+  Program.LegacyUse.Inputs s first n q pid 0 xs legacy owner [] →
+    Program.OwnerImage.BytesAt s p msg →
+      UInt64.toNat len = List.length msg →
+        Program.OwnerImage.BytesAt s m ma.data →
+          List.length ma.data = 1698 →
+            Program.OwnerImage.BytesAt s r rec.data →
+              List.length rec.data = 124 →
+                Program.PageOrderRequest.witness p len m first n q pid 0 s = LeanSVM.SvmStep.ok used s →
+                  Program.PlacementExtras.consume first n r pid used s = LeanSVM.SvmStep.ok mask s →
+                    Program.PlaceStages.Inputs u m r ma.data rec.data →
+                      ((∃ t,
+                          Program.PlaceExit.finish m r true (Program.PlacementExtras.complete n mask) u =
+                            LeanSVM.SvmStep.ok () t) ↔
+                        (∀ (a : Venue.CashWire.Raw),
+                            a ∈ xs → a.account.key ∈ Program.PlacementFinish.required msg rec legacy) ∧
+                          Program.PlaceOutcome.Available ma.data rec.data)
+@Program.PlacementFinish.individual : ∀ {u : LeanSVM.SvmState} {n r m : LeanSVM.Ptr} {margin record : Venue.Wire.Bytes},
+  Program.PlaceStages.Inputs u m r margin record →
+    UInt64.toNat n ≤ 64 →
+      ((∃ t, Program.PlaceExit.finish m r false (Program.PlacementExtras.complete n 0) u = LeanSVM.SvmStep.ok () t) ↔
+        n = 0 ∧ Program.PlaceOutcome.Available margin record)

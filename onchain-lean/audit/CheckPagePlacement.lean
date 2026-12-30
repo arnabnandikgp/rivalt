@@ -1,4 +1,4 @@
-import PageOrderRequest
+import PlacementExtras
 
 /-! A witness sees the original serialized extra accounts. The placement
 reader sees a fixed projection supplied after position selection. -/
@@ -32,12 +32,15 @@ def main : IO Unit := do
       mem := fun ptr => if ptr < base then accounts[(ptr-first).toNat]?.getD 0
         else data[(ptr-base).toNat]?.getD 0 }
     if form == 0 then
-      if data.size < 1762 then throw (IO.userError "missing parent")
-      let run := PageOrderRequest.witness (base+1762) (UInt64.ofNat (data.size-1762))
+      if data.size < 1886 then throw (IO.userError "missing parent or record")
+      let run := PageOrderRequest.witness (base+1886) (UInt64.ofNat (data.size-1886))
         (base+64) first (UInt64.ofNat a) base (base+32) (UInt64.ofNat b)
       match run s with
       | .err _ _ => IO.println "refuse"
-      | .ok mask _ => IO.println s!"used {mask}"
+      | .ok mask _ =>
+        match PlacementExtras.consume first (UInt64.ofNat a) (base+1762) (base+32) mask s with
+        | .err _ _ => IO.println s!"used {mask} missing"
+        | .ok final _ => IO.println s!"used {mask} {final}"
     else
       if data.size < 8941 then throw (IO.userError "short placement")
       let run := PageOrderRequest.check (base+8941) (UInt64.ofNat (data.size-8941))

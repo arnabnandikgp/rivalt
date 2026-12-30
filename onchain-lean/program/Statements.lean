@@ -11992,3 +11992,16 @@ import ProgramProofs
 #print Program.PlacementCharge.Accepted
 #check @Program.PlacementCharge.exactQuote
 #check @Program.PlacementCharge.funded
+#print Program.PlacementExtras.position
+#print Program.PlacementExtras.index
+#print Program.PlacementExtras.consume
+#print Program.PlacementExtras.complete
+#print Program.PlacementTable.Header
+#check @Program.PlacementTable.position
+#check @Program.PlacementTable.result
+#print Program.PlacementVisits.Loaded
+#check @Program.PlacementVisits.consume
+#check @Program.PlacementVisits.complete
+#print Program.PlacementFinish.required
+#check @Program.PlacementFinish.packed
+#check @Program.PlacementFinish.individual
