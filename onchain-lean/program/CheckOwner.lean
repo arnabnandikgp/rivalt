@@ -547,7 +547,11 @@ run_cmd do
             `LaneEndOutput,`LaneEndRowDecision,`LaneEndResponse,
             `LaneEndPostSetup,`LaneEndQuery,`LaneEndFrontGate,
             `LaneEndExecute,`LaneEndBankRead,`LaneEndReadExtra,
-            `LaneEndCompare,`LaneEndOutcome].contains mod do continue
+            `LaneEndCompare,`LaneEndOutcome,
+            `LaneEndAddresses,`LaneEndLinks,`LaneEndAuthority,
+            `LaneEndFront,`LaneEndPrepare,`LaneEndQuiet,
+            `LaneEndAdmission,`LaneEndInvoke,`LaneEndRoute,
+            `LaneEndSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3274,5 +3278,31 @@ run_cmd do
       ``Program.LaneEndOutcome.refusal,``Program.LaneEndOutcome.success,
       ``Program.LaneEndOutcome.decline,``Program.LaneEndOutcome.complete,
       ``Program.LaneEndOutcome.executeReceipt,``Program.LaneEndOutcome.accepted,
-      ``Program.LaneEndOutcome.refused] do
+      ``Program.LaneEndOutcome.refused,
+      ``Program.LaneEndAddresses.budgetLookup,``Program.LaneEndAddresses.budgetSilent,
+      ``Program.LaneEndAddresses.positionLookup,``Program.LaneEndAddresses.positionSilent,
+      ``Program.LaneEndLinks.budgetParts,``Program.LaneEndLinks.regParts,
+      ``Program.LaneEndLinks.laneParts,``Program.LaneEndLinks.positionParts,
+      ``Program.LaneEndLinks.budgetLink,``Program.LaneEndLinks.laneLink,
+      ``Program.LaneEndLinks.position,``Program.LaneEndAuthority.budgetSpec,
+      ``Program.LaneEndAuthority.regSpec,``Program.LaneEndAuthority.laneSpec,
+      ``Program.LaneEndAuthority.positionSpec,``Program.LaneEndAuthority.equivalent,
+      ``Program.LaneEndFront.slot,``Program.LaneEndFront.image,
+      ``Program.LaneEndFront.writable,``Program.LaneEndFront.beginStep,
+      ``Program.LaneEndPrepare.parts,``Program.LaneEndPrepare.suffix,
+      ``Program.LaneEndPrepare.ownerSpec,``Program.LaneEndPrepare.spec,
+      ``Program.LaneEndQuiet.budgetStep,``Program.LaneEndQuiet.registration,
+      ``Program.LaneEndQuiet.laneStep,``Program.LaneEndQuiet.position,
+      ``Program.LaneEndQuiet.prefixStep,``Program.LaneEndQuiet.prepare,
+      ``Program.LaneEndQuiet.refused,``Program.LaneEndAdmission.inactive,
+      ``Program.LaneEndAdmission.absent,``Program.LaneEndAdmission.unauthorized,
+      ``Program.LaneEndAdmission.closed,``Program.LaneEndAdmission.reject,
+      ``Program.LaneEndAdmission.receipt,``Program.LaneEndInvoke.derive,
+      ``Program.LaneEndInvoke.complete,``Program.LaneEndRoute.count,
+      ``Program.LaneEndRoute.few,``Program.LaneEndRoute.route,
+      ``Program.LaneEndRoute.selected,``Program.LaneEndRoute.width,
+      ``Program.LaneEndRoute.tagged,``Program.LaneEndRoute.wrong,
+      ``Program.LaneEndSigned.fewRecords,``Program.LaneEndSigned.wrongSelector,
+      ``Program.LaneEndSigned.selected,``Program.LaneEndSigned.complete,
+      ``Program.LaneEndSigned.accepted,``Program.LaneEndSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
