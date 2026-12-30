@@ -7558,3 +7558,12 @@ import ProgramProofs
 #check @Program.MakerQuoteComplete.complete
 #check @Program.MakerQuoteComplete.accepted
 #check @Program.MakerQuoteComplete.refused
+#print Program.MakerExitRule.selector
+#print Program.MakerExitRule.tag
+#print Program.MakerExitRule.retire
+#print Program.MakerExitRule.Free
+#check @Program.MakerExitRule.decision
+#check @Program.MakerExitRule.refusal
+#print Program.MakerExitFields.Closed
+#check @Program.MakerExitFields.effect
+#check @Program.MakerExitFields.stale

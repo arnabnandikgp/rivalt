@@ -65365,3 +65365,76 @@ fun s p xs len e keys x =>
   Program.MakerQuoteBank.Context s p xs len e keys →
     ((∀ (bs : Venue.Wire.Bytes), ¬Program.MakerQuoteSigned.Expected s p xs len e keys bs) ↔
       Program.MakerQuoteOutcome.Denied s p)
+def Program.MakerExitRule.selector : Venue.Wire.Bytes :=
+[32, 160, 226, 218, 211, 189, 19, 87]
+def Program.MakerExitRule.tag : Venue.Wire.Bytes :=
+[231, 196, 106, 151, 199, 213, 13, 66]
+def Program.MakerExitRule.retire : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Option (Venue.CashWire.Raw × Venue.CashWire.Raw) :=
+fun r m => do
+  guard ((Venue.Owner.clear m && Venue.CashWire.word m 83 == 0 && Venue.Wire.read m.data 99 2 == 0) = true)
+  let seq ← Venue.Transfer.next (Venue.CashWire.word m 101)
+  let epoch ← Venue.Transfer.next (Venue.CashWire.word r 206)
+  pure
+      ({ account := r.account, signer := r.signer, executable := r.executable,
+          data := Venue.Wire.put (Venue.Wire.write64 r.data 206 epoch) 214 [0] },
+        { account := m.account, signer := m.signer, executable := m.executable,
+          data := Venue.Wire.put (Venue.Wire.write64 m.data 101 seq) 82 [1] })
+def Program.MakerExitRule.Free : Venue.CashWire.Raw → Prop :=
+fun m =>
+  Venue.CashWire.word m 83 = 0 ∧
+    Venue.Wire.read m.data 99 2 = 0 ∧
+      Venue.CashWire.word m 91 = 0 ∧
+        Venue.CashWire.word m (154 + 96 * Venue.Wire.read m.data 150 4) = 0 ∧
+          ∀ (i : Nat), i < Venue.Wire.read m.data 150 4 → Venue.OwnerFrame.Unencumbered m.data (154 + 96 * i)
+@Program.MakerExitRule.decision : ∀ {r m rr mm : Venue.CashWire.Raw},
+  Program.MakerExitRule.retire r m = some (rr, mm) ↔
+    Program.MakerExitRule.Free m ∧
+      ∃ seq epoch,
+        seq.toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+          epoch.toNat = (Venue.CashWire.word r 206).toNat + 1 ∧
+            rr =
+                { account := r.account, signer := r.signer, executable := r.executable,
+                  data := Venue.Wire.put (Venue.Wire.write64 r.data 206 epoch) 214 [0] } ∧
+              mm =
+                { account := m.account, signer := m.signer, executable := m.executable,
+                  data := Venue.Wire.put (Venue.Wire.write64 m.data 101 seq) 82 [1] }
+@Program.MakerExitRule.refusal : ∀ {r m : Venue.CashWire.Raw},
+  Program.MakerExitRule.retire r m = none ↔
+    ¬Program.MakerExitRule.Free m ∨
+      (Venue.CashWire.word m 101).toNat + 1 ≥ 2 ^ 64 ∨ (Venue.CashWire.word r 206).toNat + 1 ≥ 2 ^ 64
+structure Program.MakerExitFields.Closed (r m rr mm : Venue.CashWire.Raw) : Prop
+number of parameters: 4
+fields:
+  Program.MakerExitFields.Closed.free : Program.MakerExitRule.Free m
+  Program.MakerExitFields.Closed.retired : Venue.CashWire.byte rr 214 = 0
+  Program.MakerExitFields.Closed.disabled : Venue.CashWire.byte mm 82 = 1
+  Program.MakerExitFields.Closed.epoch : (Venue.CashWire.word rr 206).toNat = (Venue.CashWire.word r 206).toNat + 1
+  Program.MakerExitFields.Closed.revision : (Venue.CashWire.word mm 101).toNat = (Venue.CashWire.word m 101).toNat + 1
+  Program.MakerExitFields.Closed.registration : rr.account = r.account ∧ List.length rr.data = List.length r.data
+  Program.MakerExitFields.Closed.margin : mm.account = m.account ∧ List.length mm.data = List.length m.data
+  Program.MakerExitFields.Closed.identity : ∀ (i n : Nat),
+      i + n ≤ 206 → Venue.Wire.read rr.data i n = Venue.Wire.read r.data i n
+  Program.MakerExitFields.Closed.stable : ∀ (i n : Nat),
+      i + n ≤ 82 ∨ 83 ≤ i → i + n ≤ 101 ∨ 109 ≤ i → Venue.Wire.read mm.data i n = Venue.Wire.read m.data i n
+  Program.MakerExitFields.Closed.dead : Program.BankRetireReuse.Dead mm
+constructor:
+  Program.MakerExitFields.Closed.mk {r m rr mm : Venue.CashWire.Raw} (free : Program.MakerExitRule.Free m)
+    (retired : Venue.CashWire.byte rr 214 = 0) (disabled : Venue.CashWire.byte mm 82 = 1)
+    (epoch : (Venue.CashWire.word rr 206).toNat = (Venue.CashWire.word r 206).toNat + 1)
+    (revision : (Venue.CashWire.word mm 101).toNat = (Venue.CashWire.word m 101).toNat + 1)
+    (registration : rr.account = r.account ∧ List.length rr.data = List.length r.data)
+    (margin : mm.account = m.account ∧ List.length mm.data = List.length m.data)
+    (identity : ∀ (i n : Nat), i + n ≤ 206 → Venue.Wire.read rr.data i n = Venue.Wire.read r.data i n)
+    (stable :
+      ∀ (i n : Nat),
+        i + n ≤ 82 ∨ 83 ≤ i → i + n ≤ 101 ∨ 109 ≤ i → Venue.Wire.read mm.data i n = Venue.Wire.read m.data i n)
+    (dead : Program.BankRetireReuse.Dead mm) : Program.MakerExitFields.Closed r m rr mm
+@Program.MakerExitFields.effect : ∀ {r m rr mm : Venue.CashWire.Raw},
+  List.length r.data = 215 →
+    List.length m.data = 1698 →
+      Program.MakerExitRule.retire r m = some (rr, mm) → Program.MakerExitFields.Closed r m rr mm
+@Program.MakerExitFields.stale : ∀ {r m rr mm : Venue.CashWire.Raw},
+  Program.MakerExitFields.Closed r m rr mm →
+    Venue.CashWire.word r 206 ≠ Venue.CashWire.word rr 206 ∧
+      Venue.CashWire.word m 101 ≠ Venue.CashWire.word mm 101 ∧ Venue.CashWire.byte rr 214 ≠ 1
