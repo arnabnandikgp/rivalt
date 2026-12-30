@@ -718,7 +718,8 @@ run_cmd do
             `PackedRights,
             `RestingCalc,`RestingSlot,`RestingCreation,
             `RestingBook,`RestingShare,`RestingFill,
-            `RestingRelease,`RestingSettle,`RestingPaths].contains mod do continue
+            `RestingRelease,`RestingSettle,`RestingPaths,
+            `RestingPrice,`RestingAdmission,`RestingBasis].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4306,5 +4307,12 @@ run_cmd do
       ``Program.RestingRelease.possible,``Program.RestingRelease.stale,
       ``Program.RestingSettle.complete,``Program.RestingSettle.noGrowth,
       ``Program.RestingSettle.final,``Program.RestingPaths.same,
-      ``Program.RestingPaths.basis,``Program.RestingPaths.admitted] do
+      ``Program.RestingPaths.basis,``Program.RestingPaths.admitted,
+      ``Program.RestingPrice.mark,``Program.RestingPrice.loss,
+      ``Program.RestingPrice.margin,``Program.RestingPrice.exactRisk,
+      ``Program.RestingPrice.lossCeiling,``Program.RestingPrice.nonnegative,
+      ``Program.RestingAdmission.positive,``Program.RestingAdmission.accepted,
+      ``Program.RestingAdmission.bounded,``Program.RestingAdmission.fundedAdmission,
+      ``Program.RestingAdmission.replace,``Program.RestingBasis.exactDirection,
+      ``Program.RestingBasis.decision,``Program.RestingBasis.flatBuy] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -72,6 +72,76 @@ def output(cmd, data):
                           stdout=subprocess.PIPE).stdout.splitlines()
 
 
+TICKS = 10**12
+QUANTUM = 10**6
+
+
+def reserve(row):
+    (cash, fraction, other, q, entry, trading, mark, qty, limit, fee, generation, initial,
+     restricted, reduce, second, price, loss) = row
+    if not generation or not fee or other > cash:
+        return "refuse"
+    if reduce:
+        if q * qty >= 0 or abs(qty) > abs(q):
+            return "refuse"
+    elif restricted:
+        return "refuse"
+
+    def health(size, basis):
+        # Mark both complete legs, then round initial margin once.
+        weighted = abs(size)*mark*initial + abs(second)*price*1375
+        im = ceil(Fraction(weighted, 10000*QUANTUM))
+        first = (size*mark - basis)*QUANTUM + trading
+        equity = (cash-other)*TICKS + fraction + min(0, first) + min(0, -loss)
+        return im, Fraction(equity, TICKS)
+
+    before, eligible = health(q, q*entry)
+    after, projected = health(q+qty, q*entry + qty*limit)
+    risk = max(0, after-before) + max(0, ceil(eligible-projected))
+    total = other + risk + fee
+    if total > cash or (not reduce and eligible < before + risk + fee):
+        return "refuse"
+    return f"{risk} {total}"
+
+
+def prices():
+    # Signed one-lot limit of 100. Include one subatom on either side.
+    for mark in (80*QUANTUM, 100*QUANTUM-1, 100*QUANTUM, 100*QUANTUM+1):
+        for cash in (10, 11, 12, 28, 29, 30, 40):
+            for held in (0, 1, 11):
+                yield (cash, 0, held, 0, 0, 0, mark, 1, 100*QUANTUM, 1, 1, 1000,
+                       0, 0, 0, 100*QUANTUM, 0)
+    rng = Random(905)
+    for _ in range(4096):
+        q = rng.randint(-10, 10)
+        qty = rng.choice([n for n in range(-12, 13) if n])
+        cash = rng.randint(5, 500)
+        mark = 100*QUANTUM + rng.randint(-20, 20)
+        yield (cash, rng.randrange(TICKS), rng.randint(0, cash+1), q,
+               rng.randint(85, 115)*QUANTUM, rng.randint(-TICKS, TICKS), mark, qty,
+               rng.randint(80, 120)*QUANTUM, rng.choice([0, 1, 2, 11, 17]),
+               rng.choice([0, 1, 5, MAX]), rng.choice([0, 999, 1000, 1375, 10000]),
+               rng.randrange(4) == 0, rng.randrange(3) == 0, rng.randint(-5, 5),
+               rng.randint(80, 120)*QUANTUM, rng.randint(-TICKS, TICKS))
+
+
+def compare_prices(exe):
+    rows = list(dict.fromkeys(prices()))
+    data = "".join(" ".join(str(int(x)) for x in row) + "\n" for row in rows)
+    rust = output([exe, "place"], data)
+    lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                   HERE / "RestingPrices.lean"], data)
+    counts = Counter()
+    for row, first, second in zip(rows, rust, lean, strict=True):
+        expected = reserve(row)
+        if expected != first or expected != second:
+            raise ValueError(f"placement {row}, expected {expected}, Rust {first}, Lean {second}")
+        counts["refuse" if expected == "refuse" else "accept"] += 1
+    if len(counts) != 2:
+        raise ValueError("missing placement outcome")
+    print(len(rows), "unsigned financial-core placement controls", dict(counts))
+
+
 def compare():
     rows = list(dict.fromkeys(samples()))
     data = "".join(" ".join(str(int(x)) for x in row) + "\n" for row in rows)
@@ -86,6 +156,7 @@ def compare():
                         "-L", f"dependency={library.parent / 'deps'}", HERE / "resting_amounts.rs",
                         "-o", exe], cwd=ROOT, check=True)
         actual = output([exe], data)
+        compare_prices(exe)
     lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
                    HERE / "RestingAmounts.lean"], data)
     counts = Counter()

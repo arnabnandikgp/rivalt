@@ -99919,3 +99919,152 @@ Program.RestingPaths.same : ∀ (placed initial available budget first second fe
             Program.RestingCalc.applyFill generation generation rev expected placed initial remaining risk fee quantity
                 charge total partialOK s =
               LeanSVM.SvmStep.ok amount s
+def Program.RestingPrice.negative : Venue.Portfolio.Row → Int :=
+fun x => min (Rivalt.Risk.claim x.leg x.price x.index) 0
+def Program.RestingPrice.eligible : Int → Int → List Venue.Portfolio.Row → Int :=
+fun funded reserved xs => funded - reserved * Venue.Portfolio.unit + (List.map Program.RestingPrice.negative xs).sum
+def Program.RestingPrice.preview : Venue.Portfolio.Row → Int → Int → Int → Venue.Portfolio.Row :=
+fun x qty limit realized =>
+  { market := x.market, leg := Rivalt.Risk.trade x.leg qty (qty * limit) realized x.index, price := x.price,
+    index := x.index, initial := x.initial, maintenance := x.maintenance }
+def Program.RestingPrice.rounded : Int → Int :=
+fun weighted => (weighted + 10000 * Venue.Portfolio.unit - 1) / (10000 * Venue.Portfolio.unit)
+def Program.RestingPrice.delta : Venue.Portfolio.Row → Int → Int → Int :=
+fun x qty limit =>
+  have prior := Rivalt.Risk.claim x.leg x.price x.index;
+  max 0 (min prior 0 - min (prior + qty * (x.price - limit)) 0)
+def Program.RestingPrice.extra : Int → Venue.Portfolio.Row → Int → Int :=
+fun others x qty =>
+  have next := ↑(x.leg.q + qty).natAbs * x.price * x.initial;
+  max 0
+    (Program.RestingPrice.rounded (others + next) -
+      Program.RestingPrice.rounded (others + Venue.Portfolio.requirement x))
+def Program.RestingPrice.risk : Int → Venue.Portfolio.Row → Int → Int → Int :=
+fun others x qty limit =>
+  Program.RestingPrice.extra others x qty + Rivalt.Cash.atoms (Program.RestingPrice.delta x qty limit)
+@Program.RestingPrice.mark : ∀ {x : Venue.Portfolio.Row} {qty limit realized : Int},
+  Rivalt.Risk.claim (Program.RestingPrice.preview x qty limit realized).leg x.price x.index =
+    Rivalt.Risk.claim x.leg x.price x.index + qty * (x.price - limit)
+@Program.RestingPrice.loss : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit realized funded reserved : Int},
+  max 0
+      (Program.RestingPrice.eligible funded reserved (pre ++ x :: post) -
+        Program.RestingPrice.eligible funded reserved
+          (pre ++ Program.RestingPrice.preview x qty limit realized :: post)) =
+    Program.RestingPrice.delta x qty limit
+def Program.RestingPrice.others : List Venue.Portfolio.Row → List Venue.Portfolio.Row → Int :=
+fun pre post => (List.map Venue.Portfolio.requirement pre).sum + (List.map Venue.Portfolio.requirement post).sum
+@Program.RestingPrice.margin : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row},
+  Venue.Portfolio.initial (pre ++ x :: post) =
+    Program.RestingPrice.rounded (Program.RestingPrice.others pre post + Venue.Portfolio.requirement x)
+@Program.RestingPrice.exactRisk : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit realized funded reserved : Int},
+  max 0
+        (Venue.Portfolio.initial (pre ++ Program.RestingPrice.preview x qty limit realized :: post) -
+          Venue.Portfolio.initial (pre ++ x :: post)) +
+      Rivalt.Cash.atoms
+        (max 0
+          (Program.RestingPrice.eligible funded reserved (pre ++ x :: post) -
+            Program.RestingPrice.eligible funded reserved
+              (pre ++ Program.RestingPrice.preview x qty limit realized :: post))) =
+    Program.RestingPrice.risk (Program.RestingPrice.others pre post) x qty limit
+@Program.RestingPrice.lossCeiling : ∀ {x : Venue.Portfolio.Row} {qty limit : Int},
+  have n := Program.RestingPrice.delta x qty limit;
+  0 ≤ Rivalt.Cash.atoms n ∧
+    n ≤ Rivalt.Cash.atoms n * Venue.Portfolio.unit ∧ (Rivalt.Cash.atoms n - 1) * Venue.Portfolio.unit < n
+@Program.RestingPrice.nonnegative : ∀ {x : Venue.Portfolio.Row} {qty limit : Int} (w : Int),
+  0 ≤ Program.RestingPrice.risk w x qty limit
+@[reducible] def Program.RestingAdmission.cap : Int :=
+1000000000000000
+def Program.RestingAdmission.hold : List Venue.Portfolio.Row →
+  List Venue.Portfolio.Row → Venue.Portfolio.Row → Int → Int → Int → Int :=
+fun pre post x qty limit fee => Program.RestingPrice.risk (Program.RestingPrice.others pre post) x qty limit + fee
+def Program.RestingAdmission.reserve : Int →
+  Int →
+    Int →
+      List Venue.Portfolio.Row →
+        List Venue.Portfolio.Row → Venue.Portfolio.Row → Int → Int → Int → Int → Bool → Bool → Option Int :=
+fun cash fraction siblings pre post x qty limit fee generation restricted reduceOnly =>
+  have new := Program.RestingAdmission.hold pre post x qty limit fee;
+  if
+      0 < generation ∧
+        0 < fee ∧
+          0 ≤ siblings ∧
+            siblings + new ≤ cash ∧
+              (reduceOnly = true ∨
+                restricted = false ∧
+                  (Venue.Portfolio.initial (pre ++ x :: post) + new) * Venue.Portfolio.unit ≤
+                    Program.RestingPrice.eligible (cash * Venue.Portfolio.unit + fraction) siblings
+                      (pre ++ x :: post)) then
+    some (siblings + new)
+  else none
+@Program.RestingAdmission.positive : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit fee : Int}, 0 < fee → 0 < Program.RestingAdmission.hold pre post x qty limit fee
+@Program.RestingAdmission.accepted : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit fee siblings cash fraction next generation : Int} {restricted reduceOnly : Bool},
+  Program.RestingAdmission.reserve cash fraction siblings pre post x qty limit fee generation restricted reduceOnly =
+      some next ↔
+    0 < generation ∧
+      0 < fee ∧
+        0 ≤ siblings ∧
+          next ≤ cash ∧
+            next - siblings = Program.RestingAdmission.hold pre post x qty limit fee ∧
+              (reduceOnly = true ∨
+                restricted = false ∧
+                  Venue.Portfolio.initial (pre ++ x :: post) * Venue.Portfolio.unit ≤
+                    Program.RestingPrice.eligible (cash * Venue.Portfolio.unit + fraction) next (pre ++ x :: post))
+@Program.RestingAdmission.bounded : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit fee siblings cash fraction next generation : Int} {restricted reduceOnly : Bool},
+  Program.RestingAdmission.reserve cash fraction siblings pre post x qty limit fee generation restricted reduceOnly =
+      some next →
+    cash ≤ Program.RestingAdmission.cap →
+      siblings < next ∧
+        next ≤ Program.RestingAdmission.cap ∧
+          Program.RestingAdmission.hold pre post x qty limit fee ≤ Program.RestingAdmission.cap ∧
+            Program.RestingPrice.risk (Program.RestingPrice.others pre post) x qty limit ≤
+                Program.RestingAdmission.cap ∧
+              next < 2 ^ 64
+@Program.RestingAdmission.fundedAdmission : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit fee siblings cash fraction next generation : Int} {restricted : Bool},
+  Program.RestingAdmission.reserve cash fraction siblings pre post x qty limit fee generation restricted false =
+      some next →
+    restricted = false ∧
+      Venue.Portfolio.initial (pre ++ x :: post) * Venue.Portfolio.unit ≤
+        Program.RestingPrice.eligible (cash * Venue.Portfolio.unit + fraction) next (pre ++ x :: post)
+@Program.RestingAdmission.replace : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit reserved fee cash fraction next generation prior : Int} {restricted reduceOnly : Bool},
+  0 ≤ prior ∧ prior ≤ reserved →
+    Program.RestingAdmission.reserve cash fraction (reserved - prior) pre post x qty limit fee generation restricted
+          reduceOnly =
+        some next →
+      0 ≤ prior ∧
+        next + prior = reserved + Program.RestingAdmission.hold pre post x qty limit fee ∧
+          reserved - prior + fee ≤ next ∧ next ≤ cash
+def Program.RestingBasis.reduces : Int → Int → Bool :=
+fun q delta =>
+  decide (q < 0) && decide (delta > 0) && decide (q + delta ≤ 0) ||
+    decide (q > 0) && decide (delta < 0) && decide (q + delta ≥ 0)
+@Program.RestingBasis.exactDirection : ∀ {q delta : Int},
+  Program.RestingBasis.reduces q delta = true ↔ q * delta < 0 ∧ delta.natAbs ≤ q.natAbs
+def Program.RestingBasis.decideOrder : Int →
+  Int →
+    Int →
+      List Venue.Portfolio.Row →
+        List Venue.Portfolio.Row → Venue.Portfolio.Row → Int → Int → Int → Int → Bool → Bool → Option Int :=
+fun cash fraction reserved pre post x qty limit fee generation restricted reduceOnly => do
+  guard ((!reduceOnly || Program.RestingBasis.reduces x.leg.q qty) = true)
+  Program.RestingAdmission.reserve cash fraction reserved pre post x qty limit fee generation restricted reduceOnly
+@Program.RestingBasis.decision : ∀ {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+  {qty limit reserved fee cash fraction generation next : Int} {restricted reduceOnly : Bool},
+  Program.RestingBasis.decideOrder cash fraction reserved pre post x qty limit fee generation restricted reduceOnly =
+      some next ↔
+    (reduceOnly = true → x.leg.q * qty < 0 ∧ qty.natAbs ≤ x.leg.q.natAbs) ∧
+      Program.RestingAdmission.reserve cash fraction reserved pre post x qty limit fee generation restricted
+          reduceOnly =
+        some next
+Program.RestingBasis.flatBuy : ∀ (p : Int),
+  0 < p →
+    have x :=
+      { market := 1, leg := { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 },
+        price := p * Venue.Portfolio.unit, index := 0, initial := 1000, maintenance := 500 };
+    Program.RestingAdmission.hold [] [] x 1 (100 * Venue.Portfolio.unit) 1 = (p + 9) / 10 + max 0 (100 - p) + 1
