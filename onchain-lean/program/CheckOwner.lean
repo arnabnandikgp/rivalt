@@ -605,7 +605,9 @@ run_cmd do
             `LaneControlInner,`LaneControlSend,`LaneControlBridge,
             `LaneControlVerify,`LaneControlCommit,`LaneControlQuiet,
             `LaneControlTail,`LaneControlResult,`LaneControlOutcome,
-            `LaneControlAliases,`LaneControlProjected].contains mod do continue
+            `LaneControlAliases,`LaneControlProjected,
+            `LaneCashDebt,`LaneCashHealth,`LaneCashMove,
+            `LaneCashBacking,`LaneCashWire,`LaneCashAccess].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3671,5 +3673,20 @@ run_cmd do
       ``Program.LaneControlAliases.names,``Program.LaneControlAliases.initial,
       ``Program.LaneControlAliases.silent,``Program.LaneControlProjected.access,
       ``Program.LaneControlProjected.complete,``Program.LaneControlProjected.accepted,
-      ``Program.LaneControlProjected.refused] do
+      ``Program.LaneControlProjected.refused,
+      ``Program.LaneCashDebt.limits,``Program.LaneCashDebt.chargeCases,
+      ``Program.LaneCashDebt.allocation,``Program.LaneCashDebt.noRounding,
+      ``Program.LaneCashDebt.covered,``Program.LaneCashDebt.effects,
+      ``Program.LaneCashHealth.roundBound,``Program.LaneCashHealth.minimal,
+      ``Program.LaneCashHealth.funded_iff,``Program.LaneCashHealth.eligibility,
+      ``Program.LaneCashHealth.reservations,``Program.LaneCashHealth.bounded,
+      ``Program.LaneCashMove.incoming,``Program.LaneCashMove.preserved,
+      ``Program.LaneCashMove.outgoing,``Program.LaneCashMove.paid,
+      ``Program.LaneCashMove.conserved,``Program.LaneCashMove.refused,
+      ``Program.LaneCashBacking.decision,``Program.LaneCashBacking.before,
+      ``Program.LaneCashBacking.reclass,``Program.LaneCashBacking.paid,
+      ``Program.LaneCashBacking.journal,``Program.LaneCashBacking.balanced,
+      ``Program.LaneCashBacking.fractionOnly,``Program.LaneCashAccess.admission,
+      ``Program.LaneCashAccess.authority,``Program.LaneCashAccess.clear,
+      ``Program.LaneCashAccess.fresh] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
