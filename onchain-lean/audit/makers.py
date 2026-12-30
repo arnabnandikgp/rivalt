@@ -1,4 +1,4 @@
-"""Match independent publication and creation receipts on both maker identities, by selector."""
+"""Match publication, creation and read-only quote receipts on both maker identities, by selector."""
 import argparse
 import csv
 import difflib
@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "makers.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from maker_receipts import create, expected
+from maker_receipts import create, expected, quote
 
 
 def replay(rust_dir, artifact, instruction):
@@ -21,6 +21,8 @@ def replay(rust_dir, artifact, instruction):
     cmd = ["node", "--import", "tsx", "tests/rpc-contract/lean-maker.ts", rust_dir, artifact]
     if instruction == "create_book":
         cmd.append("--book")
+    elif instruction == "quote":
+        cmd.append("--quote")
     signed = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
     banks = list(map(json.loads, signed.stdout.splitlines()))
     # Exclude observed effects, resource samples and scenario names from both predictions.
@@ -36,6 +38,11 @@ def replay(rust_dir, artifact, instruction):
             raise ValueError(f"Unexpected selector or duplicate case {side} {label}")
         if instruction == "create_book":
             err, post, events, calls = create(args)
+        elif instruction == "quote":
+            err, reply = quote(args)
+            post, events, calls = args["accounts"], [], []
+            if bank["reply"] != reply:
+                raise ValueError(f"Independent quote mismatch for {side} {label}")
         else:
             err, post, events = expected(args)
             calls = []
@@ -46,6 +53,8 @@ def replay(rust_dir, artifact, instruction):
                           owners=[a["program"] for a in post], events=events)
         if instruction == "create_book":
             prediction["committedEvents"] = events if err is None else []
+        elif instruction == "quote":
+            prediction["reply"] = reply
         if json.loads(row) != prediction:
             raise ValueError(f"Lean host mismatch for {side} {label}")
         groups[side][label] = bank
@@ -77,11 +86,13 @@ if __name__ == "__main__":
     parser.add_argument("rust_dir", type=Path)
     parser.add_argument("publish", type=Path)
     parser.add_argument("book", type=Path)
+    parser.add_argument("quote", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = "identity\tinstruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys\n"
     actual += replay(args.rust_dir.resolve(), args.publish.resolve(), "publish")
     actual += replay(args.rust_dir.resolve(), args.book.resolve(), "create_book")
+    actual += replay(args.rust_dir.resolve(), args.quote.resolve(), "quote")
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

@@ -12,12 +12,12 @@ variable {pid n tag buf off : Ptr} {used : Nat} {k : Key}
 open OwnerScratch
 
 def verify (acc pid buf n off : Ptr) : SolanaM Unit := do
-  Owner.check ((← createProgramAddress buf n pid (buf+off)) == 0)
+  SolanaM.require ((← createProgramAddress buf n pid (buf+off)) == 0) Err.invalidSeeds
   requireKeyEq (buf+off) (name acc) Err.invalidSeeds
 
 theorem accepted :
     verify acc pid buf n off s = .ok () t ↔ checkKey buf n pid off (name acc) s = .ok () t := by
-  simp only [verify,checkKey,bind_ok_iff,requireKeyEq_ok_iff]
+  simp only [verify,checkKey,Owner.check,bind_ok_iff,require_ok_iff,requireKeyEq_ok_iff]
 
 theorem quiet (acc pid buf n off : Ptr) : BankTrace.Silent (verify acc pid buf n off) := by
   unfold verify

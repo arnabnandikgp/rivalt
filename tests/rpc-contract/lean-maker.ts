@@ -1,4 +1,4 @@
-/** Identical signed v1 book creation and publication calls on two fresh local pricing banks. */
+/** Identical signed v1 creation, publication and read-only quote calls on two fresh local pricing banks. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -37,7 +37,8 @@ function artifact(path: string, table: string, name: string) {
   return code;
 }
 const create = process.argv[4] === "--book";
-const moduleName = create ? "book" : "publish";
+const quote = process.argv[4] === "--quote";
+const moduleName = create ? "book" : quote ? "quote" : "publish";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + moduleName + ".sha256",
@@ -89,6 +90,14 @@ type Case = {
   epoch?: bigint;
   sequence?: bigint;
   anchor?: bigint;
+  priceEpoch?: bigint;
+  priceTime?: bigint;
+  version?: number;
+  id?: number;
+  side?: number;
+  inventory?: bigint;
+  lots?: bigint;
+  consumed?: bigint;
   len?: number;
   count?: number;
   signer?: boolean;
@@ -107,6 +116,7 @@ type Case = {
   noDomain?: boolean;
   noMarket?: boolean;
   noCapital?: boolean;
+  otherBookSeed?: boolean;
   rent?:
     | "short book"
     | "short price"
@@ -118,6 +128,7 @@ type Case = {
 
 const cases: [string, Case][] = [
   ["owner", {}],
+  ["different book capital seed", { otherBookSeed: true }],
   // Publication inherits the stored shape. Shape validation belongs to the book writers.
   ["disabled book", { mode: 0 }],
   ["ttl limit", { ttlSlots: 800 }],
@@ -260,6 +271,155 @@ for (const len of [
 for (const count of [0, 1, 2, 3])
   createCases.push(["count " + count, { count }]);
 
+const deep = ladder.map((row, i) =>
+  i ? row : { ...row, endLots: 100000000n },
+);
+const bothSides = {
+  bids: deep,
+  asks: deep,
+  longCap: 100000000n,
+  shortCap: 100000000n,
+};
+const eight = ladder.map((_, i) => ({
+  endLots: BigInt(3 * (i + 1)),
+  offset: BigInt(i * 5),
+  slope: 2n,
+}));
+const eightSides = {
+  ...bothSides,
+  bids: eight,
+  asks: eight,
+  bidCount: 8,
+  askCount: 8,
+};
+const quoteCases: [string, Case][] = [
+  ["one lot", {}],
+  ["unknown side", { side: 2 }],
+  ["empty", { lots: 0n }],
+  ["quantity over depth", { lots: 11n }],
+  ["fully consumed", { consumed: 10n }],
+  ["consumed above bounds", { consumed: 100000001n }],
+  ["inventory above cap", { inventory: 100000001n }],
+  ["inventory minimum", { inventory: -(1n << 63n) }],
+  ["invalid version", { version: 0 }],
+  ["different domain", { noDomain: true }],
+  ["different market", { noMarket: true }],
+  ["different capital", { noCapital: true }],
+  ["different book capital seed", { otherBookSeed: true }],
+  ["different id", { id: 2 }],
+  ["stale request", { expectedEpoch: 1n }],
+  ["stale price epoch", { priceEpoch: 1n }],
+  ["unpublished", { sequence: 0n }],
+  ["full sequence", { sequence: max }],
+  ["zero anchor", { anchor: 0n }],
+  ["anchor above", { anchor: 1000001n }],
+  ["slot limit", { slot: now + 100n }],
+  ["slot expired", { slot: now + 101n }],
+  ["slot earlier", { slot: now - 1n }],
+  ["time limit", { time: now + 120n }],
+  ["time expired", { time: now + 121n }],
+  ["time earlier", { time: now - 1n }],
+  ["signed time boundary", { time: 0n, priceTime: -120n }],
+  ["signed time overflow", { time: (1n << 63n) - 1n, priceTime: -(1n << 63n) }],
+  ["disabled", { mode: 0 }],
+  ["reduce only flat", { mode: 3 }],
+  ["zero ttl", { ttlSlots: 0 }],
+  ["unsupported ttl", { ttlSlots: 801 }],
+  ["max ttl", { ttlSlots: 800, slot: now + 800n }],
+  ["empty ask", { fields: { asks: empty, askCount: 0 } }],
+  ["bad opposite side", { bidEnd: 100000001n }],
+  ["nonzero padding", { fields: { bids: eight } }],
+  ["unlinked price", { link: false }],
+  ["wrong price", { wrongPrice: true }],
+  ["wrong book", { wrongBook: true }],
+  ["book version", { staleBook: true }],
+  ["price version", { stalePrice: true }],
+  ["trailing book", { bookSize: 620 }],
+  ["trailing price", { priceSize: 83 }],
+  ["short book", { bookSize: 618 }],
+  ["short price", { priceSize: 81 }],
+];
+for (const side of [0, 1]) {
+  const sign = side ? -1n : 1n;
+  const anchor = side ? 1n : 1000000n;
+  const add = (label: string, options: Case) =>
+    quoteCases.push([label + " " + side, { side, ...options }]);
+  add("full depth", { lots: 10n });
+  add("partial last region", { consumed: 9n });
+  add("reduce to flat", { mode: 3, inventory: sign * 4n, lots: 4n });
+  add("reduce past flat", { mode: 3, inventory: sign * 4n, lots: 5n });
+  add("reduce wrong direction", { mode: 3, inventory: -sign * 4n });
+  add("reject at cap", { inventory: -sign * 10n });
+  add("single headroom", { inventory: -sign * 9n });
+  add("price limit", { anchor });
+  add("max gross", { anchor: 1000000n, fields: bothSides, lots: 100000000n });
+  add("max distance with zero tick", {
+    fields: { ...bothSides, target: -sign * 100000000n },
+    inventory: sign * 100000000n,
+    lots: 100000000n,
+  });
+  add("wide skew", {
+    fields: { ...bothSides, target: -sign * 100000000n, skewTick: 1000n },
+    inventory: sign * 100000000n,
+  });
+  add("last marginal outside", { anchor, lots: 2n, fields: eightSides });
+  add("first marginal outside", {
+    anchor: side ? 1000000n : 1n,
+    inventory: sign * 3n,
+    lots: 5n,
+    fields: { skewTick: 2n },
+  });
+  add("eight regions", { fields: eightSides, lots: 24n });
+  const longLadder = [
+    { endLots: 5000n, offset: 7n, slope: 1n },
+    { endLots: 10000n, offset: 5100n, slope: 2n },
+    ...empty.slice(2),
+  ];
+  for (const lots of [4096n, 4097n, 7500n]) {
+    add("large partial regions " + lots, {
+      lots,
+      consumed: 2301n,
+      anchor: 50000n,
+      inventory: sign * 4110n,
+      fields: {
+        ...bothSides,
+        bids: longLadder,
+        asks: longLadder,
+        bidCount: 2,
+        askCount: 2,
+        target: sign * 400n,
+        skewStep: 11n,
+        skewTick: 13n,
+      },
+    });
+  }
+  add("large negative adjustment", {
+    lots: 10000000n,
+    inventory: sign * 100000000n,
+    anchor: 500000n,
+    fields: { ...bothSides, skewStep: 1000n, skewTick: 3n },
+  });
+  for (let i = 0; i < 8; i++) {
+    for (const extra of [0, 2]) {
+      const consumed = BigInt(3 * i + extra);
+      add("skew at " + consumed, {
+        inventory: sign * 8n,
+        consumed,
+        lots: 24n - consumed,
+        fields: {
+          ...eightSides,
+          target: sign * 2n,
+          skewStep: 3n,
+          skewTick: 7n,
+        },
+      });
+    }
+  }
+}
+for (const len of [8, 117, 141, 142, 143, 420])
+  quoteCases.push(["length " + len, { len }]);
+for (const count of [0, 1, 3]) quoteCases.push(["count " + count, { count }]);
+
 function resize(data: ArrayLike<number>, size: number) {
   const buf = Buffer.alloc(size, 0xa5);
   Buffer.from(data).copy(buf);
@@ -273,8 +433,8 @@ for (const [index, program] of programs.entries()) {
     "onchain-lean/pilots/rust.sha256",
     name,
   );
-  for (const [label, o] of create ? createCases : cases) {
-    const cap = o.noCapital ? zero : capital;
+  for (const [label, o] of create ? createCases : quote ? quoteCases : cases) {
+    const cap = (create && o.noCapital) || o.otherBookSeed ? zero : capital;
     const [bound, bump] = await getProgramDerivedAddress({
       programAddress: program,
       seeds: [
@@ -324,11 +484,11 @@ for (const [index, program] of programs.entries()) {
         version: o.stalePrice ? 2 : 1,
         bump: pb,
         book: o.link === false ? key(77) : book,
-        structuralEpoch: 1n,
+        structuralEpoch: quote ? (o.priceEpoch ?? epoch) : 1n,
         sequence,
-        anchor: 500n,
-        slot: 2n,
-        time: 2n,
+        anchor: quote ? (o.anchor ?? 500n) : 500n,
+        slot: quote ? now : 2n,
+        time: quote ? (o.priceTime ?? now) : 2n,
       }),
       o.priceSize ?? 82,
     );
@@ -388,21 +548,41 @@ for (const [index, program] of programs.entries()) {
           },
           { programAddress: program },
         )
-      : maker.getPublishInstruction(
-          {
-            actor,
-            book,
-            price,
-            expectedEpoch: o.expectedEpoch ?? epoch,
-            expectedSequence: o.expectedSequence ?? sequence,
-            anchor: o.anchor ?? 1000n,
-          },
-          { programAddress: program },
-        );
+      : quote
+        ? maker.getQuoteInstruction(
+            {
+              book,
+              price,
+              request: {
+                version: o.version ?? 1,
+                domain: o.noDomain ? zero : domain,
+                market: o.noMarket ? zero : market,
+                capital: o.noCapital ? zero : capital,
+                id: o.id ?? 1,
+                structuralEpoch: o.expectedEpoch ?? epoch,
+                side: o.side ?? 0,
+                lots: o.lots ?? 1n,
+                inventory: o.inventory ?? 0n,
+                consumed: o.consumed ?? 0n,
+              },
+            },
+            { programAddress: program },
+          )
+        : maker.getPublishInstruction(
+            {
+              actor,
+              book,
+              price,
+              expectedEpoch: o.expectedEpoch ?? epoch,
+              expectedSequence: o.expectedSequence ?? sequence,
+              anchor: o.anchor ?? 1000n,
+            },
+            { programAddress: program },
+          );
     const accounts: NonNullable<Instruction["accounts"]>[number][] = [
       ...action.accounts,
     ];
-    if (o.count === (create ? 5 : 4))
+    if (o.count === (create ? 5 : quote ? 3 : 4))
       accounts.push({ address: domain, role: 0 });
     if (o.signer === false)
       accounts[0] = { address: actor.address, role: create ? 1 : 0 };
@@ -424,7 +604,7 @@ for (const [index, program] of programs.entries()) {
       payer,
       [ix],
       budget,
-      o.signer === false || o.count === 0 ? [] : [actor],
+      quote || o.signer === false || o.count === 0 ? [] : [actor],
     );
     const wire = signed.transaction.serialize();
     const msg = getCompiledTransactionMessageDecoder().decode(
@@ -500,14 +680,26 @@ for (const [index, program] of programs.entries()) {
           Array.from(Buffer.from(x.slice("Program data: ".length), "base64")),
         );
       const post = images(svm);
-      if (failed) assert.deepEqual(post, initial, label);
-      return { cu, error, post, events, calls };
+      if (failed || quote) assert.deepEqual(post, initial, label);
+      const result = meta.returnData();
+      const reply = Array.from(result.data());
+      if (quote) {
+        assert.deepEqual(events, [], label);
+        assert.equal(reply.length, failed ? 0 : 166, label);
+        if (!failed)
+          assert.deepEqual(
+            Array.from(result.programId()),
+            bytes(program),
+            label,
+          );
+      }
+      return { cu, error, post, events, calls, reply };
     }
     const first = run(a),
       second = run(b);
     assert.deepEqual(
-      [second.error, second.post, second.events, second.calls],
-      [first.error, first.post, first.events, first.calls],
+      [second.error, second.post, second.events, second.calls, second.reply],
+      [first.error, first.post, first.events, first.calls, first.reply],
       name + " " + label + " " + JSON.stringify([first.error, second.error]),
     );
     console.log(
@@ -535,6 +727,7 @@ for (const [index, program] of programs.entries()) {
           },
         ],
         calls: first.calls,
+        reply: first.reply,
         base: Number(a.minimumBalanceForRentExemption(0n)),
         rate: Number(
           a.minimumBalanceForRentExemption(1n) -

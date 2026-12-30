@@ -1,4 +1,4 @@
-"""Maker v1 publication reference. Only signed inputs and PDA responses are read."""
+"""Maker v1 references use only the signed inputs, account state and runtime services."""
 import struct
 
 
@@ -158,3 +158,102 @@ def create(bank):
     if 0 < remaining < bank["base"]:
         return "InsufficientFundsForRent", accounts, [list(event)], calls
     return None, [dict(owner, lamports=str(remaining)), *outputs, system], [list(event)], calls
+
+
+def quote(bank):
+    """Reprice a read-only request from book bytes. No observed reply enters this calculation."""
+    accounts = bank["accounts"]
+    data = bytes(bank["ix"])
+
+    def fail(code):
+        return ({"Custom": code} if isinstance(code, int) else code), []
+
+    if len(accounts) < 2:
+        return fail("NotEnoughAccountKeys")
+    book, price = accounts[:2]
+    raw, old = bytes(book["data"]), bytes(price["data"])
+
+    def address(*seeds):
+        return next((p["address"] for p in bank["pdas"]
+                     if [bytes(s) for s in p["seeds"]] == list(seeds)), None)
+
+    if book["program"] != bank["program"]:
+        return fail("IllegalOwner")
+    if len(raw) < 619 or raw[:8] != bytes.fromhex("792279235b3e55de"):
+        return fail("InvalidAccountData")
+    if address(b"book", raw[10:42], raw[106:138], raw[9:10]) != book["address"]:
+        return fail("InvalidSeeds")
+    if raw[8] != 1:
+        return fail(6001)
+    if price["program"] != bank["program"]:
+        return fail("IllegalOwner")
+    if len(old) < 82 or old[:8] != bytes.fromhex("326b7f3d5324274b"):
+        return fail("InvalidAccountData")
+    name = bytes(book["address"])
+    if address(b"price", name, old[9:10]) != price["address"]:
+        return fail("InvalidSeeds")
+    if old[10:42] != name:
+        return fail(2001)
+    if old[8] != 1:
+        return fail(6001)
+    if len(data) < 142:
+        return fail("InvalidInstructionData")
+    if len(accounts) != 2:
+        return fail(6000)
+    if data[8] != 1 or data[9:109] != raw[42:142]:
+        return fail(6001)
+    epoch, side, lots, inventory, consumed = struct.unpack_from("<QBQqQ", data, 109)
+    generation, sequence, anchor, slot, time = struct.unpack_from("<QQQQq", old, 42)
+    shape = raw[190:619]
+    mode, ttl, target, step, tick, long, short, bids, asks = struct.unpack_from("<BHqQQQQBB", shape)
+    if (not sequence or epoch != generation or epoch != int.from_bytes(raw[182:190], "little")
+            or not 0 <= int(bank["slot"])-slot <= ttl or not 0 <= int(bank["time"])-time <= 120):
+        return fail(6003)
+    if (not valid_shape(shape) or not mode or side > 1 or not 1 <= anchor <= 1_000_000
+            or abs(inventory) > 100_000_000 or consumed > 100_000_000):
+        return fail(6004)
+    count, start, direction = (bids, 45, 1) if side else (asks, 237, -1)
+    levels = list(struct.iter_unpack("<QQQ", shape[start:start + count*24]))
+    capacity = min((levels[-1][0] if levels else 0) - consumed,
+                   long - inventory if side else short + inventory)
+    if mode == 3:
+        capacity = min(capacity, -direction * inventory)
+    if not 1 <= lots <= capacity:
+        return fail(6004)
+
+    def price_at(j):
+        left = 0
+        for stop, offset, slope in levels:
+            if consumed + j < stop:
+                spread = offset + (consumed + j - left) * slope
+                current = inventory + direction * j - target
+                before, after = abs(current), abs(current + direction)
+                change = tick * (min(before, after) // step)
+                return anchor - direction * (spread + (change if after > before else -change))
+            left = stop
+        raise AssertionError("missing active region")
+
+    if lots <= 4096:
+        prices = [price_at(j) for j in range(lots)]
+        if min(prices) < 1 or max(prices) > 1_000_000:
+            return fail(6004)
+        gross = sum(prices)
+    else:
+        # Integrate only the part of each region touched by the order.
+        if any(not 1 <= price_at(j) <= 1_000_000 for j in (0, lots-1)):
+            return fail(6004)
+        spread = left = 0
+        for stop, offset, slope in levels:
+            begin, end = max(left, consumed), min(stop, consumed+lots)
+            if end > begin:
+                spread += (end-begin) * (2*offset + slope*(begin+end-1-2*left)) // 2
+            left = stop
+
+        def potential(q):
+            distance = abs(q-target)
+            n = distance // step
+            return tick * (n*distance - step*n*(n+1)//2)
+        skew = potential(inventory + direction*lots) - potential(inventory)
+        gross = anchor*lots - direction*(spread+skew)
+    assert lots <= gross <= lots*1_000_000
+    return None, list(data[8:142] + struct.pack("<QQQQ", sequence, gross, capacity-lots, anchor))

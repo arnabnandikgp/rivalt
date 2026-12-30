@@ -20,7 +20,7 @@ open LeanSVM Program.Owner
   seed buf 16 (b+10) 32
   seed buf 32 (b+106) 32
   seed buf 48 (b+9) 1
-  check ((← createProgramAddress buf 4 pid (buf+72)) == 0)
+  SolanaM.require ((← createProgramAddress buf 4 pid (buf+72)) == 0) Err.invalidSeeds
   requireKeyEq (buf+72) (AccountView.keyPtr acc) Err.invalidSeeds
   SolanaM.require ((← loadU8 b 8) == 1) 6001
 
@@ -32,7 +32,7 @@ open LeanSVM Program.Owner
   seed buf 0 (buf+48) 5
   seed buf 16 (AccountView.keyPtr bound) 32
   seed buf 32 (a+9) 1
-  check ((← createProgramAddress buf 3 pid (buf+56)) == 0)
+  SolanaM.require ((← createProgramAddress buf 3 pid (buf+56)) == 0) Err.invalidSeeds
   requireKeyEq (buf+56) (AccountView.keyPtr acc) Err.invalidSeeds
   requireKeyEq (a+10) (AccountView.keyPtr bound) 2001
   SolanaM.require ((← loadU8 a 8) == 1) 6001

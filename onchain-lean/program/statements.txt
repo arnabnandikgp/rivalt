@@ -60670,7 +60670,7 @@ fun acc pid => do
   Program.Owner.seed buf 32 (b + 106) 32
   Program.Owner.seed buf 48 (b + 9) 1
   let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 72)
-  Program.Owner.check (__do_lift == 0)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
   LeanSVM.requireKeyEq (buf + 72) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
   let __do_lift ← LeanSVM.loadU8 b 8
   LeanSVM.SolanaM.require (__do_lift == 1) 6001
@@ -60684,7 +60684,7 @@ fun acc bound pid => do
   Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr bound) 32
   Program.Owner.seed buf 32 (a + 9) 1
   let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
-  Program.Owner.check (__do_lift == 0)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
   LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
   LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr bound) 2001
   let __do_lift ← LeanSVM.loadU8 a 8
@@ -61242,7 +61242,7 @@ def Program.MakerAddress.verify : LeanSVM.Ptr →
   LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun acc pid buf n off => do
   let __do_lift ← LeanSVM.createProgramAddress buf n pid (buf + off)
-  Program.Owner.check (__do_lift == 0)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
   LeanSVM.requireKeyEq (buf + off) (Program.MakerDynamic.name acc) LeanSVM.Err.invalidSeeds
 @Program.MakerAddress.accepted : ∀ {s t : LeanSVM.SvmState} {acc pid n buf off : LeanSVM.Ptr},
   Program.MakerAddress.verify acc pid buf n off s = LeanSVM.SvmStep.ok () t ↔
@@ -63897,3 +63897,336 @@ fun s p xs e step =>
                         [Program.MakerInitRule.configured (Program.MakerWire.row s p xs 0)
                             (Program.MakerWire.row s p xs 1) (Program.BankWire.message s p xs len)]).logs ∧
                   (Program.MakerInitComplete.settled s p xs e (LeanSVM.SvmStep.ok () post)).getD s = s)
+def Program.MakerQuoteMath.area : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base i quantity =>
+  have p := base + i * 24;
+  do
+  let finish ← LeanSVM.loadU64 p
+  have __do_jp : UInt64 → LeanSVM.SolanaM LeanSVM.Ptr := fun start =>
+    have endAt := if quantity < finish then quantity else finish;
+    if endAt ≤ start then pure 0
+    else
+      have n := endAt - start;
+      do
+      let offset ← LeanSVM.loadU64 p 8
+      let slope ← LeanSVM.loadU64 p 16
+      pure (n * offset + slope * n * (n - 1) / 2)
+  if (i == 0) = true then do
+      let start ← pure 0
+      __do_jp start
+    else do
+      let start ← LeanSVM.loadU64 (p - 24)
+      __do_jp start
+def Program.MakerQuoteMath.offsets : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p q => do
+  let x0 ← Program.MakerQuoteMath.area p 0 q
+  let x1 ← Program.MakerQuoteMath.area p 1 q
+  let x2 ← Program.MakerQuoteMath.area p 2 q
+  let x3 ← Program.MakerQuoteMath.area p 3 q
+  let x4 ← Program.MakerQuoteMath.area p 4 q
+  let x5 ← Program.MakerQuoteMath.area p 5 q
+  let x6 ← Program.MakerQuoteMath.area p 6 q
+  let x7 ← Program.MakerQuoteMath.area p 7 q
+  pure (x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7)
+def Program.MakerQuoteMath.point : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base i index =>
+  have p := base + i * 24;
+  do
+  let finish ← LeanSVM.loadU64 p
+  if index ≥ finish then pure 0
+    else
+      have __do_jp := fun start =>
+        if index < start then pure 0
+        else do
+          let offset ← LeanSVM.loadU64 p 8
+          let slope ← LeanSVM.loadU64 p 16
+          pure (offset + slope * (index - start));
+      if (i == 0) = true then do
+        let start ← pure 0
+        __do_jp start
+      else do
+        let start ← LeanSVM.loadU64 (p - 24)
+        __do_jp start
+def Program.MakerQuoteMath.spread : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p index => do
+  let x0 ← Program.MakerQuoteMath.point p 0 index
+  let x1 ← Program.MakerQuoteMath.point p 1 index
+  let x2 ← Program.MakerQuoteMath.point p 2 index
+  let x3 ← Program.MakerQuoteMath.point p 3 index
+  let x4 ← Program.MakerQuoteMath.point p 4 index
+  let x5 ← Program.MakerQuoteMath.point p 5 index
+  let x6 ← Program.MakerQuoteMath.point p 6 index
+  let x7 ← Program.MakerQuoteMath.point p 7 index
+  pure (x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7)
+def Program.MakerQuoteMath.potential : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun x step => do
+  LeanSVM.SolanaM.require (step != 0) 6004
+  have d : LeanSVM.Ptr := if x ≥ 200000000 then x - 200000000 else 200000000 - x
+  have q : LeanSVM.Ptr := d / step
+  if (q == 0) = true then pure 0 else pure (step * q * (q - 1) / 2 + q * (d - q * step))
+def Program.MakerQuoteMath.marginal : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun x step tick => do
+  LeanSVM.SolanaM.require (step != 0) 6004
+  if x ≥ 200000000 then pure ((x - 200000000) / step * tick) else pure (0 - (199999999 - x) / step * tick)
+def Program.MakerQuoteMath.checkPrice : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p index x shape side anchor => do
+  let offset ← Program.MakerQuoteMath.spread p index
+  let step ← LeanSVM.loadU64 shape 11
+  let tick ← LeanSVM.loadU64 shape 19
+  let delta ← Program.MakerQuoteMath.marginal x step tick
+  have adjustment : LeanSVM.Ptr := offset + delta
+  have price : LeanSVM.Ptr := if (side == 0) = true then anchor + adjustment else anchor - adjustment
+  LeanSVM.SolanaM.require (decide (0 < price) && decide (price ≤ 1000000)) 6004
+def Program.MakerQuoteMath.gross : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p consumed lots x shape side anchor => do
+  Program.MakerQuoteMath.checkPrice p consumed x shape side anchor
+  Program.MakerQuoteMath.checkPrice p (consumed + lots - 1) (x + lots - 1) shape side anchor
+  let step ← LeanSVM.loadU64 shape 11
+  let tick ← LeanSVM.loadU64 shape 19
+  let first ← Program.MakerQuoteMath.potential x step
+  let last ← Program.MakerQuoteMath.potential (x + lots) step
+  let prior ← Program.MakerQuoteMath.offsets p consumed
+  let next ← Program.MakerQuoteMath.offsets p (consumed + lots)
+  have adjustment : LeanSVM.Ptr := next - prior + (last - first) * tick
+  have price : LeanSVM.Ptr := if (side == 0) = true then anchor * lots + adjustment else anchor * lots - adjustment
+  LeanSVM.SolanaM.require (decide (lots ≤ price) && decide (price ≤ lots * 1000000)) 6004
+  pure price
+def Program.MakerQuote.capacity : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun shape p side inventory consumed => do
+  let mode ← LeanSVM.loadU8 shape
+  LeanSVM.SolanaM.require
+      (mode != 0 && decide (side ≤ 1) && decide (inventory + 100000000 ≤ 200000000) && decide (consumed ≤ 100000000))
+      6004
+  have __do_jp : UInt8 → LeanSVM.SolanaM LeanSVM.Ptr := fun count => do
+    LeanSVM.SolanaM.require (decide (0 < count) && decide (count ≤ 8)) 6004
+    let depth ← LeanSVM.loadU64 (p + (count.toUInt64 - 1) * 24)
+    LeanSVM.SolanaM.require (decide (consumed < depth)) 6004
+    have room : UInt64 := depth - consumed
+    have __do_jp : UInt64 → LeanSVM.SolanaM LeanSVM.Ptr := fun cap =>
+      have limit := if (mode == 3) = true then 0 else cap;
+      have headroom := if (side == 0) = true then limit + inventory else limit - inventory;
+      do
+      LeanSVM.SolanaM.require (decide (0 < headroom) && decide (headroom ≤ 200000000)) 6004
+      pure (if room < headroom then room else headroom)
+    if (side == 0) = true then do
+        let cap ← LeanSVM.loadU64 shape 35
+        __do_jp cap
+      else do
+        let cap ← LeanSVM.loadU64 shape 27
+        __do_jp cap
+  if (side == 0) = true then do
+      let count ← LeanSVM.loadU8 shape 44
+      __do_jp count
+    else do
+      let count ← LeanSVM.loadU8 shape 43
+      __do_jp count
+def Program.MakerQuote.respond : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix sequence amount remaining anchor => do
+  let result ← LeanSVM.stackAlloc 168
+  LeanSVM.memcpy result (ix + 8) 134
+  LeanSVM.storeU64 result 134 sequence
+  LeanSVM.storeU64 result 142 amount
+  LeanSVM.storeU64 result 150 remaining
+  LeanSVM.storeU64 result 158 anchor
+  LeanSVM.setReturnData result 166
+def Program.MakerQuote.calculate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun shape a ix => do
+  Program.MakerCurve.validate shape
+  let __do_lift ← LeanSVM.loadU8 ix 117
+  have side : UInt64 := __do_lift.toUInt64
+  let lots ← LeanSVM.loadU64 ix 118
+  let inventory ← LeanSVM.loadU64 ix 126
+  let consumed ← LeanSVM.loadU64 ix 134
+  let anchor ← LeanSVM.loadU64 a 58
+  LeanSVM.SolanaM.require (decide (0 < anchor) && decide (anchor ≤ 1000000)) 6004
+  have p : LeanSVM.Ptr := if (side == 0) = true then shape + 237 else shape + 45
+  let available ← Program.MakerQuote.capacity shape p side inventory consumed
+  LeanSVM.SolanaM.require (decide (0 < lots) && decide (lots ≤ available)) 6004
+  let target ← LeanSVM.loadU64 shape 3
+  have x : UInt64 := if (side == 0) = true then 200000000 + target - inventory else 200000000 + inventory - target
+  let amount ← Program.MakerQuoteMath.gross p consumed lots x shape side anchor
+  let __do_lift ← LeanSVM.loadU64 a 50
+  Program.MakerQuote.respond ix __do_lift amount (available - lots) anchor
+def Program.MakerQuote.read : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b a ix => do
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.loadU8 ix 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+  LeanSVM.requireKeyEq (ix + 9) (b + 42) 6001
+  LeanSVM.requireKeyEq (ix + 41) (b + 74) 6001
+  LeanSVM.requireKeyEq (ix + 73) (b + 106) 6001
+  let __do_lift ← LeanSVM.loadU32 ix 105
+  let __do_lift_1 ← LeanSVM.loadU32 b 138
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6001
+  let epoch ← LeanSVM.loadU64 b 182
+  let __do_lift ← LeanSVM.loadU64 a 50
+  let __do_lift_2 ← LeanSVM.loadU64 ix 109
+  let __do_lift_3 ← LeanSVM.loadU64 a 42
+  LeanSVM.SolanaM.require (__do_lift != 0 && __do_lift_2 == epoch && __do_lift_3 == epoch) 6003
+  let slot ← LeanSVM.loadU64 clock
+  let atSlot ← LeanSVM.loadU64 a 66
+  let time ← LeanSVM.loadU64 clock 32
+  let atTime ← LeanSVM.loadU64 a 74
+  let __do_lift ← LeanSVM.loadU16 b 191
+  LeanSVM.SolanaM.require
+      (decide (slot ≥ atSlot) && decide (slot - atSlot ≤ __do_lift.toUInt64) &&
+          decide (time ^^^ 9223372036854775808 ≥ atTime ^^^ 9223372036854775808) &&
+        decide (time - atTime ≤ 120))
+      6003
+  Program.MakerQuote.calculate (b + 190) a ix
+def Program.MakerQuote.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 2)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse2 input
+  match __x with
+    | (b, a, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 8923199345078905493)
+      Program.MakerPublish.book b pid
+      Program.MakerPublish.price a b pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 142)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 2) 6000
+      Program.MakerQuote.read b.dataPtr a.dataPtr ix.ptr
+def Program.MakerQuoteRule.selector : Venue.Wire.Bytes :=
+[149, 42, 109, 247, 134, 146, 213, 123]
+def Program.MakerQuoteRule.identity : Venue.Wire.Bytes → Venue.CashWire.Raw → Bool :=
+fun ix b =>
+  Venue.Wire.read ix 8 1 == 1 && Program.MakerInitRule.part ix 9 100 == Program.MakerInitRule.part b.data 42 100
+def Program.MakerQuoteRule.live : Program.MakerRule.Env →
+  Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e ix b a =>
+  have epoch := Venue.Wire.read b.data 182 8;
+  have slot := Venue.Wire.read a.data 66 8;
+  have time := Venue.RiskWire.signed a.data 74 8;
+  Venue.Wire.read a.data 50 8 != 0 && Venue.Wire.read ix 109 8 == epoch && Venue.Wire.read a.data 42 8 == epoch &&
+          decide (slot ≤ e.slot.toNat) &&
+        decide (e.slot.toNat ≤ slot + Venue.Wire.read b.data 191 2) &&
+      decide (time ≤ e.unix) &&
+    decide (e.unix ≤ time + 120)
+structure Program.MakerQuoteRule.Order : Type
+number of parameters: 0
+fields:
+  Program.MakerQuoteRule.Order.side : Nat
+  Program.MakerQuoteRule.Order.lots : Nat
+  Program.MakerQuoteRule.Order.inventory : Int
+  Program.MakerQuoteRule.Order.consumed : Nat
+  Program.MakerQuoteRule.Order.anchor : Nat
+constructor:
+  Program.MakerQuoteRule.Order.mk (side lots : Nat) (inventory : Int) (consumed anchor : Nat) :
+    Program.MakerQuoteRule.Order
+def Program.MakerQuoteRule.order : Venue.Wire.Bytes → Venue.CashWire.Raw → Program.MakerQuoteRule.Order :=
+fun ix a =>
+  { side := Venue.Wire.read ix 117 1, lots := Venue.Wire.read ix 118 8, inventory := Venue.RiskWire.signed ix 126 8,
+    consumed := Venue.Wire.read ix 134 8, anchor := Venue.Wire.read a.data 58 8 }
+def Program.MakerQuoteRule.base : Program.MakerQuoteRule.Order → Nat :=
+fun o => if o.side = 0 then 427 else 235
+def Program.MakerQuoteRule.capacity : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat :=
+fun book o =>
+  have count := Venue.Wire.read book (if o.side = 0 then 234 else 233) 1;
+  have depth :=
+    if count = 0 then 0 else (Program.MakerShape.region book (Program.MakerQuoteRule.base o) (count - 1)).stop;
+  have sideRoom :=
+    if o.side = 0 then o.inventory + ↑(Venue.Wire.read book 225 8) else ↑(Venue.Wire.read book 217 8) - o.inventory;
+  have reduce := if o.side = 0 then o.inventory else -o.inventory;
+  have room := if Venue.Wire.read book 190 1 = 3 then min sideRoom reduce else sideRoom;
+  min (depth - o.consumed) room.toNat
+def Program.MakerQuoteRule.area : Venue.Wire.Bytes → Nat → Nat → Nat → Nat :=
+fun book base quantity i =>
+  have r := Program.MakerShape.region book base i;
+  have n := min quantity r.stop - Program.MakerShape.start book base i;
+  n * r.offset + r.slope * n * (n - 1) / 2
+def Program.MakerQuoteRule.offsets : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun book base quantity => (List.map (Program.MakerQuoteRule.area book base quantity) (List.range 8)).sum
+def Program.MakerQuoteRule.potential : Venue.Wire.Bytes → Int → Int :=
+fun book inventory =>
+  have d := (inventory - Venue.RiskWire.signed book 193 8).natAbs;
+  have step := Venue.Wire.read book 201 8;
+  have q := d / step;
+  have n := step * q * (q - 1) / 2 + q * (d % step);
+  ↑(Venue.Wire.read book 209 8) * ↑n
+def Program.MakerQuoteRule.inventory : Program.MakerQuoteRule.Order → Nat → Int :=
+fun o lots => if o.side = 0 then o.inventory - ↑lots else o.inventory + ↑lots
+def Program.MakerQuoteRule.cost : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Int :=
+fun book o lots =>
+  have offset :=
+    ↑(Program.MakerQuoteRule.offsets book (Program.MakerQuoteRule.base o) (o.consumed + lots)) -
+      ↑(Program.MakerQuoteRule.offsets book (Program.MakerQuoteRule.base o) o.consumed);
+  have skew :=
+    Program.MakerQuoteRule.potential book (Program.MakerQuoteRule.inventory o lots) -
+      Program.MakerQuoteRule.potential book o.inventory;
+  have face := ↑o.anchor * ↑lots;
+  if o.side = 0 then face + (offset + skew) else face - (offset + skew)
+def Program.MakerQuoteRule.marginal : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Nat → Int :=
+fun book o j => Program.MakerQuoteRule.cost book o (j + 1) - Program.MakerQuoteRule.cost book o j
+def Program.MakerQuoteRule.priced : Int → Bool :=
+fun x => decide (1 ≤ x) && decide (x ≤ 1000000)
+def Program.MakerQuoteRule.valid : Venue.Wire.Bytes → Program.MakerQuoteRule.Order → Bool :=
+fun book o =>
+  Program.MakerShapeCheck.shape book 190 && Venue.Wire.read book 190 1 != 0 && decide (o.side ≤ 1) &&
+                  decide (1 ≤ o.anchor) &&
+                decide (o.anchor ≤ 1000000) &&
+              decide (o.inventory.natAbs ≤ 100000000) &&
+            decide (o.consumed ≤ 100000000) &&
+          decide (0 < o.lots) &&
+        decide (o.lots ≤ Program.MakerQuoteRule.capacity book o) &&
+      Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal book o 0) &&
+    Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal book o (o.lots - 1))
+def Program.MakerQuoteRule.response : Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → List UInt8 :=
+fun ix b a =>
+  have o := Program.MakerQuoteRule.order ix a;
+  Program.MakerInitRule.part ix 8 134 ++ Venue.Wire.encode 8 (Venue.Wire.read a.data 50 8) ++
+        Venue.Wire.encode 8 (Program.MakerQuoteRule.cost b.data o o.lots).toNat ++
+      Venue.Wire.encode 8 (Program.MakerQuoteRule.capacity b.data o - o.lots) ++
+    Venue.Wire.encode 8 o.anchor
+def Program.MakerQuoteRule.quote : Program.MakerRule.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Option Venue.Wire.Bytes :=
+fun e ix xs =>
+  match xs with
+  | [b, a] => do
+    guard
+        ((List.take 8 ix == Program.MakerQuoteRule.selector && decide (142 ≤ List.length ix) &&
+                      Program.MakerRule.bound e b 619 Program.MakerRule.bookTag (Program.MakerRule.bookSeeds b) &&
+                    Program.MakerRule.bound e a 82 Program.MakerRule.priceTag (Program.MakerRule.priceSeeds b a) &&
+                  Venue.CashWire.key a 10 == b.account.key &&
+                Program.MakerQuoteRule.identity ix b &&
+              Program.MakerQuoteRule.live e ix b a &&
+            Program.MakerQuoteRule.valid b.data (Program.MakerQuoteRule.order ix a)) =
+          true)
+    pure (Program.MakerQuoteRule.response ix b a)
+  | x => none
+def Program.MakerQuoteLimits.available : Venue.CashWire.Raw → Program.MakerQuoteRule.Order → Nat :=
+fun b o =>
+  if o.side = 0 then Program.MakerShape.depth b.data 427 (Venue.Wire.read b.data 234 1)
+  else Program.MakerShape.depth b.data 235 (Venue.Wire.read b.data 233 1)
+Program.MakerQuoteLimits.limit : ∀ (b : Venue.CashWire.Raw) (o : Program.MakerQuoteRule.Order),
+  Program.MakerQuoteRule.capacity b.data o ≤ Program.MakerQuoteLimits.available b o - o.consumed
+@Program.MakerQuoteLimits.requirements : ∀ {b : Venue.CashWire.Raw} {o : Program.MakerQuoteRule.Order},
+  Program.MakerQuoteRule.valid b.data o = true →
+    Program.MakerShape.Limits b ∧
+      0 < o.lots ∧
+        o.lots ≤ Program.MakerQuoteRule.capacity b.data o ∧
+          o.consumed + Program.MakerQuoteRule.capacity b.data o ≤ Program.MakerQuoteLimits.available b o ∧
+            Program.MakerQuoteLimits.available b o ≤ 100000000 ∧
+              Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal b.data o 0) = true ∧
+                Program.MakerQuoteRule.priced (Program.MakerQuoteRule.marginal b.data o (o.lots - 1)) = true
+@Program.MakerQuoteLimits.age : ∀ {b a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {e : Program.MakerRule.Env},
+  Program.MakerQuoteRule.live e ix b a = true →
+    Program.MakerLifetime.Fresh b a e.slot.toNat e.unix ∧
+      Venue.Wire.read a.data 50 8 ≠ 0 ∧
+        Venue.Wire.read ix 109 8 = Venue.Wire.read b.data 182 8 ∧
+          Venue.Wire.read a.data 42 8 = Venue.Wire.read b.data 182 8
+@Program.MakerQuoteLimits.shape : ∀ {b a : Venue.CashWire.Raw} {ix reply : Venue.Wire.Bytes}
+  {e : Program.MakerRule.Env},
+  Program.MakerQuoteRule.quote e ix [b, a] = some reply →
+    reply = Program.MakerQuoteRule.response ix b a ∧
+      List.length reply = 166 ∧
+        Program.MakerLifetime.Fresh b a e.slot.toNat e.unix ∧
+          Program.MakerQuoteRule.valid b.data (Program.MakerQuoteRule.order ix a) = true

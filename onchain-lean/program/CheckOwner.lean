@@ -454,7 +454,9 @@ run_cmd do
             `MakerInitBank,`MakerInitPlace,`MakerInitInputs,
             `MakerInitDecision,`MakerInitFrame,`MakerInitRead,
             `MakerInitStop,`MakerInitCalls,`MakerInitBinding,
-            `MakerInitProjection,`MakerInitIdentity,`MakerInitComplete].contains mod do continue
+            `MakerInitProjection,`MakerInitIdentity,`MakerInitComplete,
+            `MakerQuoteMath,`MakerQuote,`MakerQuoteRule,
+            `MakerQuoteLimits].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2737,5 +2739,7 @@ run_cmd do
       ``Program.MakerInitProjection.denied,``Program.MakerInitProjection.project,
       ``Program.MakerInitIdentity.bound,``Program.MakerInitComplete.complete,
       ``Program.MakerInitComplete.committed,``Program.MakerInitComplete.accepted,
-      ``Program.MakerInitComplete.refused] do
+      ``Program.MakerInitComplete.refused,
+      ``Program.MakerQuoteLimits.limit,``Program.MakerQuoteLimits.requirements,
+      ``Program.MakerQuoteLimits.age,``Program.MakerQuoteLimits.shape] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
