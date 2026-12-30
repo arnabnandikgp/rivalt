@@ -28,6 +28,7 @@ structure Committed (D : Layout) (z u : SvmState) (ctx ma pos lane r : Ptr) (a :
   recordData : BytesAt u r (record a out.location).data
   laneData : BytesAt u (dataPtr lane) (book a).data
   names : out.pages.map (·.account.key) = rows.map (·.account.key)
+  pages : ∀ k ∈ out.used, D.size k = 4393
   sizes : Sized D out.pages
   data : Data D u out.pages
   keep : ∀ j : Ptr, z.stackSp.toNat ≤ j.toNat →
@@ -49,7 +50,7 @@ theorem commit (h : Input D z s ctx ma pos lane b r a rows e req plan out)
     FundEvent.move positionAt.image (fun j ge _ => frame.keep j (by omega)),
     FundEvent.move recordAt.image (fun j ge _ => frame.keep j (by omega)),
     FundEvent.move adv.lane.image (fun j ge _ => frame.keep j (by omega)),
-    done.names,done.sizes,?_,?_⟩
+    done.names,done.pages,done.sizes,?_,?_⟩
   · intro x mem
     apply FundEvent.move (done.data x mem)
     intro j ge lt

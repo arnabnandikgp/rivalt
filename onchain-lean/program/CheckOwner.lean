@@ -671,7 +671,11 @@ run_cmd do
             `LaneCashRevisions,`LaneCashRecordFields,`LaneCashBudgetFields,
             `LaneCashMovementFields,`LaneCashMovement,`LaneCashLast,
             `LaneCashLastFrame,`LaneCashFinalLogs,`LaneCashEndInput,
-            `LaneCashEndFrame,`LaneCashEndService,`LaneCashFinalState].contains mod do continue
+            `LaneCashEndFrame,`LaneCashEndService,`LaneCashFinalState,
+            `LaneCashSample,`LaneCashBody,`LaneCashAccounted,
+            `LaneCashBodyResult,`LaneCashZone,`LaneCashAllocate,
+            `LaneCashSerial,`LaneCashBoot,`LaneCashGeometry,
+            `LaneCashSerialInput].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4041,5 +4045,20 @@ run_cmd do
       ``Program.LaneCashEndFrame.images,``Program.LaneCashEndFrame.keys,
       ``Program.LaneCashEndFrame.keySource,``Program.LaneCashEndService.inputs,
       ``Program.LaneCashEndService.events,``Program.LaneCashFinalState.commit,
-      ``Program.LaneCashFinalState.decision] do
+      ``Program.LaneCashFinalState.decision,
+      ``Program.LaneCashSample.value,``Program.LaneCashSample.fraction,
+      ``Program.LaneCashSample.loads,``Program.LaneCashBody.actual,
+      ``Program.LaneCashBody.parts,``Program.LaneCashAccounted.prepared,
+      ``Program.LaneCashAccounted.noPlan,``Program.LaneCashAccounted.finish,
+      ``Program.LaneCashBodyResult.congr,``Program.LaneCashBodyResult.decision,
+      ``Program.LaneCashBodyResult.iff_allowed,``Program.LaneCashZone.ledgers,
+      ``Program.LaneCashZone.window,``Program.LaneCashAllocate.allocated,
+      ``Program.LaneCashAllocate.position,``Program.LaneCashAllocate.pointers,
+      ``Program.LaneCashAllocate.later,``Program.LaneCashAllocate.start,
+      ``Program.LaneCashSerial.full,``Program.LaneCashSerial.table,
+      ``Program.LaneCashSerial.distinct,``Program.LaneCashSerial.separateRows,
+      ``Program.LaneCashBoot.booted,``Program.LaneCashBoot.witnessBank,
+      ``Program.LaneCashBoot.started,``Program.LaneCashGeometry.sizes,
+      ``Program.LaneCashGeometry.geometry,``Program.LaneCashSerialInput.image,
+      ``Program.LaneCashSerialInput.signed,``Program.LaneCashSerialInput.inputs] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -198,3 +198,4 @@ import LaneCashLanding
 import LaneCashLiveMigration
 import LaneCashChain
 import LaneCashFinalState
+import LaneCashSerialInput
