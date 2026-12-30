@@ -532,7 +532,10 @@ run_cmd do
             `LaneEndEventWord,`LaneEndReleaseEvent,`LaneEndReleaseLog,
             `LaneEndBudgetHeader,`LaneEndBudgetLog,`LaneEndBudgetFields,
             `LaneEndLevel,`LaneEndMovementFields,`LaneEndLogInput,
-            `LaneEndFinish,`LaneEndTailKeys,`LaneEndTail].contains mod do continue
+            `LaneEndFinish,`LaneEndTailKeys,`LaneEndTail,
+            `LaneEndPrior,`LaneEndResidualWrites,`LaneEndZero,
+            `LaneEndCarry,`LaneEndCarryLog,`LaneEndCarryBridge,
+            `LaneEndCarryTail,`LaneEndStages].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3153,5 +3156,26 @@ run_cmd do
       ``Program.LaneEndTailKeys.keyAfter,``Program.LaneEndTailKeys.ready,
       ``Program.LaneEndTail.logs,``Program.LaneEndTail.parts,
       ``Program.LaneEndTail.success,``Program.LaneEndTail.refusal,
-      ``Program.LaneEndTail.decision] do
+      ``Program.LaneEndTail.decision,
+      ``Program.LaneEndPrior.restore,``Program.LaneEndPrior.wide,
+      ``Program.LaneEndPrior.valid,``Program.LaneEndPrior.sameHigh,
+      ``Program.LaneEndPrior.fields,``Program.LaneEndPrior.write,
+      ``Program.LaneEndResidualWrites.stable,``Program.LaneEndResidualWrites.exhausted,
+      ``Program.LaneEndResidualWrites.written,``Program.LaneEndZero.validate,
+      ``Program.LaneEndZero.skip,``Program.LaneEndZero.funds,
+      ``Program.LaneEndZero.unchanged,``Program.LaneEndZero.run,
+      ``Program.LaneEndZero.accepted,``Program.LaneEndZero.denied,
+      ``Program.LaneEndZero.decision,``Program.LaneEndCarry.calculated,
+      ``Program.LaneEndCarry.length,``Program.LaneEndCarry.event,
+      ``Program.LaneEndCarryLog.before,``Program.LaneEndCarryLog.inputs,
+      ``Program.LaneEndCarryLog.committed,``Program.LaneEndCarryLog.refused,
+      ``Program.LaneEndCarryLog.decision,``Program.LaneEndCarryBridge.carryInput,
+      ``Program.LaneEndCarryBridge.beforePosition,``Program.LaneEndCarryBridge.images,
+      ``Program.LaneEndCarryBridge.setup,``Program.LaneEndCarryTail.chosen,
+      ``Program.LaneEndCarryTail.beginStep,``Program.LaneEndCarryTail.refusal,
+      ``Program.LaneEndCarryTail.accepted,``Program.LaneEndStages.paymentBind,
+      ``Program.LaneEndStages.parts,``Program.LaneEndStages.compose,
+      ``Program.LaneEndStages.priorStep,``Program.LaneEndStages.skipPayment,
+      ``Program.LaneEndStages.payment,``Program.LaneEndStages.released,
+      ``Program.LaneEndStages.extraWithoutFraction] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
