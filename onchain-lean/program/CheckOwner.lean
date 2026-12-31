@@ -803,7 +803,11 @@ run_cmd do
             `PlacementContextPass,
             `PlacementRequestImage,`PlacementCallback,`PlacementRequestCheck,
             `PlacementRequestRoute,`PlacementRequestTerms,`PlacementRequestPass,
-            `PlacementTickEntry,`PlacementTickPass,`PlacementTickWindow].contains mod do continue
+            `PlacementTickEntry,`PlacementTickPass,`PlacementTickWindow,
+            `PlacementMemberSource,`PlacementMemberWidth,`PlacementMemberDecision,
+            `PlacementTickFind,`PlacementTickPage,`PlacementTickCell,
+            `PlacementMemberKeep,`PlacementTickVisit,`PlacementTickReceipt,
+            `PlacementBefore,`PlacementTickStable].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4670,5 +4674,20 @@ run_cmd do
       ``Program.PlacementTickEntry.parts,``Program.PlacementTickEntry.layoutCheck,
       ``Program.PlacementTickEntry.leg,``Program.PlacementTickPass.valid,
       ``Program.PlacementTickPass.decision,``Program.PlacementTickPass.retains,
-      ``Program.PlacementTickWindow.window,``Program.PlacementTickWindow.stable] do
+      ``Program.PlacementTickWindow.window,``Program.PlacementTickWindow.stable,
+      ``Program.PlacementMemberSource.words,``Program.PlacementMemberSource.inputs,
+      ``Program.PlacementMemberWidth.liveWidth,``Program.PlacementMemberWidth.necessary,
+      ``Program.PlacementMemberWidth.decision,``Program.PlacementMemberDecision.route,
+      ``Program.PlacementMemberDecision.decision,``Program.PlacementTickFind.found,
+      ``Program.PlacementTickFind.readonly,``Program.PlacementTickFind.result,
+      ``Program.PlacementTickPage.pick,``Program.PlacementTickPage.page,
+      ``Program.PlacementTickCell.bound,``Program.PlacementTickCell.selected,
+      ``Program.PlacementMemberKeep.chain,``Program.PlacementMemberKeep.below,
+      ``Program.PlacementMemberKeep.member,``Program.PlacementMemberKeep.save,
+      ``Program.PlacementMemberKeep.pointer,``Program.PlacementMemberKeep.view,
+      ``Program.PlacementTickVisit.outside,``Program.PlacementTickVisit.words,
+      ``Program.PlacementTickReceipt.visit,``Program.PlacementTickReceipt.passed,
+      ``Program.PlacementBefore.frame,``Program.PlacementBefore.success,
+      ``Program.PlacementTickStable.effect,``Program.PlacementTickStable.stable,
+      ``Program.PlacementTickStable.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

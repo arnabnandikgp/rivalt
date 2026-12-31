@@ -1979,3 +1979,13 @@ A complete placement proof must connect initialization, every intervening write 
 * [Tick preparation](program/PlacementTickPass.lean) requires a matching market, an in-range shard and a valid position leg before calling `Tick.before`. With 1,648 bytes of initial stack, [the remaining preservation condition](program/PlacementTickWindow.lean) reduces to a successful `Tick.before` preserving bytes above the 424-byte context, keeping its trace unchanged and never returning a higher stack pointer. The derivation carries forward the tracked account table and allows the tick code to change the context.
 
 The tick condition is still a proof obligation. This stage does not prove membership, removal, final reservations, sibling totals, output bytes, ordered events or rollback of the complete handler. The same 542 signed comparisons reproduced independently of this source proof.
+
+### Tick preparation preserves the caller
+
+[PlacementTickStable.accepted](program/PlacementTickStable.lean) discharges the preservation condition in the previous request proof. It uses 1,888 bytes of initial stack headroom for this part of the branch. This is a sufficient source bound, separate from the compiled program's resource measurements. The [account and address assumptions](program/PlacementContextGate.lean) through page setup still apply.
+
+* The [member calculation](program/PlacementMemberWidth.lean) checks funded whole atoms and fractions. Only a nonzero position with no pending orders needs a positive width bounded by 10¹⁵ and a representable signed page. [The record check](program/PlacementMemberDecision.lean) requires the matching category and zero membership words when orders are pending.
+* [The tick lookup](program/PlacementTickPage.lean) tracks the actual returned key, the bit for the selected remaining account and a 4,393-byte page on success. [The cell read](program/PlacementTickCell.lean) ties the cell count and generation to the page bytes. [A successful indexed visit](program/PlacementTickReceipt.lean) establishes a positive count, the saved generation and the saved page pointer.
+* [All three cases](program/PlacementBefore.lean) preserve the trace and all bytes above the 424-byte context. The lookup table initially contains the selected position and any legacy witness. A pending or flat position leaves the table unchanged. A live lookup adds the selected tick page key.
+
+This proof does not need a successful address response as a premise. A complete independent specification of tick membership still needs to bind the reached page address and cell to the recomputed site and the serialized records. Posting and the complete handler receipts remain open.
