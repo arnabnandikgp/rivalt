@@ -778,7 +778,9 @@ run_cmd do
             `PlacementInsert,`PlacementMarkets,`PlacementMarketDraft,
             `PlacementMarketGate,`PlacementMarketRead,`PlacementMarketQuote,
             `PlacementMarketMove,`PlacementMarketShift,`PlacementMarketInit,
-            `PlacementMarketInsert,`PlacementMarketOrder].contains mod do continue
+            `PlacementMarketInsert,`PlacementMarketOrder,
+            `PlacementEntry,`PlacementRoute,`PlacementAccess,
+            `PlacementFormat,`PlacementQuiet,`PlacementRefusal].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4546,5 +4548,18 @@ run_cmd do
       ``Program.PlacementMarketInsert.full,``Program.PlacementMarketInsert.run,
       ``Program.PlacementMarketOrder.boundary,``Program.PlacementMarketOrder.unique,
       ``Program.PlacementMarketOrder.insert,``Program.PlacementMarketOrder.capacity,
-      ``Program.PlacementRecord.erase] do
+      ``Program.PlacementRecord.erase,
+      ``Program.PlacementRoute.few,``Program.PlacementRoute.route,
+      ``Program.PlacementRoute.dispatch,``Program.PlacementAccess.policy,
+      ``Program.PlacementAccess.run,``Program.PlacementAccess.checked,
+      ``Program.PlacementAccess.success,``Program.PlacementAccess.refusal,
+      ``Program.PlacementFormat.step,``Program.PlacementFormat.check,
+      ``Program.PlacementFormat.flags,``Program.PlacementFormat.decode,
+      ``Program.PlacementFormat.invalid,``Program.PlacementFormat.accepted,
+      ``Program.PlacementQuiet.signingRead,``Program.PlacementQuiet.listingRead,
+      ``Program.PlacementQuiet.snapshotRead,``Program.PlacementQuiet.layoutRead,
+      ``Program.PlacementQuiet.address,``Program.PlacementQuiet.financialRead,
+      ``Program.PlacementQuiet.headers,``Program.PlacementRefusal.early,
+      ``Program.PlacementRefusal.fixedFailure,``Program.PlacementRefusal.blocked,
+      ``Program.PlacementRefusal.wrongMode] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

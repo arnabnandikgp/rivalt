@@ -185,7 +185,7 @@ def departure(keys, data, extras, rec, pos, market):
     return 0, before
 
 
-def placement(bank, instruction, slot, now, legacy):
+def placement(bank, instruction, slot, now, legacy, height=1):
     events = []
     exit_input = None
 
@@ -200,8 +200,15 @@ def placement(bank, instruction, slot, now, legacy):
     assert len(keys) == len(set(keys))
     data = [bytearray(b64decode(row["data"])) for row in bank]
     _, _, signing, listing, state, risk, _, ma, rec, dst = data[:10]
-    assert [len(x) for x in data[1:10]] == [82, 76, 83, 51, 243, 64, 1698, 124, 6349 if packed else 390]
-    assert ma[78] == int(not packed) and ma[79] == 0 and state[50] == 2
+    assert [len(x) for x in data[1:9]] == [82, 76, 83, 51, 243, 64, 1698, 124]
+    assert ma[78] in (0, 1) and rec[74] == ma[78] and ma[79] == 0 and state[50] == 2
+    if height != 1:
+        return reject(6025)
+    if len(bank) > 74:
+        return reject(6011)
+    if ma[78] != int(not packed):
+        return reject(6006)
+    assert len(dst) == (6349 if packed else 390)
 
     actor, margin, financial = keys[0], keys[7], bytes(rec[10:42])
     explicit, partial, reduce, limit, trigger, trigger_price = struct.unpack_from("<???QBQ", msg, 8)

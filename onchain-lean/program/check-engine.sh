@@ -73,7 +73,7 @@ fi
   # F074 is a pinned diagnostic. The two explicitly scoped test programs never
   # substitute for an entry that reads invocation depth at runtime.
   lean -DautoImplicit=false -DwarningAsError=true --run "$here/../audit/OrderRuntime.lean"
-  for mod in OrderCaller OrderDepth StartCaller StartDepth PackedCaller PackedDepth; do
+  for mod in OrderCaller OrderDepth StartCaller StartDepth PackedCaller PackedDepth PlacementCaller PlacementDepth; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/$mod.olean" "$here/../audit/$mod.lean"
   done
   "$bin/lean-svm" build OrderCaller OrderCaller.entry --certify -o "$out/order-caller.so"
@@ -85,6 +85,10 @@ fi
   "$bin/lean-svm" build PackedCaller PackedCaller.entry --certify -o "$out/packed-caller.so"
   "$bin/lean-svm" build PackedDepth PackedDepth.direct --certify -o "$out/packed-direct.so"
   "$bin/lean-svm" build PackedDepth PackedDepth.nested --certify -o "$out/packed-nested.so"
+  "$bin/lean-svm" build PlacementCaller PlacementCaller.entry --certify -o "$out/place-caller.so"
+  "$bin/lean-svm" build PlacementDepth PlacementDepth.direct --certify -o "$out/place-direct.so"
+  "$bin/lean-svm" build PlacementDepth PlacementDepth.nested --certify -o "$out/place-nested.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/place-depth.sha256")
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.direct --certify -o "$out/flat-direct.so"
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.active --certify -o "$out/active-direct.so"
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.indexed --certify -o "$out/indexed.so"
@@ -103,6 +107,8 @@ LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py "$ru
   --cases "$out/indexed-cases.tsv" | tee "$out/indexed-placements.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py --portfolio "$rust" "$out/portfolio.so" \
   --cases "$out/portfolio-cases.tsv" | tee "$out/portfolio-placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py --entry "$rust" "$out/place-direct.so" \
+  --cases "$out/place-cases.tsv" | tee "$out/place-placements.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" "$out/control.so" "$out/adjust.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
@@ -210,10 +216,12 @@ if [[ ${3:-} == --kernel ]]; then
   "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.portfolio --so "$out/portfolio.so" --kernel-proof \
     --jobs "${LEAN_NUM_THREADS:-1}" >"$out/portfolio.kernel" 2>&1 || failed=1
   tail -6 "$out/portfolio.kernel"
-  for name in order-direct order-nested order-caller start-direct start-nested start-caller packed-direct packed-nested packed-caller; do
+  for name in order-direct order-nested order-caller start-direct start-nested start-caller packed-direct packed-nested packed-caller \
+    place-direct place-nested place-caller; do
     fixture=Order
     if [[ $name == start-* ]]; then fixture=Start; fi
     if [[ $name == packed-* ]]; then fixture=Packed; fi
+    if [[ $name == place-* ]]; then fixture=Placement; fi
     mod="${fixture}Depth"
     fn=${name#*-}
     if [[ $fn == caller ]]; then mod="${fixture}Caller"; fn=entry; fi

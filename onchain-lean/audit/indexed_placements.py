@@ -42,14 +42,26 @@ def market_coverage(banks):
         raise ValueError(("changed portfolio refusals", refusals))
 
 
-def cases(rust, elf, output, portfolio):
-    program = "portfolio" if portfolio else "indexed"
-    digest = sha256(elf.read_bytes()).hexdigest()
-    if (HERE / f"{program}.sha256").read_text().split() != [digest, f"{program}.so"]:
-        raise ValueError(f"unexpected {program} comparison program")
+def entry_images(elf):
+    images = [elf.with_name(f"place-{name}.so") for name in ("caller", "direct", "nested")]
+    manifest = [f"{sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in images]
+    if images[1] != elf or manifest != (HERE / "place-depth.sha256").read_text().splitlines():
+        raise ValueError("unexpected placement depth programs")
+    return images[0], images[2]
+
+
+def cases(rust, elf, output, portfolio, entry):
+    if entry:
+        program = "place"
+        caller, nested = entry_images(elf)
+    else:
+        program = "portfolio" if portfolio else "indexed"
+        digest = sha256(elf.read_bytes()).hexdigest()
+        if (HERE / f"{program}.sha256").read_text().split() != [digest, f"{program}.so"]:
+            raise ValueError(f"unexpected {program} comparison program")
     command = ["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust, str(elf)]
-    def run(*args):
-        result = subprocess.run([*command, *args], cwd=ROOT, stdout=subprocess.PIPE,
+    def run(*args, image=elf):
+        result = subprocess.run([*command[:-1], str(image), *args], cwd=ROOT, stdout=subprocess.PIPE,
                                 text=True, check=True)
         return [json.loads(line) for line in result.stdout.splitlines()]
 
@@ -63,12 +75,15 @@ def cases(rust, elf, output, portfolio):
     expected, offsets = {}, set()
     errors = Counter()
     groups = [("flat", old), ("active", active), ("indexed", indexed)]
-    if portfolio:
+    if portfolio or entry:
         cross = run("portfolio")
         if len(cross) != 64 or len({t["label"] for t in cross}) != 64:
             raise ValueError("incomplete portfolio fixtures")
         market_coverage(cross)
         groups.append(("portfolio", cross))
+    if entry:
+        groups.append(("access", run("access")))
+        groups.append(("nested", run("nested", str(caller), image=nested)))
     for label, banks in groups:
         for packed in (False, True):
             name = "place_packed_order" if packed else "place_resting_order"
@@ -77,16 +92,29 @@ def cases(rust, elf, output, portfolio):
                 if group:
                     raise ValueError(f"incorrect order type for {label}")
                 continue
+            if label in ("access", "nested"):
+                required = {"authorized", "other mode", "other mode session",
+                            "other mode revision", "other mode short row"}
+                if label == "access":
+                    required.add("other mode extra")
+                if Counter(t["label"] for t in group) != Counter(required):
+                    raise ValueError("missing margin mode or depth controls")
             commits = 0
             for tx in group:
                 reference, _, entry = placement(tx["before"], tx["ix"], tx["slot"],
-                                                 tx["time"], tx["legacy"])
+                                                 tx["time"], tx["legacy"], tx["height"])
                 for field, value in reference.items():
                     if value != tx[field]:
                         raise ValueError((name, tx["label"], tx["round"], field))
                 code = reference["error"]["Custom"] if reference["error"] else 0
                 if code == 6099 or not 0 < tx["leanCu"] <= 1400000:
                     raise ValueError((name, tx["label"], code))
+                if tx["height"] != (2 if label == "nested" else 1):
+                    raise ValueError("wrong placement depth")
+                if label in ("access", "nested"):
+                    direct = 0 if tx["label"] == "authorized" else 6006
+                    if code != (6025 if label == "nested" else direct):
+                        raise ValueError((name, label, tx["label"], code))
                 commits += int(not code)
                 details.append("\t".join(map(str, [label, name, tx["label"], tx["round"], code,
                                                   tx["leanCu"], tx["cu"], tx["wire"], tx["keys"]])))
@@ -126,6 +154,8 @@ if __name__ == "__main__":
     parser.add_argument("rust")
     parser.add_argument("elf", type=Path)
     parser.add_argument("--cases", type=Path)
-    parser.add_argument("--portfolio", action="store_true")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--portfolio", action="store_true")
+    profile.add_argument("--entry", action="store_true")
     args = parser.parse_args()
-    cases(args.rust, args.elf, args.cases, args.portfolio)
+    cases(args.rust, args.elf, args.cases, args.portfolio, args.entry)

@@ -21,7 +21,6 @@ import { signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
 import { indexedCases, indexedPlacement } from "./lean-placement-ticks.js";
-
 import {
   marketCases,
   marketFixture,
@@ -54,6 +53,18 @@ const pad = (data: ArrayLike<number>, n: number) => {
   return out;
 };
 const portfolio = process.argv[4] === "portfolio";
+const nested = process.argv[4] === "nested";
+const access = nested || process.argv[4] === "access";
+const relay = getAddressDecoder().decode(new Uint8Array(32).fill(211));
+const caller = nested ? readFileSync(process.argv[5]) : undefined;
+const accessCases = [
+  "authorized",
+  "other mode",
+  "other mode session",
+  "other mode revision",
+  "other mode short row",
+  "other mode extra",
+];
 const target = portfolio ? targetMarket : 3;
 const marketId = Uint8Array.of(target, 0, 0, 0);
 const [domain, db] = await pda("domain", Uint8Array.of(0, 0));
@@ -240,13 +251,15 @@ for (const packed of [false, true]) {
   const [record, eb] = await pda("exec", bytes(financial));
   if (indexed && !packed) continue;
   if (portfolio && packed) continue;
-  for (const label of portfolio
-    ? marketCases
-    : indexed
-      ? indexedCases
-      : active
-        ? scenarios.keys()
-        : cases) {
+  for (const label of access
+    ? accessCases.filter((label) => !nested || label !== "other mode extra")
+    : portfolio
+      ? marketCases
+      : indexed
+        ? indexedCases
+        : active
+          ? scenarios.keys()
+          : cases) {
     const scenario = scenarios.get(label);
     if (
       !packed &&
@@ -293,6 +306,7 @@ for (const packed of [false, true]) {
     function bank(binary: Buffer) {
       const vm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
       vm.addProgram(clearing, binary);
+      if (caller) vm.addProgram(relay, caller);
       for (const actor of [payer, owner, delegate])
         fundLocalWallet(vm, actor.address, lamports(500000000n));
       const clock = vm.getClock();
@@ -422,7 +436,9 @@ for (const packed of [false, true]) {
       openOrders: 0,
       ...departure?.fields,
     };
-    const mode = packed ? 0 : 1;
+    const mode = label.startsWith("other mode")
+      ? Number(packed)
+      : Number(!packed);
     const parent = {
       version: 7,
       bump,
@@ -443,7 +459,8 @@ for (const packed of [false, true]) {
         : 0n,
       delegateFlags: delegated ? (label === "no trade" ? 2 : 1) : 0,
       slots: book?.slots ?? [],
-      liquidationSession: label === "session" ? 1n : 0n,
+      liquidationSession:
+        label === "session" || label === "other mode session" ? 1n : 0n,
     };
     if (book) for (const [key, image] of book.inputs) put(key, image);
     put(margin, pad(c.getMarginEncoder().encode(parent), 1698));
@@ -592,6 +609,11 @@ for (const packed of [false, true]) {
           put(order, initial);
         }
       }
+      if (label === "other mode short row") {
+        const row = svm.getAccount(order);
+        assert(row.exists);
+        put(order, row.data.slice(0, 96));
+      }
       const creating = fillPages
         ? round < 32
         : siblings
@@ -725,13 +747,20 @@ for (const packed of [false, true]) {
         order,
         terms,
         route,
-        revision: label === "stale revision" ? 2n : creating ? 0n : 1n,
+        revision:
+          label === "stale revision" || label === "other mode revision"
+            ? 2n
+            : creating
+              ? 0n
+              : 1n,
         readonlyWitnesses: book
           ? [
               ...book.witnesses,
               ...(label === "extra witness" ? [third.address] : []),
             ]
-          : label === "extra" || departure?.kind === "extra witness"
+          : label === "extra" ||
+              label === "other mode extra" ||
+              departure?.kind === "extra witness"
             ? packed
               ? [legacy, third.address]
               : [third.address]
@@ -750,6 +779,13 @@ for (const packed of [false, true]) {
       const ix: Instruction = packed
         ? c.getPlacePackedOrderInstruction({ ...args, id })
         : c.getPlaceRestingOrderInstruction(args);
+      const outer: Instruction = nested
+        ? {
+            programAddress: relay,
+            accounts: [...(ix.accounts ?? []), { address: clearing, role: 0 }],
+            data: ix.data,
+          }
+        : ix;
       const signed = await signCanonicalInstructions(
         {
           async getLatestBlockhash() {
@@ -760,7 +796,7 @@ for (const packed of [false, true]) {
           },
         },
         payer,
-        [ix],
+        [outer],
         {
           computeUnitLimit: 1400000,
           heapSize: 256 * 1024,
@@ -780,12 +816,16 @@ for (const packed of [false, true]) {
           msg.numStaticAccounts <= 64,
       );
       const keys = msg.staticAccounts;
-      assert.equal(
-        keys[msg.instructionHeaders[0].programAccountIndex],
-        clearing,
-      );
-      const { instructionData, instructionAccountIndices: indices } =
+      const program = keys[msg.instructionHeaders[0].programAccountIndex];
+      assert.equal(program, nested ? relay : clearing);
+      const height = program === clearing ? 1 : 2;
+      const { instructionData, instructionAccountIndices: all } =
         msg.instructionPayloads[0];
+      if (height === 2) {
+        assert.equal(keys[all[all.length - 1]], clearing);
+        assert.equal(all.length, packed ? 13 : 11);
+      }
+      const indices = height === 2 ? all.slice(0, -1) : all;
       const {
         numSignerAccounts: sigs,
         numReadonlySignerAccounts: ro,
@@ -836,6 +876,25 @@ for (const packed of [false, true]) {
         .filter((l) => l.startsWith("Program data: "))
         .map((l) => l.slice(14));
       const post = images(svm);
+      function checkInvocation(outcome: typeof meta) {
+        assert(
+          outcome
+            .logs()
+            .includes("Program " + clearing + " invoke [" + height + "]"),
+          context,
+        );
+        const calls = outcome.innerInstructions().flat();
+        assert.equal(calls.length, height - 1, context);
+        if (height === 2) {
+          const call = calls[0].instruction();
+          assert.equal(keys[call.programIdIndex()], clearing);
+          assert.deepEqual(Array.from(call.accounts()), Array.from(indices));
+          assert.deepEqual(
+            Array.from(call.data()),
+            Array.from(instructionData),
+          );
+        }
+      }
       let leanCu: number | undefined;
       if (lean) {
         const observed = lean.sendTransaction(
@@ -858,11 +917,7 @@ for (const packed of [false, true]) {
           events,
           context + " events",
         );
-        assert(
-          outcome.logs().includes("Program " + clearing + " invoke [1]"),
-          context,
-        );
-        assert.equal(outcome.innerInstructions().flat().length, 0, context);
+        checkInvocation(outcome);
         assert.equal(outcome.returnData().data().length, 0, context);
         assert.deepEqual(
           lean.getAccount(payer.address),
@@ -876,9 +931,8 @@ for (const packed of [false, true]) {
         leanCu = Number(outcome.computeUnitsConsumed());
         assert(leanCu > 0 && leanCu <= 1400000);
       }
-      assert.equal(meta.innerInstructions().flat().length, 0);
+      checkInvocation(meta);
       assert.equal(meta.returnData().data().length, 0);
-      assert(meta.logs().includes("Program " + clearing + " invoke [1]"));
       if (failed) assert.deepEqual(post, before, label);
       if (scenario) {
         if (round === 0) assert.equal(failed, false, context);
@@ -896,6 +950,7 @@ for (const packed of [false, true]) {
           label,
           round,
           packed,
+          height,
           legacy: encode(bytes(address)),
           legacyBump: addressBump,
           program: encode(bytes(clearing)),

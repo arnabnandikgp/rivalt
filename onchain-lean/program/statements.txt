@@ -105670,3 +105670,275 @@ Program.PlacementRecord.erase : ∀ (p n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
       ∃ t,
         LeanSVM.memset p 0 n s = LeanSVM.SvmStep.ok () t ∧
           Program.FundChunk.Chunk s t p (UInt64.toNat n) (List.replicate (UInt64.toNat n) 0)
+def Program.PlacementEntry.access : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun height count margin packed => do
+  LeanSVM.SolanaM.require (height == 1) 6025
+  LeanSVM.SolanaM.require (decide (count ≤ 74)) 6011
+  let __do_lift ← LeanSVM.loadU8 margin 78
+  LeanSVM.SolanaM.require (__do_lift == if packed = true then 0 else 1) 6006
+def Program.PlacementEntry.fixed : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun actor domain signing market state risk layout ma record order pid => do
+  LeanSVM.requireNonDup actor
+  LeanSVM.requireSigner actor
+  Program.Create.domainRecord domain pid
+  Program.PlacementHeaders.signing domain signing pid
+  Program.PlacementHeaders.listing domain market state pid
+  Program.PlacementHeaders.snapshot domain market risk pid
+  Program.PlacementHeaders.layout domain market layout pid
+  Program.PlacementHeaders.financial domain ma record pid
+  LeanSVM.requireNonDup order 2040
+  LeanSVM.requireWritable order
+def Program.PlacementEntry.place : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun actor domain signing market state risk layout ma record order first ix len pid count packed => do
+  Program.PlacementAddresses.destination order pid packed
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  if packed = true then
+      Program.PlacementFlat.page true true ix len (LeanSVM.AccountView.dataPtr order) (LeanSVM.AccountView.keyPtr order)
+        (LeanSVM.AccountView.keyPtr ma) (LeanSVM.AccountView.dataPtr signing) (LeanSVM.AccountView.dataPtr market)
+        (LeanSVM.AccountView.keyPtr actor) (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr record)
+        (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr state) (LeanSVM.AccountView.dataPtr layout)
+        clock first (count - 10) pid
+    else
+      Program.PlacementFlat.portfolio domain first ix len (LeanSVM.AccountView.dataPtr order)
+        (LeanSVM.AccountView.keyPtr order) (LeanSVM.AccountView.keyPtr ma) (LeanSVM.AccountView.dataPtr signing)
+        (LeanSVM.AccountView.dataPtr market) (LeanSVM.AccountView.keyPtr actor) (LeanSVM.AccountView.dataPtr ma)
+        (LeanSVM.AccountView.dataPtr record) (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr state)
+        clock (count - 10) pid
+def Program.PlacementEntry.request : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun actor domain signing market state risk layout ma record order first ix len pid count height => do
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.loadU64 ix
+  have packed : Bool := __do_lift == Program.PlaceWire.tag true
+  let _ ← Program.PlaceWire.decode ix len packed
+  Program.PlacementEntry.fixed actor domain signing market state risk layout ma record order pid
+  Program.PlacementEntry.access height count (LeanSVM.AccountView.dataPtr ma) packed
+  Program.PlacementEntry.place actor domain signing market state risk layout ma record order first ix len pid count
+      packed
+def Program.PlacementEntry.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 10)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (actor, domain, signing, market, state, risk, layout, ma, record, ix, pid) => do
+      let order ← record.nextCursor
+      let first ← LeanSVM.AccountView.nextCursor order
+      Program.PlacementEntry.request actor domain signing market state risk layout ma record order first ix.ptr ix.len
+          pid count height
+def Program.PlacementRoute.body : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len height xs =>
+  Program.PlacementEntry.request (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 6) (LeanSVM.Verify.accPtr p xs 7)
+    (LeanSVM.Verify.accPtr p xs 8) (LeanSVM.Verify.accPtr p xs 9) (LeanSVM.Verify.accPtr p xs 10)
+    (Program.OwnerPair.message p xs) len (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) height
+def Program.PlacementRoute.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.PlacementEntry.fixed (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 6) (LeanSVM.Verify.accPtr p xs 7)
+    (LeanSVM.Verify.accPtr p xs 8) (LeanSVM.Verify.accPtr p xs 9) (Program.OwnerPair.program p xs len)
+def Program.PlacementRoute.commit : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM Unit :=
+fun p len xs packed =>
+  Program.PlacementEntry.place (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 6) (LeanSVM.Verify.accPtr p xs 7)
+    (LeanSVM.Verify.accPtr p xs 8) (LeanSVM.Verify.accPtr p xs 9) (LeanSVM.Verify.accPtr p xs 10)
+    (Program.OwnerPair.message p xs) len (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) packed
+def Program.PlacementRoute.margin : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 7)
+def Program.PlacementRoute.selected : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM Unit :=
+fun p len height xs packed => do
+  Program.PlacementRoute.headers p len xs
+  Program.PlacementEntry.access height (UInt64.ofNat xs.length) (Program.PlacementRoute.margin p xs) packed
+  Program.PlacementRoute.commit p len xs packed
+@Program.PlacementRoute.few : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 10 →
+      ∀ (height : LeanSVM.Ptr),
+        Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.PlacementRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    10 ≤ xs.length →
+      ∀ (height : LeanSVM.Ptr), Program.PlacementEntry.run p height s = Program.PlacementRoute.body p len height xs s
+@Program.PlacementRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          ∀ (height : LeanSVM.Ptr),
+            Program.PlacementEntry.run p height s = Program.PlacementRoute.selected p len height xs packed s
+def Program.PlacementAccess.Allowed : Nat → Nat → Venue.CashWire.Raw → Bool → Prop :=
+fun depth size ma packed =>
+  depth = 1 ∧
+    size ≤ 74 ∧ (packed = true ∧ Venue.CashWire.byte ma 78 = 0 ∨ packed = false ∧ Venue.CashWire.byte ma 78 = 1)
+def Program.PlacementAccess.outcome : Nat → Nat → Venue.CashWire.Raw → Bool → Option LeanSVM.Ptr :=
+fun height count ma packed =>
+  if height ≠ 1 then some 6025
+  else
+    if 74 < count then some 6011
+    else if Venue.CashWire.byte ma 78 = if packed = true then 0 else 1 then none else some 6006
+Program.PlacementAccess.policy : ∀ (height count : Nat) (ma : Venue.CashWire.Raw) (packed : Bool),
+  Program.PlacementAccess.outcome height count ma packed = none ↔ Program.PlacementAccess.Allowed height count ma packed
+@Program.PlacementAccess.run : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {ma : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ma.data →
+    List.length ma.data = 1698 →
+      ∀ (depth count : LeanSVM.Ptr) (packed : Bool),
+        Program.PlacementEntry.access depth count p packed s =
+          match Program.PlacementAccess.outcome (UInt64.toNat depth) (UInt64.toNat count) ma packed with
+          | some code => LeanSVM.SvmStep.err code s
+          | none => LeanSVM.SvmStep.ok () s
+@Program.PlacementAccess.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ma : Venue.CashWire.Raw} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+            Program.OwnerImage.BytesAt t (Program.PlacementRoute.margin p xs) ma.data →
+              List.length ma.data = 1698 →
+                ∀ (depth : LeanSVM.Ptr),
+                  Program.PlacementEntry.run p depth s =
+                    match Program.PlacementAccess.outcome (UInt64.toNat depth) xs.length ma packed with
+                    | some code => LeanSVM.SvmStep.err code t
+                    | none => Program.PlacementRoute.commit p len xs packed t
+@Program.PlacementAccess.success : ∀ {s t : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ma : Venue.CashWire.Raw} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+            Program.OwnerImage.BytesAt t (Program.PlacementRoute.margin p xs) ma.data →
+              List.length ma.data = 1698 →
+                ∀ {u : LeanSVM.SvmState},
+                  Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () u ↔
+                    Program.PlacementAccess.Allowed (UInt64.toNat height) xs.length ma packed ∧
+                      Program.PlacementRoute.commit p len xs packed t = LeanSVM.SvmStep.ok () u
+@Program.PlacementAccess.refusal : ∀ {s t : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ma : Venue.CashWire.Raw} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+            Program.OwnerImage.BytesAt t (Program.PlacementRoute.margin p xs) ma.data →
+              List.length ma.data = 1698 →
+                ∀ {code : LeanSVM.Ptr},
+                  Program.PlacementAccess.outcome (UInt64.toNat height) xs.length ma packed = some code →
+                    Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err code t
+def Program.PlacementFormat.PureRead : {α : Type} → LeanSVM.SolanaM α → Prop :=
+fun {α} op =>
+  ∀ (s : LeanSVM.SvmState),
+    (∃ q, op s = LeanSVM.SvmStep.ok q s) ∨ op s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.PlacementFormat.step : ∀ {α β : Type} {op : LeanSVM.SolanaM α} {f : α → LeanSVM.SolanaM β},
+  Program.PlacementFormat.PureRead op →
+    (∀ (x : α), Program.PlacementFormat.PureRead (f x)) → Program.PlacementFormat.PureRead (op >>= f)
+Program.PlacementFormat.check : ∀ (b : Bool),
+  Program.PlacementFormat.PureRead (LeanSVM.SolanaM.require b LeanSVM.Err.invalidInstructionData)
+Program.PlacementFormat.flags : ∀ (p : LeanSVM.Ptr), Program.PlacementFormat.PureRead (Program.PlaceWire.flags p)
+Program.PlacementFormat.decode : ∀ (p len : LeanSVM.Ptr) (packed : Bool),
+  Program.PlacementFormat.PureRead (Program.PlaceWire.decode p len packed)
+@Program.PlacementFormat.invalid : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        (∀ (packed : Bool), ¬Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed) →
+          ∀ (height : LeanSVM.Ptr),
+            Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.PlacementFormat.accepted : ∀ {s t : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      (Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () t ↔
+        10 ≤ xs.length ∧
+          ∃ packed,
+            Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed ∧
+              Program.PlacementRoute.selected p len height xs packed s = LeanSVM.SvmStep.ok () t)
+Program.PlacementQuiet.signingRead : ∀ (domain d pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.PlacementHeaders.signing domain d pid)
+Program.PlacementQuiet.listingRead : ∀ (domain market state pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.PlacementHeaders.listing domain market state pid)
+Program.PlacementQuiet.snapshotRead : ∀ (domain market acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.PlacementHeaders.snapshot domain market acc pid)
+Program.PlacementQuiet.layoutRead : ∀ (domain market acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.PlacementHeaders.layout domain market acc pid)
+Program.PlacementQuiet.address : ∀ (ma pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OrderStart.marginKey ma pid)
+Program.PlacementQuiet.financialRead : ∀ (d ma r pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.PlacementHeaders.financial d ma r pid)
+Program.PlacementQuiet.headers : ∀ (p len : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
+  Program.BankTrace.Silent (Program.PlacementRoute.headers p len xs)
+def Program.PlacementRefusal.Rejected : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s p height =>
+  ∃ code t,
+    Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err code t ∧
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.PlacementRefusal.early : ∀ {height : LeanSVM.Ptr} (s : LeanSVM.SvmState) (ma count : LeanSVM.Ptr)
+  (packed : Bool),
+  height ≠ 1 ∨ 74 < UInt64.toNat count →
+    ∃ code, Program.PlacementEntry.access height count ma packed s = LeanSVM.SvmStep.err code s
+@Program.PlacementRefusal.fixedFailure : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          ∀ (height : LeanSVM.Ptr) {code : LeanSVM.Ptr},
+            Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.err code t →
+              Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err code t ∧
+                Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.PlacementRefusal.blocked : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      height ≠ 1 ∨ xs.length < 10 ∨ 74 < xs.length → Program.PlacementRefusal.Rejected s p height
+@Program.PlacementRefusal.wrongMode : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ma : Venue.CashWire.Raw} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      10 ≤ xs.length →
+        Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+          Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+            Program.OwnerImage.BytesAt t (Program.PlacementRoute.margin p xs) ma.data →
+              List.length ma.data = 1698 →
+                xs.length ≤ 74 →
+                  (Venue.CashWire.byte ma 78 ≠ if packed = true then 0 else 1) →
+                    Program.PlacementEntry.run p 1 s = LeanSVM.SvmStep.err 6006 t ∧
+                      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
