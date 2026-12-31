@@ -60,6 +60,65 @@ fn price(line: &str) {
     }
 }
 
+fn portfolio(line: &str) {
+    use rivalt_v03_core::{
+        intents::Placement, risk::Snapshot, routing::Participant, Position, PRICE_QUANTUM,
+    };
+    let input: Vec<i128> = line
+        .split_whitespace()
+        .map(|x| x.parse().unwrap())
+        .collect();
+    let [cash, fraction, held, signed_lots, limit, fee, restricted, reduce, target] =
+        <[i128; 9]>::try_from(&input[..9]).unwrap();
+    let word = |n| u64::try_from(n).unwrap();
+    assert_eq!((input.len() - 9) % 8, 0);
+    let legs: Vec<_> = input[9..]
+        .chunks_exact(8)
+        .enumerate()
+        .map(|(i, row)| {
+            let [q, basis, trading, funding, checkpoint, mark, index, initial_bps] =
+                <[i128; 8]>::try_from(row).unwrap();
+            (
+                (i + 1) as u32,
+                Position {
+                    q,
+                    basis,
+                    trading,
+                    funding,
+                    checkpoint,
+                },
+                Snapshot {
+                    price: mark * PRICE_QUANTUM,
+                    index,
+                    maintenance_bps: 0,
+                    initial_bps,
+                },
+            )
+        })
+        .collect();
+    let trader = Participant {
+        id: [1; 32],
+        cash: word(cash),
+        funded_fraction: word(fraction),
+        reserved: word(held),
+        extra_risk_reservation: 0,
+        base_limit: 0,
+        restricted_markets: if restricted == 1 { &[1] } else { &[] },
+        legs: &legs,
+    };
+    let order = Placement {
+        market: u32::try_from(target + 1).unwrap(),
+        signed_lots,
+        limit_price: limit * PRICE_QUANTUM,
+        max_fee: word(fee),
+        reduce_only: reduce == 1,
+    };
+    match order.reserve(trader, 1) {
+        Ok((order, total)) => println!("{} {}", order.risk_atoms, total),
+        Err(_) => println!("refuse"),
+    }
+}
+
 fn route(line: &str) {
     use rivalt_v03_core::routing::{Domain, OrderGuard, OrderKind, Publication};
     let mut row = line.split_whitespace().map(|x| x.parse::<u64>().unwrap());
@@ -117,6 +176,10 @@ fn main() {
     let mode = std::env::args().nth(1);
     let placing = mode.as_deref() == Some("place");
     for line in io::stdin().lock().lines() {
+        if mode.as_deref() == Some("portfolio") {
+            portfolio(&line.unwrap());
+            continue;
+        }
         if mode.as_deref() == Some("route") {
             route(&line.unwrap());
             continue;

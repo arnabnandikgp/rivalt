@@ -756,7 +756,14 @@ run_cmd do
             `PlacementCostDecision,`PlacementCostWire,
             `PlacementHeaders,`PlacementAddresses,`PlacementOutput,
             `PlacementFlat,`PlacementLocal,`PlacementOutputBounds,
-            `PlacementOutputEq].contains mod do continue
+            `PlacementOutputEq,
+            `PlacementBudget,`PlacementCover,`PlacementBudgetResult,
+            `PlacementWeights,`PlacementLoss,`PlacementBudgetModel,
+            `PlacementBudgetRead,`PlacementTotals,`PlacementMark,
+            `PlacementClaim,`PlacementDebit,`PlacementAdverse,
+            `PlacementArea,`PlacementAppend,`PlacementAdjust,
+            `PlacementComplete,`PlacementPortfolio,`PlacementExposure,
+            `PlacementSelected,`PlacementFold].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4451,5 +4458,31 @@ run_cmd do
       ``Program.PlacementCostWire.run,``Program.PlacementCostWire.accepted,
       ``Program.PlacementOutputBounds.cleared,``Program.PlacementOutputBounds.reads,
       ``Program.PlacementOutputBounds.positions,``Program.PlacementOutputEq.afterMark,
-      ``Program.PlacementOutputEq.same] do
+      ``Program.PlacementOutputEq.same,
+      ``Program.PlacementCover.difference,``Program.PlacementCover.full,
+      ``Program.PlacementBudgetResult.applyCharge,``Program.PlacementBudgetResult.calculate,
+      ``Program.PlacementWeights.row,``Program.PlacementWeights.many,
+      ``Program.PlacementWeights.rounded,``Program.PlacementWeights.lists,
+      ``Program.PlacementLoss.sum,``Program.PlacementLoss.covered,
+      ``Program.PlacementLoss.change,``Program.PlacementBudgetModel.amount,
+      ``Program.PlacementBudgetModel.admission,``Program.PlacementBudgetRead.quantities,
+      ``Program.PlacementBudgetRead.run,``Program.PlacementMark.toPrice,
+      ``Program.PlacementMark.mark,``Program.PlacementMark.weight,
+      ``Program.PlacementMark.limits,``Program.PlacementClaim.run,
+      ``Program.PlacementDebit.signed,``Program.PlacementDebit.take,
+      ``Program.PlacementDebit.add,``Program.PlacementAdverse.amount,
+      ``Program.PlacementAdverse.paid,``Program.PlacementAdverse.run,
+      ``Program.PlacementArea.Space.pos,``Program.PlacementArea.Space.fit,
+      ``Program.PlacementArea.Space.sep,``Program.PlacementArea.Space.step,
+      ``Program.PlacementArea.Frame.thenDo,``Program.PlacementArea.Frame.tail,
+      ``Program.PlacementArea.Layout.below,``Program.PlacementArea.Frame.fields,
+      ``Program.PlacementAppend.Input.scaled,``Program.PlacementAppend.Input.move,
+      ``Program.PlacementAppend.limits,``Program.PlacementAppend.reset,
+      ``Program.PlacementAppend.step,``Program.PlacementAdjust.update,
+      ``Program.PlacementAdjust.fractional,``Program.PlacementComplete.order,
+      ``Program.PlacementComplete.run,``Program.PlacementExposure.magnitude,
+      ``Program.PlacementExposure.Reads.input,``Program.PlacementExposure.Reads.move,
+      ``Program.PlacementExposure.other,``Program.PlacementSelected.reorder,
+      ``Program.PlacementSelected.prepare,``Program.PlacementSelected.run,
+      ``Program.PlacementFold.fold,``Program.PlacementFold.run] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

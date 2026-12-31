@@ -224,3 +224,4 @@ import PlacementFinish
 import PlacementBooked
 import PlacementCostWire
 import PlacementOutputEq
+import PlacementFold

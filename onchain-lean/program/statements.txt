@@ -103419,3 +103419,692 @@ fun p packed => if packed = true then LeanSVM.memset p 0 390 else pure ()
                 ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
                   Program.PlacementOutput.write p ix m r x id gen rev risk total bump packed s =
                     Program.PlacementPosting.write p ix m r x id gen rev risk total bump packed s
+def Program.PlacementBudget.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun old next => if old < next then next - old else 0
+def Program.PlacementBudget.cover : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun net cash total initial restricted reduce =>
+  if reduce = true then pure total
+  else do
+    LeanSVM.SolanaM.require (!restricted && decide (initial ≤ cash - total)) 6012
+    let loss ← Program.Collect.ceiling net 1000000000000
+    LeanSVM.SolanaM.require (decide (loss ≤ cash - total - initial)) 6012
+    pure total
+def Program.PlacementBudget.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p cash prior fee old next change restricted reduce => do
+  let subtotal ← Program.PlacementCost.fund cash prior (Program.PlacementBudget.extra old next) fee
+  LeanSVM.SolanaM.require (decide (change ≤ cash - subtotal)) 6012
+  Program.PlacementBudget.cover (p + 48) cash (subtotal + change) old restricted reduce
+def Program.PlacementBudget.reserve : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p cash prior fee restricted reduce => do
+  let old ← Program.Collect.ceiling p 10000000000
+  let next ← Program.Collect.ceiling (p + 16) 10000000000
+  let change ← Program.Collect.ceiling (p + 32) 1000000000000
+  Program.PlacementBudget.finish p cash prior fee old next change restricted reduce
+@[reducible] def Program.PlacementCover.Supported : Nat → Nat → Nat → Nat → Bool → Bool → Prop :=
+fun cash total initial loss restricted reduce => reduce = true ∨ restricted = false ∧ total + initial + loss ≤ cash
+def Program.PlacementCover.debit : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s p => Program.CollectCeiling.charge (Program.WideMemory.value s p) 1000000000000
+Program.PlacementCover.difference : ∀ (old next : LeanSVM.Ptr),
+  UInt64.toNat (Program.PlacementBudget.extra old next) = UInt64.toNat next - UInt64.toNat old
+Program.PlacementCover.full : ∀ (s : LeanSVM.SvmState) (net cash total initial : LeanSVM.Ptr),
+  UInt64.toNat total ≤ UInt64.toNat cash →
+    ∀ (restricted reduce : Bool),
+      Program.PlacementBudget.cover net cash total initial restricted reduce s =
+        if
+            Program.PlacementCover.Supported (UInt64.toNat cash) (UInt64.toNat total) (UInt64.toNat initial)
+              (Program.PlacementCover.debit s net) restricted reduce then
+          LeanSVM.SvmStep.ok total s
+        else LeanSVM.SvmStep.err 6012 s
+def Program.PlacementBudgetResult.total : Nat → Nat → Nat → Nat → Nat → Nat :=
+fun prior fee old next change => prior + (next - old) + fee + change
+@[reducible] def Program.PlacementBudgetResult.Allow : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Bool → Bool → Prop :=
+fun cash prior fee old next change loss restricted reduce =>
+  have n := Program.PlacementBudgetResult.total prior fee old next change;
+  cash ≤ 1000000000000000 ∧ fee > 0 ∧ n ≤ cash ∧ Program.PlacementCover.Supported cash n old loss restricted reduce
+Program.PlacementBudgetResult.applyCharge : ∀ (s : LeanSVM.SvmState) (p cash prior fee old next change : LeanSVM.Ptr)
+  (restricted reduce : Bool),
+  Program.PlacementBudget.finish p cash prior fee old next change restricted reduce s =
+    if
+        Program.PlacementBudgetResult.Allow (UInt64.toNat cash) (UInt64.toNat prior) (UInt64.toNat fee)
+          (UInt64.toNat old) (UInt64.toNat next) (UInt64.toNat change) (Program.PlacementCover.debit s (p + 48))
+          restricted reduce then
+      LeanSVM.SvmStep.ok
+        (UInt64.ofNat
+          (Program.PlacementBudgetResult.total (UInt64.toNat prior) (UInt64.toNat fee) (UInt64.toNat old)
+            (UInt64.toNat next) (UInt64.toNat change)))
+        s
+    else LeanSVM.SvmStep.err 6012 s
+def Program.PlacementBudgetResult.margin : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s p => Program.CollectCeiling.charge (Program.WideMemory.value s p) 10000000000
+@Program.PlacementBudgetResult.calculate : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.PlacementBudgetResult.margin s p < 2 ^ 64 →
+    Program.PlacementBudgetResult.margin s (p + 16) < 2 ^ 64 →
+      Program.PlacementCover.debit s (p + 32) < 2 ^ 64 →
+        ∀ (cash prior fee : LeanSVM.Ptr) (restricted reduce : Bool),
+          Program.PlacementBudget.reserve p cash prior fee restricted reduce s =
+            if
+                Program.PlacementBudgetResult.Allow (UInt64.toNat cash) (UInt64.toNat prior) (UInt64.toNat fee)
+                  (Program.PlacementBudgetResult.margin s p) (Program.PlacementBudgetResult.margin s (p + 16))
+                  (Program.PlacementCover.debit s (p + 32)) (Program.PlacementCover.debit s (p + 48)) restricted
+                  reduce then
+              LeanSVM.SvmStep.ok
+                (UInt64.ofNat
+                  (Program.PlacementBudgetResult.total (UInt64.toNat prior) (UInt64.toNat fee)
+                    (Program.PlacementBudgetResult.margin s p) (Program.PlacementBudgetResult.margin s (p + 16))
+                    (Program.PlacementCover.debit s (p + 32))))
+                s
+            else LeanSVM.SvmStep.err 6012 s
+def Program.PlacementWeights.weights : List Venue.Portfolio.Row → Nat :=
+fun xs => (List.map Program.CollectContribution.weight xs).sum
+@Program.PlacementWeights.row : ∀ {x : Venue.Portfolio.Row},
+  Program.PlacementPreview.sound x = true →
+    Program.CollectContribution.weight x ≤ 10 ^ 27 ∧
+      ↑(Program.CollectContribution.weight x) * Venue.Portfolio.quantum = Venue.Portfolio.requirement x
+@Program.PlacementWeights.many : ∀ {xs : List Venue.Portfolio.Row},
+  (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+    Program.PlacementWeights.weights xs ≤ xs.length * 10 ^ 27 ∧
+      ↑(Program.PlacementWeights.weights xs) * Venue.Portfolio.quantum = (List.map Venue.Portfolio.requirement xs).sum
+@Program.PlacementWeights.rounded : ∀ {xs : List Venue.Portfolio.Row},
+  (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+    xs.length ≤ 16 →
+      Program.PlacementWeights.weights xs < 2 ^ 128 ∧
+        Program.CollectCeiling.charge (Program.PlacementWeights.weights xs) 10000000000 < 2 ^ 64 ∧
+          ↑(Program.CollectCeiling.charge (Program.PlacementWeights.weights xs) 10000000000) =
+            Venue.Portfolio.initial xs
+@Program.PlacementWeights.lists : ∀ {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row}
+  {cash fraction prior qty limit : Int},
+  Program.PlacementPreview.dimensions (pre ++ x :: post) cash fraction prior qty limit = true →
+    Program.PlacementPreview.previewOK x qty limit = true →
+      (pre ++ x :: post).length ≤ 16 ∧
+        (∀ (y : Venue.Portfolio.Row), y ∈ pre ++ x :: post → Program.PlacementPreview.sound y = true) ∧
+          ∀ (y : Venue.Portfolio.Row),
+            y ∈ pre ++ Program.PlacementPreview.proposed x qty limit :: post → Program.PlacementPreview.sound y = true
+def Program.PlacementLoss.loss : Venue.Portfolio.Row → Nat :=
+fun x => (-Rivalt.Risk.claim x.leg x.price x.index).toNat
+def Program.PlacementLoss.losses : List Venue.Portfolio.Row → Nat :=
+fun xs => (List.map Program.PlacementLoss.loss xs).sum
+def Program.PlacementLoss.net : List Venue.Portfolio.Row → Int → Nat :=
+fun xs fraction => (↑(Program.PlacementLoss.losses xs) - fraction).toNat
+Program.PlacementLoss.sum : ∀ (xs : List Venue.Portfolio.Row),
+  ↑(Program.PlacementLoss.losses xs) = -(List.map Program.RestingPrice.negative xs).sum
+Program.PlacementLoss.covered : ∀ (xs : List Venue.Portfolio.Row) (cash fraction held margin : Int),
+  fraction < Venue.Portfolio.unit →
+    (held + margin + ↑(Program.CollectCeiling.charge (Program.PlacementLoss.net xs fraction) 1000000000000) ≤ cash ↔
+      margin * Venue.Portfolio.unit ≤ Program.RestingPrice.eligible (cash * Venue.Portfolio.unit + fraction) held xs)
+@Program.PlacementLoss.change : ∀ {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row}
+  {cash fraction prior qty limit : Int},
+  Program.PlacementPreview.dimensions (pre ++ x :: post) cash fraction prior qty limit = true →
+    (Program.RestingPrice.delta x qty limit).toNat ≤ 10 ^ 29 ∧
+      Program.CollectCeiling.charge (Program.RestingPrice.delta x qty limit).toNat 1000000000000 < 2 ^ 64 ∧
+        ↑(Program.CollectCeiling.charge (Program.RestingPrice.delta x qty limit).toNat 1000000000000) =
+          Rivalt.Cash.atoms (Program.RestingPrice.delta x qty limit)
+structure Program.PlacementBudgetModel.Terms (cash prior : Nat) (fraction : Int) (pre post : List Venue.Portfolio.Row)
+  (x : Venue.Portfolio.Row) (qty limit gen : Int) (reduce : Bool) : Prop
+number of parameters: 10
+fields:
+  Program.PlacementBudgetModel.Terms.scope : Program.PlacementPreview.dimensions (pre ++ x :: post) (↑cash) fraction
+        (↑prior) qty limit =
+      true
+  Program.PlacementBudgetModel.Terms.valid : Program.PlacementPreview.previewOK x qty limit = true
+  Program.PlacementBudgetModel.Terms.direction : reduce = true → x.leg.q * qty < 0 ∧ qty.natAbs ≤ x.leg.q.natAbs
+  Program.PlacementBudgetModel.Terms.generation : 0 < gen
+constructor:
+  Program.PlacementBudgetModel.Terms.mk {cash prior : Nat} {fraction : Int} {pre post : List Venue.Portfolio.Row}
+    {x : Venue.Portfolio.Row} {qty limit gen : Int} {reduce : Bool}
+    (scope : Program.PlacementPreview.dimensions (pre ++ x :: post) (↑cash) fraction (↑prior) qty limit = true)
+    (valid : Program.PlacementPreview.previewOK x qty limit = true)
+    (direction : reduce = true → x.leg.q * qty < 0 ∧ qty.natAbs ≤ x.leg.q.natAbs) (generation : 0 < gen) :
+    Program.PlacementBudgetModel.Terms cash prior fraction pre post x qty limit gen reduce
+structure Program.PlacementBudgetModel.Measures (pre post : List Venue.Portfolio.Row) (x : Venue.Portfolio.Row)
+  (qty limit fraction : Int) (old next change loss : Nat) : Prop
+number of parameters: 10
+fields:
+  Program.PlacementBudgetModel.Measures.before : ↑old = Venue.Portfolio.initial (pre ++ x :: post)
+  Program.PlacementBudgetModel.Measures.after : ↑next =
+      Venue.Portfolio.initial (pre ++ Program.PlacementPreview.proposed x qty limit :: post)
+  Program.PlacementBudgetModel.Measures.increase : ↑change = Rivalt.Cash.atoms (Program.RestingPrice.delta x qty limit)
+  Program.PlacementBudgetModel.Measures.existing : loss =
+      Program.CollectCeiling.charge (Program.PlacementLoss.net (pre ++ x :: post) fraction) 1000000000000
+constructor:
+  Program.PlacementBudgetModel.Measures.mk {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row}
+    {qty limit fraction : Int} {old next change loss : Nat} (before : ↑old = Venue.Portfolio.initial (pre ++ x :: post))
+    (after : ↑next = Venue.Portfolio.initial (pre ++ Program.PlacementPreview.proposed x qty limit :: post))
+    (increase : ↑change = Rivalt.Cash.atoms (Program.RestingPrice.delta x qty limit))
+    (existing :
+      loss = Program.CollectCeiling.charge (Program.PlacementLoss.net (pre ++ x :: post) fraction) 1000000000000) :
+    Program.PlacementBudgetModel.Measures pre post x qty limit fraction old next change loss
+@Program.PlacementBudgetModel.amount : ∀ {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row}
+  {old next change loss : Nat} {qty limit fraction : Int},
+  Program.PlacementBudgetModel.Measures pre post x qty limit fraction old next change loss →
+    ∀ (prior fee : Nat),
+      ↑(Program.PlacementBudgetResult.total prior fee old next change) - ↑prior =
+        Program.RestingAdmission.hold pre post x qty limit ↑fee
+@Program.PlacementBudgetModel.admission : ∀ {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row}
+  {cash prior fee old next change loss : Nat} {qty limit gen fraction : Int} {restricted reduce : Bool},
+  Program.PlacementBudgetModel.Terms cash prior fraction pre post x qty limit gen reduce →
+    Program.PlacementBudgetModel.Measures pre post x qty limit fraction old next change loss →
+      ∀ (held : Int),
+        Program.PlacementPreview.reserve (↑cash) fraction (↑prior) pre post x qty limit (↑fee) gen restricted reduce =
+            some held ↔
+          Program.PlacementBudgetResult.Allow cash prior fee old next change loss restricted reduce ∧
+            held = ↑(Program.PlacementBudgetResult.total prior fee old next change)
+structure Program.PlacementBudgetRead.Inputs (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (pre post : List Venue.Portfolio.Row) (x : Venue.Portfolio.Row) (qty limit fraction : Int) : Prop
+number of parameters: 8
+fields:
+  Program.PlacementBudgetRead.Inputs.before : Program.WideMemory.value s p =
+      Program.PlacementWeights.weights (pre ++ x :: post)
+  Program.PlacementBudgetRead.Inputs.after : Program.WideMemory.value s (p + 16) =
+      Program.PlacementWeights.weights (pre ++ Program.PlacementPreview.proposed x qty limit :: post)
+  Program.PlacementBudgetRead.Inputs.change : Program.WideMemory.value s (p + 32) =
+      (Program.RestingPrice.delta x qty limit).toNat
+  Program.PlacementBudgetRead.Inputs.net : Program.WideMemory.value s (p + 48) =
+      Program.PlacementLoss.net (pre ++ x :: post) fraction
+constructor:
+  Program.PlacementBudgetRead.Inputs.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {pre post : List Venue.Portfolio.Row}
+    {x : Venue.Portfolio.Row} {qty limit fraction : Int}
+    (before : Program.WideMemory.value s p = Program.PlacementWeights.weights (pre ++ x :: post))
+    (after :
+      Program.WideMemory.value s (p + 16) =
+        Program.PlacementWeights.weights (pre ++ Program.PlacementPreview.proposed x qty limit :: post))
+    (change : Program.WideMemory.value s (p + 32) = (Program.RestingPrice.delta x qty limit).toNat)
+    (net : Program.WideMemory.value s (p + 48) = Program.PlacementLoss.net (pre ++ x :: post) fraction) :
+    Program.PlacementBudgetRead.Inputs s p pre post x qty limit fraction
+@Program.PlacementBudgetRead.quantities : ∀ {s : LeanSVM.SvmState} {p cash prior : LeanSVM.Ptr}
+  {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row} {qty limit gen fraction : Int} {reduce : Bool},
+  Program.PlacementBudgetModel.Terms (UInt64.toNat cash) (UInt64.toNat prior) fraction pre post x qty limit gen reduce →
+    Program.PlacementBudgetRead.Inputs s p pre post x qty limit fraction →
+      Program.PlacementBudgetResult.margin s p < 2 ^ 64 ∧
+        Program.PlacementBudgetResult.margin s (p + 16) < 2 ^ 64 ∧
+          Program.PlacementCover.debit s (p + 32) < 2 ^ 64 ∧
+            Program.PlacementBudgetModel.Measures pre post x qty limit fraction
+              (Program.PlacementBudgetResult.margin s p) (Program.PlacementBudgetResult.margin s (p + 16))
+              (Program.PlacementCover.debit s (p + 32)) (Program.PlacementCover.debit s (p + 48))
+def Program.PlacementBudgetRead.output : LeanSVM.SvmState → Option Int → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun s x =>
+  match x with
+  | some n => LeanSVM.SvmStep.ok (UInt64.ofNat n.toNat) s
+  | none => LeanSVM.SvmStep.err 6012 s
+@Program.PlacementBudgetRead.run : ∀ {s : LeanSVM.SvmState} {p cash prior : LeanSVM.Ptr}
+  {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row} {qty limit gen fraction : Int} {reduce : Bool},
+  Program.PlacementBudgetModel.Terms (UInt64.toNat cash) (UInt64.toNat prior) fraction pre post x qty limit gen reduce →
+    Program.PlacementBudgetRead.Inputs s p pre post x qty limit fraction →
+      ∀ (fee : LeanSVM.Ptr) (restricted : Bool),
+        Program.PlacementBudget.reserve p cash prior fee restricted reduce s =
+          Program.PlacementBudgetRead.output s
+            (Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) fraction (↑(UInt64.toNat prior)) pre post x qty
+              limit (↑(UInt64.toNat fee)) gen restricted reduce)
+def Program.PlacementTotals.marked : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun dst index size price short => do
+  Program.Wide.product dst price 1000000
+  Program.Wide.sub dst dst index
+  Program.Wide.times dst dst size
+  if short = true then Program.Wide.negate dst dst else pure ()
+def Program.PlacementTotals.claim : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun dst slot snapshot size price short => do
+  Program.PlacementTotals.marked dst (snapshot + 181) size price short
+  Program.Wide.sub dst dst (slot + 12)
+  Program.Wide.add dst dst (slot + 44)
+  Program.Wide.add dst dst (slot + 60)
+  Program.Wide.add dst dst (slot + 28)
+def Program.PlacementTotals.weighted : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst size price rate => do
+  Program.Wide.product dst size price
+  Program.Wide.times dst dst rate
+def Program.PlacementTotals.loss : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst amount => do
+  let __do_lift ← Program.Wide.sign amount
+  if __do_lift = true then Program.Wide.sub dst dst amount else pure ()
+def Program.PlacementTotals.deduct : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst amount => do
+  let __do_lift ← Program.Wide.less dst amount
+  if __do_lift = true then Program.Wide.set dst 0 0 else Program.Wide.sub dst dst amount
+def Program.PlacementTotals.adverse : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun dst amount qty price limit buy => do
+  Program.Wide.product dst qty (Program.PlacementCost.gap price limit buy)
+  Program.Wide.times dst dst 1000000
+  let __do_lift ← Program.Wide.sign amount
+  if (!__do_lift) = true then Program.PlacementTotals.deduct dst amount else pure ()
+def Program.PlacementTotals.start : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.Wide.set p 0 0
+  Program.Wide.set (p + 48) 0 0
+def Program.PlacementTotals.append : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p slot snapshot size price rate short => do
+  Program.PlacementTotals.weighted (p + 80) size price rate
+  Program.Wide.add p p (p + 80)
+  Program.PlacementTotals.claim (p + 64) slot snapshot size price short
+  Program.PlacementTotals.loss (p + 48) (p + 64)
+def Program.PlacementTotals.update : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p next price rate => do
+  Program.PlacementTotals.weighted (p + 16) next price rate
+  Program.Wide.add (p + 16) p (p + 16)
+def Program.PlacementTotals.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p qty price limit fraction buy => do
+  Program.PlacementTotals.adverse (p + 32) (p + 64) qty price limit buy
+  if (fraction != 0) = true then do
+      Program.Wide.set (p + 80) fraction 0
+      Program.PlacementTotals.deduct (p + 48) (p + 80)
+    else pure ()
+Program.PlacementMark.toPrice : ∀ (z : Nat),
+  z < 2 ^ 64 → z * 1000000 = Program.WideDivide.pack (↑z * Venue.Portfolio.quantum)
+@Program.PlacementMark.mark : ∀ {s : LeanSVM.SvmState} {p i n price : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {short : Bool},
+  Program.WideMemory.Fits p →
+    Program.WideMemory.Fits i →
+      Program.WideMemory.Apart p i →
+        Program.FundSigned.signed (Program.WideMemory.value s i) = x.index →
+          ↑(UInt64.toNat price) * Venue.Portfolio.quantum = x.price →
+            UInt64.toNat n = x.leg.q.natAbs →
+              (short = true ↔ x.leg.q < 0) →
+                Program.WideOperation.Writes s (Program.PlacementTotals.marked p i n price short) p
+                  (Program.WideDivide.pack (x.leg.q * (x.price - x.index)))
+@Program.PlacementMark.weight : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideMemory.Fits p →
+    ∀ (n price rate : LeanSVM.Ptr),
+      UInt64.toNat n * UInt64.toNat price * UInt64.toNat rate < 2 ^ 128 →
+        Program.WideOperation.Writes s (Program.PlacementTotals.weighted p n price rate) p
+          (UInt64.toNat n * UInt64.toNat price * UInt64.toNat rate)
+@Program.PlacementMark.limits : ∀ {x : Venue.Portfolio.Row},
+  Program.PlacementPreview.sound x = true →
+    (Rivalt.Risk.claim x.leg x.price x.index).natAbs ≤ 5 * 10 ^ 32 ∧ Program.PlacementLoss.loss x ≤ 5 * 10 ^ 32
+structure Program.PlacementClaim.Below (p slot a : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementClaim.Below.slotStart : UInt64.toNat p + 16 ≤ UInt64.toNat slot
+  Program.PlacementClaim.Below.slotEnd : UInt64.toNat slot + 76 ≤ 2 ^ 64
+  Program.PlacementClaim.Below.snapshot : UInt64.toNat p + 16 ≤ UInt64.toNat a
+  Program.PlacementClaim.Below.snapshotEnd : UInt64.toNat a + 243 ≤ 2 ^ 64
+constructor:
+  Program.PlacementClaim.Below.mk {p slot a : LeanSVM.Ptr} (slotStart : UInt64.toNat p + 16 ≤ UInt64.toNat slot)
+    (slotEnd : UInt64.toNat slot + 76 ≤ 2 ^ 64) (snapshot : UInt64.toNat p + 16 ≤ UInt64.toNat a)
+    (snapshotEnd : UInt64.toNat a + 243 ≤ 2 ^ 64) : Program.PlacementClaim.Below p slot a
+structure Program.PlacementClaim.Fields (s : LeanSVM.SvmState) (slot a : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementClaim.Fields.leg : Program.CollectLeg.leg s slot = x.leg
+  Program.PlacementClaim.Fields.index : Program.FundSigned.signed (Program.WideMemory.value s (a + 181)) = x.index
+constructor:
+  Program.PlacementClaim.Fields.mk {s : LeanSVM.SvmState} {slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (leg : Program.CollectLeg.leg s slot = x.leg)
+    (index : Program.FundSigned.signed (Program.WideMemory.value s (a + 181)) = x.index) :
+    Program.PlacementClaim.Fields s slot a x
+@Program.PlacementClaim.run : ∀ {s : LeanSVM.SvmState} {p slot a n price : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {short : Bool},
+  Program.PlacementClaim.Below p slot a →
+    Program.PlacementClaim.Fields s slot a x →
+      ↑(UInt64.toNat price) * Venue.Portfolio.quantum = x.price →
+        UInt64.toNat n = x.leg.q.natAbs →
+          (short = true ↔ x.leg.q < 0) →
+            Program.WideOperation.Writes s (Program.PlacementTotals.claim p slot a n price short) p
+              (Program.WideDivide.pack (Rivalt.Risk.claim x.leg x.price x.index))
+@Program.PlacementDebit.signed : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {z : Int},
+  Program.WideMemory.value s a = Program.WideDivide.pack z →
+    z.natAbs < 2 ^ 127 → Program.Wide.sign a s = LeanSVM.SvmStep.ok (decide (z < 0)) s
+@Program.PlacementDebit.take : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideMemory.Fits p →
+    ∀ (a : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.PlacementTotals.deduct p a) p
+        (Program.WideMemory.value s p - Program.WideMemory.value s a)
+@Program.PlacementDebit.add : ∀ {s : LeanSVM.SvmState} {p a : LeanSVM.Ptr} {z : Int},
+  Program.WideMemory.Fits p →
+    Program.WideMemory.value s a = Program.WideDivide.pack z →
+      z.natAbs < 2 ^ 127 →
+        Program.WideMemory.value s p + (-z).toNat < 2 ^ 128 →
+          Program.WideOperation.Writes s (Program.PlacementTotals.loss p a) p
+            (Program.WideMemory.value s p + (-z).toNat)
+Program.PlacementAdverse.amount : ∀ (x : Venue.Portfolio.Row) (q m l : Nat) (buy : Bool),
+  ↑m * Venue.Portfolio.quantum = x.price →
+    (Program.RestingPrice.delta x (Program.PlacementCostModel.signed q buy) (↑l * Venue.Portfolio.quantum)).toNat =
+      Program.PlacementCostBound.slippage q m l buy * 1000000 - (Rivalt.Risk.claim x.leg x.price x.index).toNat
+@Program.PlacementAdverse.paid : ∀ {s : LeanSVM.SvmState} {p a q m l : LeanSVM.Ptr} {z : Int} {buy : Bool},
+  Program.WideMemory.Fits p →
+    Program.WideMemory.Fits a →
+      Program.WideMemory.Apart p a →
+        Program.WideMemory.value s a = Program.WideDivide.pack z →
+          z.natAbs < 2 ^ 127 →
+            Program.PlacementCostBound.slippage (UInt64.toNat q) (UInt64.toNat m) (UInt64.toNat l) buy * 1000000 <
+                2 ^ 128 →
+              Program.WideOperation.Writes s (Program.PlacementTotals.adverse p a q m l buy) p
+                (Program.PlacementCostBound.slippage (UInt64.toNat q) (UInt64.toNat m) (UInt64.toNat l) buy * 1000000 -
+                  z.toNat)
+@Program.PlacementAdverse.run : ∀ {s : LeanSVM.SvmState} {p a q m l : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.WideMemory.Fits p →
+    Program.WideMemory.Fits a →
+      Program.WideMemory.Apart p a →
+        Program.WideMemory.value s a = Program.WideDivide.pack (Rivalt.Risk.claim x.leg x.price x.index) →
+          Program.PlacementPreview.sound x = true →
+            ↑(UInt64.toNat m) * Venue.Portfolio.quantum = x.price →
+              UInt64.toNat q ≤ 10 ^ 8 →
+                UInt64.toNat l ≤ 10 ^ 15 →
+                  ∀ (buy : Bool),
+                    Program.WideOperation.Writes s (Program.PlacementTotals.adverse p a q m l buy) p
+                      (Program.RestingPrice.delta x (Program.PlacementCostModel.signed (UInt64.toNat q) buy)
+                          (↑(UInt64.toNat l) * Venue.Portfolio.quantum)).toNat
+def Program.PlacementArea.Space : LeanSVM.Ptr → Prop :=
+fun p => UInt64.toNat p + 96 ≤ 2 ^ 64
+structure Program.PlacementArea.Frame (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementArea.Frame.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat p ∨ UInt64.toNat p + 96 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.PlacementArea.Frame.level : t.stackSp = s.stackSp
+  Program.PlacementArea.Frame.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.PlacementArea.Frame.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    (keep :
+      ∀ (j : LeanSVM.Ptr), UInt64.toNat j < UInt64.toNat p ∨ UInt64.toNat p + 96 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.PlacementArea.Frame s t p
+@Program.PlacementArea.Space.pos : ∀ {p : LeanSVM.Ptr},
+  Program.PlacementArea.Space p →
+    ∀ (i : Nat), i < 6 → UInt64.toNat (Program.FundScratch.cell p p i) = UInt64.toNat p + 16 * i
+@Program.PlacementArea.Space.fit : ∀ {p : LeanSVM.Ptr},
+  Program.PlacementArea.Space p →
+    ∀ (i : Nat),
+      autoParam (i < 6) Program.PlacementArea.Space.fit._auto_1 →
+        Program.WideMemory.Fits (Program.FundScratch.cell p p i)
+@Program.PlacementArea.Space.sep : ∀ {p : LeanSVM.Ptr},
+  Program.PlacementArea.Space p →
+    ∀ (i j : Nat),
+      autoParam (i < 6) Program.PlacementArea.Space.sep._auto_1 →
+        autoParam (j < 6) Program.PlacementArea.Space.sep._auto_3 →
+          autoParam (i ≠ j) Program.PlacementArea.Space.sep._auto_5 →
+            Program.WideMemory.Apart (Program.FundScratch.cell p p i) (Program.FundScratch.cell p p j)
+@Program.PlacementArea.Space.step : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.PlacementArea.Space p →
+    ∀ (i : Nat) {n : Nat},
+      Program.WideMemory.Stored s t (Program.FundScratch.cell p p i) n →
+        autoParam (i < 6) Program.PlacementArea.Space.step._auto_1 → Program.PlacementArea.Frame s t p
+@Program.PlacementArea.Frame.thenDo : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.PlacementArea.Frame s t p → Program.PlacementArea.Frame t u p → Program.PlacementArea.Frame s u p
+@Program.PlacementArea.Frame.tail : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.PlacementArea.Frame s t p → Program.FundScratch.Tail s t (UInt64.toNat p + 96)
+structure Program.PlacementArea.Layout (p slot a : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementArea.Layout.slotLo : UInt64.toNat p + 96 ≤ UInt64.toNat slot
+  Program.PlacementArea.Layout.slotHi : UInt64.toNat slot + 76 ≤ 2 ^ 64
+  Program.PlacementArea.Layout.riskLo : UInt64.toNat p + 96 ≤ UInt64.toNat a
+  Program.PlacementArea.Layout.riskHi : UInt64.toNat a + 243 ≤ 2 ^ 64
+constructor:
+  Program.PlacementArea.Layout.mk {p slot a : LeanSVM.Ptr} (slotLo : UInt64.toNat p + 96 ≤ UInt64.toNat slot)
+    (slotHi : UInt64.toNat slot + 76 ≤ 2 ^ 64) (riskLo : UInt64.toNat p + 96 ≤ UInt64.toNat a)
+    (riskHi : UInt64.toNat a + 243 ≤ 2 ^ 64) : Program.PlacementArea.Layout p slot a
+@Program.PlacementArea.Layout.below : ∀ {p slot a : LeanSVM.Ptr},
+  Program.PlacementArea.Layout p slot a → Program.PlacementClaim.Below (p + 64) slot a
+@Program.PlacementArea.Frame.fields : ∀ {s t : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.PlacementArea.Frame s t p →
+    Program.PlacementArea.Layout p slot a →
+      Program.PlacementClaim.Fields s slot a x → Program.PlacementClaim.Fields t slot a x
+structure Program.PlacementAppend.Balance (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (xs : List Venue.Portfolio.Row) :
+  Prop
+number of parameters: 3
+fields:
+  Program.PlacementAppend.Balance.weighted : Program.WideMemory.value s p = Program.PlacementWeights.weights xs
+  Program.PlacementAppend.Balance.debit : Program.WideMemory.value s (p + 48) = Program.PlacementLoss.losses xs
+constructor:
+  Program.PlacementAppend.Balance.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row}
+    (weighted : Program.WideMemory.value s p = Program.PlacementWeights.weights xs)
+    (debit : Program.WideMemory.value s (p + 48) = Program.PlacementLoss.losses xs) :
+    Program.PlacementAppend.Balance s p xs
+structure Program.PlacementAppend.Input (s : LeanSVM.SvmState) (p slot a n m r : LeanSVM.Ptr) (short : Bool)
+  (x : Venue.Portfolio.Row) : Prop
+number of parameters: 9
+fields:
+  Program.PlacementAppend.Input.area : Program.PlacementArea.Layout p slot a
+  Program.PlacementAppend.Input.fields : Program.PlacementClaim.Fields s slot a x
+  Program.PlacementAppend.Input.size : UInt64.toNat n = x.leg.q.natAbs
+  Program.PlacementAppend.Input.sign : short = true ↔ x.leg.q < 0
+  Program.PlacementAppend.Input.price : UInt64.toNat m = Program.CollectContribution.price x
+  Program.PlacementAppend.Input.rate : UInt64.toNat r = x.initial.toNat
+constructor:
+  Program.PlacementAppend.Input.mk {s : LeanSVM.SvmState} {p slot a n m r : LeanSVM.Ptr} {short : Bool}
+    {x : Venue.Portfolio.Row} (area : Program.PlacementArea.Layout p slot a)
+    (fields : Program.PlacementClaim.Fields s slot a x) (size : UInt64.toNat n = x.leg.q.natAbs)
+    (sign : short = true ↔ x.leg.q < 0) (price : UInt64.toNat m = Program.CollectContribution.price x)
+    (rate : UInt64.toNat r = x.initial.toNat) : Program.PlacementAppend.Input s p slot a n m r short x
+@Program.PlacementAppend.Input.scaled : ∀ {s : LeanSVM.SvmState} {p a slot n m r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {short : Bool},
+  Program.PlacementAppend.Input s p slot a n m r short x →
+    Program.PlacementPreview.sound x = true → ↑(UInt64.toNat m) * Venue.Portfolio.quantum = x.price
+@Program.PlacementAppend.Input.move : ∀ {s t : LeanSVM.SvmState} {p a slot n m r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {short : Bool},
+  Program.PlacementAppend.Input s p slot a n m r short x →
+    Program.PlacementArea.Frame s t p → Program.PlacementAppend.Input t p slot a n m r short x
+@Program.PlacementAppend.limits : ∀ {xs : List Venue.Portfolio.Row},
+  (∀ (y : Venue.Portfolio.Row), y ∈ xs → Program.PlacementPreview.sound y = true) →
+    Program.PlacementLoss.losses xs ≤ xs.length * (5 * 10 ^ 32)
+@Program.PlacementAppend.reset : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.PlacementArea.Space p →
+    ∃ t,
+      Program.PlacementTotals.start p s = LeanSVM.SvmStep.ok () t ∧
+        Program.PlacementArea.Frame s t p ∧ Program.PlacementAppend.Balance t p []
+@Program.PlacementAppend.step : ∀ {s : LeanSVM.SvmState} {p a slot n m r : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {xs : List Venue.Portfolio.Row} {short : Bool},
+  Program.PlacementArea.Space p →
+    Program.PlacementAppend.Input s p slot a n m r short x →
+      Program.PlacementAppend.Balance s p xs →
+        (∀ (y : Venue.Portfolio.Row), y ∈ x :: xs → Program.PlacementPreview.sound y = true) →
+          (x :: xs).length ≤ 16 →
+            ∃ t,
+              Program.PlacementTotals.append p slot a n m r short s = LeanSVM.SvmStep.ok () t ∧
+                Program.PlacementArea.Frame s t p ∧
+                  Program.PlacementAppend.Balance t p (x :: xs) ∧
+                    Program.WideMemory.value t (p + 16) = Program.WideMemory.value s (p + 16) ∧
+                      Program.WideMemory.value t (p + 64) =
+                        Program.WideDivide.pack (Rivalt.Risk.claim x.leg x.price x.index)
+@Program.PlacementAdjust.update : ∀ {s : LeanSVM.SvmState} {p n m r : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {xs : List Venue.Portfolio.Row},
+  Program.PlacementArea.Space p →
+    Program.PlacementAppend.Balance s p xs →
+      (∀ (y : Venue.Portfolio.Row), y ∈ x :: xs → Program.PlacementPreview.sound y = true) →
+        (x :: xs).length ≤ 16 →
+          UInt64.toNat n = x.leg.q.natAbs →
+            UInt64.toNat m = Program.CollectContribution.price x →
+              UInt64.toNat r = x.initial.toNat →
+                ∃ t,
+                  Program.PlacementTotals.update p n m r s = LeanSVM.SvmStep.ok () t ∧
+                    Program.PlacementArea.Frame s t p ∧
+                      Program.PlacementAppend.Balance t p xs ∧
+                        Program.WideMemory.value t (p + 16) = Program.PlacementWeights.weights (x :: xs)
+def Program.PlacementAdjust.credit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p fraction =>
+  if (fraction != 0) = true then do
+    Program.Wide.set (p + 80) fraction 0
+    Program.PlacementTotals.deduct (p + 48) (p + 80)
+  else pure ()
+@Program.PlacementAdjust.fractional : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.PlacementArea.Space p →
+    ∀ (fraction : LeanSVM.Ptr),
+      ∃ t,
+        Program.PlacementAdjust.credit p fraction s = LeanSVM.SvmStep.ok () t ∧
+          Program.PlacementArea.Frame s t p ∧
+            Program.WideMemory.value t (p + 48) = Program.WideMemory.value s (p + 48) - UInt64.toNat fraction ∧
+              Program.WideMemory.value t p = Program.WideMemory.value s p ∧
+                Program.WideMemory.value t (p + 16) = Program.WideMemory.value s (p + 16) ∧
+                  Program.WideMemory.value t (p + 32) = Program.WideMemory.value s (p + 32)
+Program.PlacementComplete.order : ∀ (pre post : List Venue.Portfolio.Row) (x : Venue.Portfolio.Row),
+  Program.PlacementWeights.weights (x :: (pre ++ post)) = Program.PlacementWeights.weights (pre ++ x :: post) ∧
+    Program.PlacementLoss.losses (x :: (pre ++ post)) = Program.PlacementLoss.losses (pre ++ x :: post)
+@Program.PlacementComplete.run : ∀ {s : LeanSVM.SvmState} {p q m l : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {pre post : List Venue.Portfolio.Row} {qty limit : Int} {buy : Bool},
+  Program.PlacementArea.Space p →
+    Program.PlacementAppend.Balance s p (x :: (pre ++ post)) →
+      Program.WideMemory.value s (p + 16) =
+          Program.PlacementWeights.weights (Program.PlacementPreview.proposed x qty limit :: (pre ++ post)) →
+        Program.WideMemory.value s (p + 64) = Program.WideDivide.pack (Rivalt.Risk.claim x.leg x.price x.index) →
+          Program.PlacementPreview.sound x = true →
+            ↑(UInt64.toNat m) * Venue.Portfolio.quantum = x.price →
+              UInt64.toNat q ≤ 10 ^ 8 →
+                UInt64.toNat l ≤ 10 ^ 15 →
+                  Program.PlacementCostModel.signed (UInt64.toNat q) buy = qty →
+                    ↑(UInt64.toNat l) * Venue.Portfolio.quantum = limit →
+                      ∀ (fraction : LeanSVM.Ptr),
+                        ∃ t,
+                          Program.PlacementTotals.finish p q m l fraction buy s = LeanSVM.SvmStep.ok () t ∧
+                            Program.PlacementArea.Frame s t p ∧
+                              Program.PlacementBudgetRead.Inputs t p pre post x qty limit ↑(UInt64.toNat fraction)
+def Program.PlacementPortfolio.size : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun q => if q ≥ 9223372036854775808 then 0 - q else q
+def Program.PlacementPortfolio.projected : LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.Ptr :=
+fun n lots short buy => if (short == buy) = true then if n < lots then lots - n else n - lots else n + lots
+def Program.PlacementPortfolio.sibling : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p slot snapshot => do
+  let q ← LeanSVM.loadU64 slot 4
+  let price ← LeanSVM.loadU64 snapshot 135
+  let __do_lift ← LeanSVM.loadU16 snapshot 177
+  have rate : UInt64 := __do_lift.toUInt64
+  Program.PlacementTotals.append p slot snapshot (Program.PlacementPortfolio.size q) price rate
+      (decide (q ≥ 9223372036854775808))
+def Program.PlacementPortfolio.selected : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun p slot snapshot n price rate lots limit fraction short buy => do
+  Program.PlacementTotals.update p (Program.PlacementPortfolio.projected n lots short buy) price rate
+  Program.PlacementTotals.append p slot snapshot n price rate short
+  Program.PlacementTotals.finish p lots price limit fraction buy
+def Program.PlacementPortfolio.quote : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p slot snapshot cash fraction prior fee lots limit buy restricted reduce => do
+  let q ← LeanSVM.loadU64 slot 4
+  let price ← LeanSVM.loadU64 snapshot 135
+  let __do_lift ← LeanSVM.loadU16 snapshot 177
+  have rate : UInt64 := __do_lift.toUInt64
+  Program.PlacementPortfolio.selected p slot snapshot (Program.PlacementPortfolio.size q) price rate lots limit fraction
+      (decide (q ≥ 9223372036854775808)) buy
+  Program.PlacementBudget.reserve p cash prior fee restricted reduce
+@Program.PlacementExposure.magnitude : ∀ {n q : LeanSVM.Ptr} {short buy : Bool} {x : Venue.Portfolio.Row} {qty : Int},
+  UInt64.toNat n = x.leg.q.natAbs →
+    (short = true ↔ x.leg.q < 0) →
+      Program.PlacementPreview.sound x = true →
+        UInt64.toNat q ≤ 10 ^ 8 →
+          Program.PlacementCostModel.signed (UInt64.toNat q) buy = qty →
+            ∀ (limit : Int),
+              UInt64.toNat (Program.PlacementPortfolio.projected n q short buy) =
+                (Program.PlacementPreview.proposed x qty limit).leg.q.natAbs
+structure Program.PlacementExposure.Reads (s : LeanSVM.SvmState) (p slot a : LeanSVM.Ptr) (x : Venue.Portfolio.Row) :
+  Prop
+number of parameters: 5
+fields:
+  Program.PlacementExposure.Reads.area : Program.PlacementArea.Layout p slot a
+  Program.PlacementExposure.Reads.fields : Program.PlacementClaim.Fields s slot a x
+  Program.PlacementExposure.Reads.price : (s.readU64 (a + 135)).toNat = Program.CollectContribution.price x
+  Program.PlacementExposure.Reads.rate : (s.readU16 (a + 177)).toNat = x.initial.toNat
+constructor:
+  Program.PlacementExposure.Reads.mk {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (area : Program.PlacementArea.Layout p slot a) (fields : Program.PlacementClaim.Fields s slot a x)
+    (price : (s.readU64 (a + 135)).toNat = Program.CollectContribution.price x)
+    (rate : (s.readU16 (a + 177)).toNat = x.initial.toNat) : Program.PlacementExposure.Reads s p slot a x
+@Program.PlacementExposure.Reads.input : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.PlacementExposure.Reads s p slot a x →
+    Program.PlacementAppend.Input s p slot a (Program.PlacementPortfolio.size (s.readU64 (slot + 4)))
+      (s.readU64 (a + 135)) (s.readU16 (a + 177)).toUInt64 (decide (s.readU64 (slot + 4) ≥ 9223372036854775808)) x
+@Program.PlacementExposure.Reads.move : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {t : LeanSVM.SvmState},
+  Program.PlacementExposure.Reads s p slot a x →
+    Program.PlacementArea.Frame s t p → Program.PlacementExposure.Reads t p slot a x
+@Program.PlacementExposure.other : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {xs : List Venue.Portfolio.Row},
+  Program.PlacementArea.Space p →
+    Program.PlacementExposure.Reads s p slot a x →
+      Program.PlacementAppend.Balance s p xs →
+        (∀ (y : Venue.Portfolio.Row), y ∈ x :: xs → Program.PlacementPreview.sound y = true) →
+          (x :: xs).length ≤ 16 →
+            ∃ t,
+              Program.PlacementPortfolio.sibling p slot a s = LeanSVM.SvmStep.ok () t ∧
+                Program.PlacementArea.Frame s t p ∧ Program.PlacementAppend.Balance t p (x :: xs)
+@Program.PlacementSelected.reorder : ∀ {pre post : List Venue.Portfolio.Row} {y : Venue.Portfolio.Row},
+  (∀ (z : Venue.Portfolio.Row), z ∈ pre ++ y :: post → Program.PlacementPreview.sound z = true) →
+    ∀ (z : Venue.Portfolio.Row), z ∈ y :: (pre ++ post) → Program.PlacementPreview.sound z = true
+@Program.PlacementSelected.prepare : ∀ {s : LeanSVM.SvmState} {p slot a cash frac prior n q m l r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row} {qty limit gen : Int} {short buy reduce : Bool},
+  Program.PlacementArea.Space p →
+    Program.PlacementAppend.Balance s p (pre ++ post) →
+      Program.PlacementAppend.Input s p slot a n m r short x →
+        Program.PlacementBudgetModel.Terms (UInt64.toNat cash) (UInt64.toNat prior) (↑(UInt64.toNat frac)) pre post x
+            qty limit gen reduce →
+          Program.PlacementCostModel.signed (UInt64.toNat q) buy = qty →
+            ↑(UInt64.toNat l) * Venue.Portfolio.quantum = limit →
+              ∃ t,
+                Program.PlacementPortfolio.selected p slot a n m r q l frac short buy s = LeanSVM.SvmStep.ok () t ∧
+                  Program.PlacementArea.Frame s t p ∧
+                    Program.PlacementBudgetRead.Inputs t p pre post x qty limit ↑(UInt64.toNat frac)
+@Program.PlacementSelected.run : ∀ {s : LeanSVM.SvmState} {p slot a cash frac prior q l : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row} {qty limit gen : Int} {buy reduce : Bool},
+  Program.PlacementArea.Space p →
+    Program.PlacementAppend.Balance s p (pre ++ post) →
+      Program.PlacementExposure.Reads s p slot a x →
+        Program.PlacementBudgetModel.Terms (UInt64.toNat cash) (UInt64.toNat prior) (↑(UInt64.toNat frac)) pre post x
+            qty limit gen reduce →
+          Program.PlacementCostModel.signed (UInt64.toNat q) buy = qty →
+            ↑(UInt64.toNat l) * Venue.Portfolio.quantum = limit →
+              ∀ (fee : LeanSVM.Ptr) (restricted : Bool),
+                ∃ t,
+                  Program.PlacementArea.Frame s t p ∧
+                    Program.PlacementPortfolio.quote p slot a cash frac prior fee q l buy restricted reduce s =
+                      Program.PlacementBudgetRead.output t
+                        (Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac))
+                          (↑(UInt64.toNat prior)) pre post x qty limit (↑(UInt64.toNat fee)) gen restricted reduce)
+def Program.PlacementFold.scan : LeanSVM.Ptr → List (LeanSVM.Ptr × LeanSVM.Ptr) → LeanSVM.SolanaM Unit :=
+fun p x => List.brecOn x (Program.PlacementFold.scan._f p)
+inductive Program.PlacementFold.Table : LeanSVM.SvmState →
+  LeanSVM.Ptr → List (LeanSVM.Ptr × LeanSVM.Ptr) → List Venue.Portfolio.Row → Prop
+number of parameters: 2
+constructors:
+Program.PlacementFold.Table.empty : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}, Program.PlacementFold.Table s p [] []
+Program.PlacementFold.Table.cons : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr}
+  {rest : List (LeanSVM.Ptr × LeanSVM.Ptr)} {x : Venue.Portfolio.Row} {xs : List Venue.Portfolio.Row},
+  Program.PlacementExposure.Reads s p slot a x →
+    Program.PlacementFold.Table s p rest xs → Program.PlacementFold.Table s p ((slot, a) :: rest) (x :: xs)
+@Program.PlacementFold.fold : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row}
+  {refs : List (LeanSVM.Ptr × LeanSVM.Ptr)},
+  Program.PlacementArea.Space p →
+    Program.PlacementFold.Table s p refs xs →
+      (∀ (y : Venue.Portfolio.Row), y ∈ xs → Program.PlacementPreview.sound y = true) →
+        xs.length ≤ 15 →
+          ∃ t,
+            Program.PlacementFold.scan p refs s = LeanSVM.SvmStep.ok () t ∧
+              Program.PlacementArea.Frame s t p ∧ Program.PlacementAppend.Balance t p xs
+def Program.PlacementFold.price : List (LeanSVM.Ptr × LeanSVM.Ptr) →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun refs p slot a cash frac prior fee q l buy restricted reduce => do
+  Program.PlacementFold.scan p refs
+  Program.PlacementPortfolio.quote p slot a cash frac prior fee q l buy restricted reduce
+@Program.PlacementFold.run : ∀ {s : LeanSVM.SvmState} {p slot a cash frac prior q l : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {pre post : List Venue.Portfolio.Row} {refs : List (LeanSVM.Ptr × LeanSVM.Ptr)}
+  {qty limit gen : Int} {buy reduce : Bool},
+  Program.PlacementArea.Space p →
+    Program.PlacementFold.Table s p refs (pre ++ post) →
+      Program.PlacementExposure.Reads s p slot a x →
+        Program.PlacementBudgetModel.Terms (UInt64.toNat cash) (UInt64.toNat prior) (↑(UInt64.toNat frac)) pre post x
+            qty limit gen reduce →
+          Program.PlacementCostModel.signed (UInt64.toNat q) buy = qty →
+            ↑(UInt64.toNat l) * Venue.Portfolio.quantum = limit →
+              ∀ (fee : LeanSVM.Ptr) (restricted : Bool),
+                ∃ t,
+                  Program.PlacementArea.Frame s t p ∧
+                    Program.PlacementFold.price refs p slot a cash frac prior fee q l buy restricted reduce s =
+                      Program.PlacementBudgetRead.output t
+                        (Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac))
+                          (↑(UInt64.toNat prior)) pre post x qty limit (↑(UInt64.toNat fee)) gen restricted reduce)
