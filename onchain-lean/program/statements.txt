@@ -103019,3 +103019,403 @@ fun msg snap prior => UInt64.toNat prior + Program.PlacementCostWire.risk msg sn
                   (∃ t, Program.PlacementCost.flat p ix a cash prior s = LeanSVM.SvmStep.ok n t) ↔
                     Program.PlacementCostWire.Approved msg snap cash prior ∧
                       UInt64.toNat n = Program.PlacementCostWire.total msg snap prior
+def Program.PlacementHeaders.signing : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain d pid => do
+  Program.Govern.record d pid 76 7177910487569560674 6002
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr d
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU32 buf 48 1852270963
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr domain) 32
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.Govern.checkAddress d pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr domain) 2001
+  let __do_lift ← LeanSVM.loadU16 a 74
+  LeanSVM.SolanaM.require (__do_lift == 7) 6002
+def Program.PlacementHeaders.listing : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain market state pid => do
+  Program.Create.marketRecord market pid
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr market
+  LeanSVM.requireKeyEq (m + 10) (LeanSVM.AccountView.keyPtr domain) 2001
+  Program.Govern.record state pid 51 14025441104291921152 6007
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr state
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 111550525633389
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (m + 42) 4
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.Govern.checkAddress state pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr market) 2001
+  let __do_lift ← LeanSVM.loadU8 a 50
+  LeanSVM.SolanaM.require (__do_lift == 2) 6007
+def Program.PlacementHeaders.snapshot : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain market acc pid => do
+  Program.FirmPublish.header acc pid 243 984732861639786114
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr market
+  LeanSVM.requireKeyEq (a + 11) (LeanSVM.AccountView.keyPtr domain) 2001
+  LeanSVM.requireKeyEq (a + 43) (LeanSVM.AccountView.keyPtr market) 2001
+  let __do_lift ← LeanSVM.loadU32 a 75
+  let __do_lift_1 ← LeanSVM.loadU32 m 42
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6007
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7020675722778995058
+  LeanSVM.storeU8 buf 72 112
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr domain + 10) 2
+  Program.Owner.seed buf 32 (m + 42) 4
+  Program.Owner.seed buf 48 (a + 9) 1
+  Program.Govern.checkAddress acc pid buf 4 (buf + 80)
+def Program.PlacementHeaders.layout : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain market acc pid => do
+  Program.Register.layout acc pid
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr domain) 2001
+  let __do_lift ← LeanSVM.loadU32 a 42
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr market) 42
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6021
+def Program.PlacementHeaders.financial : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun domain ma rec pid => do
+  Program.FirmPublish.header ma pid 1698 3504297836228252056
+  LeanSVM.requireWritable ma
+  Program.OrderStart.marginKey ma pid
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  LeanSVM.requireKeyEq (m + 10) (LeanSVM.AccountView.keyPtr domain) 2001
+  Program.OrderStart.current m
+  let __do_lift ← LeanSVM.loadU16 m 80
+  let __do_lift_1 ← LeanSVM.loadU8 m 78
+  LeanSVM.SolanaM.require (__do_lift == 0 && decide (__do_lift_1 ≤ 1)) 6005
+  Program.Govern.record rec pid 124 12118465183655315845 6023
+  LeanSVM.requireWritable rec
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr rec
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU32 buf 48 1667594341
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (r + 10) 32
+  Program.Owner.seed buf 32 (r + 9) 1
+  Program.Govern.checkAddress rec pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (r + 42) (LeanSVM.AccountView.keyPtr domain) 2001
+  let __do_lift ← LeanSVM.loadU8 r 74
+  let __do_lift_2 ← LeanSVM.loadU8 m 78
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_2) 6023
+def Program.PlacementAddresses.legacy : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun key pid margin id => do
+  let buf ← LeanSVM.stackAlloc 56
+  LeanSVM.storeU64 buf 48 29113321805538674
+  Program.Owner.seed buf 0 (buf + 48) 7
+  Program.Owner.seed buf 16 margin 32
+  Program.Owner.seed buf 32 id 8
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 3 pid key (key + 32)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.loadU8 key 32
+def Program.PlacementAddresses.page : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun key pid margin position number => do
+  let buf ← LeanSVM.stackAlloc 80
+  LeanSVM.storeU64 buf 64 8529663154427556463
+  LeanSVM.storeU8 buf 72 49
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 margin 32
+  Program.Owner.seed buf 32 position 32
+  Program.Owner.seed buf 48 number 1
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid key (key + 32)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.loadU8 key 32
+def Program.PlacementAddresses.isolated : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun pid margin ip financial => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7304041
+  Program.Owner.seed buf 0 (buf + 64) 3
+  Program.Owner.seed buf 16 margin 32
+  Program.Owner.seed buf 32 (ip + 53) 4
+  Program.Owner.seed buf 48 (ip + 42) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid (buf + 72) (buf + 104)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 72) financial 6023
+def Program.PlacementAddresses.destination : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun acc pid packed => do
+  LeanSVM.requireNonDup acc 2040
+  LeanSVM.requireWritable acc
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid 6004
+  let __do_lift ← LeanSVM.AccountView.isExecutable acc
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen acc
+  LeanSVM.SolanaM.require (!__do_lift && __do_lift_1 == if packed = true then 6349 else 390) 6004
+def Program.PlacementAddresses.isolatedRecord : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun layout r => do
+  let i ← LeanSVM.loadU8 r 81
+  let __do_lift ← LeanSVM.loadU32 r 75
+  let __do_lift_1 ← LeanSVM.loadU32 layout 42
+  let __do_lift_2 ← LeanSVM.loadU16 r 79
+  let __do_lift_3 ← LeanSVM.loadU16 layout 54
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (__do_lift_2 < __do_lift_3)) 6023
+  if (i == 2) = true then do
+      let __do_lift ← LeanSVM.loadU64 r 92
+      let __do_lift_4 ← LeanSVM.loadU64 r 100
+      LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_4 == 0) 6023
+    else LeanSVM.SolanaM.require (i == 0) 6023
+def Program.PlacementOutput.write : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Bool → LeanSVM.SolanaM Unit :=
+fun dst ix margin r signer id gen revision risk total bump packed =>
+  have index := id &&& 15;
+  have __do_jp := fun __r => do
+    let row ← LeanSVM.inputAddr (if packed = true then dst + 109 + 390 * index else dst) 390
+    let __do_lift ← LeanSVM.loadU32 ix 140
+    have count : UInt64 := __do_lift.toUInt64
+    LeanSVM.SolanaM.require (decide (count ≤ 3)) 6025
+    let tail ← LeanSVM.inputAddr (row + 201 + count * 44) 57
+    let qty ← LeanSVM.loadU64 ix 68
+    let fee ← LeanSVM.loadU64 ix 84
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      Program.PlaceStore.header row margin (r + 10) signer id bump
+      Program.PlaceStore.intent (row + 114) ix count
+      Program.PlaceStore.balance tail gen revision qty risk fee
+      Program.RestingSignal.emit row tail total
+    if packed = true then do
+        let __r ← LeanSVM.memset row 0 390
+        __do_jp __r
+      else __do_jp ();
+  if packed = true then do
+    let __r ← Program.PlaceRow.mark dst index true
+    __do_jp __r
+  else __do_jp ()
+def Program.PlacementFlat.zeroLeg : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU64 p 4
+  let __do_lift_1 ← LeanSVM.loadU64 p 12
+  let __do_lift_2 ← LeanSVM.loadU64 p 20
+  let __do_lift_3 ← LeanSVM.loadU64 p 28
+  let __do_lift_4 ← LeanSVM.loadU64 p 36
+  let __do_lift_5 ← LeanSVM.loadU64 p 44
+  let __do_lift_6 ← LeanSVM.loadU64 p 52
+  let __do_lift_7 ← LeanSVM.loadU64 p 60
+  let __do_lift_8 ← LeanSVM.loadU64 p 68
+  LeanSVM.SolanaM.require
+      (__do_lift == 0 && __do_lift_1 == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0 &&
+              __do_lift_5 == 0 &&
+            __do_lift_6 == 0 &&
+          __do_lift_7 == 0 &&
+        __do_lift_8 == 0)
+      6099
+def Program.PlacementFlat.cross : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ix => do
+  let count ← LeanSVM.loadU32 ma 150
+  if (count == 0) = true then do
+      let __do_lift ← LeanSVM.loadU32 ix 63
+      Program.PlacementPosting.first ma __do_lift
+    else do
+      let __do_lift ← LeanSVM.loadU32 ma 154
+      let __do_lift_1 ← LeanSVM.loadU32 ix 63
+      LeanSVM.SolanaM.require (count == 1 && __do_lift == __do_lift_1) 6099
+      Program.PlacementFlat.zeroLeg (ma + 154)
+def Program.PlacementFlat.post : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun ma r ip dst ix endArgs actor margin snapshot prior packed complete => do
+  let slot ← LeanSVM.inputAddr (if packed = true then ip + 53 else ma + 154) 96
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+    have __do_jp := fun cash =>
+      have __do_jp := fun aggregate => do
+        let scratch ← LeanSVM.stackAlloc 16
+        let total ← Program.PlacementCost.flat scratch ix snapshot cash prior
+        let rev ← LeanSVM.loadU64 endArgs
+        have __do_jp : UInt64 → LeanSVM.SolanaM Unit := fun id => do
+          let gen ← LeanSVM.loadU64 ix 108
+          let bump ← LeanSVM.loadU8 dst 9
+          have __do_jp : Bool → LeanSVM.SolanaM Unit := fun opening => do
+            LeanSVM.SolanaM.require (rev != 18446744073709551615) 6025
+            LeanSVM.SolanaM.require (decide (prior ≤ aggregate)) 6013
+            have held : LeanSVM.Ptr := total - prior
+            let __do_lift ← LeanSVM.loadU64 ix 84
+            have risk : LeanSVM.Ptr := held - __do_lift
+            Program.PlacementPosting.book ma r slot (aggregate - prior) held total packed opening complete
+            Program.PlacementOutput.write dst ix margin r actor id gen (rev + 1) risk total bump packed
+          if packed = true then do
+              let opening ← pure (rev == 0)
+              __do_jp opening
+            else do
+              let m ← LeanSVM.loadU32 dst 197
+              let __do_lift ← LeanSVM.loadU8 (dst + 201 + 44 * m.toUInt64) 56
+              let opening ← pure (__do_lift == 0)
+              __do_jp opening
+        if packed = true then do
+            let id ← LeanSVM.loadU64 endArgs 8
+            __do_jp id
+          else do
+            let id ← LeanSVM.loadU64 dst 42
+            __do_jp id;
+      if packed = true then do
+        let aggregate ← LeanSVM.loadU64 ip 137
+        __do_jp aggregate
+      else do
+        let aggregate ← LeanSVM.loadU64 ma 91
+        __do_jp aggregate;
+    if packed = true then do
+      let cash ← LeanSVM.loadU64 ip 45
+      __do_jp cash
+    else do
+      let cash ← LeanSVM.loadU64 ma 83
+      __do_jp cash
+  if packed = true then do
+      Program.PlacementFlat.zeroLeg slot
+      let __do_lift ← LeanSVM.loadU64 ip 149
+      let __r ← LeanSVM.SolanaM.require (__do_lift == 0) 6099
+      __do_jp __r
+    else do
+      let __r ← Program.PlacementFlat.cross ma ix
+      __do_jp __r
+def Program.PlacementFlat.individual : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix len dst key margin signing listing actor ma r snap st clock n pid => do
+  let endArgs ← Program.PlaceWire.decode ix len false
+  let derived ← LeanSVM.stackAlloc 40
+  let bump ← Program.PlacementAddresses.legacy derived pid margin (dst + 42)
+  let __do_lift ← LeanSVM.loadU64 clock
+  let __do_lift_1 ← LeanSVM.loadU64 clock 32
+  let prior ←
+    Program.CrossRequest.check ix len dst margin key derived signing listing actor ma r snap st __do_lift __do_lift_1
+        bump
+  Program.PlacementFlat.post ma r 0 dst ix endArgs actor margin snap prior false (Program.PlacementExtras.complete n 0)
+def Program.PlacementFlat.page : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix len dst key margin signing listing actor ma r snap st layout clock first n pid => do
+  let endArgs ← Program.PlaceWire.decode ix len true
+  let derived ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.loadU64 endArgs
+  have __do_jp : LeanSVM.Ptr → LeanSVM.SolanaM Unit := fun used => do
+    let i ← Program.PlacementExtras.index first n (r + 10) pid
+    let position ← LeanSVM.Input.skipAccounts first i
+    have ip : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr position
+    have address : LeanSVM.Ptr := LeanSVM.AccountView.keyPtr position
+    Program.PlacementAddresses.isolated pid margin ip address
+    let bump ← Program.PlacementAddresses.page derived pid margin address (dst + 106)
+    let __do_lift ← LeanSVM.loadU64 clock
+    let __do_lift_1 ← LeanSVM.loadU64 clock 32
+    let prior ←
+      Program.PageOrderRequest.check ix len dst margin address ip key derived signing listing actor ma r snap st
+          __do_lift __do_lift_1 bump
+    Program.PlacementAddresses.isolatedRecord layout r
+    Program.PlacementFlat.post ma r ip dst ix endArgs actor margin snap prior true
+        (Program.PlacementExtras.complete n (used ||| 1 <<< i))
+  if (__do_lift == 0) = true then do
+      let _ ← Program.PlacementAddresses.legacy derived pid margin (endArgs + 8)
+      let __do_lift ← LeanSVM.loadU64 endArgs 8
+      let used ← Program.PackedWitness.creation ma __do_lift first n derived pid 0
+      __do_jp used
+    else do
+      let used ← pure 0
+      __do_jp used
+def Program.PlacementLocal.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 10)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (count ≤ 74)) 6011
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (actor, domain, signing, market, state, risk, layout, ma, record, ix, pid) => do
+      let order ← record.nextCursor
+      let first ← LeanSVM.AccountView.nextCursor order
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      have packed : Bool := __do_lift == Program.PlaceWire.tag true
+      LeanSVM.requireNonDup actor
+      LeanSVM.requireSigner actor
+      Program.Create.domainRecord domain pid
+      Program.PlacementHeaders.signing domain signing pid
+      Program.PlacementHeaders.listing domain market state pid
+      Program.PlacementHeaders.snapshot domain market risk pid
+      Program.PlacementHeaders.layout domain market layout pid
+      Program.PlacementHeaders.financial domain ma record pid
+      Program.PlacementAddresses.destination order pid packed
+      LeanSVM.SolanaM.require (height == 1) 6025
+      let clock ← LeanSVM.stackAlloc 40
+      let __do_lift ← LeanSVM.getClock clock
+      Program.Owner.check (__do_lift == 0)
+      if packed = true then
+          Program.PlacementFlat.page ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
+            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
+            record.dataPtr risk.dataPtr state.dataPtr layout.dataPtr clock first (count - 10) pid
+        else
+          Program.PlacementFlat.individual ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
+            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
+            record.dataPtr risk.dataPtr state.dataPtr clock (count - 10) pid
+def Program.PlacementLocal.direct : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => Program.PlacementLocal.run input 1
+@[reducible] def Program.PlacementOutputBounds.before : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p id packed => if packed = true then Program.PlaceRow.mark p (id &&& 15) true else pure ()
+@[reducible] def Program.PlacementOutputBounds.location : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.Ptr :=
+fun p id packed => if packed = true then Program.PlacementDestination.row p id else p
+@[reducible] def Program.PlacementOutputBounds.clear : LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p packed => if packed = true then LeanSVM.memset p 0 390 else pure ()
+@Program.PlacementOutputBounds.cleared : ∀ {s : LeanSVM.SvmState} {p ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  (packed : Bool),
+  17179869184 ≤ UInt64.toNat p →
+    UInt64.toNat p + 390 ≤ UInt64.toNat ix →
+      Program.OwnerImage.BytesAt s ix msg →
+        ∃ t,
+          Program.PlacementOutputBounds.clear p packed s = LeanSVM.SvmStep.ok () t ∧ Program.OwnerImage.BytesAt t ix msg
+@Program.PlacementOutputBounds.reads : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    152 ≤ List.length msg →
+      LeanSVM.loadU32 ix 140 s = LeanSVM.SvmStep.ok (UInt32.ofNat (Program.PlaceShape.rows msg)) s ∧
+        LeanSVM.loadU64 ix 68 s = LeanSVM.SvmStep.ok (Program.PlaceTerms.word msg 68) s ∧
+          LeanSVM.loadU64 ix 84 s = LeanSVM.SvmStep.ok (Program.PlaceTerms.word msg 84) s
+@Program.PlacementOutputBounds.positions : ∀ {p ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  17179869184 ≤ UInt64.toNat p →
+    UInt64.toNat p + 390 ≤ UInt64.toNat ix →
+      Program.PlaceTerms.Policy msg →
+        ∀ (s : LeanSVM.SvmState),
+          have count := (UInt32.ofNat (Program.PlaceShape.rows msg)).toUInt64;
+          have tail := p + 201 + count * 44;
+          LeanSVM.inputAddr p 390 s = LeanSVM.SvmStep.ok p s ∧
+            LeanSVM.SolanaM.require (decide (count ≤ 3)) 6025 s = LeanSVM.SvmStep.ok () s ∧
+              LeanSVM.inputAddr tail 57 s = LeanSVM.SvmStep.ok tail s
+@Program.PlacementOutputEq.afterMark : ∀ {s u : LeanSVM.SvmState} {p ix m r x : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {packed : Bool} (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+  Program.PlacementOutputBounds.before p id packed s = LeanSVM.SvmStep.ok () u →
+    Program.OwnerImage.BytesAt u ix msg →
+      152 ≤ List.length msg →
+        Program.PlaceTerms.Policy msg →
+          17179869184 ≤ UInt64.toNat (Program.PlacementOutputBounds.location p id packed) →
+            UInt64.toNat (Program.PlacementOutputBounds.location p id packed) + 390 ≤ UInt64.toNat ix →
+              Program.PlacementOutput.write p ix m r x id gen rev risk total bump packed s =
+                Program.PlacementPosting.write p ix m r x id gen rev risk total bump packed s
+@Program.PlacementOutputEq.same : ∀ {s : LeanSVM.SvmState} {p ix m r x : LeanSVM.Ptr} {msg data : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {packed : Bool},
+  Program.PlaceWritten.Sources s p m (r + 10) x ix margin financial signer msg →
+    Program.FundBuffer.Source s p data →
+      (List.length data = if packed = true then 6349 else 390) →
+        UInt64.toNat p + List.length data ≤ UInt64.toNat ix →
+          17179869184 ≤ UInt64.toNat p →
+            Program.PlaceShape.Format msg packed →
+              Program.PlaceTerms.Policy msg →
+                ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+                  Program.PlacementOutput.write p ix m r x id gen rev risk total bump packed s =
+                    Program.PlacementPosting.write p ix m r x id gen rev risk total bump packed s

@@ -32,6 +32,7 @@ assert(
         "  rivalt_v03_clearing.so",
     ),
 );
+const candidate = process.argv[3] ? readFileSync(process.argv[3]) : undefined;
 const [payer, owner, delegate, third] = await Promise.all(
   [71, 72, 73, 74].map((n) => Keypair.fromSeed(new Uint8Array(32).fill(n))),
 );
@@ -192,25 +193,32 @@ for (const packed of [false, true]) {
     const sequence = label === "counter end" ? max : 4n,
       nonce = label === "nonce end" ? max : 0n;
     const parentSeq = label === "parent end" ? max : reuse ? 2n : 1n;
-    const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
-    svm.addProgram(clearing, elf);
-    for (const actor of [payer, owner, delegate])
-      fundLocalWallet(svm, actor.address, lamports(500000000n));
-    const clock = svm.getClock();
-    clock.slot = now;
-    clock.unixTimestamp = now;
-    svm.setClock(clock);
+    function bank(binary: Buffer) {
+      const vm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
+      vm.addProgram(clearing, binary);
+      for (const actor of [payer, owner, delegate])
+        fundLocalWallet(vm, actor.address, lamports(500000000n));
+      const clock = vm.getClock();
+      clock.slot = now;
+      clock.unixTimestamp = now;
+      vm.setClock(clock);
+      return vm;
+    }
+    const svm = bank(elf);
+    const lean = candidate && bank(candidate);
+    if (lean) assert.equal(svm.latestBlockhash(), lean.latestBlockhash());
     function put(address: Address, contents: ArrayLike<number>) {
       const data = Uint8Array.from(contents),
         space = BigInt(data.length);
-      svm.setAccount({
-        address,
-        programAddress: clearing,
-        data,
-        space,
-        executable: false,
-        lamports: lamports(svm.minimumBalanceForRentExemption(space)),
-      });
+      for (const vm of lean ? [svm, lean] : [svm])
+        vm.setAccount({
+          address,
+          programAddress: clearing,
+          data,
+          space,
+          executable: false,
+          lamports: lamports(svm.minimumBalanceForRentExemption(space)),
+        });
     }
     const rates = { initialBps: 1000, maintenanceBps: 500 };
     put(
@@ -626,10 +634,10 @@ for (const packed of [false, true]) {
         numReadonlySignerAccounts: ro,
         numReadonlyNonSignerAccounts: rest,
       } = msg.header;
-      function images() {
+      function images(vm: LiteSVM) {
         return Array.from(indices, (i) => {
           const k = keys[i],
-            q = svm.getAccount(k);
+            q = vm.getAccount(k);
           return {
             key: encode(bytes(k)),
             owner: encode(bytes(q.exists ? q.programAddress : zero)),
@@ -641,7 +649,18 @@ for (const packed of [false, true]) {
           };
         });
       }
-      const before = images();
+      const before = images(svm);
+      const context = [packed ? "packed" : "individual", label, round].join(
+        " ",
+      );
+      if (lean) {
+        assert.deepEqual(images(lean), before, context + " pre-state");
+        assert.deepEqual(
+          lean.getAccount(payer.address),
+          svm.getAccount(payer.address),
+          context + " payer",
+        );
+      }
       // Supply the address service from the actual stored ID for an individual
       // order. A packed creation uses the ID in the instruction instead.
       const [address, addressBump] = await pda(
@@ -659,7 +678,47 @@ for (const packed of [false, true]) {
         .logs()
         .filter((l) => l.startsWith("Program data: "))
         .map((l) => l.slice(14));
-      const post = images();
+      const post = images(svm);
+      let leanCu: number | undefined;
+      if (lean) {
+        const observed = lean.sendTransaction(
+          getTransactionDecoder().decode(wire),
+        );
+        const refused = observed instanceof FailedTransactionMetadata;
+        const outcome = refused ? observed.meta() : observed;
+        const reason = refused ? svmInstructionError(observed) : null;
+        assert.deepEqual(
+          reason,
+          error,
+          context + " result " + JSON.stringify({ reason, error }),
+        );
+        assert.equal(refused, failed, context + " status");
+        assert.deepEqual(
+          outcome
+            .logs()
+            .filter((l) => l.startsWith("Program data: "))
+            .map((l) => l.slice(14)),
+          events,
+          context + " events",
+        );
+        assert(
+          outcome.logs().includes("Program " + clearing + " invoke [1]"),
+          context,
+        );
+        assert.equal(outcome.innerInstructions().flat().length, 0, context);
+        assert.equal(outcome.returnData().data().length, 0, context);
+        assert.deepEqual(
+          lean.getAccount(payer.address),
+          svm.getAccount(payer.address),
+          context + " payer",
+        );
+        const actual = images(lean);
+        for (const [i, expected] of post.entries()) {
+          assert.deepEqual(actual[i], expected, context + " account " + i);
+        }
+        leanCu = Number(outcome.computeUnitsConsumed());
+        assert(leanCu > 0 && leanCu <= 1400000);
+      }
       assert.equal(meta.innerInstructions().flat().length, 0);
       assert.equal(meta.returnData().data().length, 0);
       assert(meta.logs().includes("Program " + clearing + " invoke [1]"));
@@ -693,6 +752,7 @@ for (const packed of [false, true]) {
           wire: wire.length,
           keys: keys.length,
           cu,
+          leanCu,
         }),
       );
     }

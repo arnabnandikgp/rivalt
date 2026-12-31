@@ -3,7 +3,7 @@ import PlaceStore
 namespace Program.PlaceRow
 open LeanSVM
 
-@[noinline] def save (p ix margin financial signer id gen revision risk : Ptr)
+@[inline] def save (p ix margin financial signer id gen revision risk : Ptr)
     (bump : UInt8) (packed : Bool) : SolanaM Unit := do
   if packed then memset p 0 390
   PlaceStore.place p ix margin financial signer id gen revision risk bump

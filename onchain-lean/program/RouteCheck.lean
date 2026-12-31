@@ -44,7 +44,7 @@ open LeanSVM
   SolanaM.require (slot < expires && Fund.signedLess now stop && Fund.signedLess now due &&
     now < 0x8000000000000000 && Fund.fresh seen published slot now 4000 600) 6025
 
-@[noinline] def verify (ix signing market signer ma record risk gen slot now : Ptr) :
+@[inline] def verify (ix signing market signer ma record risk gen slot now : Ptr) :
     SolanaM Unit := do
   domain ix signing market
   rights signer ma now

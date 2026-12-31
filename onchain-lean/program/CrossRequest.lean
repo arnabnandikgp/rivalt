@@ -6,7 +6,7 @@ by the caller. This stage does not grant funded admission or write state. -/
 namespace Program.CrossRequest
 open LeanSVM
 
-@[noinline] def check (ix len row maKey account derived signing listing actor ma rec risk st
+@[inline] def check (ix len row maKey account derived signing listing actor ma rec risk st
     slot now : Ptr) (bump : UInt8) : SolanaM Ptr := do
   let endArgs ← PlaceWire.decode ix len false
   let revision ← loadU64 endArgs 0

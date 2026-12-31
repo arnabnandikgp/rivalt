@@ -30,13 +30,13 @@ open LeanSVM
   storeU8 r 81 (if live == 0 then 0 else 2)
   memset (r+82) 0 26
 
-@[noinline] def book (ma r slot previous held total : Ptr)
+@[inline] def book (ma r slot previous held total : Ptr)
     (packed opening complete : Bool) : SolanaM Unit := do
   PlacementSlot.change slot previous held total packed opening
   PlaceExit.finish ma r packed complete
   if packed then record r slot else storeU64 ma 91 total
 
-@[noinline] def write (dst ix margin r signer id gen revision risk total : Ptr)
+@[inline] def write (dst ix margin r signer id gen revision risk total : Ptr)
     (bump : UInt8) (packed : Bool) : SolanaM Unit := do
   let index := id &&& 15
   if packed then PlaceRow.mark dst index true

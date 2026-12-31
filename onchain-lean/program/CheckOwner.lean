@@ -753,7 +753,10 @@ run_cmd do
             `PlacementBooked,
             `PlacementDestination,`PlacementPersisted,`PlacementCost,
             `PlacementCostBound,`PlacementCostModel,`PlacementCostCash,
-            `PlacementCostDecision,`PlacementCostWire].contains mod do continue
+            `PlacementCostDecision,`PlacementCostWire,
+            `PlacementHeaders,`PlacementAddresses,`PlacementOutput,
+            `PlacementFlat,`PlacementLocal,`PlacementOutputBounds,
+            `PlacementOutputEq].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4445,5 +4448,8 @@ run_cmd do
       ``Program.PlacementCostCash.test,``Program.PlacementCostCash.run,
       ``Program.PlacementCostCash.measured,``Program.PlacementCostDecision.guard,
       ``Program.PlacementCostDecision.load,``Program.PlacementCostDecision.decision,
-      ``Program.PlacementCostWire.run,``Program.PlacementCostWire.accepted] do
+      ``Program.PlacementCostWire.run,``Program.PlacementCostWire.accepted,
+      ``Program.PlacementOutputBounds.cleared,``Program.PlacementOutputBounds.reads,
+      ``Program.PlacementOutputBounds.positions,``Program.PlacementOutputEq.afterMark,
+      ``Program.PlacementOutputEq.same] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

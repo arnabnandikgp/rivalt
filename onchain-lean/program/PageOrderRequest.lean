@@ -13,7 +13,7 @@ open LeanSVM
     PackedWitness.creation ma (← loadU64 endArgs 8) first n key pid used
   else return used
 
-@[noinline] def header (page margin position account derived : Ptr) (bump : UInt8) :
+@[inline] def header (page margin position account derived : Ptr) (bump : UInt8) :
     SolanaM Unit := do
   SolanaM.require ((← loadU64 page 0) == 0xcb1bdbbd451a106e) 6004
   SolanaM.require ((← loadU8 page 8) == 1 && (← loadU8 page 9) == bump &&
@@ -35,7 +35,7 @@ open LeanSVM
     return reserved
   else PlaceReplace.available tail rev gen reserved
 
-@[noinline] def check (ix len page maKey posKey ip account derived signing listing actor ma rec
+@[inline] def check (ix len page maKey posKey ip account derived signing listing actor ma rec
     risk st slot now : Ptr) (bump : UInt8) : SolanaM Ptr := do
   let endArgs ← PlaceWire.decode ix len true
   let rev ← loadU64 endArgs 0

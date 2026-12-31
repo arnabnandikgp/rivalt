@@ -14,7 +14,7 @@ open LeanSVM
   SolanaM.require (n <= 3) 6004
   return row + 201 + n.toUInt64*44
 
-@[noinline] def load (row margin account derived : Ptr) (bump : UInt8) : SolanaM Ptr := do
+@[inline] def load (row margin account derived : Ptr) (bump : UInt8) : SolanaM Ptr := do
   let tail ← fields row
   requireKeyEq (row+10) margin 6025
   SolanaM.require ((← loadU8 row 8) == 7 && (← loadU8 row 9) == bump) 6025

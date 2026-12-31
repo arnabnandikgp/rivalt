@@ -51,7 +51,7 @@ decreasing_by
 
 /-- Shared read-only placement checks, conditional on authentication and
 admission of the risk snapshot. The caller supplies a position reader. -/
-def check (p a b x m r d slot now : Ptr) (packed : Bool) (lookup : SolanaM Ptr) :
+@[inline] def check (p a b x m r d slot now : Ptr) (packed : Bool) (lookup : SolanaM Ptr) :
     SolanaM Unit := do
   ready m packed
   PlaceWire.conditions p

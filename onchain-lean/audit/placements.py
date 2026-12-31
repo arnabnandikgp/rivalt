@@ -1,4 +1,6 @@
-"""Compare signed Rust fixtures with a flat reference and the Lean row writer."""
+"""Compare signed Rust with a flat reference, host Lean and optional direct LiteSVM replay."""
+import argparse
+from hashlib import sha256
 from base64 import b64decode, b64encode
 from collections import Counter
 import json
@@ -145,13 +147,44 @@ def check_histories(banks):
     print(len(selected), "signed histories reconciled through both pages")
 
 
-def main(rust):
-    result = subprocess.run(["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust],
+def paired(banks, cases):
+    names = {False: "place_resting_order", True: "place_packed_order"}
+    peaks = ["instruction\tcommits\trefusals\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]
+    detail = ["instruction\tcase\tround\tresult\tlean_cu\trust_cu\tbytes\tkeys"]
+    for packed, name in names.items():
+        subset = [b for b in banks if b["packed"] == packed]
+        commits = sum(b["error"] is None for b in subset)
+        for b in subset:
+            err = b["error"]["Custom"] if b["error"] else 0
+            if err == 6099 or not 0 < b["leanCu"] <= 1400000:
+                raise ValueError(f"outside flat comparison {name} {b['label']}")
+            detail.append("\t".join(map(str, [name, b["label"], b["round"], err, b["leanCu"],
+                                              b["cu"], b["wire"], b["keys"]])))
+        maxima = [max(b[key] for b in subset) for key in ("leanCu", "cu", "wire", "keys")]
+        peaks.append("\t".join(map(str, [name, commits, len(subset)-commits, *maxima])))
+    if peaks != (HERE / "flat-cases.tsv").read_text().splitlines():
+        raise ValueError(f"changed flat comparison {peaks}")
+    if cases:
+        cases.write_text("\n".join(detail)+"\n")
+    print("Paired direct flat LiteSVM subset")
+    print("\n".join(peaks))
+
+
+def main(rust, elf, cases):
+    command = ["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust]
+    if elf:
+        digest = sha256(elf.read_bytes()).hexdigest()
+        if (HERE / "flat-direct.sha256").read_text().split() != [digest, "flat-direct.so"]:
+            raise ValueError("unexpected flat comparison program")
+        command.append(str(elf))
+    result = subprocess.run(command,
                             cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
     counts = Counter()
     records, resources, exits = [], [], []
     locations = set()
     banks = [json.loads(line) for line in result.stdout.splitlines()]
+    if elf:
+        paired(banks, cases)
     check_histories(banks)
     check_selection([tx for tx in banks if tx["packed"]])
     check_positions(banks, snapshot_error)
@@ -219,4 +252,11 @@ def main(rust):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("rust")
+    parser.add_argument("elf", nargs="?", type=Path)
+    parser.add_argument("--cases", type=Path)
+    args = parser.parse_args()
+    if args.cases and not args.elf:
+        parser.error("--cases requires a comparison ELF")
+    main(args.rust, args.elf, args.cases)

@@ -31,7 +31,7 @@ open LeanSVM
   storeU64 p 48 fee
   storeU8 p 56 1
 
-@[noinline] def place (p ix margin financial signer id gen revision risk : Ptr)
+@[inline] def place (p ix margin financial signer id gen revision risk : Ptr)
     (bump : UInt8) : SolanaM Unit := do
   let count := (← loadU32 ix 140).toUInt64
   let qty ← loadU64 ix 68
