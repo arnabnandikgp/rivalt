@@ -774,7 +774,11 @@ run_cmd do
             `PlacementWireStart,`PlacementWireQuote,`PlacementWireResult,
             `PlacementWireImage,`PlacementWireReceipt,
             `PlacementDeparture,`DepartureEvent,`DepartureRoute,
-            `DepartureReceipt].contains mod do continue
+            `DepartureReceipt,
+            `PlacementInsert,`PlacementMarkets,`PlacementMarketDraft,
+            `PlacementMarketGate,`PlacementMarketRead,`PlacementMarketQuote,
+            `PlacementMarketMove,`PlacementMarketShift,`PlacementMarketInit,
+            `PlacementMarketInsert,`PlacementMarketOrder].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4529,5 +4533,18 @@ run_cmd do
       ``Program.PlacementExposure.Reads.above,
       ``Program.DepartureEvent.emit,``Program.DepartureRoute.route,
       ``Program.DepartureRoute.absent,``Program.DepartureRoute.emit,
-      ``Program.DepartureReceipt.decision,``Program.DepartureReceipt.receipt] do
+      ``Program.DepartureReceipt.decision,``Program.DepartureReceipt.receipt,
+      ``Program.PlacementMarketDraft.preserved,``Program.PlacementMarketDraft.run,
+      ``Program.PlacementMarketGate.run,``Program.PlacementMarketRead.run,
+      ``Program.PlacementMarketQuote.decode,``Program.PlacementMarketQuote.run,
+      ``Program.PlacementMarketQuote.refused,``Program.PlacementMarketQuote.approved,
+      ``Program.PlacementMarketMove.Room.pos,``Program.PlacementMarketMove.Room.address,
+      ``Program.PlacementMarketMove.Room.span,``Program.PlacementMarketMove.memory,
+      ``Program.PlacementMarketMove.earlier,``Program.PlacementMarketShift.unchanged,
+      ``Program.PlacementMarketShift.extend,``Program.PlacementMarketShift.run,
+      ``Program.PlacementMarketInit.first,``Program.PlacementMarketInit.tail,
+      ``Program.PlacementMarketInsert.full,``Program.PlacementMarketInsert.run,
+      ``Program.PlacementMarketOrder.boundary,``Program.PlacementMarketOrder.unique,
+      ``Program.PlacementMarketOrder.insert,``Program.PlacementMarketOrder.capacity,
+      ``Program.PlacementRecord.erase] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

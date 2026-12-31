@@ -36,7 +36,7 @@ theorem check (im : BytesAt s p msg) (size : len.toNat = msg.length)
     (result : KeyAt s aux address) :
     CrossRequest.check p len q k dest aux a b x m r d u slot now bump s = .ok out t ↔
     Request rt msg signing market ma rec risk st row actor slot now out ∧ t = s := by
-  rw [CrossRequest.check,bind_ok_iff]
+  rw [CrossRequest.check,CrossRequest.checkWith,bind_ok_iff]
   simp only [PlaceDecode.complete im size]
   have load (v : SvmState) (ptr : Ptr) :=
     IndividualIdentity.load (t := v) (out := ptr) rt order ol name account find result

@@ -2,9 +2,10 @@ import PlacementGate
 import PlacementDeparture
 import PlacementAddresses
 import PlacementOutput
+import PlacementMarkets
 
 /-! Narrow local path used to compare executable placement stages on
-a single market, with the flat quote, full preview or tick departure.
+the flat quote, full preview, tick departure or a cross portfolio.
 Code 6099 denotes a state outside this projection.
 It must never be counted as a corresponding Rust refusal. -/
 namespace Program.PlacementFlat
@@ -111,5 +112,35 @@ open LeanSVM
   if !indexed then PlacementAddresses.isolatedRecord layout r
   post active indexed ctx ma r ip dst ix endArgs actor margin snap prior true
     (PlacementExtras.complete n (used ||| (1 <<< i)))
+
+@[inline] def portfolio (domain first ix len dst key margin signing listing actor ma r snap st clock n pid : Ptr) :
+    SolanaM Unit := do
+  let endArgs ← PlaceWire.decode ix len false
+  let derived ← stackAlloc 40
+  let bump ← PlacementAddresses.legacy derived pid margin (dst+42)
+  let ctx ← stackAlloc 256
+  PlacementMarkets.setup ctx domain pid first n clock
+  let height ← loadU64 clock 0
+  let now ← loadU64 clock 32
+  let prior ← CrossRequest.checkWith ix len dst margin key derived signing listing actor ma r snap height now bump (do
+    TradeSnapshot.verify st snap height now
+    PlacementMarkets.prepare ctx ma margin r listing)
+  let used ← loadU64 ctx 32
+  let slot ← inputAddr (PlacementInsert.ptr ma (← loadU64 ctx 80)) 96
+  let cash ← loadU64 ma 83
+  let aggregate ← loadU64 ma 91
+  let total ← PlacementMarkets.price ctx slot ix snap cash prior
+  let rev ← loadU64 endArgs 0
+  let id ← loadU64 dst 42
+  let gen ← loadU64 ix 108
+  let bump ← loadU8 dst 9
+  let m ← loadU32 dst 197
+  let opening := (← loadU8 (dst+201+44*m.toUInt64) 56) == 0
+  SolanaM.require (rev != 0xffffffffffffffff) 6025
+  SolanaM.require (prior <= aggregate) 6013
+  let held := total-prior
+  let risk := held-(← loadU64 ix 84)
+  PlacementPosting.book ma r slot (aggregate-prior) held total false opening (PlacementExtras.complete n used)
+  PlacementOutput.write dst ix margin r actor id gen (rev+1) risk total bump false
 
 end Program.PlacementFlat

@@ -1,11 +1,11 @@
 import PlacementFlat
 
 /-! Contract-test entry only. The harness supplies invocation height.
-See F074. All three entries assume a single market. -/
+See F074. The portfolio entry resolves sibling witnesses. -/
 namespace Program.PlacementLocal
 open LeanSVM
 
-@[inline] def family (active indexed : Bool) (input height : Ptr) : SolanaM Unit := do
+@[inline] def family (active indexed multi : Bool) (input height : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
   SolanaM.require (count >= 10) Err.notEnoughAccountKeys
   SolanaM.require (count <= 74) 6011
@@ -32,21 +32,30 @@ open LeanSVM
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) (AccountView.dataPtr layout) clock
       first (count-10) pid
+  else if multi then
+    PlacementFlat.portfolio domain first ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
+      (AccountView.keyPtr ma) (AccountView.dataPtr signing) (AccountView.dataPtr market)
+      (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
+      (AccountView.dataPtr risk) (AccountView.dataPtr state) clock (count-10) pid
   else
     PlacementFlat.individual active ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
       (AccountView.keyPtr ma) (AccountView.dataPtr signing) (AccountView.dataPtr market)
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) clock (count-10) pid
 
-@[noinline] def run (input height : Ptr) : SolanaM Unit := family false false input height
+@[noinline] def run (input height : Ptr) : SolanaM Unit := family false false false input height
 
-@[noinline] def preview (input height : Ptr) : SolanaM Unit := family true false input height
+@[noinline] def preview (input height : Ptr) : SolanaM Unit := family true false false input height
 
-@[noinline] def movement (input height : Ptr) : SolanaM Unit := family true true input height
+@[noinline] def movement (input height : Ptr) : SolanaM Unit := family true true false input height
 
 def indexed (input : Ptr) : SolanaM Unit := movement input 1
 
 def active (input : Ptr) : SolanaM Unit := preview input 1
+
+@[noinline] def allMarkets (input height : Ptr) : SolanaM Unit := family true true true input height
+
+def portfolio (input : Ptr) : SolanaM Unit := allMarkets input 1
 
 def direct (input : Ptr) : SolanaM Unit := run input 1
 

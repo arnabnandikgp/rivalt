@@ -1,4 +1,4 @@
-/** Signed, single-market placement controls on the pinned local unified program.
+/** Signed placement controls on the pinned local unified program.
  * These are inputs and Rust observations for a separate reference comparison.
  */
 import { createHash } from "node:crypto";
@@ -21,6 +21,12 @@ import { signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
 import { indexedCases, indexedPlacement } from "./lean-placement-ticks.js";
+
+import {
+  marketCases,
+  marketFixture,
+  targetMarket,
+} from "./lean-placement-markets.js";
 
 const clearing = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
 
@@ -47,7 +53,9 @@ const pad = (data: ArrayLike<number>, n: number) => {
   out.set(data);
   return out;
 };
-const marketId = Uint8Array.of(3, 0, 0, 0);
+const portfolio = process.argv[4] === "portfolio";
+const target = portfolio ? targetMarket : 3;
+const marketId = Uint8Array.of(target, 0, 0, 0);
 const [domain, db] = await pda("domain", Uint8Array.of(0, 0));
 const [market, mb] = await pda("market", marketId);
 const [layout, lb] = await pda("risk_layout", marketId);
@@ -231,11 +239,14 @@ for (const packed of [false, true]) {
   const financial = packed ? position : margin;
   const [record, eb] = await pda("exec", bytes(financial));
   if (indexed && !packed) continue;
-  for (const label of indexed
-    ? indexedCases
-    : active
-      ? scenarios.keys()
-      : cases) {
+  if (portfolio && packed) continue;
+  for (const label of portfolio
+    ? marketCases
+    : indexed
+      ? indexedCases
+      : active
+        ? scenarios.keys()
+        : cases) {
     const scenario = scenarios.get(label);
     if (
       !packed &&
@@ -253,19 +264,24 @@ for (const packed of [false, true]) {
       label,
     );
     const signer = delegated ? delegate : owner;
-    const cash = scenario
-      ? (scenario.cash ?? 100n)
-      : fillPages
-        ? 500n
-        : label === "siblings short"
-          ? 31n
-          : label === "unfunded"
-            ? 0n
-            : label === "exact cash"
-              ? 11n
-              : label === "cash minus one"
-                ? 10n
-                : 100n;
+    const book = portfolio
+      ? await marketFixture(label, domain, delegate.address, now)
+      : undefined;
+    const cash = book
+      ? book.cash
+      : scenario
+        ? (scenario.cash ?? 100n)
+        : fillPages
+          ? 500n
+          : label === "siblings short"
+            ? 31n
+            : label === "unfunded"
+              ? 0n
+              : label === "exact cash"
+                ? 11n
+                : label === "cash minus one"
+                  ? 10n
+                  : 100n;
     const departure = indexed ? await indexedPlacement(label, cash) : undefined;
     const sequence =
         label === "counter end" || departure?.kind === "sequence end"
@@ -322,7 +338,7 @@ for (const packed of [false, true]) {
         vault: third.address,
         vaultBump: 1,
         signerBump: 2,
-        nextMarket: 4,
+        nextMarket: portfolio ? 64 : 4,
       }),
     );
     put(
@@ -331,7 +347,7 @@ for (const packed of [false, true]) {
         version: 7,
         bump: mb,
         domain,
-        id: 3,
+        id: target,
         crossEligible: 1,
         riskFeed: delegate.address,
         ...rates,
@@ -343,7 +359,7 @@ for (const packed of [false, true]) {
         version: 7,
         bump: lb,
         domain,
-        market: 3,
+        market: target,
         tickWidth: 1000000n,
         shards: 1,
         cohortBaseCap: 500n,
@@ -363,7 +379,7 @@ for (const packed of [false, true]) {
         profile: 1,
         domain,
         market,
-        marketId: 3,
+        marketId: target,
         source: delegate.address,
         sourceSequence: 3n,
         publishSlot:
@@ -395,7 +411,7 @@ for (const packed of [false, true]) {
     );
 
     const slot = {
-      market: 3,
+      market: target,
       q: 0n,
       basis: 0n,
       checkpoint: 0n,
@@ -418,7 +434,7 @@ for (const packed of [false, true]) {
       homeShard: 0,
       closed: 0,
       cash: packed ? 0n : cash,
-      reserved: 0n,
+      reserved: book?.held ?? 0n,
       children: packed ? 1 : 0,
       sequence: parentSeq,
       delegate: delegated ? delegate.address : zero,
@@ -426,9 +442,10 @@ for (const packed of [false, true]) {
         ? now + (label === "expired grant" ? 0n : 10n)
         : 0n,
       delegateFlags: delegated ? (label === "no trade" ? 2 : 1) : 0,
-      slots: [],
+      slots: book?.slots ?? [],
       liquidationSession: label === "session" ? 1n : 0n,
     };
+    if (book) for (const [key, image] of book.inputs) put(key, image);
     put(margin, pad(c.getMarginEncoder().encode(parent), 1698));
     const rec = {
       version: 7,
@@ -436,7 +453,7 @@ for (const packed of [false, true]) {
       financial,
       domain,
       cross: mode,
-      market: packed ? 3 : 0,
+      market: packed ? target : 0,
       shard: 0,
       indexed: 0,
       side: 0,
@@ -618,7 +635,7 @@ for (const packed of [false, true]) {
         genesis: label === "wrong genesis" ? new Uint8Array(32) : genesis,
         schema: label === "wrong schema" ? 6 : 7,
         signatureVersion: label === "wrong version" ? 6 : 7,
-        market: label === "wrong market" ? 4 : 3,
+        market: label === "wrong market" ? 4 : target,
         buy: label !== "sell above",
         quantity:
           round === 1
@@ -689,6 +706,12 @@ for (const packed of [false, true]) {
         route.buy = departure.fields.q > 0n;
         if (departure.kind === "short cash") route.maxFee = 101n;
       }
+      if (book) {
+        terms.reduceOnly = label === "restricted reduction";
+        route.buy =
+          terms.reduceOnly ||
+          (book.slots.find((x) => x.market === target)?.q ?? 0n) >= 0n;
+      }
       const args = {
         signer,
         domain,
@@ -703,8 +726,12 @@ for (const packed of [false, true]) {
         terms,
         route,
         revision: label === "stale revision" ? 2n : creating ? 0n : 1n,
-        readonlyWitnesses:
-          label === "extra" || departure?.kind === "extra witness"
+        readonlyWitnesses: book
+          ? [
+              ...book.witnesses,
+              ...(label === "extra witness" ? [third.address] : []),
+            ]
+          : label === "extra" || departure?.kind === "extra witness"
             ? packed
               ? [legacy, third.address]
               : [third.address]

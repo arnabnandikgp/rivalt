@@ -10,10 +10,43 @@ import subprocess
 from placements import HERE, ROOT, exposures, placement, price
 
 
-def cases(rust, elf, output):
+def market_coverage(banks):
+    def markets(bank):
+        ma = b64decode(bank[7]["data"])
+        count = int.from_bytes(ma[150:154], "little")
+        return [int.from_bytes(ma[154+i*96:158+i*96], "little") for i in range(count)]
+
+    coverage, widths = set(), set()
+    refusals = {}
+    for tx in banks:
+        label = tx["label"]
+        if tx["packed"] or int.from_bytes(b64decode(tx["ix"])[63:67], "little") != 19:
+            raise ValueError("expected an individual order in market 19")
+        if tx["error"]:
+            refusals[label] = tx["error"]["Custom"]
+            continue
+        old, new = markets(tx["before"]), markets(tx["post"])
+        if new != sorted(set(old) | {19}):
+            raise ValueError((label, old, new))
+        widths.add(len(new))
+        if len(new) == 16:
+            coverage.add((19 in old, new.index(19)))
+    if widths != set(range(2, 17)) or coverage != {(was, i) for was in (True, False) for i in range(16)}:
+        raise ValueError("missing portfolio sizes or insertion ordinals")
+    expected = {"capacity": 6011, "capacity missing risk": 6027, "capacity stale": 6018,
+                "missing risk": 6027, "missing state": 6027, "stale": 6018, "extra witness": 6028}
+    expected.update(dict.fromkeys(("restricted sibling", "restricted claim", "restricted hold",
+                                   "restricted order", "fee short", "sibling loss", "credit",
+                                   "aggregate boundary"), 6012))
+    if refusals != expected:
+        raise ValueError(("changed portfolio refusals", refusals))
+
+
+def cases(rust, elf, output, portfolio):
+    program = "portfolio" if portfolio else "indexed"
     digest = sha256(elf.read_bytes()).hexdigest()
-    if (HERE / "indexed.sha256").read_text().split() != [digest, "indexed.so"]:
-        raise ValueError("unexpected indexed comparison program")
+    if (HERE / f"{program}.sha256").read_text().split() != [digest, f"{program}.so"]:
+        raise ValueError(f"unexpected {program} comparison program")
     command = ["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust, str(elf)]
     def run(*args):
         result = subprocess.run([*command, *args], cwd=ROOT, stdout=subprocess.PIPE,
@@ -29,13 +62,20 @@ def cases(rust, elf, output):
     stats = ["profile\tinstruction\tcommits\trefusals\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]
     expected, offsets = {}, set()
     errors = Counter()
-    for label, banks in (("flat", old), ("active", active), ("indexed", indexed)):
+    groups = [("flat", old), ("active", active), ("indexed", indexed)]
+    if portfolio:
+        cross = run("portfolio")
+        if len(cross) != 64 or len({t["label"] for t in cross}) != 64:
+            raise ValueError("incomplete portfolio fixtures")
+        market_coverage(cross)
+        groups.append(("portfolio", cross))
+    for label, banks in groups:
         for packed in (False, True):
             name = "place_packed_order" if packed else "place_resting_order"
             group = [tx for tx in banks if tx["packed"] == packed]
-            if label == "indexed" and not packed:
+            if (label == "indexed" and not packed) or (label == "portfolio" and packed):
                 if group:
-                    raise ValueError("unified indexed orders must be packed")
+                    raise ValueError(f"incorrect order type for {label}")
                 continue
             commits = 0
             for tx in group:
@@ -75,8 +115,8 @@ def cases(rust, elf, output):
         raise ValueError("indexed host quote differs")
     print("Indexed placement replay, 128 side and offset pairs", dict(errors))
     print("\n".join(stats))
-    if stats != (HERE / "indexed-cases.tsv").read_text().splitlines():
-        raise ValueError("indexed resources changed")
+    if stats != (HERE / f"{program}-cases.tsv").read_text().splitlines():
+        raise ValueError(f"{program} resources changed")
     if output:
         output.write_text("\n".join(details)+"\n")
 
@@ -86,5 +126,6 @@ if __name__ == "__main__":
     parser.add_argument("rust")
     parser.add_argument("elf", type=Path)
     parser.add_argument("--cases", type=Path)
+    parser.add_argument("--portfolio", action="store_true")
     args = parser.parse_args()
-    cases(args.rust, args.elf, args.cases)
+    cases(args.rust, args.elf, args.cases, args.portfolio)
