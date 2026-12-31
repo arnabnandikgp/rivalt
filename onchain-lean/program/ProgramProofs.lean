@@ -234,3 +234,4 @@ import PlacementBankEntry
 import PlacementRawEntry
 import PlacementBankWitness
 import PlacementSeekComplete
+import PlacementPackedPass

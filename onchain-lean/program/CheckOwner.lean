@@ -792,7 +792,10 @@ run_cmd do
             `PlacementBankStep,`PlacementBankTail,`PlacementBankWitness,
             `PlacementSeekStep,`PlacementSeekFound,`PlacementSeekMask,
             `PlacementSeekCalls,`PlacementSeekWindow,`PlacementSeekSelect,
-            `PlacementSeekComplete].contains mod do continue
+            `PlacementSeekComplete,
+            `PlacementFindResult,`PlacementLegacyFind,`PlacementBranchStart,
+            `PlacementPackedTrailer,`PlacementPackedCheck,`PlacementPackedDecision,
+            `PlacementPackedEntry,`PlacementPackedPass].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4621,5 +4624,16 @@ run_cmd do
       ``Program.PlacementSeekWindow.window,``Program.PlacementSeekSelect.selected,
       ``Program.PlacementSeekSelect.risk,``Program.PlacementSeekSelect.tick,
       ``Program.PlacementSeekComplete.complete,``Program.PlacementSeekComplete.finish,
-      ``Program.PlacementSeekComplete.canonical] do
+      ``Program.PlacementSeekComplete.canonical,
+      ``Program.PlacementFindResult.returned,``Program.PlacementFindResult.missing,
+      ``Program.PlacementLegacyFind.setup,``Program.PlacementLegacyFind.run,
+      ``Program.PlacementLegacyFind.frame,``Program.PlacementLegacyFind.returned,
+      ``Program.PlacementLegacyFind.missing,``Program.PlacementBranchStart.decode,
+      ``Program.PlacementBranchStart.allocated,``Program.PlacementBranchStart.frame,
+      ``Program.PlacementPackedTrailer.read,``Program.PlacementPackedTrailer.trailer,
+      ``Program.PlacementPackedCheck.first,``Program.PlacementPackedCheck.replace,
+      ``Program.PlacementPackedCheck.missing,``Program.PlacementPackedCheck.found,
+      ``Program.PlacementPackedDecision.decision,``Program.PlacementPackedEntry.conditional,
+      ``Program.PlacementPackedEntry.parts,``Program.PlacementPackedEntry.split,
+      ``Program.PlacementPackedPass.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
