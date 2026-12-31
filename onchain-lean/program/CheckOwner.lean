@@ -800,7 +800,10 @@ run_cmd do
             `PlacementPageFind,`PlacementPositionRoute,`PlacementBufferFrame,
             `PlacementPositionPass,`PlacementPagePass,`PlacementContext,
             `PlacementContextView,`PlacementContextData,`PlacementContextGate,
-            `PlacementContextPass].contains mod do continue
+            `PlacementContextPass,
+            `PlacementRequestImage,`PlacementCallback,`PlacementRequestCheck,
+            `PlacementRequestRoute,`PlacementRequestTerms,`PlacementRequestPass,
+            `PlacementTickEntry,`PlacementTickPass,`PlacementTickWindow].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4657,5 +4660,15 @@ run_cmd do
       ``Program.PlacementContextView.witness,``Program.PlacementContextView.view,
       ``Program.PlacementContextData.bounds,``Program.PlacementContextData.preserve,
       ``Program.PlacementContextData.inputs,``Program.PlacementContextGate.reached,
-      ``Program.PlacementContextPass.accepted] do
+      ``Program.PlacementContextPass.accepted,
+      ``Program.PlacementRequestImage.reads,``Program.PlacementRequestImage.entry,
+      ``Program.PlacementCallback.checked,``Program.PlacementRequestCheck.check,
+      ``Program.PlacementRequestRoute.parts,``Program.PlacementRequestRoute.atClock,
+      ``Program.PlacementRequestRoute.accepted,``Program.PlacementRequestTerms.clock,
+      ``Program.PlacementRequestTerms.reservation,``Program.PlacementRequestTerms.identity,
+      ``Program.PlacementRequestPass.pass,``Program.PlacementRequestPass.accepted,
+      ``Program.PlacementTickEntry.parts,``Program.PlacementTickEntry.layoutCheck,
+      ``Program.PlacementTickEntry.leg,``Program.PlacementTickPass.valid,
+      ``Program.PlacementTickPass.decision,``Program.PlacementTickPass.retains,
+      ``Program.PlacementTickWindow.window,``Program.PlacementTickWindow.stable] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
