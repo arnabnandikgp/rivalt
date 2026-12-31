@@ -60,11 +60,13 @@ theorem missing (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l 
     (show storeU64 (ctx+240) 19 (s.readU64 (rec+100)) s = .ok () (saved s ctx rec) by rfl),
     CollectSequence.refused absent]
 
-theorem found (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l loc xs used k)
+theorem foundAt (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l loc xs used k)
     (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
-    (window : ∀ acc, GovernInput.Image (input (saved s ctx rec)) acc a → acc.toNat+4481 < 2^64)
+    (window : ∀ acc, TickVisit.Selected (saved s ctx rec) ctx xs a acc →
+      GovernInput.Image (input (saved s ctx rec)) acc a → acc.toNat+4481 < 2^64)
     (off : loc.offset < 64) (stack : 240 ≤ s.stackSp.toNat) (hi : ctx.toNat+432 ≤ 2^64) :
-    ∃ acc t, GovernInput.Image (input t) acc a ∧ View t ctx xs (k :: used) ∧
+    ∃ acc t, TickVisit.Selected (saved s ctx rec) ctx xs a acc ∧
+      GovernInput.Image (input t) acc a ∧ View t ctx xs (k :: used) ∧
       Effect (saved s ctx rec) t ctx 240 ∧
       ∀ u, TickPriorPage.loaded ctx rec (ctx+240) s = .ok () u ↔
         prior e r l loc xs a (signLot s (ctx+240)) (s.readU64 (rec+100)).toNat ∧
@@ -72,7 +74,7 @@ theorem found (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l lo
   let w := saved s ctx rec
   have lo : s.stackSp.toNat ≤ ctx.toNat := h.view.lo
   have sp : w.stackSp = s.stackSp := rfl
-  obtain ⟨acc,v,im,vw,eff,page⟩ := TickVisit.found h sel sz window
+  obtain ⟨acc,v,picked,im,vw,eff,page⟩ := TickVisit.foundAt h sel sz window
   have depth : v.stackSp.toNat+128 = s.stackSp.toNat := eff.level
   have vlow := vw.lo
   have vhigh := vw.hi
@@ -118,7 +120,7 @@ theorem found (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l lo
   have live : 0 < t.readU32 p ↔ 0 < (entry a loc.offset).count := by
     rw [UInt32.lt_iff_toNat_lt,num];rfl
   have quiet := CollectView.same fr ctx
-  refine ⟨acc,t,moved (quiet.above vlow vhigh) im,advance vw fr,chain eff quiet,?_⟩
+  refine ⟨acc,t,picked,moved (quiet.above vlow vhigh) im,advance vw fr,chain eff quiet,?_⟩
   intro u
   rw [TickPriorPage.cell,host h sel off]
   constructor
@@ -133,5 +135,17 @@ theorem found (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l lo
     rw [← signed] at valid
     exact ⟨d,v,p,t,(page d v).mpr ⟨hdr,rfl,rfl⟩,(check p t).mpr ⟨bit,valid,rfl,rfl⟩,
       agrees.mpr eq,live.mpr nz,last⟩
+
+theorem found (h : TickVisit.Inputs (saved s ctx rec) ctx rec (ctx+240) e r l loc xs used k)
+    (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
+    (window : ∀ acc, GovernInput.Image (input (saved s ctx rec)) acc a → acc.toNat+4481 < 2^64)
+    (off : loc.offset < 64) (stack : 240 ≤ s.stackSp.toNat) (hi : ctx.toNat+432 ≤ 2^64) :
+    ∃ acc t, GovernInput.Image (input t) acc a ∧ View t ctx xs (k :: used) ∧
+      Effect (saved s ctx rec) t ctx 240 ∧
+      ∀ u, TickPriorPage.loaded ctx rec (ctx+240) s = .ok () u ↔
+        prior e r l loc xs a (signLot s (ctx+240)) (s.readU64 (rec+100)).toNat ∧
+          u = t.writeU64 (ctx+416) (AccountView.dataPtr acc) := by
+  obtain ⟨acc,t,_,post⟩ := foundAt h sel sz (fun acc _ => window acc) off stack hi
+  exact ⟨acc,t,post⟩
 
 end Program.TickOldCell

@@ -807,7 +807,11 @@ run_cmd do
             `PlacementMemberSource,`PlacementMemberWidth,`PlacementMemberDecision,
             `PlacementTickFind,`PlacementTickPage,`PlacementTickCell,
             `PlacementMemberKeep,`PlacementTickVisit,`PlacementTickReceipt,
-            `PlacementBefore,`PlacementTickStable].contains mod do continue
+            `PlacementBefore,`PlacementTickStable,
+            `PlacementPageSlot,`PlacementPageDecision,`PlacementSite,
+            `PlacementSiteRecord,`PlacementSiteRuntime,`PlacementSiteRead,
+            `PlacementSitePass,`PlacementSiteBank,`PlacementSiteGate,
+            `PlacementPostingEntry].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4689,5 +4693,19 @@ run_cmd do
       ``Program.PlacementTickReceipt.visit,``Program.PlacementTickReceipt.passed,
       ``Program.PlacementBefore.frame,``Program.PlacementBefore.success,
       ``Program.PlacementTickStable.effect,``Program.PlacementTickStable.stable,
-      ``Program.PlacementTickStable.accepted] do
+      ``Program.PlacementTickStable.accepted,
+      ``Program.TickVisit.foundAt,``Program.TickOldCell.foundAt,
+      ``Program.PlacementPageSlot.selected,``Program.PlacementPageSlot.room,
+      ``Program.PlacementPageDecision.width,``Program.PlacementPageDecision.found,
+      ``Program.PlacementPageDecision.accepted,``Program.PlacementPageDecision.decision,
+      ``Program.PlacementSite.terms,``Program.PlacementSite.market,
+      ``Program.PlacementSite.live,``Program.PlacementSiteRecord.record,
+      ``Program.PlacementSiteRecord.indexedCase,``Program.PlacementSiteRuntime.key,
+      ``Program.PlacementSiteRuntime.bump,``Program.PlacementSiteRuntime.savedFrame,
+      ``Program.PlacementSiteRead.inputs,``Program.PlacementSiteRead.selected,
+      ``Program.PlacementSiteRead.decision,``Program.PlacementSitePass.accepted,
+      ``Program.PlacementSitePass.decision,``Program.PlacementSiteBank.receiver,
+      ``Program.PlacementSiteBank.bank,``Program.PlacementSiteGate.accepted,
+      ``Program.PlacementSiteGate.decision,``Program.PlacementPostingEntry.enter,
+      ``Program.PlacementPostingEntry.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

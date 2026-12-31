@@ -1989,3 +1989,13 @@ The tick condition is still a proof obligation. This stage does not prove member
 * [All three cases](program/PlacementBefore.lean) preserve the trace and all bytes above the 424-byte context. The lookup table initially contains the selected position and any legacy witness. A pending or flat position leaves the table unchanged. A live lookup adds the selected tick page key.
 
 This proof does not need a successful address response as a premise. A complete independent specification of tick membership still needs to bind the reached page address and cell to the recomputed site and the serialized records. Posting and the complete handler receipts remain open.
+
+### Packed placement tick membership
+
+[PlacementPostingEntry.accepted](program/PlacementPostingEntry.lean) connects the packed branch to the [tick preparation decision](program/PlacementSiteGate.lean). Given the serialized bank, the existing tail, clock and setup contracts, 1,888 bytes of source stack headroom and agreement on address responses, successful preparation is equivalent to the conditions on the position, layout, execution record and remaining accounts in `Admissible`. The post operation is still an explicit obligation in `Enter`.
+
+* [Recompute the site](program/PlacementSite.lean) from the position, funded amounts and layout width. The record must agree with the position category. A pending order requires both membership words to be zero. Flat and pending cases skip page lookup.
+* For a live position, check the [record](program/PlacementSiteRecord.lean) against the side, signed page, offset, membership marker and positive generation. The [address contract](program/PlacementSiteRuntime.lean) compares the optional result including the bump. A missing answer prevents this path from succeeding.
+* A [successful lookup](program/PlacementSiteRead.lean) requires a matching page and a valid cell for the signed quantity with positive count and the recorded generation. [The slot proof](program/PlacementPageSlot.lean) derives the pointer bound from the actual account cursor. The receipt ties the cached data pointer to that account and tracks the page key in the used-account table.
+
+These are source results through preparation. Proving the next steps still requires carrying the member and table across the reservation calculation and slot write, proving removal from the old page, checking completeness and counters, and establishing the final account bytes, ordered events and rollback. The signed evidence and the open handler count are unchanged.
