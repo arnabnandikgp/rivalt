@@ -231,3 +231,4 @@ import DepartureReceipt
 import PlacementMarketOrder
 import PlacementRefusal
 import PlacementBankEntry
+import PlacementRawEntry

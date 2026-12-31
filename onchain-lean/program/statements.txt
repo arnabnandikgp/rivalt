@@ -106654,3 +106654,156 @@ fun e s p xs len height packed =>
         xs.length ≤ 74 →
           (Venue.CashWire.byte (Program.PlacementBankInput.rows s p xs).ma 78 ≠ if packed = true then 0 else 1) →
             ∃ t, Program.PlacementEntry.run p 1 s = LeanSVM.SvmStep.err 6006 t ∧ Program.GovernInput.Frame s t 752
+@Program.PlacementRawHeader.seed : ∀ {s t : LeanSVM.SvmState} {q pid src : LeanSVM.Ptr} {name : UInt32},
+  88 ≤ s.stackSp.toNat →
+    Program.PlacementSeed.check name src q pid s = LeanSVM.SvmStep.ok () t → Program.GovernInput.Frame s t 88
+@Program.PlacementRawHeader.header : ∀ {s t : LeanSVM.SvmState} {q pid size tag : LeanSVM.Ptr},
+  Program.FirmPublish.header q pid size tag s = LeanSVM.SvmStep.ok () t →
+    Program.BankObserved.Checked s q pid size ∧ t = s
+@Program.PlacementRawHeader.signing : ∀ {s t : LeanSVM.SvmState} {q d pid : LeanSVM.Ptr},
+  88 ≤ s.stackSp.toNat →
+    Program.PlacementHeaders.signing d q pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s q pid 76 ∧ Program.GovernInput.Frame s t 88
+@Program.PlacementRawMarket.listing : ∀ {s t : LeanSVM.SvmState} {q d m pid : LeanSVM.Ptr},
+  176 ≤ s.stackSp.toNat →
+    Program.PlacementHeaders.listing d m q pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s m pid 83 ∧
+        (∃ u, Program.GovernInput.Frame s u 88 ∧ Program.BankObserved.Checked u q pid 51) ∧
+          Program.GovernInput.Frame s t 176
+@Program.PlacementRawMarket.snapshot : ∀ {s t : LeanSVM.SvmState} {q d m pid : LeanSVM.Ptr},
+  112 ≤ s.stackSp.toNat →
+    Program.PlacementHeaders.snapshot d m q pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s q pid 243 ∧ Program.GovernInput.Frame s t 112
+@Program.PlacementRawMarket.layout : ∀ {s t : LeanSVM.SvmState} {q d m pid : LeanSVM.Ptr},
+  96 ≤ s.stackSp.toNat →
+    Program.PlacementHeaders.layout d m q pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s q pid 64 ∧ Program.GovernInput.Frame s t 96
+@Program.PlacementRawFinancial.margin : ∀ {s t : LeanSVM.SvmState} {d m pid : LeanSVM.Ptr},
+  104 ≤ s.stackSp.toNat →
+    (Program.BankObserved.Checked s m pid 1698 → ∃ k, Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) k) →
+      Program.PlacementMargin.check d m pid s = LeanSVM.SvmStep.ok () t →
+        Program.BankObserved.Checked s m pid 1698 ∧ Program.GovernInput.Frame s t 104
+@Program.PlacementRawFinancial.execution : ∀ {s t : LeanSVM.SvmState} {q d m pid : LeanSVM.Ptr},
+  88 ≤ s.stackSp.toNat →
+    Program.PlacementExecutionRecord.check d m q pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s q pid 124 ∧ Program.GovernInput.Frame s t 88
+@Program.PlacementRawFinancial.financial : ∀ {s t : LeanSVM.SvmState} {q d m pid : LeanSVM.Ptr},
+  192 ≤ s.stackSp.toNat →
+    (Program.BankObserved.Checked s m pid 1698 → ∃ k, Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) k) →
+      Program.PlacementHeaders.financial d m q pid s = LeanSVM.SvmStep.ok () t →
+        Program.BankObserved.Checked s m pid 1698 ∧
+          (∃ v, Program.GovernInput.Frame s v 104 ∧ Program.BankObserved.Checked v q pid 124) ∧
+            Program.GovernInput.Frame s t 192
+structure Program.PlacementRawShape.Front (xs : List LeanSVM.Verify.SerializedAccSpec) (id : LeanSVM.Verify.Pubkey) :
+  Prop
+number of parameters: 2
+fields:
+  Program.PlacementRawShape.Front.actor : (Program.BankTable.descriptor xs 0).isDup = false
+  Program.PlacementRawShape.Front.dom : Program.BankObserved.Field xs 1 82 id
+  Program.PlacementRawShape.Front.sig : Program.BankObserved.Field xs 2 76 id
+  Program.PlacementRawShape.Front.market : Program.BankObserved.Field xs 3 83 id
+  Program.PlacementRawShape.Front.status : Program.BankObserved.Field xs 4 51 id
+constructor:
+  Program.PlacementRawShape.Front.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey}
+    (actor : (Program.BankTable.descriptor xs 0).isDup = false) (dom : Program.BankObserved.Field xs 1 82 id)
+    (sig : Program.BankObserved.Field xs 2 76 id) (market : Program.BankObserved.Field xs 3 83 id)
+    (status : Program.BankObserved.Field xs 4 51 id) : Program.PlacementRawShape.Front xs id
+structure Program.PlacementRawShape.Shape (xs : List LeanSVM.Verify.SerializedAccSpec) (id : LeanSVM.Verify.Pubkey) :
+  Prop
+number of parameters: 2
+parents:
+  Program.PlacementRawShape.Shape.toFront : Program.PlacementRawShape.Front xs id
+fields:
+  Program.PlacementRawShape.Front.actor : (Program.BankTable.descriptor xs 0).isDup = false
+  Program.PlacementRawShape.Front.dom : Program.BankObserved.Field xs 1 82 id
+  Program.PlacementRawShape.Front.sig : Program.BankObserved.Field xs 2 76 id
+  Program.PlacementRawShape.Front.market : Program.BankObserved.Field xs 3 83 id
+  Program.PlacementRawShape.Front.status : Program.BankObserved.Field xs 4 51 id
+  Program.PlacementRawShape.Shape.risk : Program.BankObserved.Field xs 5 243 id
+  Program.PlacementRawShape.Shape.layout : Program.BankObserved.Field xs 6 64 id
+  Program.PlacementRawShape.Shape.ma : Program.BankObserved.Field xs 7 1698 id
+  Program.PlacementRawShape.Shape.exec : Program.BankObserved.Field xs 8 124 id
+  Program.PlacementRawShape.Shape.order : (Program.BankTable.descriptor xs 9).isDup = false
+constructor:
+  Program.PlacementRawShape.Shape.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey}
+    (toFront : Program.PlacementRawShape.Front xs id) (risk : Program.BankObserved.Field xs 5 243 id)
+    (layout : Program.BankObserved.Field xs 6 64 id) (ma : Program.BankObserved.Field xs 7 1698 id)
+    (exec : Program.BankObserved.Field xs 8 124 id) (order : (Program.BankTable.descriptor xs 9).isDup = false) :
+    Program.PlacementRawShape.Shape xs id
+field notation resolution order:
+  Program.PlacementRawShape.Shape, Program.PlacementRawShape.Front
+@Program.PlacementRawShape.original : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey},
+  Program.PlacementRawShape.Shape xs id → ∀ (i : Nat), i < 10 → (Program.BankTable.descriptor xs i).isDup = false
+@Program.PlacementRawShape.first : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    752 ≤ s.stackSp.toNat →
+      10 ≤ xs.length →
+        Program.PlacementBank.listed (Program.PlacementBankInput.slots p xs len) s = LeanSVM.SvmStep.ok () t →
+          Program.PlacementRawShape.Front xs (Program.BankObserved.receiver s p xs len) ∧
+            Program.GovernInput.Frame s t 352
+@Program.PlacementRawShape.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    752 ≤ s.stackSp.toNat →
+      10 ≤ xs.length →
+        Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len) ∧
+            Program.GovernInput.Frame s t 752
+@Program.PlacementRawEntry.malformed : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    752 ≤ s.stackSp.toNat →
+      ¬Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len) →
+        Program.PlacementRefusal.Rejected s p height
+structure Program.PlacementRawEntry.Runtime (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementRawEntry.Runtime.bank : Program.BankObserved.Input s p xs len
+  Program.PlacementRawEntry.Runtime.space : 752 ≤ s.stackSp.toNat
+  Program.PlacementRawEntry.Runtime.receiverId : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.PlacementRawEntry.Runtime.passive : Program.PlacementRawShape.Shape xs
+        (Program.BankObserved.receiver s p xs len) →
+      ∀ (i : Nat), 1 ≤ i → i ≤ 8 → (Program.BankTable.descriptor xs i).isExecutable = 0
+  Program.PlacementRawEntry.Runtime.lookup : 10 ≤ xs.length →
+      Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len) →
+        Program.PlacementBank.Responses s (Program.PlacementBankInput.slots p xs len) e
+          (Program.PlacementBankInput.rows s p xs)
+constructor:
+  Program.PlacementRawEntry.Runtime.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    (bank : Program.BankObserved.Input s p xs len) (space : 752 ≤ s.stackSp.toNat)
+    (receiverId : Program.BankWire.program s p xs len = e.runtime.clearing)
+    (passive :
+      Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len) →
+        ∀ (i : Nat), 1 ≤ i → i ≤ 8 → (Program.BankTable.descriptor xs i).isExecutable = 0)
+    (lookup :
+      10 ≤ xs.length →
+        Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len) →
+          Program.PlacementBank.Responses s (Program.PlacementBankInput.slots p xs len) e
+            (Program.PlacementBankInput.rows s p xs)) :
+    Program.PlacementRawEntry.Runtime s p xs len e
+def Program.PlacementRawEntry.Required : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => 10 ≤ xs.length ∧ Program.PlacementRawShape.Shape xs (Program.BankObserved.receiver s p xs len)
+@Program.PlacementRawEntry.input : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementRawEntry.Required s p xs len → Program.PlacementBankInput.Input s p xs len e
+@Program.PlacementRawEntry.accepted : ∀ {s u : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    (Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () u ↔
+      Program.PlacementRawEntry.Required s p xs len ∧
+        ∃ b,
+          Program.PlacementBankEntry.Admit e s p xs len height b ∧
+            ∀ (t : LeanSVM.SvmState),
+              Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+                Program.GovernInput.Frame s t 752 ∧
+                  Program.PlacementRoute.commit p len xs b t = LeanSVM.SvmStep.ok () u)
+@Program.PlacementRawEntry.rejected : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    ¬(Program.PlacementRawEntry.Required s p xs len ∧ ∃ b, Program.PlacementBankEntry.Admit e s p xs len height b) →
+      Program.PlacementRefusal.Rejected s p height

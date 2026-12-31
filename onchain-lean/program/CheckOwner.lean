@@ -785,7 +785,9 @@ run_cmd do
             `PlacementRisk,`PlacementLayout,`PlacementMargin,
             `PlacementExecutionRecord,`PlacementFinancial,`PlacementBank,
             `PlacementBankListing,`PlacementBankCheck,`PlacementBankInput,
-            `PlacementBankEntry].contains mod do continue
+            `PlacementBankEntry,
+            `PlacementRawHeader,`PlacementRawMarket,`PlacementRawFinancial,
+            `PlacementRawShape,`PlacementRawEntry].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4584,5 +4586,13 @@ run_cmd do
       ``Program.PlacementBankInput.slot,``Program.PlacementBankInput.image,
       ``Program.PlacementBankInput.images,``Program.PlacementBankInput.fixed,
       ``Program.PlacementBankEntry.continued,``Program.PlacementBankEntry.accepted,
-      ``Program.PlacementBankEntry.rejected,``Program.PlacementBankEntry.mode] do
+      ``Program.PlacementBankEntry.rejected,``Program.PlacementBankEntry.mode,
+      ``Program.PlacementRawHeader.seed,``Program.PlacementRawHeader.header,
+      ``Program.PlacementRawHeader.signing,``Program.PlacementRawMarket.listing,
+      ``Program.PlacementRawMarket.snapshot,``Program.PlacementRawMarket.layout,
+      ``Program.PlacementRawFinancial.margin,``Program.PlacementRawFinancial.execution,
+      ``Program.PlacementRawFinancial.financial,``Program.PlacementRawShape.original,
+      ``Program.PlacementRawShape.first,``Program.PlacementRawShape.required,
+      ``Program.PlacementRawEntry.malformed,``Program.PlacementRawEntry.input,
+      ``Program.PlacementRawEntry.accepted,``Program.PlacementRawEntry.rejected] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
