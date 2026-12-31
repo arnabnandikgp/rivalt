@@ -763,7 +763,13 @@ run_cmd do
             `PlacementClaim,`PlacementDebit,`PlacementAdverse,
             `PlacementArea,`PlacementAppend,`PlacementAdjust,
             `PlacementComplete,`PlacementPortfolio,`PlacementExposure,
-            `PlacementSelected,`PlacementFold].contains mod do continue
+            `PlacementSelected,`PlacementFold,
+            `PlacementDivision,`PlacementWords,`PlacementPortion,
+            `PlacementPortionEq,`PlacementRealized,`PlacementClose,
+            `PlacementExecution,`PlacementCloseRun,`PlacementDraft,
+            `PlacementDraftSize,`PlacementDraftTrade,`PlacementDraftFund,
+            `PlacementDraftBounds,`PlacementDraftRead,`PlacementPositionResult,
+            `PlacementDraftCheck,`PlacementPreviewFold].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4484,5 +4490,25 @@ run_cmd do
       ``Program.PlacementExposure.Reads.input,``Program.PlacementExposure.Reads.move,
       ``Program.PlacementExposure.other,``Program.PlacementSelected.reorder,
       ``Program.PlacementSelected.prepare,``Program.PlacementSelected.run,
-      ``Program.PlacementFold.fold,``Program.PlacementFold.run] do
+      ``Program.PlacementFold.fold,``Program.PlacementFold.run,
+      ``Program.PlacementWords.parts,``Program.PlacementWords.run,
+      ``Program.PlacementWords.carry,``Program.PlacementPortion.upper,
+      ``Program.PlacementPortion.run,``Program.PlacementPortionEq.scaled,
+      ``Program.PlacementPortionEq.ceil,``Program.PlacementPortionEq.cost,
+      ``Program.PlacementRealized.execution,``Program.PlacementRealized.close,
+      ``Program.PlacementExecution.amount,``Program.PlacementExecution.crossing,
+      ``Program.PlacementExecution.minimum,``Program.PlacementCloseRun.basisBound,
+      ``Program.PlacementCloseRun.run,``Program.PlacementDraftSize.size,
+      ``Program.PlacementDraftSize.direction,``Program.PlacementDraftSize.result,
+      ``Program.PlacementDraftSize.checkpoint,``Program.PlacementDraftTrade.input,
+      ``Program.PlacementDraftTrade.basis,``Program.PlacementDraftTrade.scope,
+      ``Program.PlacementDraftTrade.run,``Program.PlacementDraftFund.run,
+      ``Program.PlacementDraftBounds.allocatedLimit,``Program.PlacementDraftBounds.trade,
+      ``Program.PlacementDraftBounds.fit,``Program.PlacementDraftRead.read,
+      ``Program.PlacementDraftRead.run,``Program.PlacementPositionResult.direct,
+      ``Program.PlacementPositionResult.earlier,``Program.PlacementPositionResult.last,
+      ``Program.PlacementPositionResult.wrap,``Program.PlacementPositionResult.all,
+      ``Program.PlacementDraftCheck.valid,``Program.PlacementDraftCheck.run,
+      ``Program.PlacementPreviewFold.transfer,``Program.PlacementPreviewFold.table,
+      ``Program.PlacementPreviewFold.run] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

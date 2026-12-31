@@ -13,7 +13,7 @@ import struct
 import subprocess
 import tempfile
 
-from portfolio_orders import compare_portfolios
+from portfolio_orders import compare_portfolios, compare_previews
 from route_inputs import compare_records, compare_routes
 
 HERE = Path(__file__).resolve().parent
@@ -253,6 +253,7 @@ def compare():
                         "-o", exe], cwd=ROOT, check=True)
         actual = output([exe], data)
         compare_prices(exe)
+        compare_previews(exe, output)
         compare_portfolios(exe, output)
         compare_routes(exe, output)
     lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",

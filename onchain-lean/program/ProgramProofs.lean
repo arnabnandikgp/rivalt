@@ -225,3 +225,4 @@ import PlacementBooked
 import PlacementCostWire
 import PlacementOutputEq
 import PlacementFold
+import PlacementPreviewFold

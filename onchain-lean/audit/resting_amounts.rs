@@ -60,7 +60,7 @@ fn price(line: &str) {
     }
 }
 
-fn portfolio(line: &str) {
+fn portfolio(line: &str, preview: bool) {
     use rivalt_v03_core::{
         intents::Placement, risk::Snapshot, routing::Participant, Position, PRICE_QUANTUM,
     };
@@ -113,6 +113,16 @@ fn portfolio(line: &str) {
         max_fee: word(fee),
         reduce_only: reduce == 1,
     };
+    if preview {
+        let (_, position, snapshot) = legs[usize::try_from(target).unwrap()];
+        match position.fill(signed_lots, order.limit_price, snapshot.index) {
+            Ok(p) => print!(
+                "{} {} {} {} {} ",
+                p.q, p.basis, p.trading, p.funding, p.checkpoint
+            ),
+            Err(_) => print!("invalid "),
+        }
+    }
     match order.reserve(trader, 1) {
         Ok((order, total)) => println!("{} {}", order.risk_atoms, total),
         Err(_) => println!("refuse"),
@@ -176,8 +186,8 @@ fn main() {
     let mode = std::env::args().nth(1);
     let placing = mode.as_deref() == Some("place");
     for line in io::stdin().lock().lines() {
-        if mode.as_deref() == Some("portfolio") {
-            portfolio(&line.unwrap());
+        if matches!(mode.as_deref(), Some("portfolio" | "preview")) {
+            portfolio(&line.unwrap(), mode.as_deref() == Some("preview"));
             continue;
         }
         if mode.as_deref() == Some("route") {

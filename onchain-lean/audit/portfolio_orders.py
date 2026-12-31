@@ -82,6 +82,72 @@ def samples():
             yield (1, 0, 0, -neg, 10**15, 1, 0, reduce, 15), [row]*16
 
 
+def close_cases():
+    # Whole and partial closes in both directions, including negative
+    # nonintegral basis per lot and a reversal through zero.
+    for sign in (-1, 1):
+        for n in (1, 3, 10**8):
+            for k in sorted({1, max(1, n-1), n, min(10**8, n+1)}):
+                for off in (0, 1, -1):
+                    q, qty = sign*n, -sign*k
+                    mark = 100*QUANTUM if n < 10**8 else 10**15-1
+                    basis = sign*(n*mark+off)*QUANTUM
+                    row = (q, basis, 123, -7, -q, mark, 11, 0)
+                    yield (10**15, 0, 3, qty, mark, 1, 0, int(k <= n), 0), [row]
+        # A one-quantum trade at a coefficient boundary.
+        for credit in (-(10**32), 10**32):
+            for off in (-1, 0, 1):
+                for funding in (False, True):
+                    row = (3*sign, sign*(3*UNIT+QUANTUM), 0 if funding else credit,
+                           credit if funding else 0, 0, QUANTUM, off, 1375)
+                    yield (100, 1, 0, -sign, QUANTUM+off, 1, 0, 1, 0), [row]
+        # Same direction, at and over the new position limit.
+        for n in (0, 1, 10**8-1, 10**8):
+            row = (sign*n, sign*n*UNIT, 0, 0, 0, QUANTUM, 0, 0)
+            yield (3, 0, 1, sign, QUANTUM, 1, 0, 0, 0), [row]
+    for n in (2, 8, 16):
+        rows = [(3, 3*UNIT+QUANTUM, 5, -9, 3, QUANTUM, -3, 1000)]*n
+        for i in (0, n-1):
+            for fee in (0, 1):
+                yield (1000, 0, 0, -2, QUANTUM, fee, 0, 0, i), rows
+
+
+def preview_reference(order, rows):
+    _, _, _, qty, price, _, _, _, target = order
+    q, basis, trade, funding, checkpoint, _, index, _ = rows[target]
+    after = q+qty
+    pending = funding+checkpoint-q*index
+    realized = 0
+    if q*qty < 0:
+        closed = min(abs(q), abs(qty))
+        proceeds = closed*price*(1 if q > 0 else -1)
+        realized = (proceeds-ceil(Fraction(basis*closed, abs(q)*QUANTUM)))*QUANTUM
+    cost = basis+qty*price*QUANTUM+realized
+    if abs(after) > 10**8 or max(abs(trade+realized), abs(pending)) > 10**32:
+        return "invalid refuse"
+    fields = (after, cost, trade+realized, pending, after*index)
+    return " ".join(map(str, fields))+" "+reference(order, rows)
+
+
+def compare_previews(exe, output):
+    cases = list(close_cases())
+    data = "".join(" ".join(str(x) for x in (*order, *(v for row in rows for v in row))) + "\n"
+                   for order, rows in cases)
+    rust = output([exe, "preview"], data)
+    lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                   HERE / "PortfolioOrders.lean", "preview"], data)
+    counts = Counter()
+    for (order, rows), a, b in zip(cases, rust, lean, strict=True):
+        expected = preview_reference(order, rows)
+        if a != expected or b != expected:
+            raise ValueError(f"preview {order}, rows {rows}, reference {expected}, Rust {a}, Lean {b}")
+        counts["invalid" if a == "invalid refuse" else "pricing_refusal" if a.endswith("refuse")
+               else "approved"] += 1
+    if len(counts) != 3:
+        raise ValueError("missing preview outcome")
+    print(len(cases), "unsigned preview and pricing cases", dict(counts))
+
+
 def compare_portfolios(exe, output):
     cases = list(samples())
     data = "".join(" ".join(str(x) for x in (*order, *(v for row in rows for v in row))) + "\n"
