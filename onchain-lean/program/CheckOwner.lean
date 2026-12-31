@@ -811,7 +811,10 @@ run_cmd do
             `PlacementPageSlot,`PlacementPageDecision,`PlacementSite,
             `PlacementSiteRecord,`PlacementSiteRuntime,`PlacementSiteRead,
             `PlacementSitePass,`PlacementSiteBank,`PlacementSiteGate,
-            `PlacementPostingEntry].contains mod do continue
+            `PlacementPostingEntry,
+            `PlacementPostingFrame,`PlacementPostingWire,`PlacementPostingRoute,
+            `PlacementPostingPrice,`PlacementPostingSettle,`PlacementPostingSlot,
+            `PlacementPostingStore,`PlacementPostingDecision].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4707,5 +4710,14 @@ run_cmd do
       ``Program.PlacementSitePass.decision,``Program.PlacementSiteBank.receiver,
       ``Program.PlacementSiteBank.bank,``Program.PlacementSiteGate.accepted,
       ``Program.PlacementSiteGate.decision,``Program.PlacementPostingEntry.enter,
-      ``Program.PlacementPostingEntry.accepted] do
+      ``Program.PlacementPostingEntry.accepted,
+      ``Program.PlacementPostingFrame.level,``Program.PlacementPostingFrame.preserved,
+      ``Program.PlacementPostingWire.market,``Program.PlacementPostingWire.rates,
+      ``Program.PlacementPostingWire.bounds,``Program.PlacementPostingWire.bank,
+      ``Program.PlacementPostingRoute.parts,``Program.PlacementPostingPrice.previous,
+      ``Program.PlacementPostingPrice.funded,``Program.PlacementPostingSettle.run,
+      ``Program.PlacementPostingSlot.words,``Program.PlacementPostingSlot.room,
+      ``Program.PlacementPostingSlot.save,``Program.PlacementPostingSlot.receipt,
+      ``Program.PlacementPostingStore.booked,``Program.PlacementPostingStore.paid,
+      ``Program.PlacementPostingDecision.accepted,``Program.PlacementPostingDecision.result] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
