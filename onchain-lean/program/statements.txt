@@ -105942,3 +105942,715 @@ fun s p height =>
                   (Venue.CashWire.byte ma 78 ≠ if packed = true then 0 else 1) →
                     Program.PlacementEntry.run p 1 s = LeanSVM.SvmStep.err 6006 t ∧
                       Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.PlacementSeed.args : LeanSVM.SvmState → UInt32 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s name src p =>
+  have buf := s.stackSp - 88;
+  have a :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have b := Program.OwnerScratch.pair (a.writeU32 (buf + 48) name) buf 0 (buf + 48) 4;
+  have c := Program.OwnerScratch.pair b buf 16 src 32;
+  Program.OwnerScratch.pair c buf 32 (LeanSVM.AccountView.dataPtr p + 9) 1
+def Program.PlacementSeed.check : UInt32 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun name src p pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU32 buf 48 name
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 src 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr p + 9) 1
+  Program.Govern.checkAddress p pid buf 3 (buf + 56)
+def Program.PlacementSeed.result : LeanSVM.SvmState →
+  UInt32 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s name src p pid => Program.GovernCheck.target (Program.PlacementSeed.args s name src p) (s.stackSp - 88) 3 pid 56
+@Program.PlacementSeed.derive : ∀ {s : LeanSVM.SvmState} {src p pid : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env} (name : UInt32) (seed : Venue.Wire.Bytes),
+  Program.GovernInput.Image s p m →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Derives e m [Venue.Wire.encode 4 name.toNat, seed]
+          (Program.PlacementSeed.result s name src p pid) →
+        Program.GovernCheck.Spec s (Program.PlacementSeed.check name src p pid s) 88
+          (e.derive [Venue.Wire.encode 4 name.toNat, seed] = some (m.account.key, Venue.CashWire.byte m 9))
+def Program.PlacementSigning.final : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d p => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU16 (LeanSVM.AccountView.dataPtr p) 74
+  LeanSVM.SolanaM.require (__do_lift == 7) 6002
+@Program.PlacementSigning.read : ∀ {s t : LeanSVM.SvmState} {d p : LeanSVM.Ptr} {dom a : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key →
+    Program.GovernInput.Image s p a →
+      List.length a.data = 76 →
+        (Program.PlacementSigning.final d p s = LeanSVM.SvmStep.ok () t ↔
+          (Venue.CashWire.key a 10 = dom.account.key ∧ Venue.Wire.read a.data 74 2 = 7) ∧ t = s)
+def Program.PlacementSigning.seeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun dom => [[115, 105, 103, 110], Venue.Governance.asBytes dom.account.key]
+def Program.PlacementSigning.Rule : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom a =>
+  Program.GovernInput.Header e a 76 7177910487569560674 ∧
+    e.derive (Program.PlacementSigning.seeds dom) = some (a.account.key, Venue.CashWire.byte a 9) ∧
+      Venue.CashWire.key a 10 = dom.account.key ∧ Venue.Wire.read a.data 74 2 = 7
+structure Program.PlacementSigning.Input (s : LeanSVM.SvmState) (d p pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dom a : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementSigning.Input.domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key
+  Program.PlacementSigning.Input.image : Program.GovernInput.Image s p a
+  Program.PlacementSigning.Input.program : Program.Address.Stored s pid e.runtime.clearing
+  Program.PlacementSigning.Input.width : List.length a.data = 76
+  Program.PlacementSigning.Input.space : 88 ≤ s.stackSp.toNat
+  Program.PlacementSigning.Input.address : Program.GovernCheck.Derives e a (Program.PlacementSigning.seeds dom)
+      (Program.PlacementSeed.result s 1852270963 (LeanSVM.AccountView.keyPtr d) p pid)
+constructor:
+  Program.PlacementSigning.Input.mk {s : LeanSVM.SvmState} {d p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom a : Venue.CashWire.Raw} (domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (image : Program.GovernInput.Image s p a) (program : Program.Address.Stored s pid e.runtime.clearing)
+    (width : List.length a.data = 76) (space : 88 ≤ s.stackSp.toNat)
+    (address :
+      Program.GovernCheck.Derives e a (Program.PlacementSigning.seeds dom)
+        (Program.PlacementSeed.result s 1852270963 (LeanSVM.AccountView.keyPtr d) p pid)) :
+    Program.PlacementSigning.Input s d p pid e dom a
+@Program.PlacementSigning.checked : ∀ {s : LeanSVM.SvmState} {d p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a : Venue.CashWire.Raw},
+  Program.PlacementSigning.Input s d p pid e dom a →
+    Program.GovernCheck.Spec s (Program.PlacementHeaders.signing d p pid s) 88 (Program.PlacementSigning.Rule e dom a)
+def Program.PlacementListing.links : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m p pid => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  Program.Govern.record p pid 51 14025441104291921152 6007
+def Program.PlacementListing.active : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m p => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr p) 50
+  LeanSVM.SolanaM.require (__do_lift == 2) 6007
+def Program.PlacementListing.Rule : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom terms a =>
+  Venue.Governance.market e dom terms = true ∧ Venue.Governance.state e terms a = true ∧ Venue.CashWire.byte a 50 = 2
+@Program.PlacementListing.last : ∀ {s t : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {a terms : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) terms.account.key →
+    Program.GovernInput.Image s p a →
+      List.length a.data = 51 →
+        (Program.PlacementListing.active m p s = LeanSVM.SvmStep.ok () t ↔
+          (Venue.CashWire.key a 10 = terms.account.key ∧ Venue.CashWire.byte a 50 = 2) ∧ t = s)
+Program.PlacementListing.parts : ∀ (d m p pid : LeanSVM.Ptr),
+  Program.PlacementHeaders.listing d m p pid = do
+    Program.Create.marketRecord m pid
+    Program.PlacementListing.links d m p pid
+    Program.ObserveMarket.stateKey m p pid
+    Program.PlacementListing.active m p
+@Program.PlacementListing.checked : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.ObserveMarket.View s d m p pid e dom terms a →
+    Program.GovernCheck.Spec s (Program.PlacementHeaders.listing d m p pid s) 176
+      (Program.PlacementListing.Rule e dom terms a)
+def Program.PlacementRisk.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m p pid => do
+  Program.FirmPublish.header p pid 243 984732861639786114
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 11) (LeanSVM.AccountView.keyPtr d) 2001
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 43) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr p) 75
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6007
+def Program.PlacementRisk.Fields : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom terms a =>
+  Program.FirmPermitHeader.Valid a e.runtime.clearing 243 984732861639786114 ∧
+    Venue.CashWire.key a 11 = dom.account.key ∧
+      Venue.CashWire.key a 43 = terms.account.key ∧ Venue.Governance.field a 75 4 = Venue.Governance.field terms 42 4
+structure Program.PlacementRisk.Input (s : LeanSVM.SvmState) (d m p pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dom terms a : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.PlacementRisk.Input.domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key
+  Program.PlacementRisk.Input.market : Program.GovernInput.Image s m terms
+  Program.PlacementRisk.Input.image : Program.GovernInput.Image s p a
+  Program.PlacementRisk.Input.program : Program.Address.Stored s pid e.runtime.clearing
+  Program.PlacementRisk.Input.width : List.length a.data = 243
+  Program.PlacementRisk.Input.size : List.length terms.data = 83
+  Program.PlacementRisk.Input.space : 112 ≤ s.stackSp.toNat
+  Program.PlacementRisk.Input.address : Program.GovernCheck.Derives e a (Program.GovernRisk.seeds dom terms)
+      (Program.GovernLookup.riskResult s d m p pid)
+constructor:
+  Program.PlacementRisk.Input.mk {s : LeanSVM.SvmState} {d m p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom terms a : Venue.CashWire.Raw}
+    (domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (market : Program.GovernInput.Image s m terms) (image : Program.GovernInput.Image s p a)
+    (program : Program.Address.Stored s pid e.runtime.clearing) (width : List.length a.data = 243)
+    (size : List.length terms.data = 83) (space : 112 ≤ s.stackSp.toNat)
+    (address :
+      Program.GovernCheck.Derives e a (Program.GovernRisk.seeds dom terms)
+        (Program.GovernLookup.riskResult s d m p pid)) :
+    Program.PlacementRisk.Input s d m p pid e dom terms a
+@Program.PlacementRisk.fields : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.PlacementRisk.Input s d m p pid e dom terms a →
+    ∀ (t : LeanSVM.SvmState),
+      Program.PlacementRisk.inspect d m p pid s = LeanSVM.SvmStep.ok () t ↔
+        Program.PlacementRisk.Fields e dom terms a ∧ t = s
+def Program.PlacementRisk.Rule : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom terms a =>
+  Program.PlacementRisk.Fields e dom terms a ∧
+    e.derive (Program.GovernRisk.seeds dom terms) = some (a.account.key, Venue.CashWire.byte a 9)
+@Program.PlacementRisk.checked : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.PlacementRisk.Input s d m p pid e dom terms a →
+    Program.GovernCheck.Spec s (Program.PlacementHeaders.snapshot d m p pid s) 112
+      (Program.PlacementRisk.Rule e dom terms a)
+def Program.PlacementLayout.links : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m p => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr p) 42
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6021
+def Program.PlacementLayout.Fields : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun dom terms a =>
+  Venue.CashWire.key a 10 = dom.account.key ∧ Venue.Wire.read a.data 42 4 = Venue.Wire.read terms.data 42 4
+@Program.PlacementLayout.fields : ∀ {s : LeanSVM.SvmState} {d p m : LeanSVM.Ptr} {dom a terms : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key →
+    Program.GovernInput.Image s p a →
+      Program.GovernInput.Image s m terms →
+        List.length a.data = 64 →
+          List.length terms.data = 83 →
+            ∀ (t : LeanSVM.SvmState),
+              Program.PlacementLayout.links d m p s = LeanSVM.SvmStep.ok () t ↔
+                Program.PlacementLayout.Fields dom terms a ∧ t = s
+@Program.PlacementLayout.checked : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.RegisterGuard.Layout s p pid e a →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key →
+      Program.GovernInput.Image s m terms →
+        List.length terms.data = 83 →
+          Program.GovernCheck.Spec s (Program.PlacementHeaders.layout d m p pid s) 96
+            (Venue.Registry.layoutOK e a = true ∧ Program.PlacementLayout.Fields dom terms a)
+def Program.PlacementMargin.seeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun a => [Venue.Creation.seed "margin", Venue.Governance.field a 42 32, Venue.Governance.field a 74 4]
+def Program.PlacementMargin.first : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid => do
+  Program.FirmPublish.header p pid 1698 3504297836228252056
+  LeanSVM.requireWritable p
+def Program.PlacementMargin.last : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d p =>
+  have v := LeanSVM.AccountView.dataPtr p;
+  do
+  LeanSVM.requireKeyEq (v + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  Program.OrderStart.current v
+  let __do_lift ← LeanSVM.loadU16 v 80
+  let __do_lift_1 ← LeanSVM.loadU8 v 78
+  LeanSVM.SolanaM.require (__do_lift == 0 && decide (__do_lift_1 ≤ 1)) 6005
+def Program.PlacementMargin.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d p pid => do
+  Program.PlacementMargin.first p pid
+  Program.OrderStart.marginKey p pid
+  Program.PlacementMargin.last d p
+def Program.PlacementMargin.Fields : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun dom a =>
+  Venue.CashWire.key a 10 = dom.account.key ∧
+    Program.StartRule.live a ∧ Venue.Wire.read a.data 80 2 = 0 ∧ Venue.CashWire.byte a 78 ≤ 1
+def Program.PlacementMargin.Rule : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom a =>
+  (Program.FirmPermitHeader.Valid a e.runtime.clearing 1698 3504297836228252056 ∧ a.account.writable = true) ∧
+    e.derive (Program.PlacementMargin.seeds a) = some (a.account.key, Venue.CashWire.byte a 9) ∧
+      Program.PlacementMargin.Fields dom a
+structure Program.PlacementMargin.Input (s : LeanSVM.SvmState) (d p pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dom a : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementMargin.Input.domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key
+  Program.PlacementMargin.Input.image : Program.GovernInput.Image s p a
+  Program.PlacementMargin.Input.program : Program.Address.Stored s pid e.runtime.clearing
+  Program.PlacementMargin.Input.width : List.length a.data = 1698
+  Program.PlacementMargin.Input.space : 104 ≤ s.stackSp.toNat
+  Program.PlacementMargin.Input.address : Program.GovernCheck.Derives e a (Program.PlacementMargin.seeds a)
+      (Program.RegisterLookup.userResult s p pid)
+constructor:
+  Program.PlacementMargin.Input.mk {s : LeanSVM.SvmState} {d p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom a : Venue.CashWire.Raw} (domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (image : Program.GovernInput.Image s p a) (program : Program.Address.Stored s pid e.runtime.clearing)
+    (width : List.length a.data = 1698) (space : 104 ≤ s.stackSp.toNat)
+    (address :
+      Program.GovernCheck.Derives e a (Program.PlacementMargin.seeds a) (Program.RegisterLookup.userResult s p pid)) :
+    Program.PlacementMargin.Input s d p pid e dom a
+@Program.PlacementMargin.header : ∀ {s : LeanSVM.SvmState} {d p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a : Venue.CashWire.Raw},
+  Program.PlacementMargin.Input s d p pid e dom a →
+    ∀ (t : LeanSVM.SvmState),
+      Program.PlacementMargin.first p pid s = LeanSVM.SvmStep.ok () t ↔
+        (Program.FirmPermitHeader.Valid a e.runtime.clearing 1698 3504297836228252056 ∧ a.account.writable = true) ∧
+          t = s
+@Program.PlacementMargin.fields : ∀ {s : LeanSVM.SvmState} {d p : LeanSVM.Ptr} {dom a : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key →
+    Program.GovernInput.Image s p a →
+      List.length a.data = 1698 →
+        ∀ (t : LeanSVM.SvmState),
+          Program.PlacementMargin.last d p s = LeanSVM.SvmStep.ok () t ↔ Program.PlacementMargin.Fields dom a ∧ t = s
+@Program.PlacementMargin.checked : ∀ {s : LeanSVM.SvmState} {d p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a : Venue.CashWire.Raw},
+  Program.PlacementMargin.Input s d p pid e dom a →
+    Program.GovernCheck.Spec s (Program.PlacementMargin.check d p pid s) 104 (Program.PlacementMargin.Rule e dom a)
+def Program.PlacementExecutionRecord.first : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid => do
+  Program.Govern.record p pid 124 12118465183655315845 6023
+  LeanSVM.requireWritable p
+def Program.PlacementExecutionRecord.last : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m p => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr p + 42) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr p) 74
+  let __do_lift_1 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr m) 78
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1) 6023
+def Program.PlacementExecutionRecord.check : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m p pid => do
+  Program.PlacementExecutionRecord.first p pid
+  Program.PlacementSeed.check 1667594341 (LeanSVM.AccountView.dataPtr p + 10) p pid
+  Program.PlacementExecutionRecord.last d m p
+def Program.PlacementExecutionRecord.seeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun a => [[101, 120, 101, 99], Venue.Governance.field a 10 32]
+def Program.PlacementExecutionRecord.Rule : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom terms a =>
+  (Program.GovernInput.Header e a 124 12118465183655315845 ∧ a.account.writable = true) ∧
+    e.derive (Program.PlacementExecutionRecord.seeds a) = some (a.account.key, Venue.CashWire.byte a 9) ∧
+      Venue.CashWire.key a 42 = dom.account.key ∧ Venue.CashWire.byte a 74 = Venue.CashWire.byte terms 78
+structure Program.PlacementExecutionRecord.Input (s : LeanSVM.SvmState) (d m p pid : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (dom terms a : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.PlacementExecutionRecord.Input.domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d)
+      dom.account.key
+  Program.PlacementExecutionRecord.Input.margin : Program.GovernInput.Image s m terms
+  Program.PlacementExecutionRecord.Input.image : Program.GovernInput.Image s p a
+  Program.PlacementExecutionRecord.Input.program : Program.Address.Stored s pid e.runtime.clearing
+  Program.PlacementExecutionRecord.Input.width : List.length a.data = 124
+  Program.PlacementExecutionRecord.Input.size : List.length terms.data = 1698
+  Program.PlacementExecutionRecord.Input.space : 88 ≤ s.stackSp.toNat
+  Program.PlacementExecutionRecord.Input.address : Program.GovernCheck.Derives e a
+      (Program.PlacementExecutionRecord.seeds a)
+      (Program.PlacementSeed.result s 1667594341 (LeanSVM.AccountView.dataPtr p + 10) p pid)
+constructor:
+  Program.PlacementExecutionRecord.Input.mk {s : LeanSVM.SvmState} {d m p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom terms a : Venue.CashWire.Raw}
+    (domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (margin : Program.GovernInput.Image s m terms) (image : Program.GovernInput.Image s p a)
+    (program : Program.Address.Stored s pid e.runtime.clearing) (width : List.length a.data = 124)
+    (size : List.length terms.data = 1698) (space : 88 ≤ s.stackSp.toNat)
+    (address :
+      Program.GovernCheck.Derives e a (Program.PlacementExecutionRecord.seeds a)
+        (Program.PlacementSeed.result s 1667594341 (LeanSVM.AccountView.dataPtr p + 10) p pid)) :
+    Program.PlacementExecutionRecord.Input s d m p pid e dom terms a
+@Program.PlacementExecutionRecord.header : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.PlacementExecutionRecord.Input s d m p pid e dom terms a →
+    ∀ (t : LeanSVM.SvmState),
+      Program.PlacementExecutionRecord.first p pid s = LeanSVM.SvmStep.ok () t ↔
+        (Program.GovernInput.Header e a 124 12118465183655315845 ∧ a.account.writable = true) ∧ t = s
+@Program.PlacementExecutionRecord.fields : ∀ {s : LeanSVM.SvmState} {d p m : LeanSVM.Ptr}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key →
+    Program.GovernInput.Image s p a →
+      Program.GovernInput.Image s m terms →
+        List.length a.data = 124 →
+          List.length terms.data = 1698 →
+            ∀ (t : LeanSVM.SvmState),
+              Program.PlacementExecutionRecord.last d m p s = LeanSVM.SvmStep.ok () t ↔
+                (Venue.CashWire.key a 42 = dom.account.key ∧ Venue.CashWire.byte a 74 = Venue.CashWire.byte terms 78) ∧
+                  t = s
+@Program.PlacementExecutionRecord.checked : ∀ {s : LeanSVM.SvmState} {d p m pid : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {dom a terms : Venue.CashWire.Raw},
+  Program.PlacementExecutionRecord.Input s d m p pid e dom terms a →
+    Program.GovernCheck.Spec s (Program.PlacementExecutionRecord.check d m p pid s) 88
+      (Program.PlacementExecutionRecord.Rule e dom terms a)
+@Program.PlacementFinancial.parts : ∀ {d m r pid : LeanSVM.Ptr},
+  Program.PlacementHeaders.financial d m r pid = do
+    Program.PlacementMargin.check d m pid
+    Program.PlacementExecutionRecord.check d m r pid
+def Program.PlacementFinancial.Rule : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e dom terms a => Program.PlacementMargin.Rule e dom terms ∧ Program.PlacementExecutionRecord.Rule e dom terms a
+@Program.PlacementFinancial.checked : ∀ {s : LeanSVM.SvmState} {d m r pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom a terms : Venue.CashWire.Raw},
+  Program.PlacementMargin.Input s d m pid e dom terms →
+    Program.GovernInput.Image s r a →
+      List.length a.data = 124 →
+        192 ≤ s.stackSp.toNat →
+          (∀ (u : LeanSVM.SvmState),
+              Program.PlacementMargin.check d m pid s = LeanSVM.SvmStep.ok () u →
+                Program.GovernCheck.Derives e a (Program.PlacementExecutionRecord.seeds a)
+                  (Program.PlacementSeed.result u 1667594341 (LeanSVM.AccountView.dataPtr r + 10) r pid)) →
+            Program.GovernCheck.Spec s (Program.PlacementHeaders.financial d m r pid s) 192
+              (Program.PlacementFinancial.Rule e dom terms a)
+structure Program.PlacementBank.Slots : Type
+number of parameters: 0
+fields:
+  Program.PlacementBank.Slots.actor : LeanSVM.Ptr
+  Program.PlacementBank.Slots.dom : LeanSVM.Ptr
+  Program.PlacementBank.Slots.sig : LeanSVM.Ptr
+  Program.PlacementBank.Slots.market : LeanSVM.Ptr
+  Program.PlacementBank.Slots.status : LeanSVM.Ptr
+  Program.PlacementBank.Slots.risk : LeanSVM.Ptr
+  Program.PlacementBank.Slots.layout : LeanSVM.Ptr
+  Program.PlacementBank.Slots.ma : LeanSVM.Ptr
+  Program.PlacementBank.Slots.exec : LeanSVM.Ptr
+  Program.PlacementBank.Slots.order : LeanSVM.Ptr
+  Program.PlacementBank.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.PlacementBank.Slots.mk (actor dom sig market status risk layout ma exec order pid : LeanSVM.Ptr) :
+    Program.PlacementBank.Slots
+structure Program.PlacementBank.Rows : Type
+number of parameters: 0
+fields:
+  Program.PlacementBank.Rows.actor : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.dom : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.sig : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.market : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.status : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.risk : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.layout : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.ma : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.exec : Venue.CashWire.Raw
+  Program.PlacementBank.Rows.order : Venue.CashWire.Raw
+constructor:
+  Program.PlacementBank.Rows.mk (actor dom sig market status risk layout ma exec order : Venue.CashWire.Raw) :
+    Program.PlacementBank.Rows
+def Program.PlacementBank.start : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  LeanSVM.requireNonDup p.actor
+  LeanSVM.requireSigner p.actor
+def Program.PlacementBank.finish : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  LeanSVM.requireNonDup p.order 2040
+  LeanSVM.requireWritable p.order
+def Program.PlacementBank.domain : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.start p
+  Program.Create.domainRecord p.dom p.pid
+def Program.PlacementBank.signed : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.domain p
+  Program.PlacementHeaders.signing p.dom p.sig p.pid
+def Program.PlacementBank.listed : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.signed p
+  Program.PlacementHeaders.listing p.dom p.market p.status p.pid
+def Program.PlacementBank.priced : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.listed p
+  Program.PlacementHeaders.snapshot p.dom p.market p.risk p.pid
+def Program.PlacementBank.mapped : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.priced p
+  Program.PlacementHeaders.layout p.dom p.market p.layout p.pid
+def Program.PlacementBank.funded : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.PlacementBank.mapped p
+  Program.PlacementHeaders.financial p.dom p.ma p.exec p.pid
+def Program.PlacementBank.fixed : Program.PlacementBank.Slots → LeanSVM.SolanaM Unit :=
+fun p => Program.PlacementEntry.fixed p.actor p.dom p.sig p.market p.status p.risk p.layout p.ma p.exec p.order p.pid
+Program.PlacementBank.parts : ∀ (p : Program.PlacementBank.Slots),
+  Program.PlacementBank.fixed p = do
+    Program.PlacementBank.funded p
+    Program.PlacementBank.finish p
+structure Program.PlacementBank.Images (s : LeanSVM.SvmState) (p : Program.PlacementBank.Slots)
+  (e : Venue.Governance.Env) (y : Program.PlacementBank.Rows) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementBank.Images.program : Program.Address.Stored s p.pid e.runtime.clearing
+  Program.PlacementBank.Images.marker : s.mem p.actor = LeanSVM.ABI.nonDupMarker
+  Program.PlacementBank.Images.signer : s.readU8 (p.actor + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ y.actor.signer = true
+  Program.PlacementBank.Images.dom : Program.GovernInput.Image s p.dom y.dom
+  Program.PlacementBank.Images.sig : Program.GovernInput.Image s p.sig y.sig
+  Program.PlacementBank.Images.market : Program.GovernInput.Image s p.market y.market
+  Program.PlacementBank.Images.status : Program.GovernInput.Image s p.status y.status
+  Program.PlacementBank.Images.risk : Program.GovernInput.Image s p.risk y.risk
+  Program.PlacementBank.Images.layout : Program.GovernInput.Image s p.layout y.layout
+  Program.PlacementBank.Images.ma : Program.GovernInput.Image s p.ma y.ma
+  Program.PlacementBank.Images.exec : Program.GovernInput.Image s p.exec y.exec
+  Program.PlacementBank.Images.domSize : List.length y.dom.data = 82
+  Program.PlacementBank.Images.sigSize : List.length y.sig.data = 76
+  Program.PlacementBank.Images.marketSize : List.length y.market.data = 83
+  Program.PlacementBank.Images.statusSize : List.length y.status.data = 51
+  Program.PlacementBank.Images.riskSize : List.length y.risk.data = 243
+  Program.PlacementBank.Images.layoutSize : List.length y.layout.data = 64
+  Program.PlacementBank.Images.maSize : List.length y.ma.data = 1698
+  Program.PlacementBank.Images.execSize : List.length y.exec.data = 124
+  Program.PlacementBank.Images.order : Program.OwnerAdmission.Meta s p.order y.order
+  Program.PlacementBank.Images.writable : s.readU8 (p.order + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      y.order.account.writable = true
+  Program.PlacementBank.Images.high : s.stackSp.toNat ≤ UInt64.toNat (p.order + LeanSVM.ABI.accIsWritableOffset)
+  Program.PlacementBank.Images.room : 752 ≤ s.stackSp.toNat
+constructor:
+  Program.PlacementBank.Images.mk {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots} {e : Venue.Governance.Env}
+    {y : Program.PlacementBank.Rows} (program : Program.Address.Stored s p.pid e.runtime.clearing)
+    (marker : s.mem p.actor = LeanSVM.ABI.nonDupMarker)
+    (signer : s.readU8 (p.actor + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ y.actor.signer = true)
+    (dom : Program.GovernInput.Image s p.dom y.dom) (sig : Program.GovernInput.Image s p.sig y.sig)
+    (market : Program.GovernInput.Image s p.market y.market) (status : Program.GovernInput.Image s p.status y.status)
+    (risk : Program.GovernInput.Image s p.risk y.risk) (layout : Program.GovernInput.Image s p.layout y.layout)
+    (ma : Program.GovernInput.Image s p.ma y.ma) (exec : Program.GovernInput.Image s p.exec y.exec)
+    (domSize : List.length y.dom.data = 82) (sigSize : List.length y.sig.data = 76)
+    (marketSize : List.length y.market.data = 83) (statusSize : List.length y.status.data = 51)
+    (riskSize : List.length y.risk.data = 243) (layoutSize : List.length y.layout.data = 64)
+    (maSize : List.length y.ma.data = 1698) (execSize : List.length y.exec.data = 124)
+    (order : Program.OwnerAdmission.Meta s p.order y.order)
+    (writable : s.readU8 (p.order + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ y.order.account.writable = true)
+    (high : s.stackSp.toNat ≤ UInt64.toNat (p.order + LeanSVM.ABI.accIsWritableOffset)) (room : 752 ≤ s.stackSp.toNat) :
+    Program.PlacementBank.Images s p e y
+structure Program.PlacementBank.Responses (s : LeanSVM.SvmState) (p : Program.PlacementBank.Slots)
+  (e : Venue.Governance.Env) (y : Program.PlacementBank.Rows) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementBank.Responses.domainKey : Program.GovernCheck.Derives e y.dom
+      [[100, 111, 109, 97, 105, 110], Venue.Governance.field y.dom 10 2]
+      (Program.GovernLookup.domainResult s p.dom p.pid)
+  Program.PlacementBank.Responses.signing : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.domain p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.sig (Program.PlacementSigning.seeds y.dom)
+          (Program.PlacementSeed.result u 1852270963 (LeanSVM.AccountView.keyPtr p.dom) p.sig p.pid)
+  Program.PlacementBank.Responses.market : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.signed p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.market [[109, 97, 114, 107, 101, 116], Venue.Governance.field y.market 42 4]
+          (Program.GovernLookup.marketResult u p.market p.pid)
+  Program.PlacementBank.Responses.state : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.signed p s = LeanSVM.SvmStep.ok () u →
+        ∀ (v : LeanSVM.SvmState),
+          Program.Create.marketRecord p.market p.pid u = LeanSVM.SvmStep.ok () v →
+            Program.GovernCheck.Derives e y.status [[109, 115, 116, 97, 116, 101], Venue.Governance.field y.market 42 4]
+              (Program.ObserveMarket.stateResult v p.market p.status p.pid)
+  Program.PlacementBank.Responses.risk : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.listed p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.risk (Program.GovernRisk.seeds y.dom y.market)
+          (Program.GovernLookup.riskResult u p.dom p.market p.risk p.pid)
+  Program.PlacementBank.Responses.layout : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.priced p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.layout [Venue.Creation.seed "risk_layout", Venue.Governance.field y.layout 42 4]
+          (Program.RegisterLookup.layoutResult u p.layout p.pid)
+  Program.PlacementBank.Responses.margin : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.mapped p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.ma (Program.PlacementMargin.seeds y.ma)
+          (Program.RegisterLookup.userResult u p.ma p.pid)
+  Program.PlacementBank.Responses.execution : ∀ (u : LeanSVM.SvmState),
+      Program.PlacementBank.mapped p s = LeanSVM.SvmStep.ok () u →
+        ∀ (v : LeanSVM.SvmState),
+          Program.PlacementMargin.check p.dom p.ma p.pid u = LeanSVM.SvmStep.ok () v →
+            Program.GovernCheck.Derives e y.exec (Program.PlacementExecutionRecord.seeds y.exec)
+              (Program.PlacementSeed.result v 1667594341 (LeanSVM.AccountView.dataPtr p.exec + 10) p.exec p.pid)
+constructor:
+  Program.PlacementBank.Responses.mk {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots} {e : Venue.Governance.Env}
+    {y : Program.PlacementBank.Rows}
+    (domainKey :
+      Program.GovernCheck.Derives e y.dom [[100, 111, 109, 97, 105, 110], Venue.Governance.field y.dom 10 2]
+        (Program.GovernLookup.domainResult s p.dom p.pid))
+    (signing :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.domain p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.sig (Program.PlacementSigning.seeds y.dom)
+            (Program.PlacementSeed.result u 1852270963 (LeanSVM.AccountView.keyPtr p.dom) p.sig p.pid))
+    (market :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.signed p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.market [[109, 97, 114, 107, 101, 116], Venue.Governance.field y.market 42 4]
+            (Program.GovernLookup.marketResult u p.market p.pid))
+    (state :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.signed p s = LeanSVM.SvmStep.ok () u →
+          ∀ (v : LeanSVM.SvmState),
+            Program.Create.marketRecord p.market p.pid u = LeanSVM.SvmStep.ok () v →
+              Program.GovernCheck.Derives e y.status
+                [[109, 115, 116, 97, 116, 101], Venue.Governance.field y.market 42 4]
+                (Program.ObserveMarket.stateResult v p.market p.status p.pid))
+    (risk :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.listed p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.risk (Program.GovernRisk.seeds y.dom y.market)
+            (Program.GovernLookup.riskResult u p.dom p.market p.risk p.pid))
+    (layout :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.priced p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.layout
+            [Venue.Creation.seed "risk_layout", Venue.Governance.field y.layout 42 4]
+            (Program.RegisterLookup.layoutResult u p.layout p.pid))
+    (margin :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.mapped p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.ma (Program.PlacementMargin.seeds y.ma)
+            (Program.RegisterLookup.userResult u p.ma p.pid))
+    (execution :
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.mapped p s = LeanSVM.SvmStep.ok () u →
+          ∀ (v : LeanSVM.SvmState),
+            Program.PlacementMargin.check p.dom p.ma p.pid u = LeanSVM.SvmStep.ok () v →
+              Program.GovernCheck.Derives e y.exec (Program.PlacementExecutionRecord.seeds y.exec)
+                (Program.PlacementSeed.result v 1667594341 (LeanSVM.AccountView.dataPtr p.exec + 10) p.exec p.pid)) :
+    Program.PlacementBank.Responses s p e y
+@Program.PlacementBankListing.first : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    ∀ (t : LeanSVM.SvmState), Program.PlacementBank.start p s = LeanSVM.SvmStep.ok () t ↔ y.actor.signer = true ∧ t = s
+@Program.PlacementBankListing.last : ∀ {s t : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.GovernInput.Frame s t 752 →
+      ∀ (u : LeanSVM.SvmState),
+        Program.PlacementBank.finish p t = LeanSVM.SvmStep.ok () u ↔ y.order.account.writable = true ∧ u = t
+def Program.PlacementBankListing.Signed : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y =>
+  (y.actor.signer = true ∧ Venue.Governance.domain e y.dom = true) ∧ Program.PlacementSigning.Rule e y.dom y.sig
+def Program.PlacementBankListing.Listed : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y => Program.PlacementBankListing.Signed e y ∧ Program.PlacementListing.Rule e y.dom y.market y.status
+@Program.PlacementBankListing.identity : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.domain p s) 88
+        (y.actor.signer = true ∧ Venue.Governance.domain e y.dom = true)
+@Program.PlacementBankListing.signature : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.signed p s) 176 (Program.PlacementBankListing.Signed e y)
+@Program.PlacementBankListing.listing : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.listed p s) 352 (Program.PlacementBankListing.Listed e y)
+def Program.PlacementBankCheck.Priced : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y => Program.PlacementBankListing.Listed e y ∧ Program.PlacementRisk.Rule e y.dom y.market y.risk
+def Program.PlacementBankCheck.Mapped : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y =>
+  Program.PlacementBankCheck.Priced e y ∧
+    Venue.Registry.layoutOK e y.layout = true ∧ Program.PlacementLayout.Fields y.dom y.market y.layout
+def Program.PlacementBankCheck.Funded : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y => Program.PlacementBankCheck.Mapped e y ∧ Program.PlacementFinancial.Rule e y.dom y.ma y.exec
+def Program.PlacementBankCheck.Rule : Venue.Governance.Env → Program.PlacementBank.Rows → Prop :=
+fun e y => Program.PlacementBankCheck.Funded e y ∧ y.order.account.writable = true
+@Program.PlacementBankCheck.snapshot : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.priced p s) 464 (Program.PlacementBankCheck.Priced e y)
+@Program.PlacementBankCheck.layout : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.mapped p s) 560 (Program.PlacementBankCheck.Mapped e y)
+@Program.PlacementBankCheck.accounts : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.funded p s) 752 (Program.PlacementBankCheck.Funded e y)
+@Program.PlacementBankCheck.checked : ∀ {s : LeanSVM.SvmState} {p : Program.PlacementBank.Slots}
+  {y : Program.PlacementBank.Rows} {e : Venue.Governance.Env},
+  Program.PlacementBank.Images s p e y →
+    Program.PlacementBank.Responses s p e y →
+      Program.GovernCheck.Spec s (Program.PlacementBank.fixed p s) 752 (Program.PlacementBankCheck.Rule e y)
+def Program.PlacementBankInput.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.PlacementBank.Slots :=
+fun p xs len =>
+  { actor := LeanSVM.Verify.accPtr p xs 0, dom := LeanSVM.Verify.accPtr p xs 1, sig := LeanSVM.Verify.accPtr p xs 2,
+    market := LeanSVM.Verify.accPtr p xs 3, status := LeanSVM.Verify.accPtr p xs 4,
+    risk := LeanSVM.Verify.accPtr p xs 5, layout := LeanSVM.Verify.accPtr p xs 6, ma := LeanSVM.Verify.accPtr p xs 7,
+    exec := LeanSVM.Verify.accPtr p xs 8, order := LeanSVM.Verify.accPtr p xs 9,
+    pid := Program.OwnerPair.program p xs len }
+def Program.PlacementBankInput.rows : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.PlacementBank.Rows :=
+fun s p xs =>
+  have atSlot := Program.BankTable.record s p xs;
+  { actor := atSlot 0, dom := atSlot 1, sig := atSlot 2, market := atSlot 3, status := atSlot 4, risk := atSlot 5,
+    layout := atSlot 6, ma := atSlot 7, exec := atSlot 8, order := atSlot 9 }
+structure Program.PlacementBankInput.Input (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementBankInput.Input.wire : LeanSVM.Verify.ValidSerializedInput s p xs len
+  Program.PlacementBankInput.Input.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.PlacementBankInput.Input.room : 752 ≤ s.stackSp.toNat
+  Program.PlacementBankInput.Input.receiver : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.PlacementBankInput.Input.many : 10 ≤ xs.length
+  Program.PlacementBankInput.Input.original : ∀ (i : Nat), i < 10 → (Program.BankTable.descriptor xs i).isDup = false
+  Program.PlacementBankInput.Input.dom : Program.BankTable.Data xs 1 82
+  Program.PlacementBankInput.Input.sig : Program.BankTable.Data xs 2 76
+  Program.PlacementBankInput.Input.market : Program.BankTable.Data xs 3 83
+  Program.PlacementBankInput.Input.status : Program.BankTable.Data xs 4 51
+  Program.PlacementBankInput.Input.risk : Program.BankTable.Data xs 5 243
+  Program.PlacementBankInput.Input.layout : Program.BankTable.Data xs 6 64
+  Program.PlacementBankInput.Input.ma : Program.BankTable.Data xs 7 1698
+  Program.PlacementBankInput.Input.exec : Program.BankTable.Data xs 8 124
+  Program.PlacementBankInput.Input.service : Program.PlacementBank.Responses s
+      (Program.PlacementBankInput.slots p xs len) e (Program.PlacementBankInput.rows s p xs)
+constructor:
+  Program.PlacementBankInput.Input.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    (wire : LeanSVM.Verify.ValidSerializedInput s p xs len) (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (room : 752 ≤ s.stackSp.toNat) (receiver : Program.BankWire.program s p xs len = e.runtime.clearing)
+    (many : 10 ≤ xs.length) (original : ∀ (i : Nat), i < 10 → (Program.BankTable.descriptor xs i).isDup = false)
+    (dom : Program.BankTable.Data xs 1 82) (sig : Program.BankTable.Data xs 2 76)
+    (market : Program.BankTable.Data xs 3 83) (status : Program.BankTable.Data xs 4 51)
+    (risk : Program.BankTable.Data xs 5 243) (layout : Program.BankTable.Data xs 6 64)
+    (ma : Program.BankTable.Data xs 7 1698) (exec : Program.BankTable.Data xs 8 124)
+    (service :
+      Program.PlacementBank.Responses s (Program.PlacementBankInput.slots p xs len) e
+        (Program.PlacementBankInput.rows s p xs)) :
+    Program.PlacementBankInput.Input s p xs len e
+@Program.PlacementBankInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : Nat},
+  Program.PlacementBankInput.Input s p xs len e →
+    i < 10 →
+      Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) (Program.BankTable.record s p xs i)
+        (Program.BankTable.descriptor xs i).lamports
+@Program.PlacementBankInput.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i n : Nat},
+  Program.PlacementBankInput.Input s p xs len e →
+    i < 10 →
+      Program.BankTable.Data xs i n →
+        Program.GovernInput.Image s (LeanSVM.Verify.accPtr p xs i) (Program.BankTable.record s p xs i)
+@Program.PlacementBankInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementBankInput.Input s p xs len e →
+    Program.PlacementBank.Images s (Program.PlacementBankInput.slots p xs len) e
+      (Program.PlacementBankInput.rows s p xs)
+@Program.PlacementBankInput.fixed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementBankInput.Input s p xs len e →
+    Program.GovernCheck.Spec s (Program.PlacementRoute.headers p len xs s) 752
+      (Program.PlacementBankCheck.Rule e (Program.PlacementBankInput.rows s p xs))
+def Program.PlacementBankEntry.Admit : Venue.Governance.Env →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun e s p xs len height packed =>
+  Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed ∧
+    Program.PlacementBankCheck.Rule e (Program.PlacementBankInput.rows s p xs) ∧
+      Program.PlacementAccess.Allowed (UInt64.toNat height) xs.length (Program.PlacementBankInput.rows s p xs).ma packed
+@Program.PlacementBankEntry.continued : ∀ {s t u : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.PlacementBankInput.Input s p xs len e →
+    Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+      Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+        (Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () u ↔
+          Program.PlacementBankEntry.Admit e s p xs len height packed ∧
+            Program.PlacementRoute.commit p len xs packed t = LeanSVM.SvmStep.ok () u)
+@Program.PlacementBankEntry.accepted : ∀ {s u : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementBankInput.Input s p xs len e →
+    (Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () u ↔
+      ∃ b,
+        Program.PlacementBankEntry.Admit e s p xs len height b ∧
+          ∀ (t : LeanSVM.SvmState),
+            Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+              Program.GovernInput.Frame s t 752 ∧ Program.PlacementRoute.commit p len xs b t = LeanSVM.SvmStep.ok () u)
+@Program.PlacementBankEntry.rejected : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementBankInput.Input s p xs len e →
+    (∀ (b : Bool), ¬Program.PlacementBankEntry.Admit e s p xs len height b) →
+      Program.PlacementRefusal.Rejected s p height
+@Program.PlacementBankEntry.mode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.PlacementBankInput.Input s p xs len e →
+    Program.PlaceShape.Format (Program.BankWire.message s p xs len) packed →
+      Program.PlacementBankCheck.Rule e (Program.PlacementBankInput.rows s p xs) →
+        xs.length ≤ 74 →
+          (Venue.CashWire.byte (Program.PlacementBankInput.rows s p xs).ma 78 ≠ if packed = true then 0 else 1) →
+            ∃ t, Program.PlacementEntry.run p 1 s = LeanSVM.SvmStep.err 6006 t ∧ Program.GovernInput.Frame s t 752

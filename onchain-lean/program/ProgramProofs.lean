@@ -230,3 +230,4 @@ import PlacementWireReceipt
 import DepartureReceipt
 import PlacementMarketOrder
 import PlacementRefusal
+import PlacementBankEntry

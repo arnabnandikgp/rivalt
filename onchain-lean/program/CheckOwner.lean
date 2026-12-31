@@ -780,7 +780,12 @@ run_cmd do
             `PlacementMarketMove,`PlacementMarketShift,`PlacementMarketInit,
             `PlacementMarketInsert,`PlacementMarketOrder,
             `PlacementEntry,`PlacementRoute,`PlacementAccess,
-            `PlacementFormat,`PlacementQuiet,`PlacementRefusal].contains mod do continue
+            `PlacementFormat,`PlacementQuiet,`PlacementRefusal,
+            `PlacementSeed,`PlacementSigning,`PlacementListing,
+            `PlacementRisk,`PlacementLayout,`PlacementMargin,
+            `PlacementExecutionRecord,`PlacementFinancial,`PlacementBank,
+            `PlacementBankListing,`PlacementBankCheck,`PlacementBankInput,
+            `PlacementBankEntry].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4561,5 +4566,23 @@ run_cmd do
       ``Program.PlacementQuiet.address,``Program.PlacementQuiet.financialRead,
       ``Program.PlacementQuiet.headers,``Program.PlacementRefusal.early,
       ``Program.PlacementRefusal.fixedFailure,``Program.PlacementRefusal.blocked,
-      ``Program.PlacementRefusal.wrongMode] do
+      ``Program.PlacementRefusal.wrongMode,
+      ``Program.PlacementSeed.derive,``Program.PlacementSigning.read,
+      ``Program.PlacementSigning.checked,``Program.PlacementListing.last,
+      ``Program.PlacementListing.parts,``Program.PlacementListing.checked,
+      ``Program.PlacementRisk.fields,``Program.PlacementRisk.checked,
+      ``Program.PlacementLayout.fields,``Program.PlacementLayout.checked,
+      ``Program.PlacementMargin.header,``Program.PlacementMargin.fields,
+      ``Program.PlacementMargin.checked,``Program.PlacementExecutionRecord.header,
+      ``Program.PlacementExecutionRecord.fields,``Program.PlacementExecutionRecord.checked,
+      ``Program.PlacementFinancial.parts,``Program.PlacementFinancial.checked,
+      ``Program.PlacementBank.parts,``Program.PlacementBankListing.first,
+      ``Program.PlacementBankListing.last,``Program.PlacementBankListing.identity,
+      ``Program.PlacementBankListing.signature,``Program.PlacementBankListing.listing,
+      ``Program.PlacementBankCheck.snapshot,``Program.PlacementBankCheck.layout,
+      ``Program.PlacementBankCheck.accounts,``Program.PlacementBankCheck.checked,
+      ``Program.PlacementBankInput.slot,``Program.PlacementBankInput.image,
+      ``Program.PlacementBankInput.images,``Program.PlacementBankInput.fixed,
+      ``Program.PlacementBankEntry.continued,``Program.PlacementBankEntry.accepted,
+      ``Program.PlacementBankEntry.rejected,``Program.PlacementBankEntry.mode] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
