@@ -795,7 +795,12 @@ run_cmd do
             `PlacementSeekComplete,
             `PlacementFindResult,`PlacementLegacyFind,`PlacementBranchStart,
             `PlacementPackedTrailer,`PlacementPackedCheck,`PlacementPackedDecision,
-            `PlacementPackedEntry,`PlacementPackedPass].contains mod do continue
+            `PlacementPackedEntry,`PlacementPackedPass,
+            `PlacementChosen,`PlacementPositionFind,`PlacementPositionRule,
+            `PlacementPageFind,`PlacementPositionRoute,`PlacementBufferFrame,
+            `PlacementPositionPass,`PlacementPagePass,`PlacementContext,
+            `PlacementContextView,`PlacementContextData,`PlacementContextGate,
+            `PlacementContextPass].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4635,5 +4640,22 @@ run_cmd do
       ``Program.PlacementPackedCheck.missing,``Program.PlacementPackedCheck.found,
       ``Program.PlacementPackedDecision.decision,``Program.PlacementPackedEntry.conditional,
       ``Program.PlacementPackedEntry.parts,``Program.PlacementPackedEntry.split,
-      ``Program.PlacementPackedPass.accepted] do
+      ``Program.PlacementPackedPass.accepted,
+      ``Program.PlacementChosen.decision,``Program.PlacementChosen.located,
+      ``Program.PlacementChosen.mark,``Program.PlacementPositionFind.run,
+      ``Program.PlacementPositionFind.frame,``Program.PlacementPositionFind.success,
+      ``Program.PlacementPositionFind.checked,``Program.PlacementPositionRule.sameMarket,
+      ``Program.PlacementPositionRule.checked,``Program.PlacementPositionRule.generation,
+      ``Program.PlacementPageFind.setup,``Program.PlacementPageFind.run,
+      ``Program.PlacementPageFind.frame,``Program.PlacementPageFind.returned,
+      ``Program.PlacementPageFind.missing,``Program.PlacementPositionRoute.parts,
+      ``Program.PlacementPositionRoute.indexedPath,``Program.PlacementPositionRoute.normalized,
+      ``Program.PlacementPositionRoute.selected,``Program.PlacementBufferFrame.total,
+      ``Program.PlacementBufferFrame.keep,``Program.PlacementPositionPass.accepted,
+      ``Program.PlacementPagePass.accepted,``Program.PlacementContext.setup,
+      ``Program.PlacementContext.allocated,``Program.PlacementContext.run,
+      ``Program.PlacementContextView.witness,``Program.PlacementContextView.view,
+      ``Program.PlacementContextData.bounds,``Program.PlacementContextData.preserve,
+      ``Program.PlacementContextData.inputs,``Program.PlacementContextGate.reached,
+      ``Program.PlacementContextPass.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

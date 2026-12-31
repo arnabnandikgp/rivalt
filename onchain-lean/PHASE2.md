@@ -1959,3 +1959,13 @@ A complete placement proof must connect initialization, every intervening write 
 * With nonzero revision the code skips the address lookup and starts with an empty mask. Success up to this point uses 832 bytes. Matching the existing order and revision is a later check.
 
 [The lookup](program/PlacementLegacyFind.lean) supplies the exact key and bump from the address service, preserves the input on success and refuses if no result is available. The service agreement links that result to the host derivation for the resting-order prefix, margin key and little-endian ID on creation. The proof does not establish address derivation itself. These results add no signed messages. The remaining position, page, reservation, tick and final receipt obligations are still open.
+
+### Packed position and page lookup
+
+[PlacementContextPass.accepted](program/PlacementContextPass.lean) connects the packed branch after the clock to the request and posting continuation in both directions. It requires the same fixed checks and canonical, original, non-executable remaining accounts as the legacy witness proof. At least 1,504 initial stack bytes cover the path to this point. The context starts 1,504 bytes below entry for creation and 1,448 bytes below entry for replacement.
+
+* [Position selection](program/PlacementChosen.lean) ties the execution record's key to a unique remaining account and its index. The [isolated address](program/PlacementPositionRule.lean) must match the selected key. A separate read theorem gives the generation at offset 129 and equates the market bytes in the position and the listing on a successful isolated read. The address check itself compares the key only.
+* The [page search](program/PlacementPagePass.lean) requires a result for the margin key, selected position and supplied page number. It returns both the derived key and the bump. A missing result precludes success. Comparing these values with the supplied account and its stored bump is part of the subsequent request.
+* [Context setup](program/PlacementContextData.lean) preserves the clock, derived key and bump. The [lookup table](program/PlacementContextView.lean) starts with the exact remaining count, first pointer and positions marked for the selected position and any required legacy witness. It covers up to 64 remaining accounts.
+
+[The runtime contract](program/PlacementContextGate.lean) assumes that address results agree with the host derivation at reached calls. These are source proofs. The request, tick state changes, reservations, events and posting continuation still require their own proofs. No new signed cases or whole-handler reviews were added.
