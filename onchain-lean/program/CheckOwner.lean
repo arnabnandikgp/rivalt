@@ -789,7 +789,10 @@ run_cmd do
             `PlacementRawHeader,`PlacementRawMarket,`PlacementRawFinancial,
             `PlacementRawShape,`PlacementRawEntry,
             `PlacementOrderAccount,`PlacementBankClock,`PlacementBankOrder,
-            `PlacementBankStep,`PlacementBankTail,`PlacementBankWitness].contains mod do continue
+            `PlacementBankStep,`PlacementBankTail,`PlacementBankWitness,
+            `PlacementSeekStep,`PlacementSeekFound,`PlacementSeekMask,
+            `PlacementSeekCalls,`PlacementSeekWindow,`PlacementSeekSelect,
+            `PlacementSeekComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4606,5 +4609,17 @@ run_cmd do
       ``Program.PlacementBankTail.witness,``Program.PlacementBankTail.unique,
       ``Program.PlacementBankTail.size,``Program.PlacementBankTail.table,
       ``Program.PlacementBankWitness.creation,``Program.PlacementBankWitness.lookup,
-      ``Program.PlacementBankWitness.consumed] do
+      ``Program.PlacementBankWitness.consumed,
+      ``Program.PlacementSeekStep.addr,``Program.PlacementSeekStep.skip,
+      ``Program.PlacementSeekStep.step,``Program.PlacementSeekFound.more,
+      ``Program.PlacementSeekFound.found,``Program.PlacementSeekMask.empty,
+      ``Program.PlacementSeekMask.add,``Program.PlacementSeekMask.complete,
+      ``Program.PlacementSeekMask.selected,``Program.PlacementSeekCalls.index,
+      ``Program.PlacementSeekCalls.legacy,``Program.PlacementSeekCalls.creation,
+      ``Program.PlacementSeekCalls.position,``Program.PlacementSeekWindow.addr,
+      ``Program.PlacementSeekWindow.kept,``Program.PlacementSeekWindow.advance,
+      ``Program.PlacementSeekWindow.window,``Program.PlacementSeekSelect.selected,
+      ``Program.PlacementSeekSelect.risk,``Program.PlacementSeekSelect.tick,
+      ``Program.PlacementSeekComplete.complete,``Program.PlacementSeekComplete.finish,
+      ``Program.PlacementSeekComplete.canonical] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
