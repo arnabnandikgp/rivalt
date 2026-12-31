@@ -769,7 +769,10 @@ run_cmd do
             `PlacementExecution,`PlacementCloseRun,`PlacementDraft,
             `PlacementDraftSize,`PlacementDraftTrade,`PlacementDraftFund,
             `PlacementDraftBounds,`PlacementDraftRead,`PlacementPositionResult,
-            `PlacementDraftCheck,`PlacementPreviewFold].contains mod do continue
+            `PlacementDraftCheck,`PlacementPreviewFold,
+            `PlacementGate,`PlacementGateTerms,`PlacementPricing,
+            `PlacementWireStart,`PlacementWireQuote,`PlacementWireResult,
+            `PlacementWireImage,`PlacementWireReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4510,5 +4513,16 @@ run_cmd do
       ``Program.PlacementPositionResult.wrap,``Program.PlacementPositionResult.all,
       ``Program.PlacementDraftCheck.valid,``Program.PlacementDraftCheck.run,
       ``Program.PlacementPreviewFold.transfer,``Program.PlacementPreviewFold.table,
-      ``Program.PlacementPreviewFold.run] do
+      ``Program.PlacementPreviewFold.run,
+      ``Program.PlacementGateTerms.size,``Program.PlacementGateTerms.scalar,
+      ``Program.PlacementGateTerms.direction,``Program.PlacementGateTerms.guard,
+      ``Program.PlacementPricing.run,``Program.PlacementPricing.single,
+      ``Program.PlacementWireStart.carry,``Program.PlacementWireStart.start,
+      ``Program.PlacementWireQuote.run,``Program.PlacementWireQuote.invalid,
+      ``Program.PlacementWireResult.run,``Program.PlacementWireResult.quote,
+      ``Program.PlacementWireImage.rates,``Program.PlacementWireImage.fields,
+      ``Program.PlacementWireImage.Bank.input,``Program.PlacementWireImage.Bank.marketId,
+      ``Program.PlacementWireReceipt.run,``Program.PlacementWireReceipt.refused,
+      ``Program.PlacementWireReceipt.approved,``Program.PlacementArea.fieldsAbove,
+      ``Program.PlacementExposure.Reads.above] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

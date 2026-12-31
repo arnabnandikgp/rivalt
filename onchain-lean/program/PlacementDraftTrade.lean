@@ -68,7 +68,7 @@ theorem run (h : Space p) (layout : Layout p slot a) (f : Fields s slot a x)
   obtain ⟨out,op3,w⟩ := WideOperation.add v (h.fit 3) (p+48) (slot+44)
   erw [kept,(input (changes.fields layout f)).2.1,FundSigned.sum,Int.add_comm] at w
   intro next
-  erw [PlacementDraft.trading,bind op,bind op2]
+  erw [PlacementDraft.trading,PlacementDraft.close,bind op,bind op2]
   exact ⟨out,op3,changes.thenDo (h.step 3 w),(w.other (h.fit 1) (h.sep 3 1)).trans cost.eq,w.eq⟩
 
 end Program.PlacementDraftTrade

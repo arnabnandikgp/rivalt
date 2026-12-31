@@ -1,8 +1,8 @@
-"""Independent projection for the signed flat placement fixtures.
+"""Independent projection for signed single-market placement fixtures.
 
 The fixture authenticates fixed accounts and supplies the legacy PDA.
-Other orders may reserve funds in the same market. No tick memberships,
-funding balances or other portfolio markets.
+Other orders may reserve funds in the same market. No tick migration,
+fractional collateral or other portfolio markets.
 Only the original bank, clock and instruction enter this calculation.
 """
 from base64 import b64decode, b64encode
@@ -48,6 +48,43 @@ def snapshot_error(risk, state, slot, now):
             and maintenance < 10000 and maintenance <= initial <= 10000):
         return 6007
     return 0
+
+
+def reservation(row, risk, cash, siblings, delta, limit, fee, reduce):
+    """One active market. All debts and collateral below are in exact atoms."""
+    unit = 10**12
+    tick = 10**6
+    q = read(row, 4, signed=True)
+    basis, checkpoint, trading, funding = (read(row, i, 16, signed=True)
+                                            for i in (12, 28, 44, 60))
+    mark = read(risk, 135, 16) * tick
+    rate = Fraction(read(risk, 177, 2), 10000)
+    index = read(risk, 181, 16, signed=True)
+    if reduce and (q*delta >= 0 or abs(delta) > abs(q)):
+        return None
+    if not fee or (risk[213] and not reduce):
+        return None
+    # Realization changes the distribution between basis and trading.
+    # Only a coefficient bound depends on that distribution.
+    accrued = funding + checkpoint - q*index
+    realized = 0
+    if q*delta < 0:
+        close = min(abs(q), abs(delta))
+        proceeds = limit * close * (1 if q > 0 else -1)
+        realized = (proceeds - ceil(Fraction(basis*close, abs(q)*tick))) * tick
+    if abs(q+delta) > 10**8 or max(abs(accrued), abs(trading+realized)) > 10**32:
+        return None
+    before = trading + accrued + q*mark - basis
+    after = before + delta*(mark-limit*tick)
+    debt = Fraction(max(0, -before), unit)
+    projected = Fraction(max(0, -after), unit)
+    initial = ceil(Fraction(abs(q)*mark, unit) * rate)
+    preview = ceil(Fraction(abs(q+delta)*mark, unit) * rate)
+    charge = max(0, preview-initial) + max(0, ceil(projected-debt))
+    total = siblings + fee + charge
+    if total > cash or (not reduce and cash-total < initial+debt):
+        return None
+    return charge, total
 
 
 def placement(bank, instruction, slot, now, legacy):
@@ -121,14 +158,16 @@ def placement(bank, instruction, slot, now, legacy):
             return reject(6023)
         extras.remove(financial)
         pos = data[keys.index(financial)]
-        assert len(pos) == 157 and pos[10:42] == margin and not any(pos[57:129])
+        assert len(pos) == 157 and pos[10:42] == margin and not read(pos, 149)
+        row = pos[53:149]
         cash = read(pos, 45)
         held = read(pos, 137)
         orders = read(pos, 145, 4)
         assert rec[81] == (2 if orders else 0) and read(pos, 129) == 1
     else:
         assert financial == margin and (not rev or slots)
-        assert not slots or (not any(ma[158:230]) and read(ma, 154, 4) == market)
+        assert not slots or read(ma, 154, 4) == market
+        row = ma[154:250] if slots else bytes(96)
         cash, held = read(ma, 83), read(ma, 91)
         orders = read(ma, 246, 4) if slots else 0
         assert held == (read(ma, 238) if slots else 0)
@@ -144,14 +183,10 @@ def placement(bank, instruction, slot, now, legacy):
     prior_hold = read(prior, previous+40) + read(prior, previous+48) if rev else 0
     assert prior_hold <= held
     siblings = held - prior_hold
-    # Flat prior. Marked PnL on opening equals signed size times mark minus cost.
-    mark = Fraction(read(risk, 135, 16), 10**6)
-    loss = (Fraction(limit, 10**6)-mark) * (qty if buy else -qty)
-    im = ceil(qty * mark * Fraction(read(risk, 177, 2), 10000))
-    reserved_risk = im + max(0, ceil(loss))
-    total = siblings + reserved_risk + fee
-    if reduce or not fee or risk[213] or cash < total:
+    amounts = reservation(row, risk, cash, siblings, qty if buy else -qty, limit, fee, reduce)
+    if amounts is None:
         return reject(6012)
+    reserved_risk, total = amounts
     exit_input = (packed, not extras, bytes(ma[:109] + rec), reserved_risk, total)
     # An isolated movement calculates the next execution sequence first.
     # Its log remains visible if account completion or a later advance fails.

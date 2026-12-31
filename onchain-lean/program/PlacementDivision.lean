@@ -22,7 +22,7 @@ open LeanSVM
   let sum : UInt64 := lo + k
   Wide.set p sum (hi + (if sum < lo then 1 else 0))
 
-@[inline] def portion (dst basis closed old : Ptr) (short : Bool) : SolanaM Unit := do
+@[noinline] def portion (dst basis closed old : Ptr) (short : Bool) : SolanaM Unit := do
   Wide.abs dst basis
   let _ ← divide dst 1000000
   Wide.times dst dst closed

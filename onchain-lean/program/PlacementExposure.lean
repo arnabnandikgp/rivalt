@@ -42,14 +42,17 @@ theorem Reads.input (f : Reads s p slot a x) :
       using h.1
   · rw [UInt16.toNat_toUInt64,f.rate]
 
-theorem Reads.move {t : SvmState} (f : Reads s p slot a x) (frame : Frame s t p) :
+theorem Reads.above {t : SvmState} (f : Reads s p slot a x) (frame : FundScratch.Tail s t (p.toNat+96)) :
     Reads t p slot a x := by
   obtain ⟨_,_,_,_⟩ := f.area
   have price : (a+135).toNat = a.toNat+135 := u64_add_ofNat_toNat_noWrap (k:=135) (by omega)
   have rate : (a+177).toNat = a.toNat+177 := u64_add_ofNat_toNat_noWrap (k:=177) (by omega)
-  refine ⟨f.area,frame.fields f.area f.fields,?_,?_⟩
-  · rw [frame.tail.word (by omega) (by omega),f.price]
-  · rw [CollectMargin.half frame.tail (by omega) (by omega),f.rate]
+  refine ⟨f.area,PlacementArea.fieldsAbove frame f.area f.fields,?_,?_⟩
+  · rw [frame.word (by omega) (by omega),f.price]
+  · rw [CollectMargin.half frame (by omega) (by omega),f.rate]
+
+theorem Reads.move {t : SvmState} (f : Reads s p slot a x) (frame : Frame s t p) :
+    Reads t p slot a x := f.above frame.tail
 
 theorem other (h : Space p) (f : Reads s p slot a x) (before : Balance s p xs)
     (ok : ∀ y ∈ x::xs, sound y = true) (len : (x::xs).length ≤ 16) :

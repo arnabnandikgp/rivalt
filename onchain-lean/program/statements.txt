@@ -103212,45 +103212,52 @@ fun ma ix => do
       let __do_lift_1 ← LeanSVM.loadU32 ix 63
       LeanSVM.SolanaM.require (count == 1 && __do_lift == __do_lift_1) 6099
       Program.PlacementFlat.zeroLeg (ma + 154)
-def Program.PlacementFlat.post : LeanSVM.Ptr →
+def Program.PlacementFlat.post : Bool →
   LeanSVM.Ptr →
     LeanSVM.Ptr →
       LeanSVM.Ptr →
         LeanSVM.Ptr →
-          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
-fun ma r ip dst ix endArgs actor margin snapshot prior packed complete => do
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun active ma r ip dst ix endArgs actor margin snapshot prior packed complete => do
   let slot ← LeanSVM.inputAddr (if packed = true then ip + 53 else ma + 154) 96
   have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
     have __do_jp := fun cash =>
-      have __do_jp := fun aggregate => do
-        let scratch ← LeanSVM.stackAlloc 16
-        let total ← Program.PlacementCost.flat scratch ix snapshot cash prior
-        let rev ← LeanSVM.loadU64 endArgs
-        have __do_jp : UInt64 → LeanSVM.SolanaM Unit := fun id => do
-          let gen ← LeanSVM.loadU64 ix 108
-          let bump ← LeanSVM.loadU8 dst 9
-          have __do_jp : Bool → LeanSVM.SolanaM Unit := fun opening => do
-            LeanSVM.SolanaM.require (rev != 18446744073709551615) 6025
-            LeanSVM.SolanaM.require (decide (prior ≤ aggregate)) 6013
-            have held : LeanSVM.Ptr := total - prior
-            let __do_lift ← LeanSVM.loadU64 ix 84
-            have risk : LeanSVM.Ptr := held - __do_lift
-            Program.PlacementPosting.book ma r slot (aggregate - prior) held total packed opening complete
-            Program.PlacementOutput.write dst ix margin r actor id gen (rev + 1) risk total bump packed
+      have __do_jp := fun aggregate =>
+        have __do_jp := fun total => do
+          let rev ← LeanSVM.loadU64 endArgs
+          have __do_jp : UInt64 → LeanSVM.SolanaM Unit := fun id => do
+            let gen ← LeanSVM.loadU64 ix 108
+            let bump ← LeanSVM.loadU8 dst 9
+            have __do_jp : Bool → LeanSVM.SolanaM Unit := fun opening => do
+              LeanSVM.SolanaM.require (rev != 18446744073709551615) 6025
+              LeanSVM.SolanaM.require (decide (prior ≤ aggregate)) 6013
+              have held : LeanSVM.Ptr := total - prior
+              let __do_lift ← LeanSVM.loadU64 ix 84
+              have risk : LeanSVM.Ptr := held - __do_lift
+              Program.PlacementPosting.book ma r slot (aggregate - prior) held total packed opening complete
+              Program.PlacementOutput.write dst ix margin r actor id gen (rev + 1) risk total bump packed
+            if packed = true then do
+                let opening ← pure (rev == 0)
+                __do_jp opening
+              else do
+                let m ← LeanSVM.loadU32 dst 197
+                let __do_lift ← LeanSVM.loadU8 (dst + 201 + 44 * m.toUInt64) 56
+                let opening ← pure (__do_lift == 0)
+                __do_jp opening
           if packed = true then do
-              let opening ← pure (rev == 0)
-              __do_jp opening
+              let id ← LeanSVM.loadU64 endArgs 8
+              __do_jp id
             else do
-              let m ← LeanSVM.loadU32 dst 197
-              let __do_lift ← LeanSVM.loadU8 (dst + 201 + 44 * m.toUInt64) 56
-              let opening ← pure (__do_lift == 0)
-              __do_jp opening
-        if packed = true then do
-            let id ← LeanSVM.loadU64 endArgs 8
-            __do_jp id
-          else do
-            let id ← LeanSVM.loadU64 dst 42
-            __do_jp id;
+              let id ← LeanSVM.loadU64 dst 42
+              __do_jp id;
+        if active = true then do
+          let total ← Program.PlacementFlat.wire slot ix snapshot cash prior
+          __do_jp total
+        else do
+          let scratch ← LeanSVM.stackAlloc 16
+          let total ← Program.PlacementCost.flat scratch ix snapshot cash prior
+          __do_jp total;
       if packed = true then do
         let aggregate ← LeanSVM.loadU64 ip 137
         __do_jp aggregate
@@ -103263,15 +103270,27 @@ fun ma r ip dst ix endArgs actor margin snapshot prior packed complete => do
     else do
       let cash ← LeanSVM.loadU64 ma 83
       __do_jp cash
-  if packed = true then do
-      Program.PlacementFlat.zeroLeg slot
-      let __do_lift ← LeanSVM.loadU64 ip 149
-      let __r ← LeanSVM.SolanaM.require (__do_lift == 0) 6099
-      __do_jp __r
-    else do
-      let __r ← Program.PlacementFlat.cross ma ix
-      __do_jp __r
-def Program.PlacementFlat.individual : LeanSVM.Ptr →
+  if packed = true then
+      have __do_jp := fun __r => do
+        let __do_lift ← LeanSVM.loadU64 ip 149
+        let __r ← LeanSVM.SolanaM.require (__do_lift == 0) 6099
+        __do_jp __r;
+      if active = true then do
+        let __do_lift ← LeanSVM.loadU64 slot 4
+        let __do_lift_1 ← LeanSVM.loadU8 r 81
+        let __r ← LeanSVM.SolanaM.require (__do_lift == 0 || __do_lift_1 == 2) 6099
+        __do_jp __r
+      else do
+        let __r ← Program.PlacementFlat.zeroLeg slot
+        __do_jp __r
+    else
+      if active = true then do
+        let __r ← Program.PlacementFlat.activeCross ma ix
+        __do_jp __r
+      else do
+        let __r ← Program.PlacementFlat.cross ma ix
+        __do_jp __r
+def Program.PlacementFlat.individual : Bool →
   LeanSVM.Ptr →
     LeanSVM.Ptr →
       LeanSVM.Ptr →
@@ -103281,8 +103300,9 @@ def Program.PlacementFlat.individual : LeanSVM.Ptr →
               LeanSVM.Ptr →
                 LeanSVM.Ptr →
                   LeanSVM.Ptr →
-                    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
-fun ix len dst key margin signing listing actor ma r snap st clock n pid => do
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun active ix len dst key margin signing listing actor ma r snap st clock n pid => do
   let endArgs ← Program.PlaceWire.decode ix len false
   let derived ← LeanSVM.stackAlloc 40
   let bump ← Program.PlacementAddresses.legacy derived pid margin (dst + 42)
@@ -103291,8 +103311,9 @@ fun ix len dst key margin signing listing actor ma r snap st clock n pid => do
   let prior ←
     Program.CrossRequest.check ix len dst margin key derived signing listing actor ma r snap st __do_lift __do_lift_1
         bump
-  Program.PlacementFlat.post ma r 0 dst ix endArgs actor margin snap prior false (Program.PlacementExtras.complete n 0)
-def Program.PlacementFlat.page : LeanSVM.Ptr →
+  Program.PlacementFlat.post active ma r 0 dst ix endArgs actor margin snap prior false
+      (Program.PlacementExtras.complete n 0)
+def Program.PlacementFlat.page : Bool →
   LeanSVM.Ptr →
     LeanSVM.Ptr →
       LeanSVM.Ptr →
@@ -103304,8 +103325,9 @@ def Program.PlacementFlat.page : LeanSVM.Ptr →
                   LeanSVM.Ptr →
                     LeanSVM.Ptr →
                       LeanSVM.Ptr →
-                        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
-fun ix len dst key margin signing listing actor ma r snap st layout clock first n pid => do
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun active ix len dst key margin signing listing actor ma r snap st layout clock first n pid => do
   let endArgs ← Program.PlaceWire.decode ix len true
   let derived ← LeanSVM.stackAlloc 40
   let __do_lift ← LeanSVM.loadU64 endArgs
@@ -103322,7 +103344,7 @@ fun ix len dst key margin signing listing actor ma r snap st layout clock first 
       Program.PageOrderRequest.check ix len dst margin address ip key derived signing listing actor ma r snap st
           __do_lift __do_lift_1 bump
     Program.PlacementAddresses.isolatedRecord layout r
-    Program.PlacementFlat.post ma r ip dst ix endArgs actor margin snap prior true
+    Program.PlacementFlat.post active ma r ip dst ix endArgs actor margin snap prior true
         (Program.PlacementExtras.complete n (used ||| 1 <<< i))
   if (__do_lift == 0) = true then do
       let _ ← Program.PlacementAddresses.legacy derived pid margin (endArgs + 8)
@@ -103333,39 +103355,7 @@ fun ix len dst key margin signing listing actor ma r snap st layout clock first 
       let used ← pure 0
       __do_jp used
 def Program.PlacementLocal.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
-fun input height => do
-  let count ← LeanSVM.Input.numAccounts input
-  LeanSVM.SolanaM.require (decide (count ≥ 10)) LeanSVM.Err.notEnoughAccountKeys
-  LeanSVM.SolanaM.require (decide (count ≤ 74)) 6011
-  let __x ← LeanSVM.Input.parse9 input
-  match __x with
-    | (actor, domain, signing, market, state, risk, layout, ma, record, ix, pid) => do
-      let order ← record.nextCursor
-      let first ← LeanSVM.AccountView.nextCursor order
-      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
-      let __do_lift ← LeanSVM.loadU64 ix.ptr
-      have packed : Bool := __do_lift == Program.PlaceWire.tag true
-      LeanSVM.requireNonDup actor
-      LeanSVM.requireSigner actor
-      Program.Create.domainRecord domain pid
-      Program.PlacementHeaders.signing domain signing pid
-      Program.PlacementHeaders.listing domain market state pid
-      Program.PlacementHeaders.snapshot domain market risk pid
-      Program.PlacementHeaders.layout domain market layout pid
-      Program.PlacementHeaders.financial domain ma record pid
-      Program.PlacementAddresses.destination order pid packed
-      LeanSVM.SolanaM.require (height == 1) 6025
-      let clock ← LeanSVM.stackAlloc 40
-      let __do_lift ← LeanSVM.getClock clock
-      Program.Owner.check (__do_lift == 0)
-      if packed = true then
-          Program.PlacementFlat.page ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
-            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
-            record.dataPtr risk.dataPtr state.dataPtr layout.dataPtr clock first (count - 10) pid
-        else
-          Program.PlacementFlat.individual ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
-            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
-            record.dataPtr risk.dataPtr state.dataPtr clock (count - 10) pid
+fun input height => Program.PlacementLocal.family false input height
 def Program.PlacementLocal.direct : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun input => Program.PlacementLocal.run input 1
 @[reducible] def Program.PlacementOutputBounds.before : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
@@ -104278,8 +104268,7 @@ fun dst realized slot lots limit buy => do
 def Program.PlacementDraft.trading : LeanSVM.Ptr →
   LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
 fun p slot q lots limit buy => do
-  Program.PlacementClose.realized (p + 48) (p + 80) (slot + 12) (Program.PlacementPortfolio.size q) lots limit
-      (Program.PlacementDraft.short q) buy
+  Program.PlacementDraft.close p slot q lots limit buy
   Program.PlacementDraft.basis (p + 16) (p + 48) slot lots limit buy
   Program.Wide.add (p + 48) (p + 48) (slot + 44)
 def Program.PlacementDraft.funding : LeanSVM.Ptr →
@@ -104536,3 +104525,383 @@ fun refs p slot a cash frac prior fee q l buy restricted reduce => do
                                 (Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac))
                                   (↑(UInt64.toNat prior)) pre post x qty limit (↑(UInt64.toNat fee)) gen restricted
                                   reduce)
+def Program.PlacementGate.terms : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun cash fraction prior lots limit generation =>
+  decide (cash ≤ 1000000000000000) && decide (fraction < 1000000000000) &&
+                (fraction == 0 || decide (cash < 1000000000000000)) &&
+              decide (prior ≤ cash) &&
+            decide (lots > 0) &&
+          decide (lots ≤ 100000000) &&
+        decide (limit > 0) &&
+      decide (limit ≤ 1000000000000000) &&
+    decide (generation > 0)
+def Program.PlacementGate.allowed : LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool :=
+fun old lots buy reduce =>
+  !reduce ||
+    Program.PlacementPortfolio.size old != 0 && Program.PlacementDraft.short old == buy &&
+      decide (lots ≤ Program.PlacementPortfolio.size old)
+def Program.PlacementGate.check : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun slot cash fraction prior lots limit generation buy reduce => do
+  LeanSVM.SolanaM.require (Program.PlacementGate.terms cash fraction prior lots limit generation) 6012
+  let __do_lift ← LeanSVM.loadU64 slot 4
+  LeanSVM.SolanaM.require (Program.PlacementGate.allowed __do_lift lots buy reduce) 6012
+def Program.PlacementGate.single : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p slot snap cash fraction prior fee lots limit generation buy restricted reduce => do
+  Program.PlacementGate.check slot cash fraction prior lots limit generation buy reduce
+  Program.PlacementDraft.check p slot snap lots limit buy
+  Program.PlacementTotals.start p
+  Program.PlacementPortfolio.quote p slot snap cash fraction prior fee lots limit buy restricted reduce
+structure Program.PlacementGateTerms.Rows (xs : List Venue.Portfolio.Row) : Prop
+number of parameters: 1
+fields:
+  Program.PlacementGateTerms.Rows.len : xs.length ≤ 16
+  Program.PlacementGateTerms.Rows.ordered : Venue.Portfolio.sorted xs = true
+  Program.PlacementGateTerms.Rows.checked : xs.all Program.PlacementPreview.sound = true
+constructor:
+  Program.PlacementGateTerms.Rows.mk {xs : List Venue.Portfolio.Row} (len : xs.length ≤ 16)
+    (ordered : Venue.Portfolio.sorted xs = true) (checked : xs.all Program.PlacementPreview.sound = true) :
+    Program.PlacementGateTerms.Rows xs
+Program.PlacementGateTerms.size : ∀ (q : LeanSVM.Ptr) (buy : Bool),
+  (Program.PlacementCostModel.signed (UInt64.toNat q) buy).natAbs = UInt64.toNat q
+@Program.PlacementGateTerms.scalar : ∀ {xs : List Venue.Portfolio.Row},
+  Program.PlacementGateTerms.Rows xs →
+    ∀ (cash frac prior q l gen : LeanSVM.Ptr) (buy : Bool),
+      Program.PlacementGate.terms cash frac prior q l gen = true ↔
+        Program.PlacementPreview.dimensions xs (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac)) (↑(UInt64.toNat prior))
+              (Program.PlacementCostModel.signed (UInt64.toNat q) buy) (↑(UInt64.toNat l) * Venue.Portfolio.quantum) =
+            true ∧
+          0 < UInt64.toNat gen
+Program.PlacementGateTerms.direction : ∀ (old q : LeanSVM.Ptr) (buy reduce : Bool),
+  Program.PlacementCostModel.signed (UInt64.toNat q) buy ≠ 0 →
+    (Program.PlacementGate.allowed old q buy reduce = true ↔
+      reduce = true →
+        old.toBitVec.toInt * Program.PlacementCostModel.signed (UInt64.toNat q) buy < 0 ∧
+          (Program.PlacementCostModel.signed (UInt64.toNat q) buy).natAbs ≤ old.toBitVec.toInt.natAbs)
+@Program.PlacementGateTerms.guard : ∀ {xs : List Venue.Portfolio.Row},
+  Program.PlacementGateTerms.Rows xs →
+    ∀ (s : LeanSVM.SvmState) (slot cash frac prior q l gen : LeanSVM.Ptr) (buy reduce : Bool),
+      have old := (s.readU64 (slot + 4)).toBitVec.toInt;
+      have qty := Program.PlacementCostModel.signed (UInt64.toNat q) buy;
+      Program.PlacementGate.check slot cash frac prior q l gen buy reduce s =
+        if
+            Program.PlacementPreview.dimensions xs (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac)) (↑(UInt64.toNat prior))
+                  qty (↑(UInt64.toNat l) * Venue.Portfolio.quantum) =
+                true ∧
+              0 < UInt64.toNat gen ∧ (reduce = true → old * qty < 0 ∧ qty.natAbs ≤ old.natAbs) then
+          LeanSVM.SvmStep.ok () s
+        else LeanSVM.SvmStep.err 6012 s
+def Program.PlacementPricing.price : List (LeanSVM.Ptr × LeanSVM.Ptr) →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun refs p slot a cash frac prior fee q l gen buy restricted reduce => do
+  Program.PlacementGate.check slot cash frac prior q l gen buy reduce
+  Program.PlacementPreviewFold.price refs p slot a cash frac prior fee q l buy restricted reduce
+def Program.PlacementPricing.expected : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              Bool →
+                Bool → Bool → List Venue.Portfolio.Row → List Venue.Portfolio.Row → Venue.Portfolio.Row → Option Int :=
+fun cash frac prior fee q l gen buy restricted reduce pre post x =>
+  Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) (↑(UInt64.toNat frac)) (↑(UInt64.toNat prior)) pre post x
+    (Program.PlacementCostModel.signed (UInt64.toNat q) buy) (↑(UInt64.toNat l) * Venue.Portfolio.quantum)
+    (↑(UInt64.toNat fee)) (↑(UInt64.toNat gen)) restricted reduce
+@Program.PlacementPricing.run : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {pre post : List Venue.Portfolio.Row} {refs : List (LeanSVM.Ptr × LeanSVM.Ptr)},
+  Program.PlacementArea.Space p →
+    Program.PlacementFold.Table s p refs (pre ++ post) →
+      Program.PlacementExposure.Reads s p slot a x →
+        48 ≤ s.stackSp.toNat →
+          s.stackSp.toNat ≤ UInt64.toNat p →
+            Program.PlacementGateTerms.Rows (pre ++ x :: post) →
+              ∀ (cash frac prior fee q l gen : LeanSVM.Ptr) (buy restricted reduce : Bool),
+                ∃ t,
+                  Program.PlacementDraftCheck.Effort s t p ∧
+                    Program.PlacementPricing.price refs p slot a cash frac prior fee q l gen buy restricted reduce s =
+                      Program.PlacementBudgetRead.output t
+                        (Program.PlacementPricing.expected cash frac prior fee q l gen buy restricted reduce pre post x)
+@Program.PlacementPricing.single : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.PlacementArea.Space p →
+    Program.PlacementExposure.Reads s p slot a x →
+      48 ≤ s.stackSp.toNat →
+        s.stackSp.toNat ≤ UInt64.toNat p →
+          Program.PlacementPreview.sound x = true →
+            ∀ (cash frac prior fee q l gen : LeanSVM.Ptr) (buy restricted reduce : Bool),
+              ∃ t,
+                Program.PlacementDraftCheck.Effort s t p ∧
+                  Program.PlacementGate.single p slot a cash frac prior fee q l gen buy restricted reduce s =
+                    Program.PlacementBudgetRead.output t
+                      (Program.PlacementPricing.expected cash frac prior fee q l gen buy restricted reduce [] [] x)
+def Program.PlacementWireStart.read : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p slot a ix cash prior => do
+  let __do_lift ← LeanSVM.loadU64 ix 84
+  let __do_lift_1 ← LeanSVM.loadU64 ix 68
+  let __do_lift_2 ← LeanSVM.loadU64 ix 11
+  let __do_lift_3 ← LeanSVM.loadU64 ix 108
+  let __do_lift_4 ← LeanSVM.loadU8 ix 67
+  let __do_lift_5 ← LeanSVM.loadU8 a 213
+  let __do_lift_6 ← LeanSVM.loadU8 ix 10
+  Program.PlacementGate.single p slot a cash 0 prior __do_lift __do_lift_1 __do_lift_2 __do_lift_3 (__do_lift_4 == 1)
+      (__do_lift_5 != 0) (__do_lift_6 == 1)
+@Program.PlacementWireStart.carry : ∀ {s t : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {k : Nat},
+  Program.PlacementExposure.Reads s p slot a x →
+    Program.GovernInput.Frame s t k →
+      UInt64.toNat p + 96 = s.stackSp.toNat → Program.PlacementExposure.Reads t p slot a x
+@Program.PlacementWireStart.start : ∀ {s : LeanSVM.SvmState} {slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  192 ≤ s.stackSp.toNat →
+    Program.PlacementExposure.Reads s (s.stackSp - 96) slot a x →
+      ∀ (ix cash prior : LeanSVM.Ptr),
+        have p := s.stackSp - 96;
+        ∃ t k,
+          96 ≤ k ∧
+            k ≤ 144 ∧
+              Program.GovernInput.Frame s t k ∧
+                Program.PlacementExposure.Reads t p slot a x ∧
+                  Program.PlacementFlat.wire slot ix a cash prior s =
+                    if Venue.Portfolio.validLeg x.leg = true then
+                      Program.PlacementWireStart.read p slot a ix cash prior t
+                    else LeanSVM.SvmStep.err 6012 t
+def Program.PlacementWireQuote.amount : Venue.Wire.Bytes →
+  Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Portfolio.Row → Option Int :=
+fun msg snap cash prior x =>
+  Program.PlacementPreview.reserve (↑(UInt64.toNat cash)) 0 ↑(UInt64.toNat prior) [] [] x
+    (Program.PlacementCharge.lots msg) (Program.PlacementCharge.limit msg) (Program.PlacementCharge.fee msg)
+    (↑(Venue.Wire.read msg 108 8)) (Program.PlaceShape.bit snap 213 != 0) (Program.PlacementCharge.reduce msg)
+@Program.PlacementWireQuote.run : ∀ {s : LeanSVM.SvmState} {p slot a ix : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {msg snap : Venue.Wire.Bytes},
+  Program.PlacementExposure.Reads s p slot a x →
+    48 ≤ s.stackSp.toNat →
+      s.stackSp.toNat ≤ UInt64.toNat p →
+        Program.PlacementPreview.sound x = true →
+          Program.OwnerImage.BytesAt s ix msg →
+            152 ≤ List.length msg →
+              Program.OwnerImage.BytesAt s a snap →
+                List.length snap = 243 →
+                  ∀ (cash prior : LeanSVM.Ptr),
+                    ∃ t,
+                      Program.PlacementDraftCheck.Effort s t p ∧
+                        Program.PlacementWireStart.read p slot a ix cash prior s =
+                          Program.PlacementBudgetRead.output t (Program.PlacementWireQuote.amount msg snap cash prior x)
+@Program.PlacementWireQuote.invalid : ∀ {x : Venue.Portfolio.Row},
+  ¬Venue.Portfolio.validLeg x.leg = true →
+    ∀ (msg snap : Venue.Wire.Bytes) (cash prior : LeanSVM.Ptr),
+      Program.PlacementWireQuote.amount msg snap cash prior x = none
+structure Program.PlacementWireResult.Input (s : LeanSVM.SvmState) (slot a ix : LeanSVM.Ptr)
+  (msg snap : Venue.Wire.Bytes) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementWireResult.Input.room : 192 ≤ s.stackSp.toNat
+  Program.PlacementWireResult.Input.data : Program.PlacementExposure.Reads s (s.stackSp - 96) slot a x
+  Program.PlacementWireResult.Input.rates : Program.CollectRow.Rates x
+  Program.PlacementWireResult.Input.im : Program.OwnerImage.BytesAt s ix msg
+  Program.PlacementWireResult.Input.size : 152 ≤ List.length msg
+  Program.PlacementWireResult.Input.above : s.stackSp.toNat ≤ UInt64.toNat ix
+  Program.PlacementWireResult.Input.snapshot : Program.OwnerImage.BytesAt s a snap
+  Program.PlacementWireResult.Input.width : List.length snap = 243
+constructor:
+  Program.PlacementWireResult.Input.mk {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {msg snap : Venue.Wire.Bytes}
+    {x : Venue.Portfolio.Row} (room : 192 ≤ s.stackSp.toNat)
+    (data : Program.PlacementExposure.Reads s (s.stackSp - 96) slot a x) (rates : Program.CollectRow.Rates x)
+    (im : Program.OwnerImage.BytesAt s ix msg) (size : 152 ≤ List.length msg)
+    (above : s.stackSp.toNat ≤ UInt64.toNat ix) (snapshot : Program.OwnerImage.BytesAt s a snap)
+    (width : List.length snap = 243) : Program.PlacementWireResult.Input s slot a ix msg snap x
+@Program.PlacementWireResult.run : ∀ {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {msg snap : Venue.Wire.Bytes},
+  Program.PlacementWireResult.Input s slot a ix msg snap x →
+    ∀ (cash prior : LeanSVM.Ptr),
+      ∃ t k,
+        96 ≤ k ∧
+          k ≤ 192 ∧
+            Program.GovernInput.Frame s t k ∧
+              Program.PlacementFlat.wire slot ix a cash prior s =
+                Program.PlacementBudgetRead.output t (Program.PlacementWireQuote.amount msg snap cash prior x)
+@Program.PlacementWireResult.quote : ∀ {x : Venue.Portfolio.Row} {msg snap : Venue.Wire.Bytes},
+  Venue.Wire.read msg 63 4 = x.market.toNat →
+    ∀ (cash prior : LeanSVM.Ptr),
+      Program.PlacementCharge.quote msg ↑(UInt64.toNat cash) ↑(UInt64.toNat prior) [] [] x
+          (Program.PlaceShape.bit snap 213 != 0) =
+        Option.map (fun n => (n - ↑(UInt64.toNat prior) - Program.PlacementCharge.fee msg, n))
+          (Program.PlacementWireQuote.amount msg snap cash prior x)
+def Program.PlacementWireImage.row : Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.Portfolio.Row :=
+fun raw risk =>
+  { market := UInt32.ofNat (Venue.Wire.read raw 0 4),
+    leg :=
+      { q := Venue.RiskWire.signed raw 4 8, basis := Venue.RiskWire.signed raw 12 16,
+        trading := Venue.RiskWire.signed raw 44 16, funding := Venue.RiskWire.signed raw 60 16,
+        checkpoint := Venue.RiskWire.signed raw 28 16 },
+    price := Venue.RiskWire.signed risk.data 135 16 * Venue.Portfolio.quantum,
+    index := Venue.RiskWire.signed risk.data 181 16, initial := ↑(Venue.Wire.read risk.data 177 2),
+    maintenance := ↑(Venue.Wire.read risk.data 179 2) }
+@Program.PlacementWireImage.rates : ∀ {risk : Venue.CashWire.Raw},
+  Program.ActivateBounds.Valid risk →
+    ∀ (raw : Venue.Wire.Bytes), Program.CollectRow.Rates (Program.PlacementWireImage.row raw risk)
+@Program.PlacementWireImage.fields : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {risk : Venue.CashWire.Raw}
+  {raw : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s slot raw →
+    76 ≤ List.length raw →
+      Program.OwnerImage.BytesAt s a risk.data →
+        List.length risk.data = 243 →
+          Program.ActivateBounds.Valid risk →
+            UInt64.toNat p + 96 ≤ UInt64.toNat slot →
+              UInt64.toNat p + 96 ≤ UInt64.toNat a →
+                Program.PlacementExposure.Reads s p slot a (Program.PlacementWireImage.row raw risk)
+structure Program.PlacementWireImage.Bank (s : LeanSVM.SvmState) (slot a ix : LeanSVM.Ptr) (raw msg : Venue.Wire.Bytes)
+  (risk : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementWireImage.Bank.room : 192 ≤ s.stackSp.toNat
+  Program.PlacementWireImage.Bank.position : Program.OwnerImage.BytesAt s slot raw
+  Program.PlacementWireImage.Bank.len : 76 ≤ List.length raw
+  Program.PlacementWireImage.Bank.low : s.stackSp.toNat ≤ UInt64.toNat slot
+  Program.PlacementWireImage.Bank.im : Program.OwnerImage.BytesAt s ix msg
+  Program.PlacementWireImage.Bank.size : 152 ≤ List.length msg
+  Program.PlacementWireImage.Bank.above : s.stackSp.toNat ≤ UInt64.toNat ix
+  Program.PlacementWireImage.Bank.snapshot : Program.OwnerImage.BytesAt s a risk.data
+  Program.PlacementWireImage.Bank.width : List.length risk.data = 243
+  Program.PlacementWireImage.Bank.valid : Program.ActivateBounds.Valid risk
+  Program.PlacementWireImage.Bank.high : s.stackSp.toNat ≤ UInt64.toNat a
+  Program.PlacementWireImage.Bank.market : Venue.Wire.read msg 63 4 = Venue.Wire.read raw 0 4
+constructor:
+  Program.PlacementWireImage.Bank.mk {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {raw msg : Venue.Wire.Bytes}
+    {risk : Venue.CashWire.Raw} (room : 192 ≤ s.stackSp.toNat) (position : Program.OwnerImage.BytesAt s slot raw)
+    (len : 76 ≤ List.length raw) (low : s.stackSp.toNat ≤ UInt64.toNat slot) (im : Program.OwnerImage.BytesAt s ix msg)
+    (size : 152 ≤ List.length msg) (above : s.stackSp.toNat ≤ UInt64.toNat ix)
+    (snapshot : Program.OwnerImage.BytesAt s a risk.data) (width : List.length risk.data = 243)
+    (valid : Program.ActivateBounds.Valid risk) (high : s.stackSp.toNat ≤ UInt64.toNat a)
+    (market : Venue.Wire.read msg 63 4 = Venue.Wire.read raw 0 4) :
+    Program.PlacementWireImage.Bank s slot a ix raw msg risk
+@Program.PlacementWireImage.Bank.input : ∀ {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {risk : Venue.CashWire.Raw} {raw : Venue.Wire.Bytes},
+  Program.PlacementWireImage.Bank s slot a ix raw msg risk →
+    Program.PlacementWireResult.Input s slot a ix msg risk.data (Program.PlacementWireImage.row raw risk)
+@Program.PlacementWireImage.Bank.marketId : ∀ {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {risk : Venue.CashWire.Raw} {raw : Venue.Wire.Bytes},
+  Program.PlacementWireImage.Bank s slot a ix raw msg risk →
+    Venue.Wire.read msg 63 4 = (Program.PlacementWireImage.row raw risk).market.toNat
+def Program.PlacementWireReceipt.expected : Venue.Wire.Bytes →
+  Venue.Wire.Bytes → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Option (Int × Int) :=
+fun msg raw risk cash prior =>
+  Program.PlacementCharge.quote msg ↑(UInt64.toNat cash) ↑(UInt64.toNat prior) [] []
+    (Program.PlacementWireImage.row raw risk) (Program.PlaceShape.bit risk.data 213 != 0)
+def Program.PlacementWireReceipt.finish : LeanSVM.SvmState → Option (Int × Int) → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun t q => Program.PlacementBudgetRead.output t (Option.map Prod.snd q)
+@Program.PlacementWireReceipt.run : ∀ {s : LeanSVM.SvmState} {slot a ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {risk : Venue.CashWire.Raw} {raw : Venue.Wire.Bytes},
+  Program.PlacementWireImage.Bank s slot a ix raw msg risk →
+    ∀ (cash prior : LeanSVM.Ptr),
+      ∃ t k,
+        96 ≤ k ∧
+          k ≤ 192 ∧
+            Program.GovernInput.Frame s t k ∧
+              Program.PlacementFlat.wire slot ix a cash prior s =
+                Program.PlacementWireReceipt.finish t (Program.PlacementWireReceipt.expected msg raw risk cash prior)
+@Program.PlacementWireReceipt.refused : ∀ {s : LeanSVM.SvmState} {slot a ix cash prior : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {risk : Venue.CashWire.Raw} {raw : Venue.Wire.Bytes},
+  Program.PlacementWireImage.Bank s slot a ix raw msg risk →
+    ((∃ t, Program.PlacementFlat.wire slot ix a cash prior s = LeanSVM.SvmStep.err 6012 t) ↔
+      Program.PlacementWireReceipt.expected msg raw risk cash prior = none)
+@Program.PlacementWireReceipt.approved : ∀ {s : LeanSVM.SvmState} {slot a ix cash prior : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {risk : Venue.CashWire.Raw} {raw : Venue.Wire.Bytes},
+  Program.PlacementWireImage.Bank s slot a ix raw msg risk →
+    ∀ (n : LeanSVM.Ptr),
+      (∃ t, Program.PlacementFlat.wire slot ix a cash prior s = LeanSVM.SvmStep.ok n t) ↔
+        ∃ charge,
+          Program.PlacementCharge.Accepted msg ↑(UInt64.toNat cash) ↑(UInt64.toNat prior) [] []
+            (Program.PlacementWireImage.row raw risk) (Program.PlaceShape.bit risk.data 213 != 0) charge
+            ↑(UInt64.toNat n)
+@Program.PlacementArea.fieldsAbove : ∀ {s t : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.FundScratch.Tail s t (UInt64.toNat p + 96) →
+    Program.PlacementArea.Layout p slot a →
+      Program.PlacementClaim.Fields s slot a x → Program.PlacementClaim.Fields t slot a x
+@Program.PlacementExposure.Reads.above : ∀ {s : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {t : LeanSVM.SvmState},
+  Program.PlacementExposure.Reads s p slot a x →
+    Program.FundScratch.Tail s t (UInt64.toNat p + 96) → Program.PlacementExposure.Reads t p slot a x
+def Program.PlacementDraft.close : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p slot q lots limit buy =>
+  Program.PlacementClose.realized (p + 48) (p + 80) (slot + 12) (Program.PlacementPortfolio.size q) lots limit
+    (Program.PlacementDraft.short q) buy
+def Program.PlacementFlat.activeCross : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ix => do
+  let count ← LeanSVM.loadU32 ma 150
+  if (count == 0) = true then do
+      let __do_lift ← LeanSVM.loadU32 ix 63
+      Program.PlacementPosting.first ma __do_lift
+    else do
+      let __do_lift ← LeanSVM.loadU32 ma 154
+      let __do_lift_1 ← LeanSVM.loadU32 ix 63
+      LeanSVM.SolanaM.require (count == 1 && __do_lift == __do_lift_1) 6099
+def Program.PlacementFlat.wire : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun slot ix snapshot cash prior => do
+  let z ← LeanSVM.loadU64 slot 4
+  let scratch ← LeanSVM.stackAlloc 96
+  Program.Collect.position slot (Program.PlacementPortfolio.size z) (Program.PlacementDraft.short z)
+  let __do_lift ← LeanSVM.loadU64 ix 84
+  let __do_lift_1 ← LeanSVM.loadU64 ix 68
+  let __do_lift_2 ← LeanSVM.loadU64 ix 11
+  let __do_lift_3 ← LeanSVM.loadU64 ix 108
+  let __do_lift_4 ← LeanSVM.loadU8 ix 67
+  let __do_lift_5 ← LeanSVM.loadU8 snapshot 213
+  let __do_lift_6 ← LeanSVM.loadU8 ix 10
+  Program.PlacementGate.single scratch slot snapshot cash 0 prior __do_lift __do_lift_1 __do_lift_2 __do_lift_3
+      (__do_lift_4 == 1) (__do_lift_5 != 0) (__do_lift_6 == 1)
+def Program.PlacementLocal.family : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun active input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 10)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (count ≤ 74)) 6011
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (actor, domain, signing, market, state, risk, layout, ma, record, ix, pid) => do
+      let order ← record.nextCursor
+      let first ← LeanSVM.AccountView.nextCursor order
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      have packed : Bool := __do_lift == Program.PlaceWire.tag true
+      LeanSVM.requireNonDup actor
+      LeanSVM.requireSigner actor
+      Program.Create.domainRecord domain pid
+      Program.PlacementHeaders.signing domain signing pid
+      Program.PlacementHeaders.listing domain market state pid
+      Program.PlacementHeaders.snapshot domain market risk pid
+      Program.PlacementHeaders.layout domain market layout pid
+      Program.PlacementHeaders.financial domain ma record pid
+      Program.PlacementAddresses.destination order pid packed
+      LeanSVM.SolanaM.require (height == 1) 6025
+      let clock ← LeanSVM.stackAlloc 40
+      let __do_lift ← LeanSVM.getClock clock
+      Program.Owner.check (__do_lift == 0)
+      if packed = true then
+          Program.PlacementFlat.page active ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
+            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
+            record.dataPtr risk.dataPtr state.dataPtr layout.dataPtr clock first (count - 10) pid
+        else
+          Program.PlacementFlat.individual active ix.ptr ix.len (LeanSVM.AccountView.dataPtr order)
+            (LeanSVM.AccountView.keyPtr order) ma.keyPtr signing.dataPtr market.dataPtr actor.keyPtr ma.dataPtr
+            record.dataPtr risk.dataPtr state.dataPtr clock (count - 10) pid
+def Program.PlacementLocal.preview : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input height => Program.PlacementLocal.family true input height
+def Program.PlacementLocal.active : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => Program.PlacementLocal.preview input 1

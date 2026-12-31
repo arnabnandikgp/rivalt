@@ -63,21 +63,24 @@ theorem Layout.below (h : Layout p slot a) : PlacementClaim.Below (p+64) slot a 
   have off : (p+64).toNat = p.toNat+64 := u64_add_ofNat_toNat_noWrap (k := 64) (by omega)
   constructor <;> omega
 
-theorem Frame.fields (h : Frame s t p) (area : Layout p slot a)
+theorem fieldsAbove (h : Tail s t (p.toNat+96)) (area : Layout p slot a)
     (f : Fields s slot a x) : Fields t slot a x := by
   obtain ⟨_,_,_,_⟩ := area
   have same (i : Nat) (cap : i ≤ 60) :
       value t (slot+UInt64.ofNat i) = value s (slot+UInt64.ofNat i) := by
     have off : (slot+UInt64.ofNat i).toNat = slot.toNat+i :=
       u64_add_ofNat_toNat_noWrap (k := i) (by omega)
-    exact WideMemory.unchanged (by unfold Fits;omega) (fun j lo _ => h.tail.keep j (by omega))
+    exact WideMemory.unchanged (by unfold Fits;omega) (fun j lo _ => h.keep j (by omega))
   have q : (slot+4).toNat = slot.toNat+4 := u64_add_ofNat_toNat_noWrap (k := 4) (by omega)
   have r : (a+181).toNat = a.toNat+181 := u64_add_ofNat_toNat_noWrap (k := 181) (by omega)
   constructor
-  · rw [← f.leg,CollectLeg.leg,h.tail.word (by omega) (by omega)]
+  · rw [← f.leg,CollectLeg.leg,h.word (by omega) (by omega)]
     erw [same 12 (by decide),same 44 (by decide),same 60 (by decide),same 28 (by decide)]
     rfl
   · rw [← f.index,WideMemory.unchanged (t:=t) (s:=s) (by unfold Fits;omega : Fits (a+181))
-      (fun j lo _ => h.tail.keep j (by omega))]
+      (fun j lo _ => h.keep j (by omega))]
+
+theorem Frame.fields (h : Frame s t p) (area : Layout p slot a)
+    (f : Fields s slot a x) : Fields t slot a x := fieldsAbove h.tail area f
 
 end Program.PlacementArea

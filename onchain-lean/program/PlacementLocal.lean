@@ -1,11 +1,11 @@
 import PlacementFlat
 
 /-! Contract-test entry only. The harness supplies invocation height.
-See F074. Only the one-market flat comparison may use this entry. -/
+See F074. Both entries assume a single market. -/
 namespace Program.PlacementLocal
 open LeanSVM
 
-@[noinline] def run (input height : Ptr) : SolanaM Unit := do
+@[inline] def family (active : Bool) (input height : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
   SolanaM.require (count >= 10) Err.notEnoughAccountKeys
   SolanaM.require (count <= 74) 6011
@@ -27,16 +27,22 @@ open LeanSVM
   let clock ← stackAlloc 40
   Owner.check ((← getClock clock) == 0)
   if packed then
-    PlacementFlat.page ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
+    PlacementFlat.page active ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
       (AccountView.keyPtr ma) (AccountView.dataPtr signing) (AccountView.dataPtr market)
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) (AccountView.dataPtr layout) clock
       first (count-10) pid
   else
-    PlacementFlat.individual ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
+    PlacementFlat.individual active ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
       (AccountView.keyPtr ma) (AccountView.dataPtr signing) (AccountView.dataPtr market)
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) clock (count-10) pid
+
+@[noinline] def run (input height : Ptr) : SolanaM Unit := family false input height
+
+@[noinline] def preview (input height : Ptr) : SolanaM Unit := family true input height
+
+def active (input : Ptr) : SolanaM Unit := preview input 1
 
 def direct (input : Ptr) : SolanaM Unit := run input 1
 

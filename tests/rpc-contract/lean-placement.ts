@@ -1,4 +1,4 @@
-/** Signed, flat-book placement controls on the pinned local unified program.
+/** Signed, single-market placement controls on the pinned local unified program.
  * These are inputs and Rust observations for a separate reference comparison.
  */
 import { createHash } from "node:crypto";
@@ -106,6 +106,72 @@ const snapshots = {
   "status before scale": { riskPolicyVersion: 0n, price: scaledLimit + 1n },
   "scale before rates": { price: scaledLimit + 1n, initialBps: 10001 },
 };
+// Once a seed order has committed, install the same synthetic exposure
+// on both banks. This tests placement on that state, not a fill history.
+const unit = 10n ** 12n;
+const tick = 10n ** 6n;
+type Exposure = {
+  q: bigint;
+  quantity: bigint;
+  basis: bigint;
+  trading?: bigint;
+  funding?: bigint;
+  checkpoint?: bigint;
+  index?: bigint;
+  reduce?: boolean;
+  restricted?: boolean;
+  price?: bigint;
+  fee?: bigint;
+  cash?: bigint;
+  sibling?: boolean;
+};
+const scenarios = new Map<string, Exposure>();
+for (const side of [1n, -1n]) {
+  const q = side * 3n;
+  const base = { q, basis: q * 100n * unit + side * tick, quantity: -side };
+  const add = (name: string, options: Partial<Exposure>) =>
+    scenarios.set((side > 0n ? "long " : "short ") + name, {
+      ...base,
+      ...options,
+    });
+  add("partial", { reduce: true, price: 100n * tick - side });
+  add("whole", { reduce: true, quantity: -q });
+  add("reverse", { quantity: -4n * side, price: 100n * tick - side });
+  add("extend", { quantity: side, sibling: true });
+  add("reduce through zero", { reduce: true, quantity: -4n * side });
+  add("reduce same side", { reduce: true, quantity: side });
+  add("restricted close", { reduce: true, restricted: true, quantity: -q });
+  add("restricted ordinary", { restricted: true });
+  add("credit offset", {
+    trading: 5n * unit + side * tick,
+    price: 100n * tick - side * 5n * tick,
+  });
+  add("pending", {
+    funding: -unit,
+    checkpoint: -q * 123n,
+    index: side * 3n * unit,
+    sibling: true,
+  });
+  add("barely funded", { basis: q * 100n * unit, quantity: side, cash: 41n });
+  add("tick short", {
+    basis: q * 100n * unit,
+    quantity: side,
+    funding: -1n,
+    cash: 41n,
+  });
+  add("debt", { trading: -100n * unit, sibling: true });
+  add("reduce in debt", { reduce: true, trading: -100n * unit, sibling: true });
+  add("funding limit", { funding: -(10n ** 32n), index: side, reduce: true });
+  add("size limit", {
+    q: side * 100000000n,
+    basis: side * 10000000000n * unit,
+    quantity: side,
+    cash: 10n ** 15n,
+  });
+  add("fee only", { reduce: true, fee: 100n, basis: q * 100n * unit });
+  add("fee over", { reduce: true, fee: 101n, basis: q * 100n * unit });
+}
+const active = process.argv[4] === "active";
 const cases = [
   ...Object.keys(snapshots),
   "replace",
@@ -162,7 +228,8 @@ const cases = [
 for (const packed of [false, true]) {
   const financial = packed ? position : margin;
   const [record, eb] = await pda("exec", bytes(financial));
-  for (const label of cases) {
+  for (const label of active ? scenarios.keys() : cases) {
+    const scenario = scenarios.get(label);
     if (
       !packed &&
       (label.startsWith("location ") ||
@@ -173,23 +240,25 @@ for (const packed of [false, true]) {
     )
       continue;
     const reuse = label.startsWith("reuse ");
-    const siblings = label.startsWith("siblings");
+    const siblings = label.startsWith("siblings") || !!scenario?.sibling;
     const fillPages = label === "full pages";
     const delegated = ["delegated", "expired grant", "no trade"].includes(
       label,
     );
     const signer = delegated ? delegate : owner;
-    const cash = fillPages
-      ? 500n
-      : label === "siblings short"
-        ? 31n
-        : label === "unfunded"
-          ? 0n
-          : label === "exact cash"
-            ? 11n
-            : label === "cash minus one"
-              ? 10n
-              : 100n;
+    const cash = scenario
+      ? (scenario.cash ?? 100n)
+      : fillPages
+        ? 500n
+        : label === "siblings short"
+          ? 31n
+          : label === "unfunded"
+            ? 0n
+            : label === "exact cash"
+              ? 11n
+              : label === "cash minus one"
+                ? 10n
+                : 100n;
     const sequence = label === "counter end" ? max : 4n,
       nonce = label === "nonce end" ? max : 0n;
     const parentSeq = label === "parent end" ? max : reuse ? 2n : 1n;
@@ -384,13 +453,15 @@ for (const packed of [false, true]) {
     }
     // Keep the same bank across the whole history. Prepare each address
     // once and retain both the prior reservation and any neighboring rows.
-    const rounds = fillPages
-      ? 33
-      : label === "siblings short"
-        ? 2
-        : label === "replace" || siblings
-          ? 3
-          : 1;
+    const rounds = scenario
+      ? 2
+      : fillPages
+        ? 33
+        : label === "siblings short"
+          ? 2
+          : label === "replace" || siblings
+            ? 3
+            : 1;
     for (let round = 0; round < rounds; round++) {
       const offset = label.startsWith("location ")
         ? Number(label.slice(9))
@@ -566,6 +637,36 @@ for (const packed of [false, true]) {
                 : 0n,
         })),
       };
+      if (scenario && round === 1) {
+        const account = svm.getAccount(financial);
+        assert(account.exists);
+        const image = Buffer.from(account.data);
+        const start = packed ? 53 : 154;
+        const i128 = (buffer: Buffer, offset: number, value: bigint) => {
+          buffer.writeBigUInt64LE(BigInt.asUintN(64, value), offset);
+          buffer.writeBigInt64LE(value >> 64n, offset + 8);
+        };
+        image.writeBigInt64LE(scenario.q, start + 4);
+        i128(image, start + 12, scenario.basis);
+        i128(image, start + 28, scenario.checkpoint ?? 0n);
+        i128(image, start + 44, scenario.trading ?? 0n);
+        i128(image, start + 60, scenario.funding ?? 0n);
+        put(financial, image);
+        const entry = svm.getAccount(risk);
+        assert(entry.exists);
+        const snapshot = Buffer.from(entry.data);
+        i128(snapshot, 181, scenario.index ?? 0n);
+        if (scenario.restricted) {
+          snapshot[213] = 1;
+          snapshot.writeBigUInt64LE(1n, 222);
+        }
+        put(risk, snapshot);
+        terms.reduceOnly = !!scenario.reduce;
+        terms.limitPrice = scenario.price ?? 100n * tick;
+        route.buy = scenario.quantity > 0n;
+        route.quantity = route.buy ? scenario.quantity : -scenario.quantity;
+        route.maxFee = scenario.fee ?? 1n;
+      }
       const args = {
         signer,
         domain,
@@ -723,7 +824,9 @@ for (const packed of [false, true]) {
       assert.equal(meta.returnData().data().length, 0);
       assert(meta.logs().includes("Program " + clearing + " invoke [1]"));
       if (failed) assert.deepEqual(post, before, label);
-      if (reuse || siblings || fillPages) {
+      if (scenario) {
+        if (round === 0) assert.equal(failed, false, context);
+      } else if (reuse || siblings || fillPages) {
         assert.equal(
           failed,
           label === "siblings short" && round === 1,

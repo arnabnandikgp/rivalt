@@ -1,8 +1,9 @@
+import PlacementGate
 import PlacementAddresses
 import PlacementOutput
 
 /-! Narrow local path used to compare executable placement stages on
-a single flat market. Code 6099 denotes a state outside this projection.
+a single market, with either the original flat quote or full preview. Code 6099 denotes a state outside this projection.
 It must never be counted as a corresponding Rust refusal. -/
 namespace Program.PlacementFlat
 open LeanSVM
@@ -20,17 +21,33 @@ open LeanSVM
     SolanaM.require (count == 1 && (← loadU32 ma 154) == (← loadU32 ix 63)) 6099
     zeroLeg (ma+154)
 
-@[inline] def post (ma r ip dst ix endArgs actor margin snapshot prior : Ptr)
+@[noinline] def activeCross (ma ix : Ptr) : SolanaM Unit := do
+  let count ← loadU32 ma 150
+  if count == 0 then PlacementPosting.first ma (← loadU32 ix 63)
+  else
+    SolanaM.require (count == 1 && (← loadU32 ma 154) == (← loadU32 ix 63)) 6099
+
+@[noinline] def wire (slot ix snapshot cash prior : Ptr) : SolanaM Ptr := do
+  let z ← loadU64 slot 4
+  let scratch ← stackAlloc 96
+  Collect.position slot (PlacementPortfolio.size z) (PlacementDraft.short z)
+  PlacementGate.single scratch slot snapshot cash 0 prior (← loadU64 ix 84)
+    (← loadU64 ix 68) (← loadU64 ix 11) (← loadU64 ix 108) ((← loadU8 ix 67) == 1)
+    ((← loadU8 snapshot 213) != 0) ((← loadU8 ix 10) == 1)
+
+@[inline] def post (active : Bool) (ma r ip dst ix endArgs actor margin snapshot prior : Ptr)
     (packed complete : Bool) : SolanaM Unit := do
   let slot ← inputAddr (if packed then ip+53 else ma+154) 96
   if packed then
-    zeroLeg slot
+    if active then SolanaM.require ((← loadU64 slot 4) == 0 || (← loadU8 r 81) == 2) 6099
+    else zeroLeg slot
     SolanaM.require ((← loadU64 ip 149) == 0) 6099
-  else cross ma ix
+  else if active then activeCross ma ix else cross ma ix
   let cash ← if packed then loadU64 ip 45 else loadU64 ma 83
   let aggregate ← if packed then loadU64 ip 137 else loadU64 ma 91
-  let scratch ← stackAlloc 16
-  let total ← PlacementCost.flat scratch ix snapshot cash prior
+  let total ← if active then wire slot ix snapshot cash prior else do
+    let scratch ← stackAlloc 16
+    PlacementCost.flat scratch ix snapshot cash prior
   let rev ← loadU64 endArgs 0
   let id ← if packed then loadU64 endArgs 8 else loadU64 dst 42
   let gen ← loadU64 ix 108
@@ -45,16 +62,16 @@ open LeanSVM
   PlacementPosting.book ma r slot (aggregate-prior) held total packed opening complete
   PlacementOutput.write dst ix margin r actor id gen (rev+1) risk total bump packed
 
-@[inline] def individual (ix len dst key margin signing listing actor ma r snap st clock n pid : Ptr) :
+@[inline] def individual (active : Bool) (ix len dst key margin signing listing actor ma r snap st clock n pid : Ptr) :
     SolanaM Unit := do
   let endArgs ← PlaceWire.decode ix len false
   let derived ← stackAlloc 40
   let bump ← PlacementAddresses.legacy derived pid margin (dst+42)
   let prior ← CrossRequest.check ix len dst margin key derived signing listing actor ma r snap st
     (← loadU64 clock 0) (← loadU64 clock 32) bump
-  post ma r 0 dst ix endArgs actor margin snap prior false (PlacementExtras.complete n 0)
+  post active ma r 0 dst ix endArgs actor margin snap prior false (PlacementExtras.complete n 0)
 
-@[inline] def page (ix len dst key margin signing listing actor ma r snap st layout clock
+@[inline] def page (active : Bool) (ix len dst key margin signing listing actor ma r snap st layout clock
     first n pid : Ptr) : SolanaM Unit := do
   let endArgs ← PlaceWire.decode ix len true
   let derived ← stackAlloc 40
@@ -71,7 +88,7 @@ open LeanSVM
   let prior ← PageOrderRequest.check ix len dst margin address ip key derived signing listing actor
     ma r snap st (← loadU64 clock 0) (← loadU64 clock 32) bump
   PlacementAddresses.isolatedRecord layout r
-  post ma r ip dst ix endArgs actor margin snap prior true
+  post active ma r ip dst ix endArgs actor margin snap prior true
     (PlacementExtras.complete n (used ||| (1 <<< i)))
 
 end Program.PlacementFlat

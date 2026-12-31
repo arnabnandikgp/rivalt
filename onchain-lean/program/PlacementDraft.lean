@@ -20,9 +20,12 @@ open LeanSVM
   Wide.add dst dst (slot+12)
   Wide.add dst dst realized
 
-@[inline] def trading (p slot q lots limit : Ptr) (buy : Bool) : SolanaM Unit := do
+@[noinline] def close (p slot q lots limit : Ptr) (buy : Bool) : SolanaM Unit :=
   PlacementClose.realized (p+48) (p+80) (slot+12) (PlacementPortfolio.size q) lots limit
     (short q) buy
+
+@[inline] def trading (p slot q lots limit : Ptr) (buy : Bool) : SolanaM Unit := do
+  close p slot q lots limit buy
   basis (p+16) (p+48) slot lots limit buy
   Wide.add (p+48) (p+48) (slot+44)
 

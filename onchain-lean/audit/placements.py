@@ -1,4 +1,4 @@
-"""Compare signed Rust with a flat reference, host Lean and optional direct LiteSVM replay."""
+"""Compare single-market signed Rust with a reference, Lean host and direct LiteSVM replay."""
 import argparse
 from hashlib import sha256
 from base64 import b64decode, b64encode
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tests/reference"))
 from flat_placements import placement, snapshot_error
 
 
-def price(banks, balances):
+def price(banks, balances, active):
     inputs, targets = [], []
     for tx in banks:
         prior = balances[id(tx)]
@@ -37,12 +37,13 @@ def price(banks, balances):
         inputs.append(" ".join(map(str, [int(tx["packed"]), prior.split()[1], *data])))
         targets.append(id(tx))
     result = subprocess.run(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
-                             HERE / "FlatQuote.lean"], input="\n".join(inputs)+"\n",
+                             HERE / ("ActiveQuote.lean" if active else "FlatQuote.lean")],
+                            input="\n".join(inputs)+"\n",
                             cwd=ROOT, text=True, capture_output=True)
     if result.returncode:
         raise ValueError(result.stdout[-500:]+result.stderr[-500:])
     quotes = dict(zip(targets, result.stdout.splitlines(), strict=True))
-    print(len(quotes), "Lean flat quotes after reader checks,",
+    print(len(quotes), "Lean quotes after reader checks,",
           sum(x == "refuse" for x in quotes.values()), "financial refusals")
     return quotes
 
@@ -92,7 +93,7 @@ def check_postings(banks, balances, masks, quotes):
             raise ValueError(f"{context} posting events differ")
     if next(lines, None) is not None:
         raise ValueError("unexpected trailing posting result")
-    print(len(cases), "Lean flat postings with bank and logs,",
+    print(len(cases), "Lean postings with bank and logs,",
           sum(c[2] != "0" for c in cases), "rolled back")
 
 
@@ -147,7 +148,55 @@ def check_histories(banks):
     print(len(selected), "signed histories reconciled through both pages")
 
 
-def paired(banks, cases):
+def exposures(command):
+    """Verify every seed, then allow only the declared synthetic state change."""
+    seed, tests = {}, []
+    result = subprocess.run([*command, "active"], cwd=ROOT, stdout=subprocess.PIPE,
+                            text=True, check=True)
+    for line in result.stdout.splitlines():
+        tx = json.loads(line)
+        key = tx["packed"], tx["label"]
+        if not tx["round"]:
+            prediction, _, _ = placement(tx["before"], tx["ix"], tx["slot"], tx["time"], tx["legacy"])
+            if key in seed or tx["error"] or any(tx[k] != v for k, v in prediction.items()):
+                raise ValueError(f"{key} initial order")
+            seed[key] = tx
+            continue
+        if tx["round"] != 1:
+            raise ValueError(f"{key} unexpected round")
+        original = seed.pop(key)["post"]
+        prior = {a["key"]: a for a in original}
+        bank = tx["before"]
+        target = b64decode(bank[8]["data"])[10:42]
+        found = False
+        for i, a in enumerate(bank):
+            if a["key"] not in prior:
+                if i not in (9, 10, 11):
+                    raise ValueError(f"{key} unexpected new account {i}")
+                continue
+            old = prior[a["key"]]
+            expected = bytearray(b64decode(old["data"]))
+            actual = b64decode(a["data"])
+            if b64decode(a["key"]) == target:
+                start = 57 if tx["packed"] else 158
+                if not int.from_bytes(actual[start:start+8], "little", signed=True):
+                    raise ValueError(f"{key} expected nonflat leg")
+                expected[start:start+72] = actual[start:start+72]
+                found = True
+            if i == 5:
+                for start, width in ((181, 16), (213, 1), (222, 8)):
+                    expected[start:start+width] = actual[start:start+width]
+            if dict(old, data=b64encode(expected).decode()) != a:
+                raise ValueError(f"{key} unexpected change between steps at account {i}")
+        if not found:
+            raise ValueError(f"{key} missing position")
+        tests.append(tx)
+    if seed or len({(t["packed"], t["label"]) for t in tests}) != 72 or len(tests) != 72:
+        raise ValueError("incomplete exposure coverage")
+    return tests
+
+
+def paired(banks, cases, profile):
     names = {False: "place_resting_order", True: "place_packed_order"}
     peaks = ["instruction\tcommits\trefusals\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]
     detail = ["instruction\tcase\tround\tresult\tlean_cu\trust_cu\tbytes\tkeys"]
@@ -157,25 +206,26 @@ def paired(banks, cases):
         for b in subset:
             err = b["error"]["Custom"] if b["error"] else 0
             if err == 6099 or not 0 < b["leanCu"] <= 1400000:
-                raise ValueError(f"outside flat comparison {name} {b['label']}")
+                raise ValueError(f"outside {profile} comparison {name} {b['label']}")
             detail.append("\t".join(map(str, [name, b["label"], b["round"], err, b["leanCu"],
                                               b["cu"], b["wire"], b["keys"]])))
         maxima = [max(b[key] for b in subset) for key in ("leanCu", "cu", "wire", "keys")]
         peaks.append("\t".join(map(str, [name, commits, len(subset)-commits, *maxima])))
-    if peaks != (HERE / "flat-cases.tsv").read_text().splitlines():
-        raise ValueError(f"changed flat comparison {peaks}")
+    if peaks != (HERE / f"{profile}-cases.tsv").read_text().splitlines():
+        raise ValueError(f"changed {profile} comparison {peaks}")
     if cases:
         cases.write_text("\n".join(detail)+"\n")
-    print("Paired direct flat LiteSVM subset")
+    print("Paired direct LiteSVM subset", profile)
     print("\n".join(peaks))
 
 
-def main(rust, elf, cases):
+def main(rust, elf, cases, active):
     command = ["node", "--import", "tsx", "tests/rpc-contract/lean-placement.ts", rust]
     if elf:
         digest = sha256(elf.read_bytes()).hexdigest()
-        if (HERE / "flat-direct.sha256").read_text().split() != [digest, "flat-direct.so"]:
-            raise ValueError("unexpected flat comparison program")
+        name = "active-direct" if active else "flat-direct"
+        if (HERE / f"{name}.sha256").read_text().split() != [digest, f"{name}.so"]:
+            raise ValueError(f"unexpected {name} comparison program")
         command.append(str(elf))
     result = subprocess.run(command,
                             cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
@@ -184,13 +234,17 @@ def main(rust, elf, cases):
     locations = set()
     banks = [json.loads(line) for line in result.stdout.splitlines()]
     if elf:
-        paired(banks, cases)
+        paired(banks, cases, "active-flat" if active else "flat")
+    if active:
+        tests = exposures(command)
+        paired(tests, cases.with_name(cases.stem+"-exposures.tsv") if cases else None, "active")
+        banks.extend(tests)
     check_histories(banks)
     check_selection([tx for tx in banks if tx["packed"]])
     check_positions(banks, snapshot_error)
     balances, masks = check_pages([tx for tx in banks if tx["packed"]], snapshot_error)
     balances.update(check_cross([tx for tx in banks if not tx["packed"]], snapshot_error))
-    quotes = price(banks, balances)
+    quotes = price(banks, balances, active)
     check_postings(banks, balances, masks, quotes)
     for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]
@@ -246,7 +300,7 @@ def main(rust, elf, cases):
         raise ValueError("Lean completion counters or membership logs diverged")
     print(len(exits), "Lean exit controls", sum(x[1] != "0" for x in exits), "late refusals",
           sum(x[1] != "0" and bool(x[3]) for x in exits), "with retained logs")
-    print(len(resources), "signed flat placements on local unified Rust", dict(counts))
+    print(len(resources), "signed single-market placements on local unified Rust", dict(counts))
     print("maxima bytes, keys, CU", *(max(v) for v in zip(*resources)))
     print(len(records), "Lean writer checks using Lean quote amounts")
 
@@ -256,7 +310,10 @@ if __name__ == "__main__":
     parser.add_argument("rust")
     parser.add_argument("elf", nargs="?", type=Path)
     parser.add_argument("--cases", type=Path)
+    parser.add_argument("--active", action="store_true")
     args = parser.parse_args()
+    if args.active and not args.elf:
+        parser.error("--active requires a comparison ELF")
     if args.cases and not args.elf:
         parser.error("--cases requires a comparison ELF")
-    main(args.rust, args.elf, args.cases)
+    main(args.rust, args.elf, args.cases, args.active)

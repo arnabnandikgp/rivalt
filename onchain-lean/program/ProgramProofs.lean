@@ -226,3 +226,4 @@ import PlacementCostWire
 import PlacementOutputEq
 import PlacementFold
 import PlacementPreviewFold
+import PlacementWireReceipt

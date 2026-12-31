@@ -86,7 +86,8 @@ fi
   "$bin/lean-svm" build PackedDepth PackedDepth.direct --certify -o "$out/packed-direct.so"
   "$bin/lean-svm" build PackedDepth PackedDepth.nested --certify -o "$out/packed-nested.so"
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.direct --certify -o "$out/flat-direct.so"
-  (cd "$out" && shasum -a 256 -c "$here/../audit/flat-direct.sha256")
+  "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.active --certify -o "$out/active-direct.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/flat-direct.sha256" "$here/../audit/active-direct.sha256")
   (cd "$out" && shasum -a 256 -c "$here/../audit/order-depth.sha256" "$here/../audit/start-depth.sha256" "$here/../audit/packed-depth.sha256")
   (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/opening.sha256" "$here/control.sha256" "$here/adjust.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
@@ -94,6 +95,8 @@ LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/flat-direct.so" \
   --cases "$out/placement-cases.tsv" | tee "$out/placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/active-direct.so" \
+  --active --cases "$out/active-cases.tsv" | tee "$out/active-placements.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" "$out/control.so" "$out/adjust.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
@@ -186,6 +189,11 @@ if [[ ${3:-} == --kernel ]]; then
   "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.direct --so "$out/flat-direct.so" --kernel-proof \
     --jobs "${LEAN_NUM_THREADS:-1}" >"$out/flat-direct.kernel" 2>&1 || failed=1
   tail -6 "$out/flat-direct.kernel"
+  "$bin/cert-diagnostics" PlacementLocal Program.PlacementLocal.active "$out/active-direct.so" \
+    >"$out/active-direct.diag" 2>&1 || failed=1
+  "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.active --so "$out/active-direct.so" --kernel-proof \
+    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/active-direct.kernel" 2>&1 || failed=1
+  tail -6 "$out/active-direct.kernel"
   for name in order-direct order-nested order-caller start-direct start-nested start-caller packed-direct packed-nested packed-caller; do
     fixture=Order
     if [[ $name == start-* ]]; then fixture=Start; fi
