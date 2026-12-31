@@ -750,7 +750,10 @@ run_cmd do
             `PlacementFinish,
             `PlacementSlot,`PlacementSlotResult,`PlacementPosting,
             `PlacementFundedSlot,`PlacementFirst,`PlacementRecord,
-            `PlacementBooked].contains mod do continue
+            `PlacementBooked,
+            `PlacementDestination,`PlacementPersisted,`PlacementCost,
+            `PlacementCostBound,`PlacementCostModel,`PlacementCostCash,
+            `PlacementCostDecision,`PlacementCostWire].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4429,5 +4432,18 @@ run_cmd do
       ``Program.PlacementFirst.build,``Program.PlacementFirst.created,
       ``Program.PlacementRecord.clear,``Program.PlacementRecord.result,
       ``Program.PlacementBooked.retained,``Program.PlacementBooked.continued,
-      ``Program.PlacementBooked.outcome,``Program.PlacementBooked.admitted] do
+      ``Program.PlacementBooked.outcome,``Program.PlacementBooked.admitted,
+      ``Program.PlacementDestination.index,``Program.PlacementDestination.rowAt,
+      ``Program.PlacementDestination.bounded,``Program.PlacementDestination.rowNat,
+      ``Program.PlacementDestination.previous,``Program.PlacementDestination.select,
+      ``Program.PlacementPersisted.finish,``Program.PlacementPersisted.packed,
+      ``Program.PlacementPersisted.individual,``Program.PlacementCostBound.exactGap,
+      ``Program.PlacementCostBound.fit,``Program.PlacementCostBound.value,
+      ``Program.PlacementCostBound.result,``Program.PlacementCostModel.positive,
+      ``Program.PlacementCostModel.adverse,``Program.PlacementCostModel.loss,
+      ``Program.PlacementCostModel.margin,``Program.PlacementCostModel.exact,
+      ``Program.PlacementCostCash.test,``Program.PlacementCostCash.run,
+      ``Program.PlacementCostCash.measured,``Program.PlacementCostDecision.guard,
+      ``Program.PlacementCostDecision.load,``Program.PlacementCostDecision.decision,
+      ``Program.PlacementCostWire.run,``Program.PlacementCostWire.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

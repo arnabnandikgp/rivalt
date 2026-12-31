@@ -157,10 +157,54 @@ def prices():
                rng.randint(80, 120)*QUANTUM, rng.randint(-TICKS, TICKS))
 
 
+def flat_boundaries():
+    """Include small remainders, the full product range and exact cash edges."""
+    for qty, mark, limit, rate in product(
+        (-10**8-1, -10**8, -1, 0, 1, 10**8, 10**8+1),
+        (1, QUANTUM-1, QUANTUM, QUANTUM+1, 10**15),
+        (0, 1, QUANTUM, 10**15, 10**15+1), (0, 1, 9999, 10000)
+    ):
+        yield (10**15, 0, 1, 0, 0, 0, mark, qty, limit, 1, 1, rate, 0, 0, 0, QUANTUM, 0)
+    for qty, mark, limit in ((1, 1, 2), (-1, 2, 1), (7, 1234567, 1234568), (-7, 1234568, 1234567)):
+        for fee, prior in product((0, 1, MAX), (0, 1, 10**15, MAX)):
+            for cash in (0, 1, 2, 3, 4, 5, 10**15, 10**15+1):
+                yield (cash, 0, prior, 0, 0, 0, mark, qty, limit, fee, 1, 1000, 0, 0, 0, QUANTUM, 0)
+
+
+def check_machine(rows, rust):
+    encoded, expected = [], []
+    for row, result in zip(rows, rust, strict=True):
+        (cash, fraction, other, q, entry, trading, mark, qty, limit, fee, generation, initial,
+         restricted, reduce, second, price, loss) = row
+        if (fraction or q or trading or second or loss or not 1 <= price <= 10**15
+                or not 1 <= mark <= 10**15 or not 0 <= initial <= 10000):
+            continue
+        # Projection after reader and snapshot approval. Unread header bytes
+        # are deliberately absent from the economic comparison.
+        risk, position, msg = bytearray(243), bytearray(157), bytearray(152)
+        struct.pack_into("<Q", risk, 135, mark)
+        struct.pack_into("<H", risk, 177, initial)
+        risk[213] = int(restricted)
+        struct.pack_into("<Q", position, 45, cash)
+        struct.pack_into("<BQ", msg, 10, int(reduce), limit)
+        struct.pack_into("<BQ", msg, 67, int(qty > 0), abs(qty))
+        struct.pack_into("<Q", msg, 84, fee)
+        struct.pack_into("<Q", msg, 108, generation)
+        encoded.append(" ".join(map(str, (1, other, *risk, *position, *msg))))
+        expected.append((row, result))
+    machine = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                      HERE / "FlatQuote.lean"], "\n".join(encoded)+"\n")
+    for actual, (row, result) in zip(machine, expected, strict=True):
+        if actual != result:
+            raise ValueError(f"machine pricing {row}, Lean {actual}, Rust {result}")
+    print(len(expected), "flat machine projections", sum(v != "refuse" for v in machine), "approved")
+
+
 def compare_prices(exe):
-    rows = list(dict.fromkeys(prices()))
+    rows = list(dict.fromkeys([*prices(), *flat_boundaries()]))
     data = "".join(" ".join(str(int(x)) for x in row) + "\n" for row in rows)
     rust = output([exe, "place"], data)
+    check_machine(rows, rust)
     lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
                    HERE / "RestingPrices.lean"], data)
     counts = Counter()

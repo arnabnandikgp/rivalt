@@ -1,4 +1,4 @@
-import PlacementCharge
+import PlacementCostCash
 
 /-! One flat market, no other portfolio rows. The only monetary input
 besides account bytes is the balance returned by the Lean prior-order
@@ -27,6 +27,19 @@ def main : IO Unit := do
     let row : Portfolio.Row := ⟨UInt32.ofNat (Wire.read risk 75 4),⟨0,0,0,0,0⟩,
       RiskWire.signed risk 135 16 * Portfolio.quantum,RiskWire.signed risk 181 16,
       Wire.read risk 177 2,Wire.read risk 179 2⟩
-    match PlacementCharge.quote msg cash remaining [] [] row (Wire.read risk 213 1 != 0) with
-    | none => IO.println "refuse"
-    | some (charge,total) => IO.println s!"{charge} {total}"
+    let image := (risk ++ msg).toArray
+    let s := { LeanSVM.SvmState.empty with
+      stackSp := 4096
+      mem := fun ptr => image[(ptr-4096).toNat]?.getD 0 }
+    if cash >= 2^64 || remaining >= 2^64 then throw (IO.userError "out of range")
+    let computed := PlacementCost.flat 4080 (4096+243) 4096 (UInt64.ofNat cash)
+      (UInt64.ofNat remaining) s
+    let expected := PlacementCharge.quote msg cash remaining [] [] row (Wire.read risk 213 1 != 0)
+    match computed, expected with
+    | .err 6012 _, none => IO.println "refuse"
+    | .ok total _, some (charge,next) =>
+      let amount : Int := (total.toNat : Int) - remaining - Wire.read msg 84 8
+      if amount != charge || (total.toNat : Int) != next then
+        throw (IO.userError "machine and integer amounts differ")
+      IO.println s!"{amount} {total}"
+    | _, _ => throw (IO.userError "machine and integer admission differ")

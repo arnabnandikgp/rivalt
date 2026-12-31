@@ -102682,3 +102682,340 @@ fun u t m r p total packed =>
           Program.PlacementPosting.book m r p previous held total packed opening complete s = LeanSVM.SvmStep.ok () t) ↔
         (∃ a n, Program.PlacementSlotResult.Success s p previous held total packed opening a n) ∧
           complete = true ∧ Program.PlaceOutcome.Available ma rec)
+def Program.PlacementDestination.row : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun p id => p + 109 + 390 * (id &&& 15)
+def Program.PlacementDestination.start : LeanSVM.Ptr → Nat :=
+fun id => Program.PackedRule.offset (UInt64.toNat id % 16)
+def Program.PlacementDestination.old : Venue.Wire.Bytes → LeanSVM.Ptr → List UInt8 :=
+fun data id => List.take 390 (List.drop (Program.PlacementDestination.start id) data)
+Program.PlacementDestination.index : ∀ (id : LeanSVM.Ptr), UInt64.toNat (id &&& 15) = UInt64.toNat id % 16
+Program.PlacementDestination.rowAt : ∀ (p id : LeanSVM.Ptr),
+  Program.PlacementDestination.row p id = p + UInt64.ofNat (Program.PlacementDestination.start id)
+Program.PlacementDestination.bounded : ∀ (id : LeanSVM.Ptr),
+  109 ≤ Program.PlacementDestination.start id ∧ Program.PlacementDestination.start id + 390 ≤ 6349
+@Program.PlacementDestination.rowNat : ∀ {p : LeanSVM.Ptr},
+  UInt64.toNat p + 6349 ≤ 2 ^ 64 →
+    ∀ (id : LeanSVM.Ptr),
+      UInt64.toNat (Program.PlacementDestination.row p id) = UInt64.toNat p + Program.PlacementDestination.start id
+@Program.PlacementDestination.previous : ∀ {data : Venue.Wire.Bytes},
+  List.length data = 6349 → ∀ (id : LeanSVM.Ptr), (Program.PlacementDestination.old data id).length = 390
+@Program.PlacementDestination.select : ∀ {s t : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr}
+  {msg data mask : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key},
+  Program.PlaceWritten.Sources s p m f x ix margin financial signer msg →
+    Program.FundBuffer.Source s p data →
+      List.length data = 6349 →
+        UInt64.toNat p + 6349 ≤ UInt64.toNat ix →
+          ∀ (id : LeanSVM.Ptr),
+            Program.FundChunk.Chunk s t (p + 107) 2 mask →
+              Program.PlaceWritten.Sources t (Program.PlacementDestination.row p id) m f x ix margin financial signer
+                  msg ∧
+                Program.OwnerImage.BytesAt t (Program.PlacementDestination.row p id)
+                    (Program.PlacementDestination.old data id) ∧
+                  t.stackSp.toNat ≤ UInt64.toNat (Program.PlacementDestination.row p id)
+structure Program.PlacementPersisted.Result (s t : LeanSVM.SvmState) (p id : LeanSVM.Ptr)
+  (data image : Venue.Wire.Bytes) (j : Nat) (total : LeanSVM.Ptr) : Prop
+number of parameters: 8
+fields:
+  Program.PlacementPersisted.Result.mask : ∃ n,
+      Program.OwnerImage.BytesAt t (p + 107) (Venue.Wire.encode 2 n.toNat) ∧
+        ∀ (k : Nat),
+          k < 16 → n.toNat.testBit k = if UInt64.toNat id % 16 = k then true else (Venue.Wire.read data 107 2).testBit k
+  Program.PlacementPersisted.Result.bytes : Program.OwnerImage.BytesAt t (Program.PlacementDestination.row p id) image
+  Program.PlacementPersisted.Result.kept : ∀ (z : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat z →
+        ¬LeanSVM.Verify.inSpanNat (p + 107) 2 z →
+          ¬LeanSVM.Verify.inSpanNat (Program.PlacementDestination.row p id) 390 z → t.mem z = s.mem z
+  Program.PlacementPersisted.Result.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.RestingPayload.payload image j total])
+constructor:
+  Program.PlacementPersisted.Result.mk {s t : LeanSVM.SvmState} {p id : LeanSVM.Ptr} {data image : Venue.Wire.Bytes}
+    {j : Nat} {total : LeanSVM.Ptr}
+    (mask :
+      ∃ n,
+        Program.OwnerImage.BytesAt t (p + 107) (Venue.Wire.encode 2 n.toNat) ∧
+          ∀ (k : Nat),
+            k < 16 →
+              n.toNat.testBit k = if UInt64.toNat id % 16 = k then true else (Venue.Wire.read data 107 2).testBit k)
+    (bytes : Program.OwnerImage.BytesAt t (Program.PlacementDestination.row p id) image)
+    (kept :
+      ∀ (z : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat z →
+          ¬LeanSVM.Verify.inSpanNat (p + 107) 2 z →
+            ¬LeanSVM.Verify.inSpanNat (Program.PlacementDestination.row p id) 390 z → t.mem z = s.mem z)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.RestingPayload.payload image j total])) :
+    Program.PlacementPersisted.Result s t p id data image j total
+@Program.PlacementPersisted.finish : ∀ {s t u : LeanSVM.SvmState} {p id : LeanSVM.Ptr} {data image : Venue.Wire.Bytes}
+  {n : UInt16} {j : Nat} {total : LeanSVM.Ptr},
+  UInt64.toNat p + 6349 ≤ 2 ^ 64 →
+    s.stackSp.toNat ≤ UInt64.toNat p →
+      Program.FundChunk.Chunk s u (p + 107) 2 (Venue.Wire.encode 2 n.toNat) →
+        (∀ (k : Nat),
+            k < 16 →
+              n.toNat.testBit k =
+                if UInt64.toNat (id &&& 15) = k then true else (Venue.Wire.read data 107 2).testBit k) →
+          Program.PlaceReceipt.Result u t (Program.PlacementDestination.row p id) image j total →
+            Program.PlacementPersisted.Result s t p id data image j total
+@Program.PlacementPersisted.packed : ∀ {s : LeanSVM.SvmState} {p m r x ix : LeanSVM.Ptr} {msg data : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key},
+  Program.PlaceWritten.Sources s p m (r + 10) x ix margin financial signer msg →
+    Program.FundBuffer.Source s p data →
+      List.length data = 6349 →
+        UInt64.toNat p + 6349 ≤ UInt64.toNat ix →
+          Program.PlaceShape.Format msg true →
+            Program.PlaceTerms.Policy msg →
+              232 ≤ s.stackSp.toNat →
+                ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+                  ∃ t,
+                    Program.PlacementPosting.write p ix m r x id gen rev risk total bump true s =
+                        LeanSVM.SvmStep.ok () t ∧
+                      Program.PlacementPersisted.Result s t p id data
+                        (Program.PlaceSaved.stored true (Program.PlacementDestination.old data id)
+                          (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump))
+                        (201 + Program.PlaceShape.rows msg * 44) total
+@Program.PlacementPersisted.individual : ∀ {s : LeanSVM.SvmState} {p m r x ix : LeanSVM.Ptr}
+  {msg data : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key},
+  Program.PlaceWritten.Sources s p m (r + 10) x ix margin financial signer msg →
+    Program.FundBuffer.Source s p data →
+      List.length data = 390 →
+        Program.PlaceShape.Format msg false →
+          Program.PlaceTerms.Policy msg →
+            232 ≤ s.stackSp.toNat →
+              ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+                ∃ t,
+                  Program.PlacementPosting.write p ix m r x id gen rev risk total bump false s =
+                      LeanSVM.SvmStep.ok () t ∧
+                    Program.PlaceReceipt.Result s t p
+                      (Program.PlaceSaved.stored false data
+                        (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump))
+                      (201 + Program.PlaceShape.rows msg * 44) total
+def Program.PlacementCost.gap : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.Ptr :=
+fun mark limit buy =>
+  if buy = true then if mark < limit then limit - mark else 0 else if limit < mark then mark - limit else 0
+def Program.PlacementCost.cost : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun scratch qty mark limit rate buy => do
+  Program.Wide.product scratch qty mark
+  Program.Wide.times scratch scratch rate
+  let initial ← Program.Collect.ceiling scratch 10000000000
+  Program.Wide.product scratch qty (Program.PlacementCost.gap mark limit buy)
+  let loss ← Program.Collect.ceiling scratch 1000000
+  pure (initial + loss)
+def Program.PlacementCost.fund : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun cash prior risk fee => do
+  LeanSVM.SolanaM.require
+      (decide (cash ≤ 1000000000000000) && decide (prior ≤ cash) && decide (fee > 0) && decide (fee ≤ cash - prior) &&
+        decide (risk ≤ cash - prior - fee))
+      6012
+  pure (prior + risk + fee)
+def Program.PlacementCost.flat : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun scratch ix snapshot cash prior => do
+  let qty ← LeanSVM.loadU64 ix 68
+  let limit ← LeanSVM.loadU64 ix 11
+  let fee ← LeanSVM.loadU64 ix 84
+  let mark ← LeanSVM.loadU64 snapshot 135
+  let __do_lift ← LeanSVM.loadU16 snapshot 177
+  have rate : UInt64 := __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU64 ix 108
+  let __do_lift_1 ← LeanSVM.loadU8 ix 10
+  let __do_lift_2 ← LeanSVM.loadU8 snapshot 213
+  LeanSVM.SolanaM.require
+      (decide (qty > 0) && decide (qty ≤ 100000000) && decide (limit > 0) && decide (limit ≤ 1000000000000000) &&
+            __do_lift != 0 &&
+          __do_lift_1 == 0 &&
+        __do_lift_2 == 0)
+      6012
+  let __do_lift ← LeanSVM.loadU8 ix 67
+  let risk ← Program.PlacementCost.cost scratch qty mark limit rate (__do_lift == 1)
+  Program.PlacementCost.fund cash prior risk fee
+def Program.PlacementCostBound.difference : Nat → Nat → Bool → Nat :=
+fun m l buy => if buy = true then l - m else m - l
+def Program.PlacementCostBound.weighted : Nat → Nat → Nat → Nat :=
+fun q m r => q * m * r
+def Program.PlacementCostBound.slippage : Nat → Nat → Nat → Bool → Nat :=
+fun q m l b => q * Program.PlacementCostBound.difference m l b
+def Program.PlacementCostBound.amount : Nat → Nat → Nat → Nat → Bool → Nat :=
+fun q m l r b =>
+  Program.CollectCeiling.charge (Program.PlacementCostBound.weighted q m r) 10000000000 +
+    Program.CollectCeiling.charge (Program.PlacementCostBound.slippage q m l b) 1000000
+Program.PlacementCostBound.exactGap : ∀ (mark limit : LeanSVM.Ptr) (buy : Bool),
+  UInt64.toNat (Program.PlacementCost.gap mark limit buy) =
+    Program.PlacementCostBound.difference (UInt64.toNat mark) (UInt64.toNat limit) buy
+structure Program.PlacementCostBound.Bounds (q m l r : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementCostBound.Bounds.qty : q ≤ 100000000
+  Program.PlacementCostBound.Bounds.mark : m ≤ 1000000000000000
+  Program.PlacementCostBound.Bounds.limit : l ≤ 1000000000000000
+  Program.PlacementCostBound.Bounds.rate : r ≤ 10000
+constructor:
+  Program.PlacementCostBound.Bounds.mk {q m l r : Nat} (qty : q ≤ 100000000) (mark : m ≤ 1000000000000000)
+    (limit : l ≤ 1000000000000000) (rate : r ≤ 10000) : Program.PlacementCostBound.Bounds q m l r
+@Program.PlacementCostBound.fit : ∀ {q m l r : Nat},
+  Program.PlacementCostBound.Bounds q m l r →
+    ∀ (b : Bool),
+      Program.PlacementCostBound.weighted q m r < 2 ^ 128 ∧ Program.PlacementCostBound.amount q m l r b < 2 ^ 64
+@Program.PlacementCostBound.value : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {d : LeanSVM.Ptr},
+  UInt64.toNat d > 0 →
+    UInt64.toNat d ≤ 10 ^ 12 →
+      Program.WideMemory.value s p = n →
+        Program.CollectCeiling.charge n (UInt64.toNat d) < 2 ^ 64 →
+          Program.Collect.ceiling p d s =
+            LeanSVM.SvmStep.ok (UInt64.ofNat (Program.CollectCeiling.charge n (UInt64.toNat d))) s
+@Program.PlacementCostBound.result : ∀ {p qty mark limit rate : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    Program.PlacementCostBound.Bounds (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit) (UInt64.toNat rate) →
+      ∀ (s : LeanSVM.SvmState) (buy : Bool),
+        ∃ risk t,
+          Program.PlacementCost.cost p qty mark limit rate buy s = LeanSVM.SvmStep.ok risk t ∧
+            UInt64.toNat risk =
+                Program.PlacementCostBound.amount (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit)
+                  (UInt64.toNat rate) buy ∧
+              Program.WideMemory.Stored s t p
+                (Program.PlacementCostBound.slippage (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit) buy)
+def Program.PlacementCostModel.empty : UInt32 → Nat → Nat → Int → Int → Venue.Portfolio.Row :=
+fun market m r idx mm =>
+  { market := market, leg := { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 },
+    price := ↑m * Venue.Portfolio.quantum, index := idx, initial := ↑r, maintenance := mm }
+def Program.PlacementCostModel.signed : Nat → Bool → Int :=
+fun q buy => if buy = true then ↑q else -↑q
+Program.PlacementCostModel.positive : ∀ (q : Nat) (x : Int),
+  max 0 (↑q * (x * Venue.Portfolio.quantum)) = ↑q * max 0 x * Venue.Portfolio.quantum
+Program.PlacementCostModel.adverse : ∀ (market : UInt32) (q m l r : Nat) (idx mm : Int) (buy : Bool),
+  Program.RestingPrice.delta (Program.PlacementCostModel.empty market m r idx mm)
+      (Program.PlacementCostModel.signed q buy) (↑l * Venue.Portfolio.quantum) =
+    ↑(Program.PlacementCostBound.slippage q m l buy) * Venue.Portfolio.quantum
+Program.PlacementCostModel.loss : ∀ (n : Nat),
+  Rivalt.Cash.atoms (↑n * Venue.Portfolio.quantum) = ↑(Program.CollectCeiling.charge n 1000000)
+Program.PlacementCostModel.margin : ∀ (market : UInt32) (q m r : Nat) (idx mm : Int) (buy : Bool),
+  Program.RestingPrice.extra (Program.RestingPrice.others [] []) (Program.PlacementCostModel.empty market m r idx mm)
+      (Program.PlacementCostModel.signed q buy) =
+    ↑(Program.CollectCeiling.charge (Program.PlacementCostBound.weighted q m r) 10000000000)
+Program.PlacementCostModel.exact : ∀ (market : UInt32) (q m l r : Nat) (idx mm funds prior : Int) (buy : Bool),
+  have x := Program.PlacementCostModel.empty market m r idx mm;
+  Program.PlacementFunding.increase funds prior [x]
+      [Program.PlacementPreview.proposed x (Program.PlacementCostModel.signed q buy) (↑l * Venue.Portfolio.quantum)] =
+    ↑(Program.PlacementCostBound.amount q m l r buy)
+@[reducible] def Program.PlacementCostCash.Enough : Nat → Nat → Nat → Nat → Prop :=
+fun cash prior risk fee => cash ≤ 1000000000000000 ∧ fee > 0 ∧ prior + risk + fee ≤ cash
+@Program.PlacementCostCash.test : ∀ {cash prior risk fee : LeanSVM.Ptr},
+  (decide (cash ≤ 1000000000000000) && decide (prior ≤ cash) && decide (fee > 0) && decide (fee ≤ cash - prior) &&
+        decide (risk ≤ cash - prior - fee)) =
+      true ↔
+    Program.PlacementCostCash.Enough (UInt64.toNat cash) (UInt64.toNat prior) (UInt64.toNat risk) (UInt64.toNat fee)
+Program.PlacementCostCash.run : ∀ (s : LeanSVM.SvmState) (cash prior risk fee : LeanSVM.Ptr),
+  Program.PlacementCost.fund cash prior risk fee s =
+    if
+        Program.PlacementCostCash.Enough (UInt64.toNat cash) (UInt64.toNat prior) (UInt64.toNat risk)
+          (UInt64.toNat fee) then
+      LeanSVM.SvmStep.ok (UInt64.ofNat (UInt64.toNat prior + UInt64.toNat risk + UInt64.toNat fee)) s
+    else LeanSVM.SvmStep.err 6012 s
+def Program.PlacementCostCash.measure : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p qty mark limit rate cash prior fee buy => do
+  let charged ← Program.PlacementCost.cost p qty mark limit rate buy
+  Program.PlacementCost.fund cash prior charged fee
+@Program.PlacementCostCash.measured : ∀ {s : LeanSVM.SvmState} {p qty mark limit rate cash prior fee : LeanSVM.Ptr}
+  {buy : Bool},
+  Program.WideMemory.Fits p →
+    Program.PlacementCostBound.Bounds (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit) (UInt64.toNat rate) →
+      have cost :=
+        Program.PlacementCostBound.amount (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit)
+          (UInt64.toNat rate) buy;
+      ∃ t,
+        Program.WideMemory.Stored s t p
+            (Program.PlacementCostBound.slippage (UInt64.toNat qty) (UInt64.toNat mark) (UInt64.toNat limit) buy) ∧
+          Program.PlacementCostCash.measure p qty mark limit rate cash prior fee buy s =
+            if Program.PlacementCostCash.Enough (UInt64.toNat cash) (UInt64.toNat prior) cost (UInt64.toNat fee) then
+              LeanSVM.SvmStep.ok (UInt64.ofNat (UInt64.toNat prior + cost + UInt64.toNat fee)) t
+            else LeanSVM.SvmStep.err 6012 t
+@[reducible] def Program.PlacementCostDecision.Terms : Nat → Nat → Nat → UInt8 → UInt8 → Prop :=
+fun q l g reduce status => 0 < q ∧ q ≤ 100000000 ∧ 0 < l ∧ l ≤ 1000000000000000 ∧ 0 < g ∧ reduce = 0 ∧ status = 0
+def Program.PlacementCostDecision.preview : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → UInt8 → LeanSVM.SvmState → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun p q m l r c h f g reduce status side s =>
+  if Program.PlacementCostDecision.Terms (UInt64.toNat q) (UInt64.toNat l) (UInt64.toNat g) reduce status then
+    Program.PlacementCostCash.measure p q m l r c h f (side == 1) s
+  else LeanSVM.SvmStep.err 6012 s
+Program.PlacementCostDecision.guard : ∀ (q l g : LeanSVM.Ptr) (reduce status : UInt8),
+  (decide (q > 0) && decide (q ≤ 100000000) && decide (l > 0) && decide (l ≤ 1000000000000000) && g != 0 &&
+          reduce == 0 &&
+        status == 0) =
+      true ↔
+    Program.PlacementCostDecision.Terms (UInt64.toNat q) (UInt64.toNat l) (UInt64.toNat g) reduce status
+@Program.PlacementCostDecision.load : ∀ {s : LeanSVM.SvmState} {p ix a cash prior : LeanSVM.Ptr},
+  Program.PlacementCost.flat p ix a cash prior s =
+    Program.PlacementCostDecision.preview p (s.readU64 (ix + 68)) (s.readU64 (a + 135)) (s.readU64 (ix + 11))
+      (s.readU16 (a + 177)).toUInt64 cash prior (s.readU64 (ix + 84)) (s.readU64 (ix + 108)) (s.mem (ix + 10))
+      (s.mem (a + 213)) (s.mem (ix + 67)) s
+def Program.PlacementCostDecision.Local : LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s t p =>
+  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+    t.stackSp = s.stackSp ∧ ∀ (z : LeanSVM.Ptr), Program.WideMemory.Outside p z → t.mem z = s.mem z
+Program.PlacementCostDecision.decision : ∀ (s : LeanSVM.SvmState) (p q m l r c h f g : LeanSVM.Ptr)
+  (reduce status side : UInt8),
+  Program.WideMemory.Fits p →
+    UInt64.toNat m ≤ 1000000000000000 →
+      UInt64.toNat r ≤ 10000 →
+        have risk :=
+          Program.PlacementCostBound.amount (UInt64.toNat q) (UInt64.toNat m) (UInt64.toNat l) (UInt64.toNat r)
+            (side == 1);
+        ∃ t,
+          Program.PlacementCostDecision.Local s t p ∧
+            Program.PlacementCostDecision.preview p q m l r c h f g reduce status side s =
+              if
+                  Program.PlacementCostDecision.Terms (UInt64.toNat q) (UInt64.toNat l) (UInt64.toNat g) reduce status ∧
+                    Program.PlacementCostCash.Enough (UInt64.toNat c) (UInt64.toNat h) risk (UInt64.toNat f) then
+                LeanSVM.SvmStep.ok (UInt64.ofNat (UInt64.toNat h + risk + UInt64.toNat f)) t
+              else LeanSVM.SvmStep.err 6012 t
+def Program.PlacementCostWire.risk : Venue.Wire.Bytes → Venue.Wire.Bytes → Nat :=
+fun msg snap =>
+  Program.PlacementCostBound.amount (Venue.Wire.read msg 68 8) (Venue.Wire.read snap 135 8) (Venue.Wire.read msg 11 8)
+    (Venue.Wire.read snap 177 2) (Program.PlaceShape.bit msg 67 == 1)
+@[reducible] def Program.PlacementCostWire.Approved : Venue.Wire.Bytes →
+  Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg snap cash prior =>
+  Program.PlacementCostDecision.Terms (Venue.Wire.read msg 68 8) (Venue.Wire.read msg 11 8) (Venue.Wire.read msg 108 8)
+      (Program.PlaceShape.bit msg 10) (Program.PlaceShape.bit snap 213) ∧
+    Program.PlacementCostCash.Enough (UInt64.toNat cash) (UInt64.toNat prior) (Program.PlacementCostWire.risk msg snap)
+      (Venue.Wire.read msg 84 8)
+def Program.PlacementCostWire.total : Venue.Wire.Bytes → Venue.Wire.Bytes → LeanSVM.Ptr → Nat :=
+fun msg snap prior => UInt64.toNat prior + Program.PlacementCostWire.risk msg snap + Venue.Wire.read msg 84 8
+@Program.PlacementCostWire.run : ∀ {s : LeanSVM.SvmState} {p ix a : LeanSVM.Ptr} {msg snap : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    152 ≤ List.length msg →
+      Program.OwnerImage.BytesAt s a snap →
+        List.length snap = 243 →
+          Program.WideMemory.Fits p →
+            Venue.Wire.read snap 135 8 ≤ 1000000000000000 →
+              Venue.Wire.read snap 177 2 ≤ 10000 →
+                ∀ (cash prior : LeanSVM.Ptr),
+                  ∃ t,
+                    Program.PlacementCostDecision.Local s t p ∧
+                      Program.PlacementCost.flat p ix a cash prior s =
+                        if Program.PlacementCostWire.Approved msg snap cash prior then
+                          LeanSVM.SvmStep.ok (UInt64.ofNat (Program.PlacementCostWire.total msg snap prior)) t
+                        else LeanSVM.SvmStep.err 6012 t
+@Program.PlacementCostWire.accepted : ∀ {s : LeanSVM.SvmState} {p ix a cash prior : LeanSVM.Ptr}
+  {msg snap : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    152 ≤ List.length msg →
+      Program.OwnerImage.BytesAt s a snap →
+        List.length snap = 243 →
+          Program.WideMemory.Fits p →
+            Venue.Wire.read snap 135 8 ≤ 1000000000000000 →
+              Venue.Wire.read snap 177 2 ≤ 10000 →
+                ∀ (n : LeanSVM.Ptr),
+                  (∃ t, Program.PlacementCost.flat p ix a cash prior s = LeanSVM.SvmStep.ok n t) ↔
+                    Program.PlacementCostWire.Approved msg snap cash prior ∧
+                      UInt64.toNat n = Program.PlacementCostWire.total msg snap prior
