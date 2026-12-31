@@ -772,7 +772,9 @@ run_cmd do
             `PlacementDraftCheck,`PlacementPreviewFold,
             `PlacementGate,`PlacementGateTerms,`PlacementPricing,
             `PlacementWireStart,`PlacementWireQuote,`PlacementWireResult,
-            `PlacementWireImage,`PlacementWireReceipt].contains mod do continue
+            `PlacementWireImage,`PlacementWireReceipt,
+            `PlacementDeparture,`DepartureEvent,`DepartureRoute,
+            `DepartureReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4524,5 +4526,8 @@ run_cmd do
       ``Program.PlacementWireImage.Bank.input,``Program.PlacementWireImage.Bank.marketId,
       ``Program.PlacementWireReceipt.run,``Program.PlacementWireReceipt.refused,
       ``Program.PlacementWireReceipt.approved,``Program.PlacementArea.fieldsAbove,
-      ``Program.PlacementExposure.Reads.above] do
+      ``Program.PlacementExposure.Reads.above,
+      ``Program.DepartureEvent.emit,``Program.DepartureRoute.route,
+      ``Program.DepartureRoute.absent,``Program.DepartureRoute.emit,
+      ``Program.DepartureReceipt.decision,``Program.DepartureReceipt.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -56,7 +56,7 @@ include c
 theorem check :
     PageOrderRequest.check p len q k y z dest aux a b x m r d u slot now bump s = .ok out t ↔
     Request rt msg signing market ma rec risk st page ip actor slot now out ∧ t = s := by
-  rw [PageOrderRequest.check,bind_ok_iff]
+  rw [PageOrderRequest.check,PageOrderRequest.checkWith,bind_ok_iff]
   simp only [PlaceDecode.complete c.im c.size]
   obtain ⟨address,find,result⟩ := c.service
   have header (v : SvmState) := PackedIdentity.header (t := v) c.order c.ol

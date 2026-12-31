@@ -35,17 +35,22 @@ open LeanSVM
     return reserved
   else PlaceReplace.available tail rev gen reserved
 
-@[inline] def check (ix len page maKey posKey ip account derived signing listing actor ma rec
-    risk st slot now : Ptr) (bump : UInt8) : SolanaM Ptr := do
+@[inline] def checkWith (ix len page maKey posKey ip account derived signing listing actor ma rec
+    risk slot now : Ptr) (bump : UInt8) (read : SolanaM Ptr) : SolanaM Ptr := do
   let endArgs ← PlaceWire.decode ix len true
   let rev ← loadU64 endArgs 0
   let id ← loadU64 endArgs 8
   header page maKey posKey account derived bump
   let tail ← PackedPick.pick page (id%16) id (rev == 0)
   prior page tail rec listing id rev
-  PlacePosition.check ix signing listing actor ma rec risk slot now true (do
-    TradeSnapshot.verify st risk slot now
-    PlacePosition.isolated maKey posKey ip rec listing)
+  PlacePosition.check ix signing listing actor ma rec risk slot now true read
   available tail ip (← loadU64 ix 108) rev
+
+@[inline] def check (ix len page maKey posKey ip account derived signing listing actor ma rec
+    risk st slot now : Ptr) (bump : UInt8) : SolanaM Ptr :=
+  checkWith ix len page maKey posKey ip account derived signing listing actor ma rec risk
+    slot now bump (do
+      TradeSnapshot.verify st risk slot now
+      PlacePosition.isolated maKey posKey ip rec listing)
 
 end Program.PageOrderRequest

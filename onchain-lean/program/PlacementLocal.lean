@@ -1,11 +1,11 @@
 import PlacementFlat
 
 /-! Contract-test entry only. The harness supplies invocation height.
-See F074. Both entries assume a single market. -/
+See F074. All three entries assume a single market. -/
 namespace Program.PlacementLocal
 open LeanSVM
 
-@[inline] def family (active : Bool) (input height : Ptr) : SolanaM Unit := do
+@[inline] def family (active indexed : Bool) (input height : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
   SolanaM.require (count >= 10) Err.notEnoughAccountKeys
   SolanaM.require (count <= 74) 6011
@@ -27,7 +27,7 @@ open LeanSVM
   let clock ← stackAlloc 40
   Owner.check ((← getClock clock) == 0)
   if packed then
-    PlacementFlat.page active ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
+    PlacementFlat.page active indexed ix.ptr ix.len (AccountView.dataPtr order) (AccountView.keyPtr order)
       (AccountView.keyPtr ma) (AccountView.dataPtr signing) (AccountView.dataPtr market)
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) (AccountView.dataPtr layout) clock
@@ -38,9 +38,13 @@ open LeanSVM
       (AccountView.keyPtr actor) (AccountView.dataPtr ma) (AccountView.dataPtr record)
       (AccountView.dataPtr risk) (AccountView.dataPtr state) clock (count-10) pid
 
-@[noinline] def run (input height : Ptr) : SolanaM Unit := family false input height
+@[noinline] def run (input height : Ptr) : SolanaM Unit := family false false input height
 
-@[noinline] def preview (input height : Ptr) : SolanaM Unit := family true input height
+@[noinline] def preview (input height : Ptr) : SolanaM Unit := family true false input height
+
+@[noinline] def movement (input height : Ptr) : SolanaM Unit := family true true input height
+
+def indexed (input : Ptr) : SolanaM Unit := movement input 1
 
 def active (input : Ptr) : SolanaM Unit := preview input 1
 

@@ -87,6 +87,53 @@ def reservation(row, risk, cash, siblings, delta, limit, fee, reduce):
     return charge, total
 
 
+def departure(keys, data, extras, rec, pos, market):
+    """Single old cohort, no destination. Work only on the tentative bank."""
+    unit = 10**12
+    q = read(pos, 57, signed=True)
+    assert q and rec[81] == 1 and not read(pos, 145, 4)
+    cash = read(pos, 45)
+    funded = cash*unit + read(pos, 149)
+    basis, checkpoint, trade, funding = (read(pos, i, 16, signed=True) for i in (65, 81, 97, 113))
+    # Isolated core starts at 53. The checkpoint is followed by trading and funding.
+    weighted = basis - funded - checkpoint - trade - funding
+    width = read(data[6], 46) * 10**6
+    page_id, off = divmod(weighted // (q*width), 64)
+    shard, side = read(rec, 79, 2), int(q < 0)
+    assert rec[82:100] == struct.pack("<BqBQ", side, page_id, off, 1)
+    # The fixture supplies the tick PDA. Its saved identity and contribution
+    # are recomputed before changing any count or aggregate.
+    pages = [i for i, key in enumerate(keys) if key in extras and len(data[i]) == 4393]
+    if not pages:
+        return 6022, None
+    assert len(pages) == 1
+    i, = pages
+    extras.remove(keys[i])
+    page = data[i]
+    assert page[:9] == tag("account:RiskTickPage")+bytes([7])
+    assert page[10:33] == struct.pack("<IBHqQ", market, side, shard, page_id, 1)
+    at = 41 + 60*off
+    count, generation = struct.unpack_from("<IQ", page, at)
+    if not count or generation != read(rec, 100):
+        return 6023, None
+    mask = read(page, 33)
+    assert mask & (1 << off)
+    if count == 1:
+        struct.pack_into("<Q", page, 33, mask ^ (1 << off))
+    struct.pack_into("<I", page, at, count-1)
+    before = bytes(rec[81:108])
+    for delta, amount in ((12, q), (28, weighted), (44, funded)):
+        left = read(page, at+delta, 16, signed=True)-amount
+        assert count > 1 or left == 0
+        page[at+delta:at+delta+16] = left.to_bytes(16, "little", signed=True)
+        before += amount.to_bytes(16, "little", signed=True)
+    whole = 3881+8*off
+    left = read(page, whole)-cash
+    assert left >= 0 and (count > 1 or left == 0)
+    struct.pack_into("<Q", page, whole, left)
+    return 0, before
+
+
 def placement(bank, instruction, slot, now, legacy):
     events = []
     exit_input = None
@@ -116,6 +163,7 @@ def placement(bank, instruction, slot, now, legacy):
     seq, current, next_nonce = read(ma, 101), read(rec, 108), read(rec, 116)
     extras = set(keys[10:])
     index, off = 0, 0
+    previous_member = bytes(1)
     if packed:
         if not rev:
             if not seq or ident >> 6 != seq or b64decode(legacy) not in extras:
@@ -163,7 +211,13 @@ def placement(bank, instruction, slot, now, legacy):
         cash = read(pos, 45)
         held = read(pos, 137)
         orders = read(pos, 145, 4)
-        assert rec[81] == (2 if orders else 0) and read(pos, 129) == 1
+        assert read(pos, 129) == 1
+        if rec[81] == 1:
+            code, previous_member = departure(keys, data, extras, rec, pos, market)
+            if code:
+                return reject(code)
+        else:
+            assert rec[81] == (2 if orders else 0)
     else:
         assert financial == margin and (not rev or slots)
         assert not slots or read(ma, 154, 4) == market
@@ -194,8 +248,8 @@ def placement(bank, instruction, slot, now, legacy):
         if current == MAX:
             return reject(6010)
         events.append(encoded(tag("event:TickMembershipChanged")
-                              + struct.pack("<B32sIH32sQBB", 7, keys[1], market, 0,
-                                            financial, current+1, 0, 0)))
+                              + struct.pack("<B32sIH32sQ", 7, keys[1], market, read(rec, 79, 2),
+                                            financial, current+1) + previous_member + bytes(1)))
     if extras:
         return reject(6028)
     if max(seq, current, next_nonce) == MAX:
@@ -205,6 +259,7 @@ def placement(bank, instruction, slot, now, legacy):
     if packed:
         struct.pack_into("<QI", pos, 137, total, orders + int(not rev))
         rec[81] = 2
+        rec[82:108] = bytes(26)
     else:
         struct.pack_into("<Q", ma, 91, total)
         struct.pack_into("<II", ma, 150, 1, market)

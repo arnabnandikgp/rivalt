@@ -20,6 +20,7 @@ import * as c from "@rivalt/sdk/unified";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
+import { indexedCases, indexedPlacement } from "./lean-placement-ticks.js";
 
 const clearing = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
 
@@ -172,6 +173,7 @@ for (const side of [1n, -1n]) {
   add("fee over", { reduce: true, fee: 101n, basis: q * 100n * unit });
 }
 const active = process.argv[4] === "active";
+const indexed = process.argv[4] === "indexed";
 const cases = [
   ...Object.keys(snapshots),
   "replace",
@@ -228,7 +230,12 @@ const cases = [
 for (const packed of [false, true]) {
   const financial = packed ? position : margin;
   const [record, eb] = await pda("exec", bytes(financial));
-  for (const label of active ? scenarios.keys() : cases) {
+  if (indexed && !packed) continue;
+  for (const label of indexed
+    ? indexedCases
+    : active
+      ? scenarios.keys()
+      : cases) {
     const scenario = scenarios.get(label);
     if (
       !packed &&
@@ -259,8 +266,13 @@ for (const packed of [false, true]) {
               : label === "cash minus one"
                 ? 10n
                 : 100n;
-    const sequence = label === "counter end" ? max : 4n,
-      nonce = label === "nonce end" ? max : 0n;
+    const departure = indexed ? await indexedPlacement(label, cash) : undefined;
+    const sequence =
+        label === "counter end" || departure?.kind === "sequence end"
+          ? max
+          : 4n,
+      nonce =
+        label === "nonce end" || departure?.kind === "nonce end" ? max : 0n;
     const parentSeq = label === "parent end" ? max : reuse ? 2n : 1n;
     function bank(binary: Buffer) {
       const vm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -392,6 +404,7 @@ for (const packed of [false, true]) {
       generation: 1n,
       reservations: 0n,
       openOrders: 0,
+      ...departure?.fields,
     };
     const mode = packed ? 0 : 1;
     const parent = {
@@ -433,8 +446,10 @@ for (const packed of [false, true]) {
       cohortGeneration: 0n,
       sequence,
       orderNonce: nonce,
+      ...departure?.record,
     };
     put(record, c.getExecutionRecordEncoder().encode(rec));
+    if (departure) put(departure.address, departure.data);
 
     if (packed) {
       put(
@@ -620,7 +635,10 @@ for (const packed of [false, true]) {
         expectedSequence:
           label === "stale sequence" ? 5n : sequence + BigInt(round),
         expectedGeneration: label === "zero generation" ? 0n : 1n,
-        nonce: label === "wrong nonce" ? 5n : nonce + BigInt(round),
+        nonce:
+          label === "wrong nonce" || departure?.kind.endsWith("before nonce")
+            ? 5n
+            : nonce + BigInt(round),
         expirySlot: label === "expired slot" ? now : now + 1n,
         expiryTime: label === "expired time" ? now : now + 1n,
         candidates: Array.from({ length: n }, (_, i) => ({
@@ -667,6 +685,10 @@ for (const packed of [false, true]) {
         route.quantity = route.buy ? scenario.quantity : -scenario.quantity;
         route.maxFee = scenario.fee ?? 1n;
       }
+      if (departure) {
+        route.buy = departure.fields.q > 0n;
+        if (departure.kind === "short cash") route.maxFee = 101n;
+      }
       const args = {
         signer,
         domain,
@@ -682,14 +704,21 @@ for (const packed of [false, true]) {
         route,
         revision: label === "stale revision" ? 2n : creating ? 0n : 1n,
         readonlyWitnesses:
-          label === "extra"
+          label === "extra" || departure?.kind === "extra witness"
             ? packed
               ? [legacy, third.address]
               : [third.address]
             : packed && creating && label !== "no witness"
               ? [legacy]
               : [],
-        writableWitnesses: packed && label !== "no position" ? [position] : [],
+        writableWitnesses:
+          departure && !departure.kind.startsWith("missing page")
+            ? departure.kind === "reorder"
+              ? [departure.address, position]
+              : [position, departure.address]
+            : packed && label !== "no position"
+              ? [position]
+              : [],
       };
       const ix: Instruction = packed
         ? c.getPlacePackedOrderInstruction({ ...args, id })
