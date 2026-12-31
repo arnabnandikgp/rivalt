@@ -787,7 +787,9 @@ run_cmd do
             `PlacementBankListing,`PlacementBankCheck,`PlacementBankInput,
             `PlacementBankEntry,
             `PlacementRawHeader,`PlacementRawMarket,`PlacementRawFinancial,
-            `PlacementRawShape,`PlacementRawEntry].contains mod do continue
+            `PlacementRawShape,`PlacementRawEntry,
+            `PlacementOrderAccount,`PlacementBankClock,`PlacementBankOrder,
+            `PlacementBankStep,`PlacementBankTail,`PlacementBankWitness].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4594,5 +4596,15 @@ run_cmd do
       ``Program.PlacementRawFinancial.financial,``Program.PlacementRawShape.original,
       ``Program.PlacementRawShape.first,``Program.PlacementRawShape.required,
       ``Program.PlacementRawEntry.malformed,``Program.PlacementRawEntry.input,
-      ``Program.PlacementRawEntry.accepted,``Program.PlacementRawEntry.rejected] do
+      ``Program.PlacementRawEntry.accepted,``Program.PlacementRawEntry.rejected,
+      ``Program.PlacementOrderAccount.checked,``Program.PlacementOrderAccount.quiet,
+      ``Program.PlacementBankClock.read,``Program.PlacementBankClock.order,
+      ``Program.PlacementBankOrder.parts,``Program.PlacementBankOrder.enter,
+      ``Program.PlacementBankOrder.refuse,``Program.PlacementBankOrder.accepted,
+      ``Program.PlacementBankStep.rejected,``Program.PlacementBankStep.accepted,
+      ``Program.PlacementBankTail.length,``Program.PlacementBankTail.limit,
+      ``Program.PlacementBankTail.witness,``Program.PlacementBankTail.unique,
+      ``Program.PlacementBankTail.size,``Program.PlacementBankTail.table,
+      ``Program.PlacementBankWitness.creation,``Program.PlacementBankWitness.lookup,
+      ``Program.PlacementBankWitness.consumed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
