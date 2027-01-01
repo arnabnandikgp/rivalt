@@ -1006,7 +1006,13 @@ private def reviewedModules7 : List Name :=
             `BackstopReleaseResolve,`BackstopReleasePayment,`BackstopReleaseSelect,
             `BackstopReleaseDynamic,`BackstopReleaseReadback,`BackstopReleaseQuiet,
             `BackstopReleaseSigned,
-            `BackstopRetirement]
+            `BackstopRetirement,
+            `TopUpInsurance,`TopUpInsuranceRule,`TopUpInsuranceWire,
+            `TopUpInsuranceHeader,`TopUpInsuranceCheck,`TopUpInsuranceAlias,
+            `TopUpInsuranceInput,`TopUpInsuranceCredit,`TopUpInsuranceSeeds,
+            `TopUpInsuranceAddress,`TopUpInsuranceToken,`TopUpInsuranceEvent,
+            `TopUpInsuranceEffect,`TopUpInsuranceMove,`TopUpInsuranceSigned,
+            `TopUpInsuranceAttempt,`TopUpInsuranceFunds,`TopUpInsuranceRights]
 
 run_cmd do
   let env ← getEnv
@@ -5832,4 +5838,40 @@ run_cmd do
       ``Program.BackstopReleaseSigned.accepted,``Program.BackstopReleaseSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   for n in [``Program.BackstopRetirement.cleared,``Program.BackstopRetirement.reconciled] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.TopUpInsuranceRule.attempted,``Program.TopUpInsuranceWire.decode,
+      ``Program.TopUpInsuranceWire.parsed,``Program.TopUpInsuranceWire.extra,
+      ``Program.TopUpInsuranceHeader.records,``Program.TopUpInsuranceHeader.size,
+      ``Program.TopUpInsuranceHeader.assetChecked,``Program.TopUpInsuranceHeader.assetsChecked,
+      ``Program.TopUpInsuranceCheck.prefixChecked,``Program.TopUpInsuranceCheck.laterChecked,
+      ``Program.TopUpInsuranceCheck.checked,``Program.TopUpInsuranceCheck.routed,
+      ``Program.TopUpInsuranceAlias.separation,``Program.TopUpInsuranceAlias.many,
+      ``Program.TopUpInsuranceAlias.marked,``Program.TopUpInsuranceAlias.slot,
+      ``Program.TopUpInsuranceAlias.splitSlots,``Program.TopUpInsuranceAlias.authority,
+      ``Program.TopUpInsuranceAlias.original,``Program.TopUpInsuranceInput.space,
+      ``Program.TopUpInsuranceInput.authority,``Program.TopUpInsuranceInput.linked,
+      ``Program.TopUpInsuranceCredit.readPaid,``Program.TopUpInsuranceCredit.limit,
+      ``Program.TopUpInsuranceCredit.checked,``Program.TopUpInsuranceCredit.written,
+      ``Program.TopUpInsuranceSeeds.derived,``Program.TopUpInsuranceSeeds.vault,
+      ``Program.TopUpInsuranceAddress.inputs,``Program.TopUpInsuranceAddress.Inputs.later,
+      ``Program.TopUpInsuranceAddress.checked,``Program.TopUpInsuranceAddress.reserveChecked,
+      ``Program.TopUpInsuranceAddress.accountsChecked,``Program.TopUpInsuranceAddress.all,
+      ``Program.TopUpInsuranceToken.addresses,``Program.TopUpInsuranceToken.returned,
+      ``Program.TopUpInsuranceToken.prepared,``Program.TopUpInsuranceToken.transfer,
+      ``Program.TopUpInsuranceToken.reload,``Program.TopUpInsuranceEvent.began,
+      ``Program.TopUpInsuranceEvent.branches,``Program.TopUpInsuranceEvent.logged,
+      ``Program.TopUpInsuranceEffect.off,``Program.TopUpInsuranceEffect.sources,
+      ``Program.TopUpInsuranceEffect.final,``Program.TopUpInsuranceEffect.credited,
+      ``Program.TopUpInsuranceMove.limit,``Program.TopUpInsuranceMove.read,
+      ``Program.TopUpInsuranceMove.transfer,``Program.TopUpInsuranceMove.exhausted,
+      ``Program.TopUpInsuranceMove.declined,``Program.TopUpInsuranceSigned.shape,
+      ``Program.TopUpInsuranceSigned.unpack,``Program.TopUpInsuranceSigned.prepared,
+      ``Program.TopUpInsuranceSigned.applied,``Program.TopUpInsuranceSigned.complete,
+      ``Program.TopUpInsuranceSigned.refused,``Program.TopUpInsuranceAttempt.calledRows,
+      ``Program.TopUpInsuranceAttempt.calledShape,``Program.TopUpInsuranceAttempt.entered,
+      ``Program.TopUpInsuranceAttempt.path,``Program.TopUpInsuranceAttempt.reached,
+      ``Program.TopUpInsuranceAttempt.staged,``Program.TopUpInsuranceFunds.ledger,
+      ``Program.TopUpInsuranceFunds.balances,``Program.TopUpInsuranceFunds.preserve,
+      ``Program.TopUpInsuranceFunds.bound,``Program.TopUpInsuranceRights.late,
+      ``Program.TopUpInsuranceRights.refusal,``Program.TopUpInsuranceRights.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

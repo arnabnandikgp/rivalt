@@ -672,3 +672,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F098 · Backstop release binary
 
 **Compiler limit, open.** At `bfc8ff5a`, the [17,736-byte image](backstop_release.sha256) passed lowering, 94 optimization steps and refinement. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation. Data-length read bounds remain open.
+
+## F099 · Insurance funding binary
+
+**Compiler limit, open.** The [9,808-byte image](top_up_insurance.sha256) at `bfc8ff5a` passed lowering, 53 optimization steps and refinement. The exact ELF check stopped at `renderCursorCertModule` on stack separation or CPI account-info buffers. Data-length read bounds remain open. The signed comparisons cover the actual Token invocation under the local fixture profile.

@@ -137030,3 +137030,1623 @@ fun f => Venue.CashWire.byte f.membership.raw 81 = 2 ↔ 0 < Venue.Wire.read f.p
             ∃ z y,
               out = Program.BackstopReleaseRule.outputs f rest z y ∧
                 y.assigned = other.sum ∧ y.active = 0 ∧ y.closed = true ∧ Program.LaneEndRule.settle y false = none
+def Program.TopUpInsurance.fixed : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g d m i => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireNonDup d LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.rawLoadU8 m
+  LeanSVM.requireNonDup m (if (__do_lift == 0) = true then LeanSVM.Err.illegalOwner else LeanSVM.Err.invalidAccountData)
+  LeanSVM.requireNonDup i 2040
+def Program.TopUpInsurance.remaining : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun mint a v w tok => do
+  let __do_lift ← LeanSVM.rawLoadU8 mint
+  LeanSVM.requireNonDup mint (if (__do_lift == 3) = true then 2040 else LeanSVM.Err.illegalOwner)
+  let __do_lift ← LeanSVM.rawLoadU8 a
+  LeanSVM.SolanaM.require (__do_lift != 3) 2040
+  let __do_lift ← LeanSVM.rawLoadU8 a
+  LeanSVM.SolanaM.require (__do_lift != 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireNonDup v 2040
+  LeanSVM.requireNonDup w 2040
+  let k ← LeanSVM.rawLoadU8 tok
+  LeanSVM.requireNonDup tok (if (k == 3 || k == 6 || k == 7) = true then 2040 else 2007)
+def Program.TopUpInsurance.records : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m i pid => do
+  Program.MarketReserves.record d pid 82 1977970369459896231
+  Program.MarketReserves.record m pid 83 11152851117305872091
+  Program.MarketReserves.record i pid 92 16255473490341370504
+  LeanSVM.requireWritable i 2000
+def Program.TopUpInsurance.asset : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc tok => do
+  LeanSVM.requireWritable acc 2000
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) (LeanSVM.AccountView.keyPtr tok) LeanSVM.Err.illegalOwner
+  let size ← LeanSVM.AccountView.dataLen acc
+  LeanSVM.SolanaM.require (decide (size ≥ 165)) LeanSVM.Err.accountDataTooSmall
+  Program.Owner.check (size == 165)
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr acc) 108
+  LeanSVM.SolanaM.require (__do_lift != 0) LeanSVM.Err.uninitializedAccount
+def Program.TopUpInsurance.assets : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun mint v w tok => do
+  Program.MarketReserves.tokenCheck tok
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr mint) (LeanSVM.AccountView.keyPtr tok) LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen mint
+  Program.Owner.check (__do_lift == 82)
+  Program.TopUpInsurance.asset v tok
+  Program.TopUpInsurance.asset w tok
+def Program.TopUpInsurance.parents : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m mint pid => do
+  Program.ProducerEnroll.domain d pid
+  Program.FeeOpen.address m pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr m) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr d + 12) (LeanSVM.AccountView.keyPtr mint) 6003
+def Program.TopUpInsurance.derive : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m acc pid b tag width => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 tag
+  Program.Owner.seed buf 0 (buf + 48) width
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 b 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+def Program.TopUpInsurance.vault : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m i mint v pid => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7815259889406799465
+  LeanSVM.storeU64 buf 72 116
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.keyPtr mint) 32
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr i + 74) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 80)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr v) LeanSVM.Err.invalidSeeds
+def Program.TopUpInsurance.reserve : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m i mint a v pid => do
+  Program.TopUpInsurance.derive m i pid (LeanSVM.AccountView.dataPtr i + 9) 7564905 3
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr i + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr i) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+  Program.TopUpInsurance.derive m a pid (LeanSVM.AccountView.dataPtr i + 75) 7526769938316619369 8
+  Program.TopUpInsurance.vault m i mint v pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr i + 42) (LeanSVM.AccountView.keyPtr v) 6013
+def Program.TopUpInsurance.accounts : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g mint a v w => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr v) (LeanSVM.AccountView.keyPtr mint)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr v + 32) (LeanSVM.AccountView.keyPtr a)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr w) (LeanSVM.AccountView.keyPtr mint)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr w + 32) (LeanSVM.AccountView.keyPtr g)
+@[irreducible] def Program.TopUpInsurance.excess : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor count => Program.TopUpInsurance.excess._unary ⟨cursor, count⟩
+def Program.TopUpInsurance.limit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun before funded n => do
+  LeanSVM.SolanaM.require (decide (n > 0) && decide (before ≥ funded)) 6013
+  LeanSVM.SolanaM.require (decide (funded ≤ Program.Cash.cap) && decide (n ≤ Program.Cash.cap - funded)) 6009
+  LeanSVM.SolanaM.require (decide (n ≤ 18446744073709551615 - before)) 6010
+def Program.TopUpInsurance.credit : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun i v w before source funded n => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr v) 64
+  LeanSVM.SolanaM.require (__do_lift == before + n) 6013
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr w) 64
+  LeanSVM.SolanaM.require (decide (source ≥ n) && __do_lift == source - n) 6013
+  LeanSVM.storeU64 (LeanSVM.AccountView.dataPtr i) 76 (funded + n)
+  Program.Owner.bump (LeanSVM.AccountView.dataPtr i) 84
+def Program.TopUpInsurance.event : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g m i v n => do
+  let buf ← LeanSVM.stackAlloc 128
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 109
+  LeanSVM.storeU64 e 0 14853215212744951966
+  LeanSVM.storeU8 e 8 7
+  let __do_lift ← LeanSVM.getClockSlot
+  LeanSVM.storeU64 e 9 __do_lift
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.storeU32 e 17 __do_lift
+  LeanSVM.memcpy (e + 21) (LeanSVM.AccountView.keyPtr g) 32
+  LeanSVM.memcpy (e + 53) (LeanSVM.AccountView.keyPtr v) 32
+  LeanSVM.storeU64 e 85 n
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr i) 76
+  LeanSVM.storeU64 e 93 __do_lift
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr i) 84
+  LeanSVM.storeU64 e 101 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.TopUpInsurance.transfer : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g m i mint v w tok n => do
+  let before ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr v) 64
+  let source ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr w) 64
+  let funded ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr i) 76
+  Program.TopUpInsurance.limit before funded n
+  Program.Cash.issue tok w mint v g n 0 0
+  Program.TopUpInsurance.credit i v w before source funded n
+  Program.TopUpInsurance.event g m i v n
+def Program.TopUpInsurance.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid n count =>
+  have g := LeanSVM.Input.firstAccount input;
+  do
+  let d ← g.nextCursor
+  let m ← LeanSVM.AccountView.nextCursor d
+  let i ← LeanSVM.AccountView.nextCursor m
+  let mint ← LeanSVM.AccountView.nextCursor i
+  let auth ← LeanSVM.AccountView.nextCursor mint
+  let v ← LeanSVM.AccountView.nextCursor auth
+  let w ← LeanSVM.AccountView.nextCursor v
+  let tok ← LeanSVM.AccountView.nextCursor w
+  Program.TopUpInsurance.fixed g d m i
+  Program.TopUpInsurance.remaining mint auth v w tok
+  Program.TopUpInsurance.records d m i pid
+  Program.TopUpInsurance.assets mint v w tok
+  let a ← Program.MarketReserves.resolve auth d m i mint
+  Program.TopUpInsurance.parents d m mint pid
+  Program.TopUpInsurance.reserve m i mint a v pid
+  Program.TopUpInsurance.accounts g mint a v w
+  if (count == 9) = true then Program.TopUpInsurance.transfer g m i mint v w tok n
+    else Program.TopUpInsurance.excess tok (count - 9)
+def Program.TopUpInsurance.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 16)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (tag == 7940206386781994661) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 9)) LeanSVM.Err.notEnoughAccountKeys
+  let n ← LeanSVM.rawLoadU64 (after + 16)
+  Program.TopUpInsurance.parse input (after + 8 + len) n count
+structure Program.TopUpInsuranceRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.TopUpInsuranceRule.Bundle.g : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.domain : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.market : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.ins : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.mint : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.auth : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.vault : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.source : Program.OrderRule.Row
+  Program.TopUpInsuranceRule.Bundle.token : Program.OrderRule.Row
+constructor:
+  Program.TopUpInsuranceRule.Bundle.mk (g domain market ins mint auth vault source token : Program.OrderRule.Row) :
+    Program.TopUpInsuranceRule.Bundle
+def Program.TopUpInsuranceRule.rows : Program.TopUpInsuranceRule.Bundle → List Program.OrderRule.Row :=
+fun b => [b.g, b.domain, b.market, b.ins, b.mint, b.auth, b.vault, b.source, b.token]
+def Program.TopUpInsuranceRule.selector : Venue.Wire.Bytes :=
+[165, 190, 109, 199, 163, 71, 49, 110]
+@[reducible] def Program.TopUpInsuranceRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 16 ≤ List.length msg ∧ List.take 8 msg = Program.TopUpInsuranceRule.selector
+def Program.TopUpInsuranceRule.amount : Venue.Wire.Bytes → UInt64 :=
+fun msg => UInt64.ofNat (Venue.Wire.read msg 8 8)
+def Program.TopUpInsuranceRule.mid : Program.TopUpInsuranceRule.Bundle → List UInt8 :=
+fun b => Venue.Governance.field b.market.raw 42 4
+def Program.TopUpInsuranceRule.fixed : Program.TopUpInsuranceRule.Bundle → List Program.OrderRule.Row :=
+fun b => [b.g, b.domain, b.market, b.ins, b.mint, b.vault, b.source, b.token]
+@[reducible] def Program.TopUpInsuranceRule.distinct : Program.TopUpInsuranceRule.Bundle → Prop :=
+fun b =>
+  (List.map (fun x => x.raw.account.key) (Program.TopUpInsuranceRule.fixed b)).Nodup ∧
+    ¬b.auth.raw.account.key ∈
+        [b.g.raw.account.key, b.ins.raw.account.key, b.vault.raw.account.key, b.source.raw.account.key,
+          b.token.raw.account.key]
+@[reducible] def Program.TopUpInsuranceRule.typed : Program.StartRule.Runtime →
+  Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.typed rt b.domain 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+    Program.MarketReservesRule.typed rt b.market 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧
+      Program.MarketReservesRule.typed rt b.ins 92 [136, 154, 147, 167, 3, 11, 151, 225] ∧
+        b.ins.raw.account.writable = true
+@[reducible] def Program.TopUpInsuranceRule.asset : Program.OrderRule.Row → Prop :=
+fun r =>
+  r.raw.account.writable = true ∧
+    r.raw.account.program = Program.CreateDomainToken.classic ∧
+      List.length r.raw.data = 165 ∧ Venue.CashWire.byte r.raw 108 ≠ 0
+@[reducible] def Program.TopUpInsuranceRule.assets : Program.TopUpInsuranceRule.Bundle → Prop :=
+fun b =>
+  b.token.raw.account.key = Program.CreateDomainToken.classic ∧
+    b.token.raw.executable = true ∧
+      b.mint.raw.account.program = Program.CreateDomainToken.classic ∧
+        List.length b.mint.raw.data = 82 ∧
+          Program.TopUpInsuranceRule.asset b.vault ∧ Program.TopUpInsuranceRule.asset b.source
+@[reducible] def Program.TopUpInsuranceRule.header : Program.StartRule.Runtime →
+  Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt b => b.g.raw.signer = true ∧ Program.TopUpInsuranceRule.typed rt b ∧ Program.TopUpInsuranceRule.assets b
+@[reducible] def Program.TopUpInsuranceRule.parents : Program.StartRule.Runtime →
+  Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt b =>
+  rt.env.derive
+        [Venue.Creation.seed "domain", Venue.Governance.field b.domain.raw 10 2, [Venue.CashWire.byte b.domain.raw 9]] =
+      some b.domain.raw.account.key ∧
+    Venue.CashWire.byte b.domain.raw 8 = 7 ∧
+      rt.env.derive
+            [Venue.Creation.seed "market", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.market.raw 9]] =
+          some b.market.raw.account.key ∧
+        Venue.CashWire.key b.market.raw 10 = b.domain.raw.account.key ∧
+          Venue.CashWire.byte b.market.raw 8 = 7 ∧ Venue.CashWire.key b.domain.raw 12 = b.mint.raw.account.key
+@[reducible] def Program.TopUpInsuranceRule.reserve : Program.StartRule.Runtime →
+  Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt b =>
+  rt.env.derive [Venue.Creation.seed "ins", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 9]] =
+      some b.ins.raw.account.key ∧
+    Venue.CashWire.key b.ins.raw 10 = b.market.raw.account.key ∧
+      Venue.CashWire.byte b.ins.raw 8 = 7 ∧
+        rt.env.derive
+              [Venue.Creation.seed "ins_auth", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 75]] =
+            some b.auth.raw.account.key ∧
+          rt.env.derive
+                [Venue.Creation.seed "ins_vault", Program.TopUpInsuranceRule.mid b,
+                  Venue.Governance.asBytes b.mint.raw.account.key, [Venue.CashWire.byte b.ins.raw 74]] =
+              some b.vault.raw.account.key ∧
+            Venue.CashWire.key b.ins.raw 42 = b.vault.raw.account.key
+@[reducible] def Program.TopUpInsuranceRule.accounts : Program.TopUpInsuranceRule.Bundle → Prop :=
+fun b =>
+  Venue.CashWire.key b.vault.raw 0 = b.mint.raw.account.key ∧
+    Venue.CashWire.key b.vault.raw 32 = b.auth.raw.account.key ∧
+      Venue.CashWire.key b.source.raw 0 = b.mint.raw.account.key ∧
+        Venue.CashWire.key b.source.raw 32 = b.g.raw.account.key
+def Program.TopUpInsuranceRule.wallet : Program.TopUpInsuranceRule.Bundle → UInt64 :=
+fun b => Venue.CashWire.word b.source.raw 64
+def Program.TopUpInsuranceRule.physical : Program.TopUpInsuranceRule.Bundle → UInt64 :=
+fun b => Venue.CashWire.word b.vault.raw 64
+def Program.TopUpInsuranceRule.funded : Program.TopUpInsuranceRule.Bundle → UInt64 :=
+fun b => Venue.CashWire.word b.ins.raw 76
+def Program.TopUpInsuranceRule.sequence : Program.TopUpInsuranceRule.Bundle → UInt64 :=
+fun b => Venue.CashWire.word b.ins.raw 84
+@[reducible] def Program.TopUpInsuranceRule.limits : Program.TopUpInsuranceRule.Bundle → UInt64 → Prop :=
+fun b n =>
+  0 < n.toNat ∧
+    (Program.TopUpInsuranceRule.funded b).toNat ≤ (Program.TopUpInsuranceRule.physical b).toNat ∧
+      (Program.TopUpInsuranceRule.funded b).toNat + n.toNat ≤ 1000000000000000 ∧
+        (Program.TopUpInsuranceRule.physical b).toNat + n.toNat < 2 ^ 64
+@[reducible] def Program.TopUpInsuranceRule.pays : Program.TopUpInsuranceRule.Bundle → UInt64 → Prop :=
+fun b n =>
+  Venue.CashWire.byte b.vault.raw 108 = 1 ∧
+    Venue.CashWire.byte b.source.raw 108 = 1 ∧
+      n.toNat ≤ (Program.TopUpInsuranceRule.wallet b).toNat ∧ Venue.CashWire.byte b.mint.raw 44 = 6
+@[reducible] def Program.TopUpInsuranceRule.advances : Program.TopUpInsuranceRule.Bundle → Prop :=
+fun b => (Program.TopUpInsuranceRule.sequence b).toNat + 1 < 2 ^ 64
+def Program.TopUpInsuranceRule.request : Program.TopUpInsuranceRule.Bundle → UInt64 → Venue.CashEntry.Call :=
+fun b n =>
+  { program := b.token.raw.account.key, source := b.source.raw.account.key, mint := b.mint.raw.account.key,
+    destination := b.vault.raw.account.key, authority := b.g.raw.account.key, signer := none, amount := n,
+    decimals := 6 }
+def Program.TopUpInsuranceRule.insurance : Program.TopUpInsuranceRule.Bundle → UInt64 → Venue.Wire.Bytes :=
+fun b n =>
+  Venue.Wire.write64 (Venue.Wire.write64 b.ins.raw.data 76 (Program.TopUpInsuranceRule.funded b + n)) 84
+    (Program.TopUpInsuranceRule.sequence b + 1)
+def Program.TopUpInsuranceRule.result : Program.TopUpInsuranceRule.Bundle →
+  UInt64 → Program.TopUpInsuranceRule.Bundle :=
+fun b n =>
+  { g := b.g, domain := b.domain, market := b.market,
+    ins :=
+      have __src := b.ins;
+      {
+        raw :=
+          have __src := b.ins.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Program.TopUpInsuranceRule.insurance b n },
+        funds := __src.funds },
+    mint := b.mint, auth := b.auth,
+    vault :=
+      have __src := b.vault;
+      {
+        raw :=
+          have __src := b.vault.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Venue.Wire.write64 b.vault.raw.data 64 (Program.TopUpInsuranceRule.physical b + n) },
+        funds := __src.funds },
+    source :=
+      have __src := b.source;
+      {
+        raw :=
+          have __src := b.source.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Venue.Wire.write64 b.source.raw.data 64 (Program.TopUpInsuranceRule.wallet b - n) },
+        funds := __src.funds },
+    token := b.token }
+def Program.TopUpInsuranceRule.event : UInt64 → Program.TopUpInsuranceRule.Bundle → UInt64 → Venue.Wire.Bytes :=
+fun slot b n =>
+  Venue.Wire.encode 8 14853215212744951966 ++ [7] ++ Venue.Wire.encode 8 slot.toNat ++
+              Program.TopUpInsuranceRule.mid b ++
+            Venue.Governance.asBytes b.g.raw.account.key ++
+          Venue.Governance.asBytes b.vault.raw.account.key ++
+        Venue.Wire.encode 8 n.toNat ++
+      Venue.Wire.encode 8 (Program.TopUpInsuranceRule.funded b + n).toNat ++
+    Venue.Wire.encode 8 (Program.TopUpInsuranceRule.sequence b + 1).toNat
+@[reducible] def Program.TopUpInsuranceRule.proposed : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt msg b =>
+  Program.TopUpInsuranceRule.selected msg ∧
+    Program.TopUpInsuranceRule.distinct b ∧
+      Program.TopUpInsuranceRule.header rt b ∧
+        Program.TopUpInsuranceRule.parents rt b ∧
+          Program.TopUpInsuranceRule.reserve rt b ∧
+            Program.TopUpInsuranceRule.accounts b ∧
+              Program.TopUpInsuranceRule.limits b (Program.TopUpInsuranceRule.amount msg)
+@[reducible] def Program.TopUpInsuranceRule.approved : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.TopUpInsuranceRule.Bundle → Prop :=
+fun rt msg b =>
+  Program.TopUpInsuranceRule.proposed rt msg b ∧
+    Program.TopUpInsuranceRule.pays b (Program.TopUpInsuranceRule.amount msg) ∧ Program.TopUpInsuranceRule.advances b
+def Program.TopUpInsuranceRule.called : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option Venue.CashEntry.Call :=
+fun rt msg input =>
+  match input with
+  | [g, d, m, i, y, a, v, w, t] =>
+    have b := { g := g, domain := d, market := m, ins := i, mint := y, auth := a, vault := v, source := w, token := t };
+    do
+    guard (Program.TopUpInsuranceRule.proposed rt msg b)
+    pure (Program.TopUpInsuranceRule.request b (Program.TopUpInsuranceRule.amount msg))
+  | x => none
+def Program.TopUpInsuranceRule.attempt : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × Venue.Wire.Bytes) :=
+fun rt slot msg input =>
+  match input with
+  | [g, d, m, i, y, a, v, w, t] =>
+    have b := { g := g, domain := d, market := m, ins := i, mint := y, auth := a, vault := v, source := w, token := t };
+    do
+    guard (Program.TopUpInsuranceRule.approved rt msg b)
+    pure
+        (Program.TopUpInsuranceRule.rows (Program.TopUpInsuranceRule.result b (Program.TopUpInsuranceRule.amount msg)),
+          Program.TopUpInsuranceRule.event slot b (Program.TopUpInsuranceRule.amount msg))
+  | x => none
+@Program.TopUpInsuranceRule.attempted : ∀ {rt : Program.StartRule.Runtime} {slot : UInt64} {msg ev : Venue.Wire.Bytes}
+  {out : List Program.OrderRule.Row} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceRule.attempt rt slot msg (Program.TopUpInsuranceRule.rows b) = some (out, ev) ↔
+    Program.TopUpInsuranceRule.approved rt msg b ∧
+      out =
+          Program.TopUpInsuranceRule.rows
+            (Program.TopUpInsuranceRule.result b (Program.TopUpInsuranceRule.amount msg)) ∧
+        ev = Program.TopUpInsuranceRule.event slot b (Program.TopUpInsuranceRule.amount msg)
+@Program.TopUpInsuranceWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.TopUpInsurance.entry p s =
+      if Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) then
+        if 9 ≤ xs.length then
+          Program.TopUpInsurance.parse p (Program.OwnerPair.program p xs len)
+            (Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len)) (UInt64.ofNat xs.length) s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.TopUpInsuranceWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.TopUpInsuranceWire.Slots.g : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.domain : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.market : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.ins : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.mint : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.auth : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.vault : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.source : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.token : LeanSVM.Ptr
+  Program.TopUpInsuranceWire.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.TopUpInsuranceWire.Slots.mk (g domain market ins mint auth vault source token pid : LeanSVM.Ptr) :
+    Program.TopUpInsuranceWire.Slots
+def Program.TopUpInsuranceWire.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.TopUpInsuranceWire.Slots :=
+fun p xs len =>
+  { g := LeanSVM.Verify.accPtr p xs 0, domain := LeanSVM.Verify.accPtr p xs 1, market := LeanSVM.Verify.accPtr p xs 2,
+    ins := LeanSVM.Verify.accPtr p xs 3, mint := LeanSVM.Verify.accPtr p xs 4, auth := LeanSVM.Verify.accPtr p xs 5,
+    vault := LeanSVM.Verify.accPtr p xs 6, source := LeanSVM.Verify.accPtr p xs 7,
+    token := LeanSVM.Verify.accPtr p xs 8, pid := Program.OwnerPair.program p xs len }
+def Program.TopUpInsuranceWire.resolve : LeanSVM.SvmState → Program.TopUpInsuranceWire.Slots → LeanSVM.Ptr :=
+fun s q =>
+  have k := s.mem q.auth;
+  if (k == 1) = true then q.domain
+  else
+    if (k == 2) = true then q.market else if (k == 3) = true then q.ins else if (k == 4) = true then q.mint else q.auth
+def Program.TopUpInsuranceWire.check : Program.TopUpInsuranceWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.TopUpInsurance.fixed q.g q.domain q.market q.ins
+  Program.TopUpInsurance.remaining q.mint q.auth q.vault q.source q.token
+  Program.TopUpInsurance.records q.domain q.market q.ins q.pid
+  Program.TopUpInsurance.assets q.mint q.vault q.source q.token
+def Program.TopUpInsuranceWire.identify : Program.TopUpInsuranceWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q a => do
+  Program.TopUpInsurance.parents q.domain q.market q.mint q.pid
+  Program.TopUpInsurance.reserve q.market q.ins q.mint a q.vault q.pid
+  Program.TopUpInsurance.accounts q.g q.mint a q.vault q.source
+@[reducible] def Program.TopUpInsuranceWire.move : Program.TopUpInsuranceWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => Program.TopUpInsurance.transfer q.g q.market q.ins q.mint q.vault q.source q.token n
+def Program.TopUpInsuranceWire.route : Program.TopUpInsuranceWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n count => do
+  Program.TopUpInsuranceWire.check q
+  let a ← Program.MarketReserves.resolve q.auth q.domain q.market q.ins q.mint
+  Program.TopUpInsuranceWire.identify q a
+  if (count == 9) = true then Program.TopUpInsuranceWire.move q n else Program.TopUpInsurance.excess q.token (count - 9)
+@Program.TopUpInsuranceWire.parsed : ∀ {s : LeanSVM.SvmState} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    9 ≤ xs.length →
+      Program.TopUpInsurance.parse p (Program.OwnerPair.program p xs len) n (UInt64.ofNat xs.length) s =
+        Program.TopUpInsuranceWire.route (Program.TopUpInsuranceWire.slots p xs len) n (UInt64.ofNat xs.length) s
+Program.TopUpInsuranceWire.extra : ∀ (x count : LeanSVM.Ptr) (s t : LeanSVM.SvmState),
+  Program.TopUpInsurance.excess x count s ≠ LeanSVM.SvmStep.ok () t
+structure Program.TopUpInsuranceHeader.Parents (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceHeader.Parents.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.TopUpInsuranceHeader.Parents.program : Program.Address.Stored s q.pid rt.env.program
+  Program.TopUpInsuranceHeader.Parents.domain : Program.BankSlot.Slot s q.domain b.domain.raw b.domain.funds
+  Program.TopUpInsuranceHeader.Parents.market : Program.BankSlot.Slot s q.market b.market.raw b.market.funds
+  Program.TopUpInsuranceHeader.Parents.ins : Program.BankSlot.Slot s q.ins b.ins.raw b.ins.funds
+constructor:
+  Program.TopUpInsuranceHeader.Parents.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (program : Program.Address.Stored s q.pid rt.env.program)
+    (domain : Program.BankSlot.Slot s q.domain b.domain.raw b.domain.funds)
+    (market : Program.BankSlot.Slot s q.market b.market.raw b.market.funds)
+    (ins : Program.BankSlot.Slot s q.ins b.ins.raw b.ins.funds) : Program.TopUpInsuranceHeader.Parents s q rt b
+structure Program.TopUpInsuranceHeader.Tokens (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.TopUpInsuranceHeader.Tokens.mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds
+  Program.TopUpInsuranceHeader.Tokens.vault : Program.BankSlot.Slot s q.vault b.vault.raw b.vault.funds
+  Program.TopUpInsuranceHeader.Tokens.source : Program.BankSlot.Slot s q.source b.source.raw b.source.funds
+  Program.TopUpInsuranceHeader.Tokens.token : Program.BankSlot.Slot s q.token b.token.raw b.token.funds
+constructor:
+  Program.TopUpInsuranceHeader.Tokens.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} (mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds)
+    (vault : Program.BankSlot.Slot s q.vault b.vault.raw b.vault.funds)
+    (source : Program.BankSlot.Slot s q.source b.source.raw b.source.funds)
+    (token : Program.BankSlot.Slot s q.token b.token.raw b.token.funds) : Program.TopUpInsuranceHeader.Tokens s q b
+structure Program.TopUpInsuranceHeader.Images (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 4
+parents:
+  Program.TopUpInsuranceHeader.Images.toParents : Program.TopUpInsuranceHeader.Parents s q rt b
+  Program.TopUpInsuranceHeader.Images.toTokens : Program.TopUpInsuranceHeader.Tokens s q b
+fields:
+  Program.TopUpInsuranceHeader.Parents.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.TopUpInsuranceHeader.Parents.program : Program.Address.Stored s q.pid rt.env.program
+  Program.TopUpInsuranceHeader.Parents.domain : Program.BankSlot.Slot s q.domain b.domain.raw b.domain.funds
+  Program.TopUpInsuranceHeader.Parents.market : Program.BankSlot.Slot s q.market b.market.raw b.market.funds
+  Program.TopUpInsuranceHeader.Parents.ins : Program.BankSlot.Slot s q.ins b.ins.raw b.ins.funds
+  Program.TopUpInsuranceHeader.Tokens.mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds
+  Program.TopUpInsuranceHeader.Tokens.vault : Program.BankSlot.Slot s q.vault b.vault.raw b.vault.funds
+  Program.TopUpInsuranceHeader.Tokens.source : Program.BankSlot.Slot s q.source b.source.raw b.source.funds
+  Program.TopUpInsuranceHeader.Tokens.token : Program.BankSlot.Slot s q.token b.token.raw b.token.funds
+  Program.TopUpInsuranceHeader.Images.g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds
+  Program.TopUpInsuranceHeader.Images.auth : Program.Address.Stored s
+      (LeanSVM.AccountView.keyPtr (Program.TopUpInsuranceWire.resolve s q)) b.auth.raw.account.key
+constructor:
+  Program.TopUpInsuranceHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (toParents : Program.TopUpInsuranceHeader.Parents s q rt b) (toTokens : Program.TopUpInsuranceHeader.Tokens s q b)
+    (g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds)
+    (auth :
+      Program.Address.Stored s (LeanSVM.AccountView.keyPtr (Program.TopUpInsuranceWire.resolve s q))
+        b.auth.raw.account.key) :
+    Program.TopUpInsuranceHeader.Images s q rt b
+field notation resolution order:
+  Program.TopUpInsuranceHeader.Images, Program.TopUpInsuranceHeader.Parents, Program.TopUpInsuranceHeader.Tokens
+@Program.TopUpInsuranceHeader.records : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Parents s q rt b →
+    (Program.TopUpInsurance.records q.domain q.market q.ins q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.TopUpInsuranceRule.typed rt b ∧ t = s)
+@Program.TopUpInsuranceHeader.size : ∀ {s : LeanSVM.SvmState} {p v : LeanSVM.Ptr} {raw : Venue.CashWire.Raw},
+  Program.BankSlot.Slot s p raw v →
+    ∀ (n : LeanSVM.Ptr), s.readU64 (p + LeanSVM.ABI.accDataLenOffset) = n ↔ List.length raw.data = UInt64.toNat n
+@Program.TopUpInsuranceHeader.assetChecked : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {r : Program.OrderRule.Row}
+  {tok : LeanSVM.Ptr},
+  Program.BankSlot.Slot s p r.raw r.funds →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr tok) Program.CreateDomainToken.classic →
+      (Program.TopUpInsurance.asset p tok s = LeanSVM.SvmStep.ok () t ↔ Program.TopUpInsuranceRule.asset r ∧ t = s)
+@Program.TopUpInsuranceHeader.assetsChecked : ∀ {s t : LeanSVM.SvmState} {b : Program.TopUpInsuranceRule.Bundle}
+  {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Tokens s q b →
+    (Program.TopUpInsurance.assets q.mint q.vault q.source q.token s = LeanSVM.SvmStep.ok () t ↔
+      Program.TopUpInsuranceRule.assets b ∧ t = s)
+@[reducible] def Program.TopUpInsuranceCheck.Original : LeanSVM.SvmState → Program.TopUpInsuranceWire.Slots → Prop :=
+fun s q =>
+  s.mem q.domain = LeanSVM.ABI.nonDupMarker ∧
+    s.mem q.market = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.ins = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.mint = LeanSVM.ABI.nonDupMarker ∧
+          (s.mem q.auth ≠ 0 ∧ s.mem q.auth ≠ 3) ∧
+            s.mem q.vault = LeanSVM.ABI.nonDupMarker ∧
+              s.mem q.source = LeanSVM.ABI.nonDupMarker ∧ s.mem q.token = LeanSVM.ABI.nonDupMarker
+structure Program.TopUpInsuranceCheck.Linked (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceCheck.Linked.canonical : Program.TopUpInsuranceCheck.Original s q ↔
+      Program.TopUpInsuranceRule.distinct b
+  Program.TopUpInsuranceCheck.Linked.input : Program.TopUpInsuranceCheck.Original s q →
+      Program.TopUpInsuranceHeader.Images s q rt b
+constructor:
+  Program.TopUpInsuranceCheck.Linked.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (canonical : Program.TopUpInsuranceCheck.Original s q ↔ Program.TopUpInsuranceRule.distinct b)
+    (input : Program.TopUpInsuranceCheck.Original s q → Program.TopUpInsuranceHeader.Images s q rt b) :
+    Program.TopUpInsuranceCheck.Linked s q rt b
+@Program.TopUpInsuranceCheck.prefixChecked : ∀ {s t : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsurance.fixed q.g q.domain q.market q.ins s = LeanSVM.SvmStep.ok () t ↔
+    s.readU8 (q.g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ∧
+      s.mem q.domain = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.market = LeanSVM.ABI.nonDupMarker ∧ s.mem q.ins = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.TopUpInsuranceCheck.laterChecked : ∀ {s t : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsurance.remaining q.mint q.auth q.vault q.source q.token s = LeanSVM.SvmStep.ok () t ↔
+    s.mem q.mint = LeanSVM.ABI.nonDupMarker ∧
+      (s.mem q.auth ≠ 0 ∧ s.mem q.auth ≠ 3) ∧
+        s.mem q.vault = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.source = LeanSVM.ABI.nonDupMarker ∧ s.mem q.token = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.TopUpInsuranceCheck.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceCheck.Linked s q rt b →
+    (Program.TopUpInsuranceWire.check q s = LeanSVM.SvmStep.ok () t ↔
+      Program.TopUpInsuranceRule.distinct b ∧ Program.TopUpInsuranceRule.header rt b ∧ t = s)
+@Program.TopUpInsuranceCheck.routed : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceCheck.Linked s q rt b →
+    ∀ (count : LeanSVM.Ptr),
+      Program.TopUpInsuranceWire.route q n count s = LeanSVM.SvmStep.ok () t ↔
+        count = 9 ∧
+          Program.TopUpInsuranceRule.distinct b ∧
+            Program.TopUpInsuranceRule.header rt b ∧
+              ∃ u,
+                Program.TopUpInsuranceWire.identify q (Program.TopUpInsuranceWire.resolve s q) s =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.TopUpInsuranceWire.move q n u = LeanSVM.SvmStep.ok () t
+@[reducible] def Program.TopUpInsuranceAlias.bundleRows : Program.TopUpInsuranceRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => Program.TopUpInsuranceRule.rows b ++ rest
+def Program.TopUpInsuranceAlias.Originals : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 9 → i ≠ 5 → (Program.BankTable.descriptor xs i).isDup = false
+def Program.TopUpInsuranceAlias.Separate : List Program.OrderRule.Row → Prop :=
+fun all =>
+  Program.MarketReservesInput.Fresh all 1 ∧
+    Program.MarketReservesInput.Fresh all 2 ∧
+      Program.MarketReservesInput.Fresh all 3 ∧
+        Program.MarketReservesInput.Fresh all 4 ∧
+          (Program.OrderInput.name all 5 ≠ Program.OrderInput.name all 0 ∧
+              Program.OrderInput.name all 5 ≠ Program.OrderInput.name all 3) ∧
+            Program.MarketReservesInput.Fresh all 6 ∧
+              Program.MarketReservesInput.Fresh all 7 ∧ Program.MarketReservesInput.Fresh all 8
+Program.TopUpInsuranceAlias.separation : ∀ (b : Program.TopUpInsuranceRule.Bundle) (tail : List Program.OrderRule.Row),
+  Program.TopUpInsuranceAlias.Separate (Program.TopUpInsuranceAlias.bundleRows b tail) ↔
+    Program.TopUpInsuranceRule.distinct b
+@Program.TopUpInsuranceAlias.many : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) → 9 ≤ xs.length
+@Program.TopUpInsuranceAlias.marked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row} {i : Nat},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    i < 9 →
+      (s.mem (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker ↔
+        (Program.BankTable.descriptor xs i).isDup = false)
+@Program.TopUpInsuranceAlias.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row} {i : Nat} {r : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    i < 9 →
+      (Program.BankTable.descriptor xs i).isDup = false →
+        (Program.TopUpInsuranceAlias.bundleRows b rest)[i]? = some r →
+          Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+            List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.TopUpInsuranceAlias.splitSlots : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    (Program.TopUpInsuranceCheck.Original s (Program.TopUpInsuranceWire.slots p xs len) ↔
+      Program.TopUpInsuranceAlias.Originals xs ∧
+        s.mem (LeanSVM.Verify.accPtr p xs 5) ≠ 0 ∧ s.mem (LeanSVM.Verify.accPtr p xs 5) ≠ 3)
+@Program.TopUpInsuranceAlias.authority : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.TopUpInsuranceAlias.bundleRows b rest) →
+      Program.TopUpInsuranceAlias.Originals xs →
+        ∀ (k : UInt8),
+          k.toNat < 5 →
+            (s.mem (LeanSVM.Verify.accPtr p xs 5) ≠ k ↔
+              Program.OrderInput.name (Program.TopUpInsuranceAlias.bundleRows b rest) 5 ≠
+                Program.OrderInput.name (Program.TopUpInsuranceAlias.bundleRows b rest) k.toNat)
+@Program.TopUpInsuranceAlias.original : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.TopUpInsuranceAlias.bundleRows b rest) →
+      (Program.TopUpInsuranceCheck.Original s (Program.TopUpInsuranceWire.slots p xs len) ↔
+        Program.TopUpInsuranceRule.distinct b)
+def Program.TopUpInsuranceInput.views : Program.TopUpInsuranceWire.Slots → Program.CashPacket.Views :=
+fun q => { token := q.token, src := q.source, mint := q.mint, dst := q.vault, signer := q.g }
+structure Program.TopUpInsuranceInput.Space (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.TopUpInsuranceInput.Space.funder : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.market)
+  Program.TopUpInsuranceInput.Space.market : UInt64.toNat (LeanSVM.AccountView.dataPtr q.market) +
+        List.length b.market.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins)
+  Program.TopUpInsuranceInput.Space.insurance : UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins) +
+        List.length b.ins.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.vault)
+  Program.TopUpInsuranceInput.Space.key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.vault) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.vault)
+  Program.TopUpInsuranceInput.Space.wallet : UInt64.toNat (LeanSVM.AccountView.dataPtr q.vault) + 165 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.source)
+  Program.TopUpInsuranceInput.Space.live : ∀ (v : LeanSVM.AccountView),
+      v ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q) → LeanSVM.Verify.CpiInvokeAuto.AccWindow v
+constructor:
+  Program.TopUpInsuranceInput.Space.mk {q : Program.TopUpInsuranceWire.Slots} {b : Program.TopUpInsuranceRule.Bundle}
+    (funder : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.market))
+    (market :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.market) + List.length b.market.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins))
+    (insurance :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins) + List.length b.ins.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.vault))
+    (key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.vault) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.vault))
+    (wallet :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.vault) + 165 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.source))
+    (live :
+      ∀ (v : LeanSVM.AccountView),
+        v ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q) → LeanSVM.Verify.CpiInvokeAuto.AccWindow v) :
+    Program.TopUpInsuranceInput.Space q b
+@Program.TopUpInsuranceInput.space : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    Program.TopUpInsuranceAlias.Originals xs →
+      Program.TopUpInsuranceInput.Space (Program.TopUpInsuranceWire.slots p xs len) b
+@Program.TopUpInsuranceInput.authority : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.TopUpInsuranceAlias.bundleRows b rest) →
+      Program.TopUpInsuranceCheck.Original s (Program.TopUpInsuranceWire.slots p xs len) →
+        Program.Address.Stored s
+          (LeanSVM.AccountView.keyPtr
+            (Program.TopUpInsuranceWire.resolve s (Program.TopUpInsuranceWire.slots p xs len)))
+          b.auth.raw.account.key
+@Program.TopUpInsuranceInput.linked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.TopUpInsuranceAlias.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.TopUpInsuranceAlias.bundleRows b rest) →
+      Program.TopUpInsuranceCheck.Linked s (Program.TopUpInsuranceWire.slots p xs len) rt b
+@[reducible] def Program.TopUpInsuranceCredit.credit : Program.TopUpInsuranceWire.Slots →
+  Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q b n =>
+  Program.TopUpInsurance.credit q.ins q.vault q.source (Program.TopUpInsuranceRule.physical b)
+    (Program.TopUpInsuranceRule.wallet b) (Program.TopUpInsuranceRule.funded b) n
+def Program.TopUpInsuranceCredit.provisional : LeanSVM.SvmState →
+  Program.TopUpInsuranceWire.Slots → Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s q b n => s.writeU64 (LeanSVM.AccountView.dataPtr q.ins + 76) (Program.TopUpInsuranceRule.funded b + n)
+def Program.TopUpInsuranceCredit.finish : LeanSVM.SvmState →
+  Program.TopUpInsuranceWire.Slots → Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s q b n =>
+  (Program.TopUpInsuranceCredit.provisional s q b n).writeU64 (LeanSVM.AccountView.dataPtr q.ins + 84)
+    (Program.TopUpInsuranceRule.sequence b + 1)
+def Program.TopUpInsuranceCredit.bytes : Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun b n =>
+  Venue.Wire.encode 8 (Program.TopUpInsuranceRule.funded b + n).toNat ++
+    Venue.Wire.encode 8 (Program.TopUpInsuranceRule.sequence b + 1).toNat
+structure Program.TopUpInsuranceCredit.Reload (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceCredit.Reload.ins : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ins)
+      b.ins.raw.data
+  Program.TopUpInsuranceCredit.Reload.vault : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.vault)
+      (Program.TopUpInsuranceRule.result b n).vault.raw.data
+  Program.TopUpInsuranceCredit.Reload.source : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.source)
+      (Program.TopUpInsuranceRule.result b n).source.raw.data
+constructor:
+  Program.TopUpInsuranceCredit.Reload.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (ins : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ins) b.ins.raw.data)
+    (vault :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.vault)
+        (Program.TopUpInsuranceRule.result b n).vault.raw.data)
+    (source :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.source)
+        (Program.TopUpInsuranceRule.result b n).source.raw.data) :
+    Program.TopUpInsuranceCredit.Reload s q b n
+@Program.TopUpInsuranceCredit.readPaid : ∀ {s : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {x : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p (Program.CashReload.paid x n).data →
+    List.length x.data = 165 → LeanSVM.loadU64 p 64 s = LeanSVM.SvmStep.ok n s
+@Program.TopUpInsuranceCredit.limit : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsurance.limit (Program.TopUpInsuranceRule.physical b) (Program.TopUpInsuranceRule.funded b) n s =
+      LeanSVM.SvmStep.ok () t ↔
+    Program.TopUpInsuranceRule.limits b n ∧ t = s
+@Program.TopUpInsuranceCredit.checked : ∀ {s : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceCredit.Reload s q b n →
+    92 ≤ List.length b.ins.raw.data →
+      Program.TopUpInsuranceRule.assets b →
+        UInt64.toNat n ≤ (Program.TopUpInsuranceRule.wallet b).toNat →
+          Program.TopUpInsuranceCredit.credit q b n s =
+            if Program.TopUpInsuranceRule.advances b then
+              LeanSVM.SvmStep.ok () (Program.TopUpInsuranceCredit.finish s q b n)
+            else LeanSVM.SvmStep.err 6010 (Program.TopUpInsuranceCredit.provisional s q b n)
+@Program.TopUpInsuranceCredit.written : ∀ {s : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceCredit.Reload s q b n →
+    92 ≤ List.length b.ins.raw.data →
+      Program.FundChunk.Chunk s (Program.TopUpInsuranceCredit.finish s q b n) (LeanSVM.AccountView.dataPtr q.ins + 76)
+          16 (Program.TopUpInsuranceCredit.bytes b n) ∧
+        Program.OwnerImage.BytesAt (Program.TopUpInsuranceCredit.finish s q b n) (LeanSVM.AccountView.dataPtr q.ins)
+          (Program.TopUpInsuranceRule.insurance b n)
+def Program.TopUpInsuranceSeeds.three : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m addr tag width =>
+  have buf := s.stackSp - 88;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 48) tag;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 48) width;
+  have t := Program.OwnerScratch.pair t buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4;
+  Program.OwnerScratch.pair t buf 32 addr 1
+def Program.TopUpInsuranceSeeds.lookup : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s m pid addr tag width =>
+  Program.GovernCheck.target (Program.TopUpInsuranceSeeds.three s m addr tag width) (s.stackSp - 88) 3 pid 56
+@Program.TopUpInsuranceSeeds.derived : ∀ {s : LeanSVM.SvmState} {pid a m addr tag width : LeanSVM.Ptr}
+  {who : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr a) who →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.TopUpInsurance.derive m a pid addr tag width s) 88
+        (Program.TopUpInsuranceSeeds.lookup s m pid addr tag width = some who)
+def Program.TopUpInsuranceSeeds.four : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m i mint =>
+  have buf := s.stackSp - 112;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 64) 7815259889406799465;
+  have t := t.writeU64 (buf + 72) 116;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 64) 9;
+  have t := Program.OwnerScratch.pair t buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4;
+  have t := Program.OwnerScratch.pair t buf 32 (LeanSVM.AccountView.keyPtr mint) 32;
+  Program.OwnerScratch.pair t buf 48 (LeanSVM.AccountView.dataPtr i + 74) 1
+def Program.TopUpInsuranceSeeds.vaultKey : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s m i mint pid =>
+  Program.GovernCheck.target (Program.TopUpInsuranceSeeds.four s m i mint) (s.stackSp - 112) 4 pid 80
+@Program.TopUpInsuranceSeeds.vault : ∀ {s : LeanSVM.SvmState} {pid a m i mint : LeanSVM.Ptr}
+  {who : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr a) who →
+    112 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.TopUpInsurance.vault m i mint a pid s) 112
+        (Program.TopUpInsuranceSeeds.vaultKey s m i mint pid = some who)
+structure Program.TopUpInsuranceAddress.Inputs (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (a : LeanSVM.Ptr) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceAddress.Inputs.domain : Program.JournalOpenSpace.Parent s q.domain b.domain
+  Program.TopUpInsuranceAddress.Inputs.market : Program.JournalOpenSpace.Parent s q.market b.market
+  Program.TopUpInsuranceAddress.Inputs.ins : Program.JournalOpenSpace.Parent s q.ins b.ins
+  Program.TopUpInsuranceAddress.Inputs.mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint)
+      b.mint.raw.account.key
+  Program.TopUpInsuranceAddress.Inputs.auth : Program.Address.Stored s (LeanSVM.AccountView.keyPtr a)
+      b.auth.raw.account.key
+  Program.TopUpInsuranceAddress.Inputs.g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) b.g.raw.account.key
+  Program.TopUpInsuranceAddress.Inputs.vault : Program.JournalOpenSpace.Parent s q.vault b.vault
+  Program.TopUpInsuranceAddress.Inputs.source : Program.JournalOpenSpace.Parent s q.source b.source
+constructor:
+  Program.TopUpInsuranceAddress.Inputs.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {a : LeanSVM.Ptr} {b : Program.TopUpInsuranceRule.Bundle}
+    (domain : Program.JournalOpenSpace.Parent s q.domain b.domain)
+    (market : Program.JournalOpenSpace.Parent s q.market b.market) (ins : Program.JournalOpenSpace.Parent s q.ins b.ins)
+    (mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint) b.mint.raw.account.key)
+    (auth : Program.Address.Stored s (LeanSVM.AccountView.keyPtr a) b.auth.raw.account.key)
+    (g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) b.g.raw.account.key)
+    (vault : Program.JournalOpenSpace.Parent s q.vault b.vault)
+    (source : Program.JournalOpenSpace.Parent s q.source b.source) : Program.TopUpInsuranceAddress.Inputs s q a b
+@Program.TopUpInsuranceAddress.inputs : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceAddress.Inputs s q (Program.TopUpInsuranceWire.resolve s q) b
+@Program.TopUpInsuranceAddress.Inputs.later : ∀ {s t : LeanSVM.SvmState} {b : Program.TopUpInsuranceRule.Bundle}
+  {q : Program.TopUpInsuranceWire.Slots} {a : LeanSVM.Ptr} {used : Nat},
+  Program.TopUpInsuranceAddress.Inputs s q a b →
+    Program.GovernInput.Frame s t used → Program.TopUpInsuranceAddress.Inputs t q a b
+@[reducible] def Program.TopUpInsuranceAddress.base : Program.TopUpInsuranceWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.TopUpInsurance.parents q.domain q.market q.mint q.pid
+@[reducible] def Program.TopUpInsuranceAddress.fund : Program.TopUpInsuranceWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q a => Program.TopUpInsurance.reserve q.market q.ins q.mint a q.vault q.pid
+@[reducible] def Program.TopUpInsuranceAddress.insuranceKey : Program.TopUpInsuranceWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.TopUpInsurance.derive q.market q.ins q.pid (LeanSVM.AccountView.dataPtr q.ins + 9) 7564905 3
+@[reducible] def Program.TopUpInsuranceAddress.signerKey : Program.TopUpInsuranceWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q a => Program.TopUpInsurance.derive q.market a q.pid (LeanSVM.AccountView.dataPtr q.ins + 75) 7526769938316619369 8
+structure Program.TopUpInsuranceAddress.BaseService (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceAddress.BaseService.dom : Program.GovernLookup.domainResult s q.domain q.pid =
+      rt.env.derive (Program.JournalOpenRule.domain b.domain.raw)
+  Program.TopUpInsuranceAddress.BaseService.mkt : ∀ (t : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.domain q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.marketResult t q.market q.pid = rt.env.derive (Program.JournalOpenRule.market b.market.raw)
+constructor:
+  Program.TopUpInsuranceAddress.BaseService.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (dom :
+      Program.GovernLookup.domainResult s q.domain q.pid = rt.env.derive (Program.JournalOpenRule.domain b.domain.raw))
+    (mkt :
+      ∀ (t : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.domain q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.marketResult t q.market q.pid =
+            rt.env.derive (Program.JournalOpenRule.market b.market.raw)) :
+    Program.TopUpInsuranceAddress.BaseService s q rt b
+structure Program.TopUpInsuranceAddress.FundService (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (a : LeanSVM.Ptr) (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.TopUpInsuranceAddress.FundService.ins : Program.TopUpInsuranceSeeds.lookup s q.market q.pid
+        (LeanSVM.AccountView.dataPtr q.ins + 9) 7564905 3 =
+      rt.env.derive [Venue.Creation.seed "ins", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 9]]
+  Program.TopUpInsuranceAddress.FundService.auth : ∀ (t : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.insuranceKey q s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceSeeds.lookup t q.market q.pid (LeanSVM.AccountView.dataPtr q.ins + 75) 7526769938316619369
+            8 =
+          rt.env.derive
+            [Venue.Creation.seed "ins_auth", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 75]]
+  Program.TopUpInsuranceAddress.FundService.vault : ∀ (t u : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.insuranceKey q s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceAddress.signerKey q a t = LeanSVM.SvmStep.ok () u →
+          Program.TopUpInsuranceSeeds.vaultKey u q.market q.ins q.mint q.pid =
+            rt.env.derive
+              [Venue.Creation.seed "ins_vault", Program.TopUpInsuranceRule.mid b,
+                Venue.Governance.asBytes b.mint.raw.account.key, [Venue.CashWire.byte b.ins.raw 74]]
+constructor:
+  Program.TopUpInsuranceAddress.FundService.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {a : LeanSVM.Ptr} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (ins :
+      Program.TopUpInsuranceSeeds.lookup s q.market q.pid (LeanSVM.AccountView.dataPtr q.ins + 9) 7564905 3 =
+        rt.env.derive [Venue.Creation.seed "ins", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 9]])
+    (auth :
+      ∀ (t : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.insuranceKey q s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceSeeds.lookup t q.market q.pid (LeanSVM.AccountView.dataPtr q.ins + 75)
+              7526769938316619369 8 =
+            rt.env.derive
+              [Venue.Creation.seed "ins_auth", Program.TopUpInsuranceRule.mid b, [Venue.CashWire.byte b.ins.raw 75]])
+    (vault :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.insuranceKey q s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceAddress.signerKey q a t = LeanSVM.SvmStep.ok () u →
+            Program.TopUpInsuranceSeeds.vaultKey u q.market q.ins q.mint q.pid =
+              rt.env.derive
+                [Venue.Creation.seed "ins_vault", Program.TopUpInsuranceRule.mid b,
+                  Venue.Governance.asBytes b.mint.raw.account.key, [Venue.CashWire.byte b.ins.raw 74]]) :
+    Program.TopUpInsuranceAddress.FundService s q a rt b
+structure Program.TopUpInsuranceAddress.Service (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (a : LeanSVM.Ptr) (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.TopUpInsuranceAddress.Service.base : Program.TopUpInsuranceAddress.BaseService s q rt b
+  Program.TopUpInsuranceAddress.Service.fund : ∀ (t : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base q s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceAddress.FundService t q a rt b
+constructor:
+  Program.TopUpInsuranceAddress.Service.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {a : LeanSVM.Ptr} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+    (base : Program.TopUpInsuranceAddress.BaseService s q rt b)
+    (fund :
+      ∀ (t : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base q s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceAddress.FundService t q a rt b) :
+    Program.TopUpInsuranceAddress.Service s q a rt b
+@Program.TopUpInsuranceAddress.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots} {a : LeanSVM.Ptr},
+  Program.TopUpInsuranceAddress.Inputs s q a b →
+    Program.TopUpInsuranceRule.typed rt b →
+      Program.TopUpInsuranceAddress.BaseService s q rt b →
+        176 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.TopUpInsuranceAddress.base q s) 176
+            (Program.TopUpInsuranceRule.parents rt b)
+@Program.TopUpInsuranceAddress.reserveChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots} {a : LeanSVM.Ptr},
+  Program.TopUpInsuranceAddress.Inputs s q a b →
+    Program.TopUpInsuranceRule.typed rt b →
+      Program.TopUpInsuranceAddress.FundService s q a rt b →
+        288 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.TopUpInsuranceAddress.fund q a s) 288
+            (Program.TopUpInsuranceRule.reserve rt b)
+@Program.TopUpInsuranceAddress.accountsChecked : ∀ {s : LeanSVM.SvmState} {b : Program.TopUpInsuranceRule.Bundle}
+  {q : Program.TopUpInsuranceWire.Slots} {a : LeanSVM.Ptr},
+  Program.TopUpInsuranceAddress.Inputs s q a b →
+    Program.TopUpInsuranceRule.assets b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.TopUpInsurance.accounts q.g q.mint a q.vault q.source s = LeanSVM.SvmStep.ok () t ↔
+          Program.TopUpInsuranceRule.accounts b ∧ t = s
+@Program.TopUpInsuranceAddress.all : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots} {a : LeanSVM.Ptr},
+  Program.TopUpInsuranceAddress.Inputs s q a b →
+    Program.TopUpInsuranceRule.typed rt b →
+      Program.TopUpInsuranceRule.assets b →
+        Program.TopUpInsuranceAddress.Service s q a rt b →
+          464 ≤ s.stackSp.toNat →
+            Program.GovernCheck.Spec s (Program.TopUpInsuranceWire.identify q a s) 464
+              (Program.TopUpInsuranceRule.parents rt b ∧
+                Program.TopUpInsuranceRule.reserve rt b ∧ Program.TopUpInsuranceRule.accounts b)
+structure Program.TopUpInsuranceToken.Payment (s z : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.TopUpInsuranceToken.Payment.vault : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.vault)
+      (Program.TopUpInsuranceRule.result b n).vault.raw.data
+  Program.TopUpInsuranceToken.Payment.source : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.source)
+      (Program.TopUpInsuranceRule.result b n).source.raw.data
+  Program.TopUpInsuranceToken.Payment.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.vault) 165 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.source) 165 j → z.mem j = s.mem j
+constructor:
+  Program.TopUpInsuranceToken.Payment.mk {s z : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (vault :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.vault)
+        (Program.TopUpInsuranceRule.result b n).vault.raw.data)
+    (source :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.source)
+        (Program.TopUpInsuranceRule.result b n).source.raw.data)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.vault) 165 j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.source) 165 j → z.mem j = s.mem j) :
+    Program.TopUpInsuranceToken.Payment s z q b n
+def Program.TopUpInsuranceToken.Arrives : LeanSVM.SvmState →
+  Program.TopUpInsuranceWire.Slots → Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun u q b n x =>
+  Program.CashCall.Matches
+    (LeanSVM.cpiCallOf u.mem u.mem ((Program.CashPacket.layout (Program.TopUpInsuranceInput.views q) x 0 0).call.inv u))
+    (Program.TopUpInsuranceRule.request b n)
+structure Program.TopUpInsuranceToken.Bank (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceToken.Bank.answer : ∀ (t u : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+      Program.TopUpInsuranceWire.identify q (Program.TopUpInsuranceWire.resolve s q) s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceRule.limits b n →
+          Program.CashPacket.Staged t u (Program.TopUpInsuranceInput.views q) n 0 0 x →
+            Program.TopUpInsuranceToken.Arrives u q b n x →
+              ((∃ z, LeanSVM.sysInvokeSignedC x (x + 104) 4 0 0 u = LeanSVM.SvmStep.ok 0 z) ↔
+                  Program.TopUpInsuranceRule.pays b n) ∧
+                ∀ (z : LeanSVM.SvmState),
+                  LeanSVM.sysInvokeSignedC x (x + 104) 4 0 0 u = LeanSVM.SvmStep.ok 0 z →
+                    Program.TopUpInsuranceToken.Payment s z q b n
+constructor:
+  Program.TopUpInsuranceToken.Bank.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (answer :
+      ∀ (t u : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+        Program.TopUpInsuranceWire.identify q (Program.TopUpInsuranceWire.resolve s q) s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceRule.limits b n →
+            Program.CashPacket.Staged t u (Program.TopUpInsuranceInput.views q) n 0 0 x →
+              Program.TopUpInsuranceToken.Arrives u q b n x →
+                ((∃ z, LeanSVM.sysInvokeSignedC x (x + 104) 4 0 0 u = LeanSVM.SvmStep.ok 0 z) ↔
+                    Program.TopUpInsuranceRule.pays b n) ∧
+                  ∀ (z : LeanSVM.SvmState),
+                    LeanSVM.sysInvokeSignedC x (x + 104) 4 0 0 u = LeanSVM.SvmStep.ok 0 z →
+                      Program.TopUpInsuranceToken.Payment s z q b n) :
+    Program.TopUpInsuranceToken.Bank s q b n
+structure Program.TopUpInsuranceToken.Stack (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.TopUpInsuranceToken.Stack.room : 1048 < s.stackSp.toNat
+  Program.TopUpInsuranceToken.Stack.below : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat
+  Program.TopUpInsuranceToken.Stack.aligned : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.TopUpInsuranceToken.Stack.mk {s : LeanSVM.SvmState} (room : 1048 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat) (aligned : s.stackSp.toNat % 8 = 0) :
+    Program.TopUpInsuranceToken.Stack s
+@[reducible] def Program.TopUpInsuranceToken.issue : Program.TopUpInsuranceWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => Program.Cash.issue q.token q.source q.mint q.vault q.g n 0 0
+structure Program.TopUpInsuranceToken.Return (s z : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 5
+parents:
+  Program.TopUpInsuranceToken.Return.toPayment : Program.TopUpInsuranceToken.Payment s z q b n
+fields:
+  Program.TopUpInsuranceToken.Payment.vault : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.vault)
+      (Program.TopUpInsuranceRule.result b n).vault.raw.data
+  Program.TopUpInsuranceToken.Payment.source : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.source)
+      (Program.TopUpInsuranceRule.result b n).source.raw.data
+  Program.TopUpInsuranceToken.Payment.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.vault) 165 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.source) 165 j → z.mem j = s.mem j
+  Program.TopUpInsuranceToken.Return.clock : z.slot = s.slot
+  Program.TopUpInsuranceToken.Return.level : z.stackSp.toNat ≤ s.stackSp.toNat
+  Program.TopUpInsuranceToken.Return.event : Program.EventBuffer.Layout z
+  Program.TopUpInsuranceToken.Return.logs : z.logs = s.logs
+  Program.TopUpInsuranceToken.Return.calls : ∃ inv call,
+      z.cpiTrace = s.cpiTrace ++ [inv] ∧
+        z.cpiCalls = s.cpiCalls ++ [call] ∧ Program.CashCall.Matches call (Program.TopUpInsuranceRule.request b n)
+constructor:
+  Program.TopUpInsuranceToken.Return.mk {s z : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (toPayment : Program.TopUpInsuranceToken.Payment s z q b n) (clock : z.slot = s.slot)
+    (level : z.stackSp.toNat ≤ s.stackSp.toNat) (event : Program.EventBuffer.Layout z) (logs : z.logs = s.logs)
+    (calls :
+      ∃ inv call,
+        z.cpiTrace = s.cpiTrace ++ [inv] ∧
+          z.cpiCalls = s.cpiCalls ++ [call] ∧ Program.CashCall.Matches call (Program.TopUpInsuranceRule.request b n)) :
+    Program.TopUpInsuranceToken.Return s z q b n
+field notation resolution order:
+  Program.TopUpInsuranceToken.Return, Program.TopUpInsuranceToken.Payment
+@Program.TopUpInsuranceToken.addresses : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.GovernInput.Frame s t 464 →
+      ∀ (n : LeanSVM.Ptr),
+        Program.CashCall.Addresses t (Program.TopUpInsuranceInput.views q) (Program.TopUpInsuranceRule.request b n)
+@Program.TopUpInsuranceToken.returned : ∀ {s t u z : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots}
+  {x : LeanSVM.Ptr},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceToken.Stack s →
+      Program.GovernInput.Frame s t 464 →
+        Program.CashPacket.Packet t u (Program.TopUpInsuranceInput.views q) n 0 0 x →
+          Program.CashPacket.invoke x 0 0 u = LeanSVM.SvmStep.ok () z →
+            Program.TopUpInsuranceToken.Payment s z q b n → Program.TopUpInsuranceToken.Return s z q b n
+@Program.TopUpInsuranceToken.prepared : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceToken.Stack s →
+      Program.TopUpInsuranceInput.Space q b →
+        Program.GovernInput.Frame s t 464 →
+          ∀ (n : LeanSVM.Ptr),
+            ∃ x u,
+              Program.TopUpInsuranceToken.issue q n t = Program.CashPacket.invoke x 0 0 u ∧
+                Program.CashPacket.Packet t u (Program.TopUpInsuranceInput.views q) n 0 0 x ∧
+                  Program.CashPacket.Staged t u (Program.TopUpInsuranceInput.views q) n 0 0 x ∧
+                    Program.TopUpInsuranceToken.Arrives u q b n x
+@Program.TopUpInsuranceToken.transfer : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceToken.Stack s →
+      Program.TopUpInsuranceInput.Space q b →
+        Program.GovernInput.Frame s t 464 →
+          Program.TopUpInsuranceWire.identify q (Program.TopUpInsuranceWire.resolve s q) s = LeanSVM.SvmStep.ok () t →
+            Program.TopUpInsuranceRule.limits b n →
+              Program.TopUpInsuranceToken.Bank s q b n →
+                Program.FundSpec.Spec t (Program.TopUpInsuranceToken.issue q n) (Program.TopUpInsuranceRule.pays b n)
+                  fun z => Program.TopUpInsuranceToken.Return s z q b n
+@Program.TopUpInsuranceToken.reload : ∀ {s z : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceInput.Space q b →
+      Program.TopUpInsuranceToken.Payment s z q b n → Program.TopUpInsuranceCredit.Reload z q b n
+def Program.TopUpInsuranceEvent.beginEvent : LeanSVM.SolanaM LeanSVM.Ptr :=
+do
+  let p ← Program.FundBuffer.header 128 109 14853215212744951966
+  let __do_lift ← LeanSVM.getClockSlot
+  LeanSVM.storeU64 (p + 16) 9 __do_lift
+  pure p
+@Program.TopUpInsuranceEvent.began : ∀ {s : LeanSVM.SvmState},
+  Program.EventBuffer.Layout s →
+    have p := s.stackSp - 128;
+    ∃ t,
+      Program.TopUpInsuranceEvent.beginEvent s = LeanSVM.SvmStep.ok p t ∧
+        Program.FundBuffer.Prefix 128 s t p
+          (Program.FundBuffer.headerBytes p 109 14853215212744951966 ++ Venue.Wire.encode 8 s.slot.toNat) 17
+structure Program.TopUpInsuranceEvent.Sources (s : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceEvent.Sources.funder : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.g)
+      (Venue.Governance.asBytes b.g.raw.account.key)
+  Program.TopUpInsuranceEvent.Sources.market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.market)
+      b.market.raw.data
+  Program.TopUpInsuranceEvent.Sources.vault : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.vault)
+      (Venue.Governance.asBytes b.vault.raw.account.key)
+  Program.TopUpInsuranceEvent.Sources.ins : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.ins + 76)
+      (Program.TopUpInsuranceCredit.bytes b n)
+constructor:
+  Program.TopUpInsuranceEvent.Sources.mk {s : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (funder :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.g) (Venue.Governance.asBytes b.g.raw.account.key))
+    (market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.market) b.market.raw.data)
+    (vault :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.vault)
+        (Venue.Governance.asBytes b.vault.raw.account.key))
+    (ins :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.ins + 76) (Program.TopUpInsuranceCredit.bytes b n)) :
+    Program.TopUpInsuranceEvent.Sources s q b n
+Program.TopUpInsuranceEvent.branches : ∀ (q : Program.TopUpInsuranceWire.Slots) (n : LeanSVM.Ptr),
+  Program.TopUpInsurance.event q.g q.market q.ins q.vault n = do
+    let p ← Program.TopUpInsuranceEvent.beginEvent
+    do
+      let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.market) 42
+      LeanSVM.storeU32 (p + 16) 17 __do_lift
+    LeanSVM.memcpy (p + 16 + 21) (LeanSVM.AccountView.keyPtr q.g) 32
+    LeanSVM.memcpy (p + 16 + 53) (LeanSVM.AccountView.keyPtr q.vault) 32
+    LeanSVM.storeU64 (p + 16) 85 n
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ins + 76)
+      LeanSVM.storeU64 (p + 16) 93 __do_lift
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ins + 76) 8
+      LeanSVM.storeU64 (p + 16) 101 __do_lift
+    LeanSVM.sysLogData p 1
+@Program.TopUpInsuranceEvent.logged : ∀ {s : LeanSVM.SvmState} {n : LeanSVM.Ptr} {b : Program.TopUpInsuranceRule.Bundle}
+  {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceEvent.Sources s q b n →
+    83 ≤ List.length b.market.raw.data →
+      Program.EventBuffer.Layout s →
+        ∃ t,
+          Program.TopUpInsurance.event q.g q.market q.ins q.vault n s = LeanSVM.SvmStep.ok () t ∧
+            Program.GovernEmit.Emits s t (Program.TopUpInsuranceRule.event s.slot b n)
+structure Program.TopUpInsuranceEffect.Written (s post : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.TopUpInsuranceEffect.Written.insurance : Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.ins)
+      (Program.TopUpInsuranceRule.result b n).ins.raw.data
+  Program.TopUpInsuranceEffect.Written.vault : Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.vault)
+      (Program.TopUpInsuranceRule.result b n).vault.raw.data
+  Program.TopUpInsuranceEffect.Written.source : Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.source)
+      (Program.TopUpInsuranceRule.result b n).source.raw.data
+  Program.TopUpInsuranceEffect.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ins + 76) 16 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.vault) 165 j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.source) 165 j → post.mem j = s.mem j
+  Program.TopUpInsuranceEffect.Written.logs : post.logs =
+      (Program.OwnerTriple.logged s [Program.TopUpInsuranceRule.event s.slot b n]).logs
+  Program.TopUpInsuranceEffect.Written.calls : ∃ inv call,
+      post.cpiTrace = s.cpiTrace ++ [inv] ∧
+        post.cpiCalls = s.cpiCalls ++ [call] ∧ Program.CashCall.Matches call (Program.TopUpInsuranceRule.request b n)
+constructor:
+  Program.TopUpInsuranceEffect.Written.mk {s post : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (insurance :
+      Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.ins)
+        (Program.TopUpInsuranceRule.result b n).ins.raw.data)
+    (vault :
+      Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.vault)
+        (Program.TopUpInsuranceRule.result b n).vault.raw.data)
+    (source :
+      Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr q.source)
+        (Program.TopUpInsuranceRule.result b n).source.raw.data)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ins + 76) 16 j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.vault) 165 j →
+              ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.source) 165 j → post.mem j = s.mem j)
+    (logs : post.logs = (Program.OwnerTriple.logged s [Program.TopUpInsuranceRule.event s.slot b n]).logs)
+    (calls :
+      ∃ inv call,
+        post.cpiTrace = s.cpiTrace ++ [inv] ∧
+          post.cpiCalls = s.cpiCalls ++ [call] ∧
+            Program.CashCall.Matches call (Program.TopUpInsuranceRule.request b n)) :
+    Program.TopUpInsuranceEffect.Written s post q b n
+@Program.TopUpInsuranceEffect.off : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    92 ≤ List.length b.ins.raw.data →
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins + 76) = UInt64.toNat (LeanSVM.AccountView.dataPtr q.ins) + 76
+@Program.TopUpInsuranceEffect.sources : ∀ {s t z : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    92 ≤ List.length b.ins.raw.data →
+      Program.TopUpInsuranceInput.Space q b →
+        Program.TopUpInsuranceToken.Return s z q b n →
+          Program.FundChunk.Chunk z t (LeanSVM.AccountView.dataPtr q.ins + 76) 16
+              (Program.TopUpInsuranceCredit.bytes b n) →
+            Program.TopUpInsuranceEvent.Sources t q b n
+@Program.TopUpInsuranceEffect.final : ∀ {s t z post : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    92 ≤ List.length b.ins.raw.data →
+      Program.TopUpInsuranceInput.Space q b →
+        Program.TopUpInsuranceToken.Return s z q b n →
+          Program.FundChunk.Chunk z t (LeanSVM.AccountView.dataPtr q.ins + 76) 16
+              (Program.TopUpInsuranceCredit.bytes b n) →
+            Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ins)
+                (Program.TopUpInsuranceRule.insurance b n) →
+              Program.GovernEmit.Emits t post (Program.TopUpInsuranceRule.event z.slot b n) →
+                Program.TopUpInsuranceEffect.Written s post q b n
+@[reducible] def Program.TopUpInsuranceEffect.tail : Program.TopUpInsuranceWire.Slots →
+  Program.TopUpInsuranceRule.Bundle → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q b n => do
+  Program.TopUpInsuranceCredit.credit q b n
+  Program.TopUpInsurance.event q.g q.market q.ins q.vault n
+@Program.TopUpInsuranceEffect.credited : ∀ {s z : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceRule.header rt b →
+      Program.TopUpInsuranceInput.Space q b →
+        Program.TopUpInsuranceToken.Return s z q b n →
+          Program.TopUpInsuranceRule.pays b n →
+            Program.FundSpec.Spec z (Program.TopUpInsuranceEffect.tail q b n) (Program.TopUpInsuranceRule.advances b)
+              fun post => Program.TopUpInsuranceEffect.Written s post q b n
+@[reducible] def Program.TopUpInsuranceMove.test : Program.TopUpInsuranceRule.Bundle →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b n => Program.TopUpInsurance.limit (Program.TopUpInsuranceRule.physical b) (Program.TopUpInsuranceRule.funded b) n
+Program.TopUpInsuranceMove.limit : ∀ (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.FundSpec.Spec s (Program.TopUpInsuranceMove.test b n) (Program.TopUpInsuranceRule.limits b n) fun t => t = s
+@Program.TopUpInsuranceMove.read : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceHeader.Images s q rt b →
+    Program.TopUpInsuranceRule.header rt b →
+      Program.GovernInput.Frame s t 464 →
+        Program.TopUpInsuranceWire.move q n t =
+          (Program.TopUpInsuranceMove.test b n >>= fun __r => do
+              Program.TopUpInsuranceToken.issue q n
+              Program.TopUpInsuranceEffect.tail q b n)
+            t
+structure Program.TopUpInsuranceMove.Ready (s t : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 6
+fields:
+  Program.TopUpInsuranceMove.Ready.images : Program.TopUpInsuranceHeader.Images s q rt b
+  Program.TopUpInsuranceMove.Ready.header : Program.TopUpInsuranceRule.header rt b
+  Program.TopUpInsuranceMove.Ready.stack : Program.TopUpInsuranceToken.Stack s
+  Program.TopUpInsuranceMove.Ready.space : Program.TopUpInsuranceInput.Space q b
+  Program.TopUpInsuranceMove.Ready.frame : Program.GovernInput.Frame s t 464
+  Program.TopUpInsuranceMove.Ready.identified : Program.TopUpInsuranceWire.identify q
+        (Program.TopUpInsuranceWire.resolve s q) s =
+      LeanSVM.SvmStep.ok () t
+  Program.TopUpInsuranceMove.Ready.token : Program.TopUpInsuranceToken.Bank s q b n
+constructor:
+  Program.TopUpInsuranceMove.Ready.mk {s t : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr}
+    (images : Program.TopUpInsuranceHeader.Images s q rt b) (header : Program.TopUpInsuranceRule.header rt b)
+    (stack : Program.TopUpInsuranceToken.Stack s) (space : Program.TopUpInsuranceInput.Space q b)
+    (frame : Program.GovernInput.Frame s t 464)
+    (identified :
+      Program.TopUpInsuranceWire.identify q (Program.TopUpInsuranceWire.resolve s q) s = LeanSVM.SvmStep.ok () t)
+    (token : Program.TopUpInsuranceToken.Bank s q b n) : Program.TopUpInsuranceMove.Ready s t q rt b n
+@Program.TopUpInsuranceMove.transfer : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceMove.Ready s t q rt b n →
+    Program.FundSpec.Spec t (Program.TopUpInsuranceWire.move q n)
+      (Program.TopUpInsuranceRule.limits b n ∧
+        Program.TopUpInsuranceRule.pays b n ∧ Program.TopUpInsuranceRule.advances b)
+      fun post => Program.TopUpInsuranceEffect.Written s post q b n
+@Program.TopUpInsuranceMove.exhausted : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceMove.Ready s t q rt b n →
+    Program.TopUpInsuranceRule.limits b n →
+      Program.TopUpInsuranceRule.pays b n →
+        ¬Program.TopUpInsuranceRule.advances b →
+          ∃ z,
+            Program.TopUpInsuranceToken.issue q n t = LeanSVM.SvmStep.ok () z ∧
+              Program.TopUpInsuranceToken.Return s z q b n ∧
+                Program.TopUpInsuranceWire.move q n t =
+                    LeanSVM.SvmStep.err 6010 (Program.TopUpInsuranceCredit.provisional z q b n) ∧
+                  Program.OwnerReceipt.visible s (Program.TopUpInsuranceWire.move q n t) = s ∧
+                    (Program.TopUpInsuranceCredit.provisional z q b n).logs = s.logs
+@Program.TopUpInsuranceMove.declined : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceMove.Ready s t q rt b n →
+    Program.TopUpInsuranceRule.limits b n →
+      ¬Program.TopUpInsuranceRule.pays b n →
+        ∃ fault failed,
+          Program.TopUpInsuranceToken.issue q n t = LeanSVM.SvmStep.err fault failed ∧
+            Program.TopUpInsuranceWire.move q n t = LeanSVM.SvmStep.err fault failed ∧
+              Program.OwnerReceipt.visible s (Program.TopUpInsuranceWire.move q n t) = s
+structure Program.TopUpInsuranceSigned.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (input : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.TopUpInsuranceSigned.Bank.wire : Program.StartInput.Input s p len xs rt input
+  Program.TopUpInsuranceSigned.Bank.auth : Program.MarketReservesInput.Reference xs input
+  Program.TopUpInsuranceSigned.Bank.stack : Program.TopUpInsuranceToken.Stack s
+  Program.TopUpInsuranceSigned.Bank.service : ∀ (b : Program.TopUpInsuranceRule.Bundle),
+      input = Program.TopUpInsuranceRule.rows b →
+        Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) →
+          Program.TopUpInsuranceRule.distinct b →
+            Program.TopUpInsuranceRule.header rt b →
+              Program.TopUpInsuranceAddress.Service s (Program.TopUpInsuranceWire.slots p xs len)
+                (Program.TopUpInsuranceWire.resolve s (Program.TopUpInsuranceWire.slots p xs len)) rt b
+  Program.TopUpInsuranceSigned.Bank.token : ∀ (b : Program.TopUpInsuranceRule.Bundle),
+      input = Program.TopUpInsuranceRule.rows b →
+        Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) →
+          Program.TopUpInsuranceRule.distinct b →
+            Program.TopUpInsuranceRule.header rt b →
+              Program.TopUpInsuranceToken.Bank s (Program.TopUpInsuranceWire.slots p xs len) b
+                (Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len))
+constructor:
+  Program.TopUpInsuranceSigned.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row}
+    (wire : Program.StartInput.Input s p len xs rt input) (auth : Program.MarketReservesInput.Reference xs input)
+    (stack : Program.TopUpInsuranceToken.Stack s)
+    (service :
+      ∀ (b : Program.TopUpInsuranceRule.Bundle),
+        input = Program.TopUpInsuranceRule.rows b →
+          Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) →
+            Program.TopUpInsuranceRule.distinct b →
+              Program.TopUpInsuranceRule.header rt b →
+                Program.TopUpInsuranceAddress.Service s (Program.TopUpInsuranceWire.slots p xs len)
+                  (Program.TopUpInsuranceWire.resolve s (Program.TopUpInsuranceWire.slots p xs len)) rt b)
+    (token :
+      ∀ (b : Program.TopUpInsuranceRule.Bundle),
+        input = Program.TopUpInsuranceRule.rows b →
+          Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) →
+            Program.TopUpInsuranceRule.distinct b →
+              Program.TopUpInsuranceRule.header rt b →
+                Program.TopUpInsuranceToken.Bank s (Program.TopUpInsuranceWire.slots p xs len) b
+                  (Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len))) :
+    Program.TopUpInsuranceSigned.Bank s p len xs rt input
+@Program.TopUpInsuranceSigned.shape : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {input out : List Program.OrderRule.Row} {msg ev : Venue.Wire.Bytes},
+  Program.TopUpInsuranceRule.attempt rt s.slot msg input = some (out, ev) →
+    ∃ b,
+      input = Program.TopUpInsuranceRule.rows b ∧
+        Program.TopUpInsuranceRule.approved rt msg b ∧
+          out =
+              Program.TopUpInsuranceRule.rows
+                (Program.TopUpInsuranceRule.result b (Program.TopUpInsuranceRule.amount msg)) ∧
+            ev = Program.TopUpInsuranceRule.event s.slot b (Program.TopUpInsuranceRule.amount msg)
+@Program.TopUpInsuranceSigned.unpack : ∀ {input : List Program.OrderRule.Row},
+  9 ≤ input.length → ∃ b rest, input = Program.TopUpInsuranceAlias.bundleRows b rest
+@[reducible] def Program.TopUpInsuranceSigned.ids : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun s p len xs =>
+  Program.TopUpInsuranceWire.identify (Program.TopUpInsuranceWire.slots p xs len)
+    (Program.TopUpInsuranceWire.resolve s (Program.TopUpInsuranceWire.slots p xs len))
+@Program.TopUpInsuranceSigned.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt (Program.TopUpInsuranceRule.rows b) →
+    Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) →
+      Program.TopUpInsuranceRule.distinct b →
+        Program.TopUpInsuranceRule.header rt b →
+          (Program.GovernProof.Success (Program.TopUpInsuranceSigned.ids s p len xs s) ↔
+              Program.TopUpInsuranceRule.parents rt b ∧
+                Program.TopUpInsuranceRule.reserve rt b ∧ Program.TopUpInsuranceRule.accounts b) ∧
+            ∀ (t : LeanSVM.SvmState),
+              Program.TopUpInsuranceSigned.ids s p len xs s = LeanSVM.SvmStep.ok () t →
+                Program.TopUpInsuranceMove.Ready s t (Program.TopUpInsuranceWire.slots p xs len) rt b
+                  (Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len))
+@Program.TopUpInsuranceSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    Program.TopUpInsurance.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b,
+        input = Program.TopUpInsuranceRule.rows b ∧
+          Program.TopUpInsuranceRule.approved rt (Program.BankWire.message s p xs len) b ∧
+            Program.TopUpInsuranceEffect.Written s t (Program.TopUpInsuranceWire.slots p xs len) b
+              (Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len))
+@Program.TopUpInsuranceSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    (Program.GovernProof.Success (Program.TopUpInsurance.entry p s) ↔
+      ∃ out ev,
+        Program.TopUpInsuranceRule.attempt rt s.slot (Program.BankWire.message s p xs len) input = some (out, ev))
+@Program.TopUpInsuranceSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    (Program.TopUpInsuranceRule.attempt rt s.slot (Program.BankWire.message s p xs len) input = none ↔
+      ∃ code st,
+        Program.TopUpInsurance.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.TopUpInsurance.entry p s) = s)
+@[reducible] def Program.TopUpInsuranceAttempt.qty : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt64 :=
+fun s p len xs => Program.TopUpInsuranceRule.amount (Program.BankWire.message s p xs len)
+@[reducible] def Program.TopUpInsuranceAttempt.Enter : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.TopUpInsuranceRule.Bundle → Prop :=
+fun s t p len xs b =>
+  Program.TopUpInsuranceRule.selected (Program.BankWire.message s p xs len) ∧
+    xs.length = 9 ∧
+      Program.TopUpInsuranceWire.check (Program.TopUpInsuranceWire.slots p xs len) s = LeanSVM.SvmStep.ok () s ∧
+        Program.TopUpInsuranceSigned.ids s p len xs s = LeanSVM.SvmStep.ok () t ∧
+          Program.TopUpInsuranceMove.test b (Program.TopUpInsuranceAttempt.qty s p len xs) t = LeanSVM.SvmStep.ok () t
+def Program.TopUpInsuranceAttempt.Tried : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Program.OrderRule.Row → Prop :=
+fun s p len xs input =>
+  ∃ b t, input = Program.TopUpInsuranceRule.rows b ∧ Program.TopUpInsuranceAttempt.Enter s t p len xs b
+Program.TopUpInsuranceAttempt.calledRows : ∀ (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes)
+  (b : Program.TopUpInsuranceRule.Bundle),
+  Program.TopUpInsuranceRule.called rt msg (Program.TopUpInsuranceRule.rows b) =
+    if Program.TopUpInsuranceRule.proposed rt msg b then
+      some (Program.TopUpInsuranceRule.request b (Program.TopUpInsuranceRule.amount msg))
+    else none
+@Program.TopUpInsuranceAttempt.calledShape : ∀ {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes} {call : Venue.CashEntry.Call},
+  Program.TopUpInsuranceRule.called rt msg input = some call →
+    ∃ b,
+      input = Program.TopUpInsuranceRule.rows b ∧
+        Program.TopUpInsuranceRule.proposed rt msg b ∧
+          call = Program.TopUpInsuranceRule.request b (Program.TopUpInsuranceRule.amount msg)
+@Program.TopUpInsuranceAttempt.entered : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt (Program.TopUpInsuranceRule.rows b) →
+    Program.TopUpInsuranceRule.proposed rt (Program.BankWire.message s p xs len) b →
+      ∃ t, Program.TopUpInsuranceAttempt.Enter s t p len xs b
+@Program.TopUpInsuranceAttempt.path : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt (Program.TopUpInsuranceRule.rows b) →
+    Program.TopUpInsuranceAttempt.Enter s t p len xs b →
+      have q := Program.TopUpInsuranceWire.slots p xs len;
+      have n := Program.TopUpInsuranceAttempt.qty s p len xs;
+      Program.TopUpInsuranceRule.proposed rt (Program.BankWire.message s p xs len) b ∧
+        Program.TopUpInsuranceMove.Ready s t q rt b n ∧
+          Program.TopUpInsurance.entry p s =
+            (Program.TopUpInsuranceToken.issue q n >>= fun __r => Program.TopUpInsuranceEffect.tail q b n) t
+@Program.TopUpInsuranceAttempt.reached : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    (Program.TopUpInsuranceAttempt.Tried s p len xs input ↔
+      (Program.TopUpInsuranceRule.called rt (Program.BankWire.message s p xs len) input).isSome = true)
+@Program.TopUpInsuranceAttempt.staged : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt (Program.TopUpInsuranceRule.rows b) →
+    Program.TopUpInsuranceAttempt.Enter s t p len xs b →
+      have q := Program.TopUpInsuranceWire.slots p xs len;
+      have n := Program.TopUpInsuranceAttempt.qty s p len xs;
+      ∃ x u,
+        Program.CashPacket.Staged t u (Program.TopUpInsuranceInput.views q) n 0 0 x ∧
+          Program.TopUpInsuranceToken.Arrives u q b n x ∧
+            Program.TopUpInsurance.entry p s =
+              (Program.CashPacket.invoke x 0 0 >>= fun __r => Program.TopUpInsuranceEffect.tail q b n) u
+@[reducible] def Program.TopUpInsuranceFunds.sourceBalance : LeanSVM.SvmState →
+  Program.TopUpInsuranceWire.Slots → Nat :=
+fun t q => (t.readU64 (LeanSVM.AccountView.dataPtr q.source + 64)).toNat
+@[reducible] def Program.TopUpInsuranceFunds.vaultBalance : LeanSVM.SvmState → Program.TopUpInsuranceWire.Slots → Nat :=
+fun t q => (t.readU64 (LeanSVM.AccountView.dataPtr q.vault + 64)).toNat
+@[reducible] def Program.TopUpInsuranceFunds.reserveBalance : LeanSVM.SvmState →
+  Program.TopUpInsuranceWire.Slots → Nat :=
+fun t q => (t.readU64 (LeanSVM.AccountView.dataPtr q.ins + 76)).toNat
+@[reducible] def Program.TopUpInsuranceFunds.nextSequence : LeanSVM.SvmState → Program.TopUpInsuranceWire.Slots → Nat :=
+fun t q => (t.readU64 (LeanSVM.AccountView.dataPtr q.ins + 84)).toNat
+structure Program.TopUpInsuranceFunds.Exact (t : LeanSVM.SvmState) (q : Program.TopUpInsuranceWire.Slots)
+  (b : Program.TopUpInsuranceRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TopUpInsuranceFunds.Exact.positive : 0 < UInt64.toNat n
+  Program.TopUpInsuranceFunds.Exact.debit : Program.TopUpInsuranceFunds.sourceBalance t q + UInt64.toNat n =
+      (Program.TopUpInsuranceRule.wallet b).toNat
+  Program.TopUpInsuranceFunds.Exact.credit : Program.TopUpInsuranceFunds.vaultBalance t q =
+      (Program.TopUpInsuranceRule.physical b).toNat + UInt64.toNat n
+  Program.TopUpInsuranceFunds.Exact.posted : Program.TopUpInsuranceFunds.reserveBalance t q =
+      (Program.TopUpInsuranceRule.funded b).toNat + UInt64.toNat n
+  Program.TopUpInsuranceFunds.Exact.advanced : Program.TopUpInsuranceFunds.nextSequence t q =
+      (Program.TopUpInsuranceRule.sequence b).toNat + 1
+  Program.TopUpInsuranceFunds.Exact.cap : Program.TopUpInsuranceFunds.reserveBalance t q ≤ 1000000000000000
+  Program.TopUpInsuranceFunds.Exact.backed : Program.TopUpInsuranceFunds.reserveBalance t q ≤
+      Program.TopUpInsuranceFunds.vaultBalance t q
+  Program.TopUpInsuranceFunds.Exact.conserved : Program.TopUpInsuranceFunds.sourceBalance t q +
+        Program.TopUpInsuranceFunds.vaultBalance t q =
+      (Program.TopUpInsuranceRule.wallet b).toNat + (Program.TopUpInsuranceRule.physical b).toNat
+  Program.TopUpInsuranceFunds.Exact.surplus : Program.TopUpInsuranceFunds.vaultBalance t q -
+        Program.TopUpInsuranceFunds.reserveBalance t q =
+      (Program.TopUpInsuranceRule.physical b).toNat - (Program.TopUpInsuranceRule.funded b).toNat
+  Program.TopUpInsuranceFunds.Exact.separate : b.source.raw.account.key ≠ b.vault.raw.account.key
+constructor:
+  Program.TopUpInsuranceFunds.Exact.mk {t : LeanSVM.SvmState} {q : Program.TopUpInsuranceWire.Slots}
+    {b : Program.TopUpInsuranceRule.Bundle} {n : LeanSVM.Ptr} (positive : 0 < UInt64.toNat n)
+    (debit :
+      Program.TopUpInsuranceFunds.sourceBalance t q + UInt64.toNat n = (Program.TopUpInsuranceRule.wallet b).toNat)
+    (credit :
+      Program.TopUpInsuranceFunds.vaultBalance t q = (Program.TopUpInsuranceRule.physical b).toNat + UInt64.toNat n)
+    (posted :
+      Program.TopUpInsuranceFunds.reserveBalance t q = (Program.TopUpInsuranceRule.funded b).toNat + UInt64.toNat n)
+    (advanced : Program.TopUpInsuranceFunds.nextSequence t q = (Program.TopUpInsuranceRule.sequence b).toNat + 1)
+    (cap : Program.TopUpInsuranceFunds.reserveBalance t q ≤ 1000000000000000)
+    (backed : Program.TopUpInsuranceFunds.reserveBalance t q ≤ Program.TopUpInsuranceFunds.vaultBalance t q)
+    (conserved :
+      Program.TopUpInsuranceFunds.sourceBalance t q + Program.TopUpInsuranceFunds.vaultBalance t q =
+        (Program.TopUpInsuranceRule.wallet b).toNat + (Program.TopUpInsuranceRule.physical b).toNat)
+    (surplus :
+      Program.TopUpInsuranceFunds.vaultBalance t q - Program.TopUpInsuranceFunds.reserveBalance t q =
+        (Program.TopUpInsuranceRule.physical b).toNat - (Program.TopUpInsuranceRule.funded b).toNat)
+    (separate : b.source.raw.account.key ≠ b.vault.raw.account.key) : Program.TopUpInsuranceFunds.Exact t q b n
+@Program.TopUpInsuranceFunds.ledger : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {b : Program.TopUpInsuranceRule.Bundle} {q : Program.TopUpInsuranceWire.Slots},
+  92 ≤ List.length b.ins.raw.data →
+    Program.TopUpInsuranceEffect.Written s t q b n →
+      t.readU64 (LeanSVM.AccountView.dataPtr q.ins + 76) = Program.TopUpInsuranceRule.funded b + n ∧
+        t.readU64 (LeanSVM.AccountView.dataPtr q.ins + 84) = Program.TopUpInsuranceRule.sequence b + 1
+@Program.TopUpInsuranceFunds.balances : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.TopUpInsuranceRule.Bundle} {msg : Venue.Wire.Bytes} {q : Program.TopUpInsuranceWire.Slots},
+  Program.TopUpInsuranceRule.approved rt msg b →
+    Program.TopUpInsuranceEffect.Written s t q b (Program.TopUpInsuranceRule.amount msg) →
+      Program.TopUpInsuranceFunds.Exact t q b (Program.TopUpInsuranceRule.amount msg)
+@Program.TopUpInsuranceFunds.preserve : ∀ {b : Program.TopUpInsuranceRule.Bundle},
+  92 ≤ List.length b.ins.raw.data →
+    ∀ (n : LeanSVM.Ptr) (i k : Nat),
+      i + k ≤ 76 → Venue.Wire.read (Program.TopUpInsuranceRule.insurance b n) i k = Venue.Wire.read b.ins.raw.data i k
+@Program.TopUpInsuranceFunds.bound : ∀ {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle}
+  {msg : Venue.Wire.Bytes},
+  Program.TopUpInsuranceRule.approved rt msg b →
+    ∀ (f : Program.JournalOpenRule.Fixed),
+      Program.JournalOpenRights.Reserve rt
+        { gov := f.gov, cfg := f.cfg, dom := b.domain, market := b.market,
+          insurance := (Program.TopUpInsuranceRule.result b (Program.TopUpInsuranceRule.amount msg)).ins,
+          journal := f.journal, sys := f.sys }
+        b.vault.raw.account.key b.mint.raw.account.key b.auth.raw.account.key
+def Program.TopUpInsuranceRights.Late : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.TopUpInsuranceRule.Bundle → Prop :=
+fun s t p len xs b =>
+  have q := Program.TopUpInsuranceWire.slots p xs len;
+  have n := Program.TopUpInsuranceAttempt.qty s p len xs;
+  (¬Program.TopUpInsuranceRule.pays b n ∧
+      ∃ code failed,
+        Program.TopUpInsuranceToken.issue q n t = LeanSVM.SvmStep.err code failed ∧
+          Program.TopUpInsurance.entry p s = LeanSVM.SvmStep.err code failed) ∨
+    Program.TopUpInsuranceRule.pays b n ∧
+      ¬Program.TopUpInsuranceRule.advances b ∧
+        ∃ z,
+          Program.TopUpInsuranceToken.issue q n t = LeanSVM.SvmStep.ok () z ∧
+            Program.TopUpInsuranceToken.Return s z q b n ∧
+              Program.TopUpInsurance.entry p s =
+                  LeanSVM.SvmStep.err 6010 (Program.TopUpInsuranceCredit.provisional z q b n) ∧
+                (Program.TopUpInsuranceCredit.provisional z q b n).logs = s.logs
+@Program.TopUpInsuranceRights.late : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.TopUpInsuranceRule.Bundle},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt (Program.TopUpInsuranceRule.rows b) →
+    Program.TopUpInsuranceAttempt.Enter s t p len xs b →
+      Program.TopUpInsuranceRule.attempt rt s.slot (Program.BankWire.message s p xs len)
+            (Program.TopUpInsuranceRule.rows b) =
+          none →
+        Program.TopUpInsuranceRights.Late s t p len xs b
+@Program.TopUpInsuranceRights.refusal : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    Program.TopUpInsuranceRule.attempt rt s.slot (Program.BankWire.message s p xs len) input = none →
+      (∃ code failed, Program.TopUpInsurance.entry p s = LeanSVM.SvmStep.err code failed) ∧
+        Program.OwnerReceipt.visible s (Program.TopUpInsurance.entry p s) = s ∧
+          (Program.TopUpInsuranceRule.called rt (Program.BankWire.message s p xs len) input = none ∧
+              ¬Program.TopUpInsuranceAttempt.Tried s p len xs input ∨
+            ∃ b t,
+              input = Program.TopUpInsuranceRule.rows b ∧
+                Program.TopUpInsuranceAttempt.Enter s t p len xs b ∧ Program.TopUpInsuranceRights.Late s t p len xs b)
+@Program.TopUpInsuranceRights.receipt : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.TopUpInsuranceSigned.Bank s p len xs rt input →
+    Program.TopUpInsurance.entry p s = LeanSVM.SvmStep.ok () t →
+      have msg := Program.BankWire.message s p xs len;
+      have n := Program.TopUpInsuranceRule.amount msg;
+      have q := Program.TopUpInsuranceWire.slots p xs len;
+      ∃ b,
+        input = Program.TopUpInsuranceRule.rows b ∧
+          Program.TopUpInsuranceRule.approved rt msg b ∧
+            Program.TopUpInsuranceRule.called rt msg input = some (Program.TopUpInsuranceRule.request b n) ∧
+              Program.TopUpInsuranceRule.attempt rt s.slot msg input =
+                  some
+                    (Program.TopUpInsuranceRule.rows (Program.TopUpInsuranceRule.result b n),
+                      Program.TopUpInsuranceRule.event s.slot b n) ∧
+                Program.TopUpInsuranceEffect.Written s t q b n ∧
+                  Program.TopUpInsuranceFunds.Exact t q b n ∧
+                    ∀ (f : Program.JournalOpenRule.Fixed),
+                      Program.JournalOpenRights.Reserve rt
+                        { gov := f.gov, cfg := f.cfg, dom := b.domain, market := b.market,
+                          insurance := (Program.TopUpInsuranceRule.result b n).ins, journal := f.journal, sys := f.sys }
+                        b.vault.raw.account.key b.mint.raw.account.key b.auth.raw.account.key
