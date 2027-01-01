@@ -240,3 +240,4 @@ import PlacementTickWindow
 import PlacementTickStable
 import PlacementPostingEntry
 import PlacementPostingDecision
+import PlacementDepartureResult

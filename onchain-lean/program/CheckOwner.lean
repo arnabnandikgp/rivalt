@@ -814,7 +814,12 @@ run_cmd do
             `PlacementPostingEntry,
             `PlacementPostingFrame,`PlacementPostingWire,`PlacementPostingRoute,
             `PlacementPostingPrice,`PlacementPostingSettle,`PlacementPostingSlot,
-            `PlacementPostingStore,`PlacementPostingDecision].contains mod do continue
+            `PlacementPostingStore,`PlacementPostingDecision,
+            `PlacementDepartureMark,`PlacementDepartureStamp,`PlacementDeparturePage,
+            `PlacementDepartureSpan,`PlacementDepartureCarry,`PlacementDepartureCoverage,
+            `PlacementDepartureInput,`PlacementDepartureLevel,`PlacementDepartureRemoval,
+            `PlacementDepartureMovement,`PlacementDepartureStart,`PlacementDepartureSteps,
+            `PlacementDepartureGate,`PlacementDepartureClear,`PlacementDepartureResult].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4719,5 +4724,29 @@ run_cmd do
       ``Program.PlacementPostingSlot.words,``Program.PlacementPostingSlot.room,
       ``Program.PlacementPostingSlot.save,``Program.PlacementPostingSlot.receipt,
       ``Program.PlacementPostingStore.booked,``Program.PlacementPostingStore.paid,
-      ``Program.PlacementPostingDecision.accepted,``Program.PlacementPostingDecision.result] do
+      ``Program.PlacementPostingDecision.accepted,``Program.PlacementPostingDecision.result,
+      ``Program.PlacementDepartureMark.builtMark,``Program.PlacementDepartureMark.loadedMark,
+      ``Program.PlacementDepartureStamp.prepared,``Program.PlacementDepartureStamp.move,
+      ``Program.PlacementDeparturePage.range,``Program.PlacementDeparturePage.matched,
+      ``Program.PlacementDepartureSpan.selected,``Program.PlacementDepartureSpan.table,
+      ``Program.PlacementDepartureSpan.span,``Program.PlacementDepartureSpan.apart,
+      ``Program.PlacementDepartureCarry.same,``Program.PlacementDepartureCarry.wordAt,
+      ``Program.PlacementDepartureCarry.stamped,``Program.PlacementDepartureCarry.before,
+      ``Program.PlacementDepartureCarry.page,``Program.PlacementDepartureCarry.booked,
+      ``Program.PlacementDepartureCoverage.tracked,``Program.PlacementDepartureCoverage.equiv,
+      ``Program.PlacementDepartureCoverage.exactSet,``Program.PlacementDepartureCoverage.complete,
+      ``Program.PlacementDepartureInput.received,``Program.PlacementDepartureInput.input,
+      ``Program.PlacementDepartureLevel.idle,``Program.PlacementDepartureLevel.active,
+      ``Program.PlacementDepartureLevel.movement,``Program.PlacementDepartureRemoval.found,
+      ``Program.PlacementDepartureRemoval.allowed,``Program.PlacementDepartureRemoval.idle,
+      ``Program.PlacementDepartureRemoval.decision,``Program.PlacementDepartureMovement.moved,
+      ``Program.PlacementDepartureMovement.same,``Program.PlacementDepartureMovement.coverage,
+      ``Program.PlacementDepartureMovement.positionBytes,``Program.PlacementDepartureStart.parent,
+      ``Program.PlacementDepartureStart.start,``Program.PlacementDepartureSteps.counters,
+      ``Program.PlacementDepartureSteps.steps,``Program.PlacementDepartureGate.following,
+      ``Program.PlacementDepartureGate.accepted,``Program.PlacementDepartureGate.guard,
+      ``Program.PlacementDepartureClear.kept,``Program.PlacementDepartureClear.count,
+      ``Program.PlacementDepartureClear.cleared,``Program.PlacementDepartureResult.level,
+      ``Program.PlacementDepartureResult.trace,``Program.PlacementDepartureResult.receipt,
+      ``Program.PlacementDepartureResult.positionBytes,``Program.PlacementDepartureResult.reservation] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
