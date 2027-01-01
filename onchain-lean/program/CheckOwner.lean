@@ -826,7 +826,9 @@ run_cmd do
             `PlacementOutputReadback,`PlacementOutputCounters,`PlacementOutputResult,
             `PlacementSiblingBasis,`PlacementSiblingFunds,`PlacementSiblingSplit,
             `PlacementSiblingRow,`PlacementSiblingFields,`PlacementSiblingImage,
-            `PlacementSiblingPage,`PlacementSiblingOther,`PlacementSiblingResult].contains mod do continue
+            `PlacementSiblingPage,`PlacementSiblingOther,`PlacementSiblingResult,
+            `PlacementAttemptRoute,`PlacementAttemptPosting,`PlacementAttemptOutcome,
+            `PlacementAliasSearch,`PlacementAliasMask].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4791,5 +4793,13 @@ run_cmd do
       ``Program.PlacementSiblingPage.bits,``Program.PlacementSiblingPage.selectedClaim,
       ``Program.PlacementSiblingOther.kept,``Program.PlacementSiblingOther.other,
       ``Program.PlacementSiblingOther.same,``Program.PlacementSiblingResult.accounted,
-      ``Program.PlacementSiblingResult.committed] do
+      ``Program.PlacementSiblingResult.committed,
+      ``Program.PlacementAttemptRoute.first,``Program.PlacementAttemptRoute.next,
+      ``Program.PlacementAttemptRoute.posting,``Program.PlacementAttemptPosting.reached,
+      ``Program.PlacementAttemptPosting.priced,``Program.PlacementAttemptOutcome.commitError,
+      ``Program.PlacementAttemptOutcome.pricing,``Program.PlacementAttemptOutcome.sequence,
+      ``Program.PlacementAttemptOutcome.afterMovement,``Program.PlacementAliasSearch.position,
+      ``Program.PlacementAliasSearch.seek,``Program.PlacementAliasSearch.creation,
+      ``Program.PlacementAliasSearch.index,``Program.PlacementAliasMask.legacy,
+      ``Program.PlacementAliasMask.position] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

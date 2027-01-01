@@ -112138,3 +112138,228 @@ fun s w p len xs i retained ip extra =>
           ∀ (extra : List Program.OrderRights.Claim),
             Program.PlacementSiblingResult.Consistent (Program.PlacementBankInput.rows s p xs).order ip extra →
               Program.PlacementSiblingResult.Accounted s w p len xs i retained ip extra
+@Program.PlacementAttemptRoute.first : ∀ {s t : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.PlacementBankClock.Read s t e ∧
+          Program.PlacementEntry.run p height s =
+            Program.PlacementBankOrder.branch p len xs true (Program.MakerClock.ptr t) (Program.MakerClock.stamp t)
+@Program.PlacementAttemptRoute.next : ∀ {s t v w z : LeanSVM.SvmState} {p len height mask i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {b : UInt8} {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.PlacementChosen.Chosen s p xs e i ip →
+          Program.PlacementOutputPath.Located s t v w z p len xs e mask i k b →
+            Program.PlacementEntry.run p height s =
+              Program.PlacementPositionRoute.request s (Program.MakerClock.stamp t) p len (Program.MakerClock.ptr t) xs
+                mask i (Program.PlacementContext.base z) b (Program.PlacementContext.state z p len xs mask i)
+@Program.PlacementAttemptRoute.posting : ∀ {s t v w y z : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {b : UInt8} {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementRoute.headers p len xs s = LeanSVM.SvmStep.ok () t →
+        Program.PlacementChosen.Chosen s p xs e i ip →
+          Program.PlacementOutputPath.Located s t v w z p len xs e mask i k b →
+            e.derive
+                  (Program.PackedRule.pageSeeds (Program.PlacementBankInput.rows s p xs).ma ip
+                    (Venue.CashWire.byte (Program.PlacementBankInput.rows s p xs).order 106)) =
+                some (k, b) →
+              Program.PlacementRequestTerms.Valid e (Program.BankWire.message s p xs len)
+                  (Program.PlacementBankInput.rows s p xs) ip retained →
+                Program.PlacementRequestRoute.prepare p len xs i (Program.PlacementContext.base z)
+                      (Program.PlacementContext.state z p len xs mask i) =
+                    LeanSVM.SvmStep.ok () y →
+                  Program.PlacementEntry.run p height s =
+                    Program.PlacementRequestRoute.post s p len xs mask i (Program.PlacementContext.base z) retained y
+structure Program.PlacementAttemptPosting.Request (s : LeanSVM.SvmState) (p len height : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (mask i : LeanSVM.Ptr)
+  (ip : Venue.CashWire.Raw) (retained : LeanSVM.Ptr) : Prop
+number of parameters: 10
+fields:
+  Program.PlacementAttemptPosting.Request.ready : Program.PlacementBankStep.Ready s p xs len height e true
+  Program.PlacementAttemptPosting.Request.allow : Program.PlacementPackedCheck.Allowed e
+      (Program.PlacementBankInput.rows s p xs).ma (Program.BankWire.message s p xs len)
+      (Program.PlacementBankTail.rest s p xs) mask
+  Program.PlacementAttemptPosting.Request.chosen : Program.PlacementChosen.Chosen s p xs e i ip
+  Program.PlacementAttemptPosting.Request.name : Program.PlacementPositionRule.Named e
+      (Program.PlacementBankInput.rows s p xs).ma ip
+  Program.PlacementAttemptPosting.Request.admitted : Program.PlacementSiteGate.Admissible e
+      (Program.PlacementBankInput.rows s p xs) ip (Program.PlacementBankTail.rest s p xs)
+  Program.PlacementAttemptPosting.Request.valid : Program.PlacementRequestTerms.Valid e
+      (Program.BankWire.message s p xs len) (Program.PlacementBankInput.rows s p xs) ip retained
+constructor:
+  Program.PlacementAttemptPosting.Request.mk {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {mask i : LeanSVM.Ptr}
+    {ip : Venue.CashWire.Raw} {retained : LeanSVM.Ptr}
+    (ready : Program.PlacementBankStep.Ready s p xs len height e true)
+    (allow :
+      Program.PlacementPackedCheck.Allowed e (Program.PlacementBankInput.rows s p xs).ma
+        (Program.BankWire.message s p xs len) (Program.PlacementBankTail.rest s p xs) mask)
+    (chosen : Program.PlacementChosen.Chosen s p xs e i ip)
+    (name : Program.PlacementPositionRule.Named e (Program.PlacementBankInput.rows s p xs).ma ip)
+    (admitted :
+      Program.PlacementSiteGate.Admissible e (Program.PlacementBankInput.rows s p xs) ip
+        (Program.PlacementBankTail.rest s p xs))
+    (valid :
+      Program.PlacementRequestTerms.Valid e (Program.BankWire.message s p xs len)
+        (Program.PlacementBankInput.rows s p xs) ip retained) :
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained
+def Program.PlacementAttemptPosting.Reached : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          Venue.Governance.Env → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun s p len height xs e mask i ip retained =>
+  ∃ t z k b y,
+    Program.PlacementContextData.Inputs s t z (Program.PlacementContext.state z p len xs mask i) p len xs e mask i k b ∧
+      Program.PlacementRequestRoute.prepare p len xs i (Program.PlacementContext.base z)
+            (Program.PlacementContext.state z p len xs mask i) =
+          LeanSVM.SvmStep.ok () y ∧
+        Program.PlacementSiteGate.Prepared s (Program.PlacementContext.state z p len xs mask i) y p len xs e ip i mask
+            (Program.PlacementContext.base z) ∧
+          Program.PlacementEntry.run p height s =
+            Program.PlacementRequestRoute.post s p len xs mask i (Program.PlacementContext.base z) retained y
+@Program.PlacementAttemptPosting.reached : ∀ {s : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained →
+      Program.PlacementAttemptPosting.Reached s p len height xs e mask i ip retained
+@Program.PlacementAttemptPosting.priced : ∀ {s : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {cost total : LeanSVM.Ptr},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained →
+      Venue.CashWire.word ip 149 = 0 →
+        Program.PlacementPackedTrailer.rev (Program.BankWire.message s p xs len) ≠ 18446744073709551615 →
+          Program.PlacementPostingPrice.Price (Program.BankWire.message s p xs len)
+              (Program.PlacementBankInput.rows s p xs).risk ip retained cost total →
+            ∃ v z ctx m,
+              Program.GovernInput.Frame s v m ∧
+                Program.PlacementDepartureStart.Start s v z p len xs ctx i total e ip ∧
+                  Program.PlacementEntry.run p height s =
+                    Program.PlacementPostingStore.finish s p len xs i ctx cost total z
+def Program.PlacementAttemptOutcome.Failed : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → List Venue.Wire.Bytes → Prop :=
+fun s p height code events =>
+  ∃ scratch,
+    Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err code scratch ∧
+      Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s events) ∧
+        Program.OwnerReceipt.visible s (Program.PlacementEntry.run p height s) = s
+def Program.PlacementAttemptOutcome.event : Venue.CashWire.Raw → Program.PlacementBank.Rows → Venue.Wire.Bytes :=
+fun ip book => Program.PlacementDepartureMovement.log ip book.exec book.layout (Venue.CashWire.word book.exec 108 + 1)
+@Program.PlacementAttemptOutcome.commitError : ∀ {s w : LeanSVM.SvmState} {p height code : LeanSVM.Ptr}
+  {events : List Venue.Wire.Bytes},
+  Program.PlacementEntry.run p height s = LeanSVM.SvmStep.err code w →
+    Program.OwnerEvents.traceOf w = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s events) →
+      Program.PlacementAttemptOutcome.Failed s p height code events
+@Program.PlacementAttemptOutcome.pricing : ∀ {s : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained →
+      (Venue.CashWire.word ip 149 ≠ 0 → Program.PlacementAttemptOutcome.Failed s p height 6099 []) ∧
+        (Venue.CashWire.word ip 149 = 0 →
+          (Program.PlacementPostingPrice.charge (Program.BankWire.message s p xs len)
+                  (Program.PlacementBankInput.rows s p xs).risk ip retained =
+                none →
+              Program.PlacementAttemptOutcome.Failed s p height 6012 []) ∧
+            (Program.PlacementPostingPrice.charge (Program.BankWire.message s p xs len)
+                  (Program.PlacementBankInput.rows s p xs).risk ip retained ≠
+                none →
+              Program.PlacementPackedTrailer.rev (Program.BankWire.message s p xs len) = 18446744073709551615 →
+                Program.PlacementAttemptOutcome.Failed s p height 6025 []))
+@Program.PlacementAttemptOutcome.sequence : ∀ {s : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {cost total : LeanSVM.Ptr},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained →
+      Venue.CashWire.word ip 149 = 0 →
+        Program.PlacementPackedTrailer.rev (Program.BankWire.message s p xs len) ≠ 18446744073709551615 →
+          Program.PlacementPostingPrice.Price (Program.BankWire.message s p xs len)
+              (Program.PlacementBankInput.rows s p xs).risk ip retained cost total →
+            ¬(Venue.CashWire.word (Program.PlacementBankInput.rows s p xs).exec 108).toNat + 1 < 2 ^ 64 →
+              Program.PlacementAttemptOutcome.Failed s p height 6010 []
+@Program.PlacementAttemptOutcome.afterMovement : ∀ {s : LeanSVM.SvmState} {p len height mask i retained : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {cost total : LeanSVM.Ptr},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementAttemptPosting.Request s p len height xs e mask i ip retained →
+      Venue.CashWire.word ip 149 = 0 →
+        Program.PlacementPackedTrailer.rev (Program.BankWire.message s p xs len) ≠ 18446744073709551615 →
+          Program.PlacementPostingPrice.Price (Program.BankWire.message s p xs len)
+              (Program.PlacementBankInput.rows s p xs).risk ip retained cost total →
+            (Venue.CashWire.word (Program.PlacementBankInput.rows s p xs).exec 108).toNat + 1 < 2 ^ 64 →
+              Program.PlacementDepartureRemoval.AllowedMove e (Program.PlacementBankTail.rest s p xs) ip
+                  (Program.PlacementBankInput.rows s p xs).exec (Program.PlacementBankInput.rows s p xs).layout →
+                (Program.PlacementDepartureGate.allUsed s p len xs e ip = false →
+                    Program.PlacementAttemptOutcome.Failed s p height 6028
+                      [Program.PlacementAttemptOutcome.event ip (Program.PlacementBankInput.rows s p xs)]) ∧
+                  (Program.PlacementDepartureGate.allUsed s p len xs e ip = true →
+                    ¬Program.PlacementDepartureSteps.increase (Program.PlacementBankInput.rows s p xs) →
+                      Program.PlacementAttemptOutcome.Failed s p height 6010
+                        [Program.PlacementAttemptOutcome.event ip (Program.PlacementBankInput.rows s p xs)])
+@Program.PlacementAliasSearch.position : ∀ {t u : LeanSVM.SvmState} {pid a : LeanSVM.Ptr},
+  Program.PlacementExtras.position a pid t = LeanSVM.SvmStep.ok () u → u = t
+@Program.PlacementAliasSearch.seek : ∀ {s t u : LeanSVM.SvmState} {p len mask q pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      10 ≤ xs.length →
+        Program.AccountImage.KeyAt t q k →
+          Program.PackedWitness.seek (LeanSVM.Verify.accPtr p xs 10) (Program.PlacementBankTail.count xs) q pid 0 t =
+              LeanSVM.SvmStep.ok mask u →
+            u = t
+@Program.PlacementAliasSearch.creation : ∀ {s t u : LeanSVM.SvmState} {p len mask q pid id : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      10 ≤ xs.length →
+        Program.AccountImage.KeyAt t q k →
+          ∀ (a : LeanSVM.Ptr),
+            xs.length ≤ 74 →
+              Program.PackedWitness.creation a id (LeanSVM.Verify.accPtr p xs 10) (Program.PlacementBankTail.count xs) q
+                    pid 0 t =
+                  LeanSVM.SvmStep.ok mask u →
+                Program.PlacementSeekMask.Original xs mask ∧ u = t
+@Program.PlacementAliasSearch.index : ∀ {s t u : LeanSVM.SvmState} {p len i q pid : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      10 ≤ xs.length →
+        Program.AccountImage.KeyAt t q k →
+          Program.PlacementExtras.index (LeanSVM.Verify.accPtr p xs 10) (Program.PlacementBankTail.count xs) q pid t =
+              LeanSVM.SvmStep.ok i u →
+            Program.PlacementSeekMask.AtKey s p xs k i ∧ u = t
+@Program.PlacementAliasMask.legacy : ∀ {s t v : LeanSVM.SvmState} {p len height mask : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.GovernInput.Frame s t 792 →
+        888 ≤ s.stackSp.toNat →
+          Program.PlacementPackedCheck.step s t p xs len = LeanSVM.SvmStep.ok mask v →
+            Program.PlacementSeekMask.Original xs mask ∧
+              Program.GovernInput.Frame s v
+                (Program.PlacementPackedDecision.scratch (Program.BankWire.message s p xs len))
+@Program.PlacementAliasMask.position : ∀ {s t u : LeanSVM.SvmState} {p len height clock : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.GovernInput.Frame s t 792 →
+        888 ≤ s.stackSp.toNat →
+          Program.PlacementBankOrder.branch p len xs true clock t = LeanSVM.SvmStep.ok () u →
+            ∃ mask v i w,
+              Program.PlacementSeekMask.Original xs (mask ||| 1 <<< i) ∧
+                Program.PlacementSeekMask.AtKey s p xs
+                    (Venue.CashWire.key (Program.PlacementBankInput.rows s p xs).exec 10) i ∧
+                  Program.GovernInput.Frame s v
+                      (Program.PlacementPackedDecision.scratch (Program.BankWire.message s p xs len)) ∧
+                    Program.PlacementPositionRule.address p len xs i v = LeanSVM.SvmStep.ok () w ∧
+                      Program.PlacementPositionRoute.start s t p len clock xs mask i w = LeanSVM.SvmStep.ok () u

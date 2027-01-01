@@ -2042,3 +2042,15 @@ The [context](program/PlacementOutputEntry.lean) assumes serialized input, progr
 * [Reconciliation](program/PlacementSiblingFunds.lean) shows that all other claims sum to the retained amount. Adding the new claim yields the final reservation, bounded by funded cash. Creation increments the live count and replacement preserves it. On a consistent initial book the final count is between 1 and 32, so the record starts its 27-byte update with flag 2.
 
 This is a preservation result on a consistent starting book. It does not establish that all reachable states meet that premise. Detailed refusal traces, the separate cross-margin path and whole-handler review remain open.
+
+### Packed placement refusals and duplicate accounts
+
+[PlacementAttemptRoute](program/PlacementAttemptRoute.lean) and [PlacementAttemptPosting](program/PlacementAttemptPosting.lean) connect the signed entry to the actual pricing and departure results on either outcome. The request premises use the initial accounts and signed terms through tick preparation. They retain the bank, clock, stack and address assumptions of the [packed entry](#packed-placement-from-entry-to-output).
+
+[PlacementAttemptOutcome](program/PlacementAttemptOutcome.lean) proves these error and attempted trace results. Each case restores the initial bank under `OwnerReceipt.visible`.
+
+* A nonzero funded fraction returns 6099 before pricing. For a zero fraction, a missing quote returns 6012 and a successful quote with an exhausted revision returns 6025. All three preserve the initial trace.
+* Given a valid price, zero fraction and available revision, exhaustion of the execution sequence returns 6010 without a movement event.
+* With the sequence available and movement permitted, incomplete account coverage returns 6028. With complete coverage and an exhausted remaining counter the result is 6010. Both append the exact movement event and no order event. This connects [F080](audit/FINDINGS.md#f080--a-failed-packed-placement-can-leave-a-membership-log) to source execution through rollback.
+
+[PlacementAliasMask.position](program/PlacementAliasMask.lean) separately starts with a successful packed branch and the fixed account conditions. It requires neither original remaining accounts nor the remaining address services. The legacy witness and position searches mark only original accounts, even with compact repeats elsewhere. Their reads preserve the input frame. Propagating this fact through tick selection, posting and the final coverage check is still open. The results do not assign every possible early refusal its exact error priority.
