@@ -322,3 +322,4 @@ import CohortCloseConserved
 import CohortCloseFinish
 import CohortClosePrefix
 import CohortCloseDraw
+import CrossDeficitRights
