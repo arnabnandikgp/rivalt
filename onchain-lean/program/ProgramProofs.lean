@@ -312,3 +312,5 @@ import ReceiptFinalSigned
 import ReceiptFinalDispatch
 import ReceiptFinalGap
 import ReceiptMaterialSigned
+import CohortCloseBoundMember
+import CohortCloseCreateRent

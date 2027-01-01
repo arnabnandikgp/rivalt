@@ -162539,3 +162539,644 @@ Program.ReceiptMaterialRights.exactUnits : ∀ (a q d c r k : Nat) (extra : Bool
             Program.ReceiptMaterialRule.accept rt (Program.BankWire.message s p xs len) b ∧
               Program.ReceiptMaterialEffect.Written s t (Program.ReceiptMaterialWire.slots p len xs) b ∧
                 Program.ReceiptMaterialRights.Conserved b (Program.ReceiptMaterialRule.result b)
+def Program.CohortCloseBoundTerms.Member : Bool → Int → Int → Int × Int → Prop :=
+fun long lo hi m =>
+  if long = true then 0 < m.fst ∧ m.fst * lo ≤ m.snd ∧ m.snd < m.fst * hi
+  else m.fst < 0 ∧ m.fst * hi < m.snd ∧ m.snd ≤ m.fst * lo
+def Program.CohortCloseBoundTerms.units : Bool → Int → Int :=
+fun long q => if long = true then q else -q
+def Program.CohortCloseBoundTerms.upper : Bool → Int → Int → Int → Int :=
+fun long lo hi y => if long = true then y - lo else hi - y
+def Program.CohortCloseBoundTerms.lower : Bool → Int → Int → Int → Int :=
+fun long lo hi y => if long = true then y - hi else lo - y
+def Program.CohortCloseBoundTerms.equity : Int → Int × Int → Int :=
+fun y m => m.fst * y - m.snd
+def Program.CohortCloseBoundTerms.quantity : List (Int × Int) → Int :=
+fun xs => (List.map Prod.fst xs).sum
+def Program.CohortCloseBoundTerms.weight : List (Int × Int) → Int :=
+fun xs => (List.map Prod.snd xs).sum
+def Program.CohortCloseBoundTerms.claims : Int → List (Int × Int) → Int :=
+fun y xs => (List.map (fun m => max (Program.CohortCloseBoundTerms.equity y m) 0) xs).sum
+def Program.CohortCloseBoundTerms.losses : Int → List (Int × Int) → Int :=
+fun y xs => (List.map (fun m => max (-Program.CohortCloseBoundTerms.equity y m) 0) xs).sum
+def Program.CohortCloseBoundTerms.Full : Bool → Int → Int → Int → Int → Prop :=
+fun long lo hi y required => Program.CohortCloseBoundTerms.upper long lo hi y * 10000 ≤ required
+def Program.CohortCloseBoundTerms.Breached : Int → Int → Int × Int → Prop :=
+fun y required m => Program.CohortCloseBoundTerms.equity y m * 10000 ≤ ↑m.fst.natAbs * required
+@Program.CohortCloseBoundTerms.edge : ∀ {long : Bool} {lo hi : Int} {m : Int × Int},
+  Program.CohortCloseBoundTerms.Member long lo hi m →
+    ∀ (y : Int),
+      Program.CohortCloseBoundTerms.units long m.fst = ↑m.fst.natAbs ∧
+        0 < Program.CohortCloseBoundTerms.units long m.fst ∧
+          Program.CohortCloseBoundTerms.units long m.fst * Program.CohortCloseBoundTerms.lower long lo hi y ≤
+              Program.CohortCloseBoundTerms.equity y m ∧
+            Program.CohortCloseBoundTerms.equity y m ≤
+              Program.CohortCloseBoundTerms.units long m.fst * Program.CohortCloseBoundTerms.upper long lo hi y
+@Program.CohortCloseBoundTerms.breached : ∀ {long : Bool} {lo hi y required : Int} {m : Int × Int},
+  Program.CohortCloseBoundTerms.Full long lo hi y required →
+    Program.CohortCloseBoundTerms.Member long lo hi m → Program.CohortCloseBoundTerms.Breached y required m
+Program.CohortCloseBoundTerms.signedSum : ∀ (y : Int) (xs : List (Int × Int)),
+  Program.CohortCloseBoundTerms.claims y xs - Program.CohortCloseBoundTerms.losses y xs =
+      Program.CohortCloseBoundTerms.quantity xs * y - Program.CohortCloseBoundTerms.weight xs ∧
+    0 ≤ Program.CohortCloseBoundTerms.claims y xs ∧ 0 ≤ Program.CohortCloseBoundTerms.losses y xs
+@Program.CohortCloseBoundSum.single : ∀ {x k a : Int}, 0 ≤ k → x ≤ k * a → max x 0 ≤ k * max a 0
+@Program.CohortCloseBoundSum.caps : ∀ {long : Bool} {lo hi : Int} {xs : List (Int × Int)},
+  (∀ (m : Int × Int), m ∈ xs → Program.CohortCloseBoundTerms.Member long lo hi m) →
+    ∀ (y : Int),
+      0 ≤ Program.CohortCloseBoundTerms.units long (Program.CohortCloseBoundTerms.quantity xs) ∧
+        Program.CohortCloseBoundTerms.claims y xs ≤
+            Program.CohortCloseBoundTerms.units long (Program.CohortCloseBoundTerms.quantity xs) *
+              max (Program.CohortCloseBoundTerms.upper long lo hi y) 0 ∧
+          Program.CohortCloseBoundTerms.losses y xs ≤
+            Program.CohortCloseBoundTerms.units long (Program.CohortCloseBoundTerms.quantity xs) *
+              max (-Program.CohortCloseBoundTerms.lower long lo hi y) 0
+@Program.CohortCloseBoundSum.zeroOrGain : ∀ {a k : Int}, 0 ≤ k → k * max a 0 = max (k * a) 0
+@Program.CohortCloseBoundSum.aggregate : ∀ {long : Bool} {lo hi q : Int} {xs : List (Int × Int)},
+  (∀ (m : Int × Int), m ∈ xs → Program.CohortCloseBoundTerms.Member long lo hi m) →
+    Program.CohortCloseBoundTerms.quantity xs = q →
+      ∀ (y : Int),
+        Program.CohortCloseBoundTerms.claims y xs ≤
+            max (Program.CohortCloseBoundTerms.units long q * Program.CohortCloseBoundTerms.upper long lo hi y) 0 ∧
+          Program.CohortCloseBoundTerms.losses y xs ≤
+            max (-(Program.CohortCloseBoundTerms.units long q * Program.CohortCloseBoundTerms.lower long lo hi y)) 0
+def Program.CohortCloseBoundReceipt.Matches : Program.OrderRule.Row → List (Int × Int) → Prop :=
+fun r xs =>
+  xs.length = Program.ReceiptFinalHistorical.members r ∧
+    Program.CohortCloseBoundTerms.quantity xs = Program.ReceiptFinalHistorical.qty r ∧
+      Program.CohortCloseBoundTerms.weight xs = Program.ReceiptFinalHistorical.weight r ∧
+        ∀ (m : Int × Int),
+          m ∈ xs →
+            Program.CohortCloseBoundTerms.Member (decide (0 < Program.ReceiptFinalHistorical.qty r))
+              (Program.ReceiptFinalHistorical.lower r) (Program.ReceiptFinalHistorical.upper r) m
+def Program.CohortCloseBoundReceipt.positive : Program.OrderRule.Row → List (Int × Int) → Int :=
+fun r xs => Program.CohortCloseBoundTerms.claims (Program.ReceiptFinalHistorical.mark r) xs
+def Program.CohortCloseBoundReceipt.negative : Program.OrderRule.Row → List (Int × Int) → Int :=
+fun r xs => Program.CohortCloseBoundTerms.losses (Program.ReceiptFinalHistorical.mark r) xs
+@Program.CohortCloseBoundReceipt.notFlat : ∀ {r : Program.OrderRule.Row},
+  Program.ReceiptFinalHistorical.committed r → Program.ReceiptFinalHistorical.qty r ≠ 0
+@Program.CohortCloseBoundReceipt.allBreached : ∀ {r : Program.OrderRule.Row} {xs : List (Int × Int)},
+  Program.ReceiptFinalHistorical.committed r →
+    Program.CohortCloseBoundReceipt.Matches r xs →
+      ∀ (m : Int × Int),
+        m ∈ xs →
+          Program.CohortCloseBoundTerms.Breached (Program.ReceiptFinalHistorical.mark r)
+            (Program.ReceiptFinalHistorical.price r * ↑(Program.ReceiptFinalHistorical.maintenance r)) m
+@Program.CohortCloseBoundReceipt.totals : ∀ {r : Program.OrderRule.Row} {xs : List (Int × Int)},
+  Program.ReceiptFinalHistorical.committed r →
+    Program.CohortCloseBoundReceipt.Matches r xs →
+      Program.CohortCloseBoundReceipt.positive r xs - Program.CohortCloseBoundReceipt.negative r xs =
+          Program.ReceiptFinalHistorical.equity r ∧
+        0 ≤ Program.CohortCloseBoundReceipt.positive r xs ∧
+          0 ≤ Program.CohortCloseBoundReceipt.negative r xs ∧
+            Program.CohortCloseBoundReceipt.positive r xs ≤ max (Program.ReceiptFinalHistorical.top r) 0 ∧
+              Program.CohortCloseBoundReceipt.negative r xs ≤ max (-Program.ReceiptFinalHistorical.bottom r) 0
+@Program.CohortCloseBoundReceipt.bounded : ∀ {r : Program.OrderRule.Row} {xs : List (Int × Int)},
+  Program.ReceiptFinalHistorical.committed r →
+    Program.CohortCloseBoundReceipt.Matches r xs →
+      Program.CohortCloseBoundReceipt.positive r xs ≤ ↑(Program.ReceiptFinalHistorical.claims r) ∧
+        Program.CohortCloseBoundReceipt.negative r xs ≤ ↑(Program.ReceiptFinalHistorical.deficit r) ∧
+          (Program.ReceiptFinalHistorical.exactDeficit r →
+            Program.CohortCloseBoundReceipt.negative r xs = ↑(Program.ReceiptFinalHistorical.deficit r) ∧
+              Program.CohortCloseBoundReceipt.positive r xs = ↑(Program.ReceiptFinalHistorical.claims r))
+structure Program.CohortCloseBoundMember.Partition (b : Program.ReceiptMaterialRule.Bundle)
+  (done rest : List (Int × Int)) : Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseBoundMember.Partition.complete : Program.CohortCloseBoundReceipt.Matches b.r
+      (done ++ (Program.ReceiptMaterialRule.lots b, Program.ReceiptMaterialRule.cost b) :: rest)
+  Program.CohortCloseBoundMember.Partition.count : Program.ReceiptFinalHistorical.remaining b.g = rest.length + 1
+  Program.CohortCloseBoundMember.Partition.payments : ↑(Program.ReceiptFinalHistorical.paid b.g) =
+      Program.CohortCloseBoundReceipt.positive b.r done
+  Program.CohortCloseBoundMember.Partition.cancellations : ↑(Program.ReceiptFinalHistorical.debt b.g) =
+      Program.CohortCloseBoundReceipt.negative b.r done
+constructor:
+  Program.CohortCloseBoundMember.Partition.mk {b : Program.ReceiptMaterialRule.Bundle} {done rest : List (Int × Int)}
+    (complete :
+      Program.CohortCloseBoundReceipt.Matches b.r
+        (done ++ (Program.ReceiptMaterialRule.lots b, Program.ReceiptMaterialRule.cost b) :: rest))
+    (count : Program.ReceiptFinalHistorical.remaining b.g = rest.length + 1)
+    (payments : ↑(Program.ReceiptFinalHistorical.paid b.g) = Program.CohortCloseBoundReceipt.positive b.r done)
+    (cancellations : ↑(Program.ReceiptFinalHistorical.debt b.g) = Program.CohortCloseBoundReceipt.negative b.r done) :
+    Program.CohortCloseBoundMember.Partition b done rest
+@Program.CohortCloseBoundMember.amounts : ∀ {b : Program.ReceiptMaterialRule.Bundle} {done rest : List (Int × Int)},
+  Program.CohortCloseBoundMember.Partition b done rest →
+    Program.CohortCloseBoundReceipt.positive b.r
+          (done ++ (Program.ReceiptMaterialRule.lots b, Program.ReceiptMaterialRule.cost b) :: rest) =
+        ↑(Program.ReceiptFinalHistorical.paid b.g) + ↑(Program.ReceiptMaterialRule.credit b) +
+          Program.CohortCloseBoundReceipt.positive b.r rest ∧
+      Program.CohortCloseBoundReceipt.negative b.r
+          (done ++ (Program.ReceiptMaterialRule.lots b, Program.ReceiptMaterialRule.cost b) :: rest) =
+        ↑(Program.ReceiptFinalHistorical.debt b.g) + ↑(Program.ReceiptMaterialRule.cancelled b) +
+          Program.CohortCloseBoundReceipt.negative b.r rest
+@Program.CohortCloseBoundMember.covered : ∀ {b : Program.ReceiptMaterialRule.Bundle} {done rest : List (Int × Int)},
+  Program.ReceiptFinalHistorical.active b.r b.g →
+    Program.CohortCloseBoundMember.Partition b done rest →
+      Program.ReceiptMaterialRule.progressOK b ∧
+        Program.ReceiptMaterialRule.after b =
+            Program.CohortCloseBoundReceipt.positive b.r rest - Program.CohortCloseBoundReceipt.negative b.r rest ∧
+          Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b +
+                (Program.CohortCloseBoundReceipt.positive b.r rest).toNat ≤
+              Program.ReceiptFinalHistorical.claims b.r ∧
+            Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b +
+                (Program.CohortCloseBoundReceipt.negative b.r rest).toNat ≤
+              Program.ReceiptFinalHistorical.deficit b.r
+def Program.CohortCloseCreate.derive : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun dst pid buf => do
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 6 pid (buf + 112) (buf + 144)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 112) (LeanSVM.AccountView.keyPtr dst) LeanSVM.Err.invalidSeeds
+  Program.Owner.seed buf 96 (buf + 144) 1
+  Program.Owner.seed buf 112 buf 7
+  LeanSVM.loadU8 buf 144
+def Program.CohortCloseCreate.first : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer receipt sys pid buf => do
+  let current ← LeanSVM.AccountView.lamports receipt
+  let bump ← Program.CohortCloseCreate.derive receipt pid buf
+  Program.MarketReserves.pay payer receipt sys pid 370 (buf + 16) current
+  pure bump
+def Program.CohortCloseCreate.frozen : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer d receipt sys pid ix => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 32774695273325938
+  Program.Owner.seed buf 0 (buf + 145) 7
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr d) 32
+  Program.Owner.seed buf 32 (ix + 8) 32
+  Program.Owner.seed buf 48 (ix + 51) 1
+  Program.Owner.seed buf 64 (ix + 52) 8
+  Program.Owner.seed buf 80 (ix + 60) 8
+  Program.CohortCloseCreate.first payer receipt sys pid buf
+def Program.CohortCloseCreate.settlement : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer receipt progress sys pid => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 6878246128876479858
+  LeanSVM.storeU32 buf 153 1953785203
+  LeanSVM.storeU16 buf 157 25964
+  Program.Owner.seed buf 0 (buf + 145) 14
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr receipt) 32
+  Program.MarketReserves.allocate payer progress sys pid pid 103 buf 2
+def Program.CohortCloseCreate.headers : LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun receipt progress r g => do
+  Program.Create.init receipt 14847788710649242698 r
+  Program.Create.init progress 2746521576376278999 g
+def Program.CohortCloseCreate.pair : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer d receipt progress sys pid ix => do
+  let r ← Program.CohortCloseCreate.frozen payer d receipt sys pid ix
+  let g ← Program.CohortCloseCreate.settlement payer receipt progress sys pid
+  Program.CohortCloseCreate.headers receipt progress r g
+def Program.CohortCloseCreateSeeds.receiptArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s d ix =>
+  have p := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU64 (p + 145) 32774695273325938) p 0 (p + 145) 7;
+  have v := Program.OwnerScratch.pair u p 16 (LeanSVM.AccountView.keyPtr d) 32;
+  have w := Program.OwnerScratch.pair v p 32 (ix + 8) 32;
+  have x := Program.OwnerScratch.pair w p 48 (ix + 51) 1;
+  Program.OwnerScratch.pair (Program.OwnerScratch.pair x p 64 (ix + 52) 8) p 80 (ix + 60) 8
+def Program.CohortCloseCreateSeeds.progressArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s r =>
+  have p := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := t.writeU64 (p + 145) 6878246128876479858;
+  have v := (u.writeU32 (p + 153) 1953785203).writeU16 (p + 157) 25964;
+  Program.OwnerScratch.pair (Program.OwnerScratch.pair v p 0 (p + 145) 14) p 16 (LeanSVM.AccountView.keyPtr r) 32
+Program.CohortCloseCreateSeeds.firstStep : ∀ (s : LeanSVM.SvmState) (g d r sys pid ix : LeanSVM.Ptr),
+  Program.CohortCloseCreate.frozen g d r sys pid ix s =
+    Program.CohortCloseCreate.first g r sys pid (Program.BankSetupSearch.base s)
+      (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+Program.CohortCloseCreateSeeds.secondStep : ∀ (s : LeanSVM.SvmState) (g r z sys pid : LeanSVM.Ptr),
+  Program.CohortCloseCreate.settlement g r z sys pid s =
+    Program.MarketReserves.allocate g z sys pid pid 103 (Program.BankSetupSearch.base s) 2
+      (Program.CohortCloseCreateSeeds.progressArgs s r)
+@Program.CohortCloseCreateSeeds.receipt : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (d ix : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+@Program.CohortCloseCreateSeeds.progress : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (r : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.CohortCloseCreateSeeds.progressArgs s r)
+def Program.CohortCloseCreateFind.finish : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s buf => Program.OwnerScratch.pair (Program.OwnerScratch.pair s buf 96 (buf + 144) 1) buf 112 buf 7
+Program.CohortCloseCreateFind.keep : ∀ (s : LeanSVM.SvmState) (buf : LeanSVM.Ptr),
+  UInt64.toNat buf + 160 ≤ 2 ^ 64 →
+    (Program.CohortCloseCreateFind.finish s buf).readU8 (buf + 144) = s.readU8 (buf + 144)
+@Program.CohortCloseCreateFind.returned : ∀ {s : LeanSVM.SvmState} {d pid buf : LeanSVM.Ptr}
+  {key : Venue.CashAccounts.Key},
+  UInt64.toNat buf + 160 ≤ 2 ^ 64 →
+    (∀ (u : LeanSVM.SvmState),
+        Program.CreateFind.lookup s buf 6 pid = LeanSVM.SvmStep.ok 0 u →
+          Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) key) →
+      ∀ (b : UInt8) (post : LeanSVM.SvmState),
+        Program.CohortCloseCreate.derive d pid buf s = LeanSVM.SvmStep.ok b post ↔
+          Program.CreateFind.result buf (Program.CreateFind.lookup s buf 6 pid) = some (key, b) ∧
+            ∃ u,
+              Program.CreateFind.lookup s buf 6 pid = LeanSVM.SvmStep.ok 0 u ∧
+                post = Program.CohortCloseCreateFind.finish u buf
+structure Program.CohortCloseCreateFirst.Service (s : LeanSVM.SvmState) (g d r sys pid ix : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (a dst y : Program.OrderRule.Row) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 12
+fields:
+  Program.CohortCloseCreateFirst.Service.room : 160 ≤ s.stackSp.toNat
+  Program.CohortCloseCreateFirst.Service.key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r)
+      dst.raw.account.key
+  Program.CohortCloseCreateFirst.Service.derives : rt.find seeds =
+      Program.CreateFind.result (Program.BankSetupSearch.base s)
+        (Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+          (Program.BankSetupSearch.base s) 6 pid)
+  Program.CohortCloseCreateFirst.Service.balance : (Program.CohortCloseCreateSeeds.receiptArgs s d ix).readU64
+        (r + LeanSVM.ABI.accLamportsOffset) =
+      dst.funds
+  Program.CohortCloseCreateFirst.Service.payment : ∀ (k : UInt8),
+      rt.find seeds = some (dst.raw.account.key, k) →
+        ∀ (w : LeanSVM.SvmState),
+          Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+                (Program.BankSetupSearch.base s) 6 pid =
+              LeanSVM.SvmStep.ok 0 w →
+            Program.MarketReservesPay.Bank s (Program.CohortCloseCreateFind.finish w (Program.BankSetupSearch.base s)) g
+              r sys pid 370 (Program.BankSetupSearch.base s + 16) rt a dst y rt.env.program
+constructor:
+  Program.CohortCloseCreateFirst.Service.mk {s : LeanSVM.SvmState} {g d r sys pid ix : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {a dst y : Program.OrderRule.Row} {seeds : List Venue.Wire.Bytes}
+    (room : 160 ≤ s.stackSp.toNat) (key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) dst.raw.account.key)
+    (derives :
+      rt.find seeds =
+        Program.CreateFind.result (Program.BankSetupSearch.base s)
+          (Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+            (Program.BankSetupSearch.base s) 6 pid))
+    (balance :
+      (Program.CohortCloseCreateSeeds.receiptArgs s d ix).readU64 (r + LeanSVM.ABI.accLamportsOffset) = dst.funds)
+    (payment :
+      ∀ (k : UInt8),
+        rt.find seeds = some (dst.raw.account.key, k) →
+          ∀ (w : LeanSVM.SvmState),
+            Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+                  (Program.BankSetupSearch.base s) 6 pid =
+                LeanSVM.SvmStep.ok 0 w →
+              Program.MarketReservesPay.Bank s (Program.CohortCloseCreateFind.finish w (Program.BankSetupSearch.base s))
+                g r sys pid 370 (Program.BankSetupSearch.base s + 16) rt a dst y rt.env.program) :
+    Program.CohortCloseCreateFirst.Service s g d r sys pid ix rt a dst y seeds
+@Program.CohortCloseCreateFirst.found : ∀ {s t : LeanSVM.SvmState} {g d r sys pid ix : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {k : UInt8} {seeds : List Venue.Wire.Bytes} {a dst y : Program.OrderRule.Row},
+  Program.CohortCloseCreateFirst.Service s g d r sys pid ix rt a dst y seeds →
+    (Program.CohortCloseCreate.derive r pid (Program.BankSetupSearch.base s)
+          (Program.CohortCloseCreateSeeds.receiptArgs s d ix) =
+        LeanSVM.SvmStep.ok k t ↔
+      rt.find seeds = some (dst.raw.account.key, k) ∧
+        ∃ u,
+          Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+                (Program.BankSetupSearch.base s) 6 pid =
+              LeanSVM.SvmStep.ok 0 u ∧
+            t = Program.CohortCloseCreateFind.finish u (Program.BankSetupSearch.base s))
+@Program.CohortCloseCreateFirst.paid : ∀ {s t : LeanSVM.SvmState} {g d r sys pid ix : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {k : UInt8} {seeds : List Venue.Wire.Bytes} {a dst y : Program.OrderRule.Row},
+  Program.CohortCloseCreateFirst.Service s g d r sys pid ix rt a dst y seeds →
+    (Program.CohortCloseCreate.frozen g d r sys pid ix s = LeanSVM.SvmStep.ok k t ↔
+      rt.find seeds = some (dst.raw.account.key, k) ∧
+        ∃ u,
+          Program.CreateSingle.search (Program.CohortCloseCreateSeeds.receiptArgs s d ix)
+                (Program.BankSetupSearch.base s) 6 pid =
+              LeanSVM.SvmStep.ok 0 u ∧
+            Program.MarketReserves.pay g r sys pid 370 (Program.BankSetupSearch.base s + 16) dst.funds
+                (Program.CohortCloseCreateFind.finish u (Program.BankSetupSearch.base s)) =
+              LeanSVM.SvmStep.ok () t)
+@Program.CohortCloseCreateFirst.applied : ∀ {s t : LeanSVM.SvmState} {g d r sys pid ix : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {k : UInt8} {seeds : List Venue.Wire.Bytes} {a dst y : Program.OrderRule.Row},
+  Program.CohortCloseCreateFirst.Service s g d r sys pid ix rt a dst y seeds →
+    Program.MarketReservesPay.Valid a y →
+      Program.CohortCloseCreate.frozen g d r sys pid ix s = LeanSVM.SvmStep.ok k t →
+        Program.MarketReservesFind.Permit s g 370 rt dst seeds k ∧
+          Program.MarketReservesPay.Allocated s t g r pid 370 rt a dst rt.env.program
+@Program.CohortCloseCreateFirst.possible : ∀ {s : LeanSVM.SvmState} {g d r sys pid ix : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {k : UInt8} {seeds : List Venue.Wire.Bytes} {a dst y : Program.OrderRule.Row},
+  Program.CohortCloseCreateFirst.Service s g d r sys pid ix rt a dst y seeds →
+    Program.MarketReservesPay.Valid a y →
+      Program.MarketReservesFind.Permit s g 370 rt dst seeds k →
+        ∃ t, Program.CohortCloseCreate.frozen g d r sys pid ix s = LeanSVM.SvmStep.ok k t
+structure Program.CohortCloseCreateRule.Slots : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseCreateRule.Slots.payer : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.d : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.receipt : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.progress : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.sys : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.pid : LeanSVM.Ptr
+  Program.CohortCloseCreateRule.Slots.ix : LeanSVM.Ptr
+constructor:
+  Program.CohortCloseCreateRule.Slots.mk (payer d receipt progress sys pid ix : LeanSVM.Ptr) :
+    Program.CohortCloseCreateRule.Slots
+structure Program.CohortCloseCreateRule.Roles : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseCreateRule.Roles.payer : Program.OrderRule.Row
+  Program.CohortCloseCreateRule.Roles.d : Program.OrderRule.Row
+  Program.CohortCloseCreateRule.Roles.receipt : Program.OrderRule.Row
+  Program.CohortCloseCreateRule.Roles.progress : Program.OrderRule.Row
+  Program.CohortCloseCreateRule.Roles.sys : Program.OrderRule.Row
+constructor:
+  Program.CohortCloseCreateRule.Roles.mk (payer d receipt progress sys : Program.OrderRule.Row) :
+    Program.CohortCloseCreateRule.Roles
+def Program.CohortCloseCreateRule.receiptSeeds : Program.CohortCloseCreateRule.Roles →
+  Venue.Wire.Bytes → List (List UInt8) :=
+fun b msg =>
+  [Venue.Creation.seed "receipt", Venue.Governance.asBytes b.d.raw.account.key, List.take 32 (List.drop 8 msg),
+    List.take 1 (List.drop 51 msg), List.take 8 (List.drop 52 msg), List.take 8 (List.drop 60 msg)]
+def Program.CohortCloseCreateRule.progressSeeds : Program.CohortCloseCreateRule.Roles → List (List UInt8) :=
+fun b => [Venue.Creation.seed "receipt_settle", Venue.Governance.asBytes b.receipt.raw.account.key]
+def Program.CohortCloseCreateRule.total : Program.StartRule.Runtime → Program.CohortCloseCreateRule.Roles → Nat :=
+fun rt b => Program.MarketReservesRule.price rt b.receipt 370 + Program.MarketReservesRule.price rt b.progress 103
+def Program.CohortCloseCreateRule.Permit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.CohortCloseCreateRule.Roles → UInt8 → UInt8 → Prop :=
+fun rt msg b rb gb =>
+  rt.find (Program.CohortCloseCreateRule.receiptSeeds b msg) = some (b.receipt.raw.account.key, rb) ∧
+    rt.find (Program.CohortCloseCreateRule.progressSeeds b) = some (b.progress.raw.account.key, gb) ∧
+      Program.MarketReservesRule.vacant b.receipt ∧
+        Program.MarketReservesRule.vacant b.progress ∧ Program.CohortCloseCreateRule.total rt b ≤ b.payer.funds.toNat
+@[reducible] def Program.CohortCloseCreateRule.receipt : Program.CohortCloseCreateRule.Slots → LeanSVM.SolanaM UInt8 :=
+fun q => Program.CohortCloseCreate.frozen q.payer q.d q.receipt q.sys q.pid q.ix
+@[reducible] def Program.CohortCloseCreateRule.progress : Program.CohortCloseCreateRule.Slots → LeanSVM.SolanaM UInt8 :=
+fun q => Program.CohortCloseCreate.settlement q.payer q.receipt q.progress q.sys q.pid
+@[reducible] def Program.CohortCloseCreateRule.issue : Program.CohortCloseCreateRule.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseCreate.pair q.payer q.d q.receipt q.progress q.sys q.pid q.ix
+def Program.CohortCloseCreateRule.receiptHeader : UInt8 → Venue.Wire.Bytes :=
+fun rb => Venue.Wire.encode 8 14847788710649242698 ++ [7, rb] ++ Venue.Creation.zeros 360
+def Program.CohortCloseCreateRule.progressHeader : UInt8 → Venue.Wire.Bytes :=
+fun gb => Venue.Wire.encode 8 2746521576376278999 ++ [7, gb] ++ Venue.Creation.zeros 93
+structure Program.CohortCloseCreateRule.Layout (q : Program.CohortCloseCreateRule.Slots) : Prop
+number of parameters: 1
+fields:
+  Program.CohortCloseCreateRule.Layout.payer : UInt64.toNat (q.payer + LeanSVM.ABI.accLamportsOffset) =
+      UInt64.toNat q.payer + 72
+  Program.CohortCloseCreateRule.Layout.receipt : Program.MarketReservesSpace.Zone q.receipt
+  Program.CohortCloseCreateRule.Layout.progress : Program.MarketReservesSpace.Zone q.progress
+  Program.CohortCloseCreateRule.Layout.first : UInt64.toNat q.payer + 88 + 10240 ≤ UInt64.toNat q.receipt
+  Program.CohortCloseCreateRule.Layout.second : UInt64.toNat q.receipt + 88 + 10240 ≤ UInt64.toNat q.progress
+constructor:
+  Program.CohortCloseCreateRule.Layout.mk {q : Program.CohortCloseCreateRule.Slots}
+    (payer : UInt64.toNat (q.payer + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.payer + 72)
+    (receipt : Program.MarketReservesSpace.Zone q.receipt) (progress : Program.MarketReservesSpace.Zone q.progress)
+    (first : UInt64.toNat q.payer + 88 + 10240 ≤ UInt64.toNat q.receipt)
+    (second : UInt64.toNat q.receipt + 88 + 10240 ≤ UInt64.toNat q.progress) : Program.CohortCloseCreateRule.Layout q
+structure Program.CohortCloseCreateRule.Bank (s : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.CohortCloseCreateRule.Roles) : Prop
+number of parameters: 5
+fields:
+  Program.CohortCloseCreateRule.Bank.base : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.CohortCloseCreateRule.Bank.balance : Program.CreateBank.funds s q.payer = b.payer.funds.toNat
+  Program.CohortCloseCreateRule.Bank.first : Program.CohortCloseCreateFirst.Service s q.payer q.d q.receipt q.sys q.pid
+      q.ix rt b.payer b.receipt b.sys (Program.CohortCloseCreateRule.receiptSeeds b msg)
+  Program.CohortCloseCreateRule.Bank.second : ∀ (rb : UInt8) (u : LeanSVM.SvmState),
+      Program.CohortCloseCreateRule.receipt q s = LeanSVM.SvmStep.ok rb u →
+        Program.MarketReservesFind.Service u (Program.CohortCloseCreateSeeds.progressArgs u q.receipt) q.payer
+          q.progress q.sys q.pid q.pid 103 2 rt b.payer b.progress b.sys rt.env.program
+          (Program.CohortCloseCreateRule.progressSeeds b)
+constructor:
+  Program.CohortCloseCreateRule.Bank.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.CohortCloseCreateRule.Roles}
+    (base : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (balance : Program.CreateBank.funds s q.payer = b.payer.funds.toNat)
+    (first :
+      Program.CohortCloseCreateFirst.Service s q.payer q.d q.receipt q.sys q.pid q.ix rt b.payer b.receipt b.sys
+        (Program.CohortCloseCreateRule.receiptSeeds b msg))
+    (second :
+      ∀ (rb : UInt8) (u : LeanSVM.SvmState),
+        Program.CohortCloseCreateRule.receipt q s = LeanSVM.SvmStep.ok rb u →
+          Program.MarketReservesFind.Service u (Program.CohortCloseCreateSeeds.progressArgs u q.receipt) q.payer
+            q.progress q.sys q.pid q.pid 103 2 rt b.payer b.progress b.sys rt.env.program
+            (Program.CohortCloseCreateRule.progressSeeds b)) :
+    Program.CohortCloseCreateRule.Bank s q rt msg b
+structure Program.CohortCloseCreateRule.Paid (s u v : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseCreateRule.Roles) : Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseCreateRule.Paid.first : Program.MarketReservesPay.Allocated s u q.payer q.receipt q.pid 370 rt
+      b.payer b.receipt rt.env.program
+  Program.CohortCloseCreateRule.Paid.second : Program.MarketReservesPay.Allocated u v q.payer q.progress q.pid 103 rt
+      b.payer b.progress rt.env.program
+  Program.CohortCloseCreateRule.Paid.remaining : Program.CreateBank.funds v q.payer =
+      b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b
+constructor:
+  Program.CohortCloseCreateRule.Paid.mk {s u v : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseCreateRule.Roles}
+    (first : Program.MarketReservesPay.Allocated s u q.payer q.receipt q.pid 370 rt b.payer b.receipt rt.env.program)
+    (second : Program.MarketReservesPay.Allocated u v q.payer q.progress q.pid 103 rt b.payer b.progress rt.env.program)
+    (remaining : Program.CreateBank.funds v q.payer = b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b) :
+    Program.CohortCloseCreateRule.Paid s u v q rt b
+@[reducible] def Program.CohortCloseCreateRule.Apart : Program.CohortCloseCreateRule.Slots → LeanSVM.Ptr → Prop :=
+fun q j => Program.BankSetupMap.Outside q.payer q.receipt 370 j ∧ Program.BankSetupMap.Outside q.payer q.progress 103 j
+structure Program.CohortCloseCreateRule.Written (s t : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseCreateRule.Roles) (rb gb : UInt8) : Prop
+number of parameters: 7
+fields:
+  Program.CohortCloseCreateRule.Written.receipt : Program.MarketReservesFrame.Record t q.receipt rt.env.program 370
+      (Program.MarketReservesAccount.credit rt b.receipt 370) (Program.CohortCloseCreateRule.receiptHeader rb)
+  Program.CohortCloseCreateRule.Written.progress : Program.MarketReservesFrame.Record t q.progress rt.env.program 103
+      (Program.MarketReservesAccount.credit rt b.progress 103) (Program.CohortCloseCreateRule.progressHeader gb)
+  Program.CohortCloseCreateRule.Written.debit : Program.CreateBank.funds t q.payer =
+      b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b
+  Program.CohortCloseCreateRule.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.CohortCloseCreateRule.Apart q j → t.mem j = s.mem j
+  Program.CohortCloseCreateRule.Written.stack : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.CohortCloseCreateRule.Written.logs : t.logs = s.logs
+  Program.CohortCloseCreateRule.Written.rent : t.rent = s.rent
+constructor:
+  Program.CohortCloseCreateRule.Written.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseCreateRule.Roles} {rb gb : UInt8}
+    (receipt :
+      Program.MarketReservesFrame.Record t q.receipt rt.env.program 370
+        (Program.MarketReservesAccount.credit rt b.receipt 370) (Program.CohortCloseCreateRule.receiptHeader rb))
+    (progress :
+      Program.MarketReservesFrame.Record t q.progress rt.env.program 103
+        (Program.MarketReservesAccount.credit rt b.progress 103) (Program.CohortCloseCreateRule.progressHeader gb))
+    (debit : Program.CreateBank.funds t q.payer = b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.CohortCloseCreateRule.Apart q j → t.mem j = s.mem j)
+    (stack : t.stackSp.toNat ≤ s.stackSp.toNat) (logs : t.logs = s.logs) (rent : t.rent = s.rent) :
+    Program.CohortCloseCreateRule.Written s t q rt b rb gb
+@Program.CohortCloseCreatePaid.applied : ∀ {s u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes}
+  {rb gb : UInt8},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.MarketReservesPay.Valid b.payer b.sys →
+      Program.CohortCloseCreateRule.receipt q s = LeanSVM.SvmStep.ok rb u →
+        Program.CohortCloseCreateRule.progress q u = LeanSVM.SvmStep.ok gb v →
+          Program.CohortCloseCreateRule.Permit rt msg b rb gb ∧ Program.CohortCloseCreateRule.Paid s u v q rt b
+@Program.CohortCloseCreatePaid.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes}
+  {rb gb : UInt8},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.MarketReservesPay.Valid b.payer b.sys →
+      Program.CohortCloseCreateRule.Permit rt msg b rb gb →
+        ∃ u v,
+          Program.CohortCloseCreateRule.receipt q s = LeanSVM.SvmStep.ok rb u ∧
+            Program.CohortCloseCreateRule.progress q u = LeanSVM.SvmStep.ok gb v
+structure Program.CohortCloseCreateHeader.Empty (s : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseCreateRule.Roles) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseCreateHeader.Empty.receipt : Program.MarketReservesFrame.Record s q.receipt rt.env.program 370
+      (Program.MarketReservesAccount.credit rt b.receipt 370) (Venue.Creation.zeros 370)
+  Program.CohortCloseCreateHeader.Empty.progress : Program.MarketReservesFrame.Record s q.progress rt.env.program 103
+      (Program.MarketReservesAccount.credit rt b.progress 103) (Venue.Creation.zeros 103)
+constructor:
+  Program.CohortCloseCreateHeader.Empty.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseCreateRule.Roles}
+    (receipt :
+      Program.MarketReservesFrame.Record s q.receipt rt.env.program 370
+        (Program.MarketReservesAccount.credit rt b.receipt 370) (Venue.Creation.zeros 370))
+    (progress :
+      Program.MarketReservesFrame.Record s q.progress rt.env.program 103
+        (Program.MarketReservesAccount.credit rt b.progress 103) (Venue.Creation.zeros 103)) :
+    Program.CohortCloseCreateHeader.Empty s q rt b
+@Program.CohortCloseCreateHeader.allocated : ∀ {s u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles},
+  s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+    Program.CohortCloseCreateRule.Layout q →
+      Program.CohortCloseCreateRule.Paid s u v q rt b → Program.CohortCloseCreateHeader.Empty v q rt b
+structure Program.CohortCloseCreateHeader.Saved (s t : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseCreateRule.Roles) (rb gb : UInt8) : Prop
+number of parameters: 7
+fields:
+  Program.CohortCloseCreateHeader.Saved.receipt : Program.MarketReservesFrame.Record t q.receipt rt.env.program 370
+      (Program.MarketReservesAccount.credit rt b.receipt 370) (Program.CohortCloseCreateRule.receiptHeader rb)
+  Program.CohortCloseCreateHeader.Saved.progress : Program.MarketReservesFrame.Record t q.progress rt.env.program 103
+      (Program.MarketReservesAccount.credit rt b.progress 103) (Program.CohortCloseCreateRule.progressHeader gb)
+  Program.CohortCloseCreateHeader.Saved.writes : ∃ v,
+      Program.FundChunk.Chunk s v (LeanSVM.AccountView.dataPtr q.receipt) 370
+          (Program.CohortCloseCreateRule.receiptHeader rb) ∧
+        Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr q.progress) 103
+          (Program.CohortCloseCreateRule.progressHeader gb)
+  Program.CohortCloseCreateHeader.Saved.rent : t.rent = s.rent
+constructor:
+  Program.CohortCloseCreateHeader.Saved.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseCreateRule.Roles} {rb gb : UInt8}
+    (receipt :
+      Program.MarketReservesFrame.Record t q.receipt rt.env.program 370
+        (Program.MarketReservesAccount.credit rt b.receipt 370) (Program.CohortCloseCreateRule.receiptHeader rb))
+    (progress :
+      Program.MarketReservesFrame.Record t q.progress rt.env.program 103
+        (Program.MarketReservesAccount.credit rt b.progress 103) (Program.CohortCloseCreateRule.progressHeader gb))
+    (writes :
+      ∃ v,
+        Program.FundChunk.Chunk s v (LeanSVM.AccountView.dataPtr q.receipt) 370
+            (Program.CohortCloseCreateRule.receiptHeader rb) ∧
+          Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr q.progress) 103
+            (Program.CohortCloseCreateRule.progressHeader gb))
+    (rent : t.rent = s.rent) : Program.CohortCloseCreateHeader.Saved s t q rt b rb gb
+@Program.CohortCloseCreateHeader.written : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles},
+  Program.CohortCloseCreateHeader.Empty s q rt b →
+    Program.CohortCloseCreateRule.Layout q →
+      ∀ (rb gb : UInt8),
+        ∃ t,
+          Program.CohortCloseCreate.headers q.receipt q.progress rb gb s = LeanSVM.SvmStep.ok () t ∧
+            Program.CohortCloseCreateHeader.Saved s t q rt b rb gb
+@Program.CohortCloseCreatePair.bind : ∀ {s t : LeanSVM.SvmState} (q : Program.CohortCloseCreateRule.Slots),
+  Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t ↔
+    ∃ rb u gb v,
+      Program.CohortCloseCreateRule.receipt q s = LeanSVM.SvmStep.ok rb u ∧
+        Program.CohortCloseCreateRule.progress q u = LeanSVM.SvmStep.ok gb v ∧
+          Program.CohortCloseCreate.headers q.receipt q.progress rb gb v = LeanSVM.SvmStep.ok () t
+@Program.CohortCloseCreatePair.finish : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {rb gb : UInt8},
+  Program.CohortCloseCreateRule.Layout q →
+    Program.CohortCloseCreateRule.Paid s u v q rt b →
+      Program.CohortCloseCreateHeader.Saved v t q rt b rb gb → Program.CohortCloseCreateRule.Written s t q rt b rb gb
+@Program.CohortCloseCreatePair.accepted : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.CohortCloseCreateRule.Layout q →
+      Program.MarketReservesPay.Valid b.payer b.sys →
+        Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t →
+          ∃ rb gb,
+            Program.CohortCloseCreateRule.Permit rt msg b rb gb ∧ Program.CohortCloseCreateRule.Written s t q rt b rb gb
+@Program.CohortCloseCreatePair.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes}
+  {rb gb : UInt8},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.CohortCloseCreateRule.Layout q →
+      Program.MarketReservesPay.Valid b.payer b.sys →
+        Program.CohortCloseCreateRule.Permit rt msg b rb gb →
+          ∃ t,
+            Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t ∧
+              Program.CohortCloseCreateRule.Written s t q rt b rb gb
+@Program.CohortCloseCreatePair.complete : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.CohortCloseCreateRule.Layout q →
+      Program.MarketReservesPay.Valid b.payer b.sys →
+        ((∃ t, Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t) ↔
+          ∃ rb gb, Program.CohortCloseCreateRule.Permit rt msg b rb gb)
+Program.CohortCloseCreateRent.minimum : ∀ (rt : Program.StartRule.Runtime) (row : Program.OrderRule.Row) (space : Nat),
+  Program.MarketReservesAccount.credit rt row space = max row.funds.toNat ((space + 128) * rt.rate)
+structure Program.CohortCloseCreateRent.Balanced (s t : LeanSVM.SvmState) (q : Program.CohortCloseCreateRule.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseCreateRule.Roles) : Prop
+number of parameters: 5
+fields:
+  Program.CohortCloseCreateRent.Balanced.receipt : Program.CreateBank.funds t q.receipt =
+      max b.receipt.funds.toNat (498 * rt.rate)
+  Program.CohortCloseCreateRent.Balanced.progress : Program.CreateBank.funds t q.progress =
+      max b.progress.funds.toNat (231 * rt.rate)
+  Program.CohortCloseCreateRent.Balanced.debit : Program.CreateBank.funds t q.payer +
+        Program.CohortCloseCreateRule.total rt b =
+      Program.CreateBank.funds s q.payer
+  Program.CohortCloseCreateRent.Balanced.conserved : Program.CreateBank.funds t q.payer +
+          Program.CreateBank.funds t q.receipt +
+        Program.CreateBank.funds t q.progress =
+      Program.CreateBank.funds s q.payer + b.receipt.funds.toNat + b.progress.funds.toNat
+constructor:
+  Program.CohortCloseCreateRent.Balanced.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseCreateRule.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseCreateRule.Roles}
+    (receipt : Program.CreateBank.funds t q.receipt = max b.receipt.funds.toNat (498 * rt.rate))
+    (progress : Program.CreateBank.funds t q.progress = max b.progress.funds.toNat (231 * rt.rate))
+    (debit :
+      Program.CreateBank.funds t q.payer + Program.CohortCloseCreateRule.total rt b =
+        Program.CreateBank.funds s q.payer)
+    (conserved :
+      Program.CreateBank.funds t q.payer + Program.CreateBank.funds t q.receipt +
+          Program.CreateBank.funds t q.progress =
+        Program.CreateBank.funds s q.payer + b.receipt.funds.toNat + b.progress.funds.toNat) :
+    Program.CohortCloseCreateRent.Balanced s t q rt b
+@Program.CohortCloseCreateRent.balanced : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes}
+  {rb gb : UInt8},
+  Program.CreateBank.funds s q.payer = b.payer.funds.toNat →
+    Program.CohortCloseCreateRule.Permit rt msg b rb gb →
+      Program.CohortCloseCreateRule.Written s t q rt b rb gb → Program.CohortCloseCreateRent.Balanced s t q rt b
+@Program.CohortCloseCreateRent.finalRent : ∀ {s t u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {rb gb : UInt8},
+  Program.CreateBank.funds s q.payer = b.payer.funds.toNat →
+    Program.CohortCloseCreateRule.Written s t q rt b rb gb →
+      Program.CreateBank.funds u q.payer = Program.CreateBank.funds t q.payer →
+        rt.rate = s.rent.lamportsPerByteYear.toNat →
+          have left := b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b;
+          Program.CreateBank.funds u q.payer = Program.CreateBank.funds s q.payer ∨
+              Program.CreateBank.funds u q.payer = 0 ∨
+                128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds u q.payer ↔
+            left = b.payer.funds.toNat ∨ left = 0 ∨ 128 * rt.rate ≤ left
+@Program.CohortCloseCreateRent.created : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.CohortCloseCreateRule.Slots} {b : Program.CohortCloseCreateRule.Roles} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseCreateRule.Bank s q rt msg b →
+    Program.CohortCloseCreateRule.Layout q →
+      Program.MarketReservesPay.Valid b.payer b.sys →
+        Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t →
+          Program.CohortCloseCreateRent.Balanced s t q rt b

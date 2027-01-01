@@ -1154,7 +1154,12 @@ private def reviewedModules7 : List Name :=
             `ReceiptMaterialParents,`ReceiptMaterialHistory,`ReceiptMaterialPrepare,
             `ReceiptMaterialBank,`ReceiptMaterialEffect,`ReceiptMaterialDecision,
             `ReceiptMaterialRightsLedger,`ReceiptMaterialRightsCash,`ReceiptMaterialRights,
-            `ReceiptMaterialSigned]
+            `ReceiptMaterialSigned,
+            `CohortCloseBoundTerms,`CohortCloseBoundSum,`CohortCloseBoundReceipt,
+            `CohortCloseBoundMember,`CohortCloseCreate,`CohortCloseCreateSeeds,
+            `CohortCloseCreateFind,`CohortCloseCreateFirst,`CohortCloseCreateRule,
+            `CohortCloseCreatePaid,`CohortCloseCreateHeader,`CohortCloseCreatePair,
+            `CohortCloseCreateRent]
 
 run_cmd do
   let env ← getEnv
@@ -6720,4 +6725,23 @@ run_cmd do
       ``Program.ReceiptMaterialRights.combine,``Program.ReceiptMaterialRights.conserved,
       ``Program.ReceiptMaterialSigned.applied,``Program.ReceiptMaterialSigned.complete,
       ``Program.ReceiptMaterialSigned.refused,``Program.ReceiptMaterialSigned.accepted] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CohortCloseBoundTerms.edge,``Program.CohortCloseBoundTerms.breached,
+      ``Program.CohortCloseBoundTerms.signedSum,``Program.CohortCloseBoundSum.single,
+      ``Program.CohortCloseBoundSum.caps,``Program.CohortCloseBoundSum.zeroOrGain,
+      ``Program.CohortCloseBoundSum.aggregate,``Program.CohortCloseBoundReceipt.notFlat,
+      ``Program.CohortCloseBoundReceipt.allBreached,``Program.CohortCloseBoundReceipt.totals,
+      ``Program.CohortCloseBoundReceipt.bounded,``Program.CohortCloseBoundMember.amounts,
+      ``Program.CohortCloseBoundMember.covered,``Program.CohortCloseCreateSeeds.firstStep,
+      ``Program.CohortCloseCreateSeeds.secondStep,``Program.CohortCloseCreateSeeds.receipt,
+      ``Program.CohortCloseCreateSeeds.progress,``Program.CohortCloseCreateFind.keep,
+      ``Program.CohortCloseCreateFind.returned,``Program.CohortCloseCreateFirst.found,
+      ``Program.CohortCloseCreateFirst.paid,``Program.CohortCloseCreateFirst.applied,
+      ``Program.CohortCloseCreateFirst.possible,``Program.CohortCloseCreatePaid.applied,
+      ``Program.CohortCloseCreatePaid.possible,``Program.CohortCloseCreateHeader.allocated,
+      ``Program.CohortCloseCreateHeader.written,``Program.CohortCloseCreatePair.bind,
+      ``Program.CohortCloseCreatePair.finish,``Program.CohortCloseCreatePair.accepted,
+      ``Program.CohortCloseCreatePair.possible,``Program.CohortCloseCreatePair.complete,
+      ``Program.CohortCloseCreateRent.minimum,``Program.CohortCloseCreateRent.balanced,
+      ``Program.CohortCloseCreateRent.finalRent,``Program.CohortCloseCreateRent.created] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
