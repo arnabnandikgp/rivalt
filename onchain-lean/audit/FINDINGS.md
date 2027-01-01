@@ -696,3 +696,13 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F104 · Entering recovery binary
 
 **Compiler limit, open.** The [27,120-byte image](default_recovery.sha256) at `bfc8ff5a` passed lowering, 147 optimization steps and ELF refinement with 3,348 instructions, 51 helpers, a 192-byte frame, 96 spills and no heap. The exact kernel run stopped at `renderCursorCertModule` because it could not establish that a buffer access stays off the stack cell. The compiler also found no data-length read-bounds certificate. The source receipt and signed comparisons remain separate evidence.
+
+## F105 · Receipt finalization and initial insurance backing
+
+**Initial-state premise.** Successful finalization does not establish unconditional insurance backing. In the synthetic [lowPhysical case](../../tests/rpc-contract/lean-receipt-final.ts), insurance records 99 atoms while its token account has zero. A refund of four atoms changes those balances to 103 and four, preserving the 99-atom shortfall. The clearing vault falls from 300 to 296. Both signed banks and both reference projections agree.
+
+[The gap theorem](../program/ReceiptFinalGap.lean) shows that a refund preserves the signed difference between physical and recorded insurance, including when that difference is negative. One missing atom remains one missing atom. The source receipt separately requires the clearing allocation to be covered. This example starts outside the insurance backing invariant. No valid history leading to the example has been established. No payout or eligibility rule changed.
+
+## F106 · Receipt finalization binary
+
+**Compiler limit, open.** The [32,896-byte image](receipt_final.sha256) at `bfc8ff5a` passed lowering, 132 optimization steps and ELF refinement with 4,070 instructions, 43 helpers, a 352-byte frame, 219 spills and no heap. The exact kernel attempt stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler found no data-length read-bounds certificate.
