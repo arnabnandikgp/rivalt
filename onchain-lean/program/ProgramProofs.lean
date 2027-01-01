@@ -314,3 +314,6 @@ import ReceiptFinalGap
 import ReceiptMaterialSigned
 import CohortCloseBoundMember
 import CohortCloseCreateRent
+import CohortCloseTrace
+import CohortCloseConsent
+import CohortCloseEventMovement

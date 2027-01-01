@@ -1159,7 +1159,15 @@ private def reviewedModules7 : List Name :=
             `CohortCloseBoundMember,`CohortCloseCreate,`CohortCloseCreateSeeds,
             `CohortCloseCreateFind,`CohortCloseCreateFirst,`CohortCloseCreateRule,
             `CohortCloseCreatePaid,`CohortCloseCreateHeader,`CohortCloseCreatePair,
-            `CohortCloseCreateRent]
+            `CohortCloseCreateRent,
+            `CohortCloseAccounts,`CohortCloseReceiver,`CohortCloseSource,
+            `CohortCloseTerms,`CohortCloseFunds,`CohortCloseEmit,
+            `CohortClose,`CohortCloseRule,`CohortClosePlan,
+            `CohortCloseLane,`CohortCloseSettlement,`CohortCloseDecision,
+            `CohortCloseTrace,`CohortCloseConsent,`CohortCloseEventInput,
+            `CohortCloseEventHistory,`CohortCloseEventChanges,`CohortCloseEventTakeover,
+            `CohortCloseEventDetail,`CohortCloseEventArrival,`CohortCloseEventMovementStart,
+            `CohortCloseEventLayout,`CohortCloseEventMovement]
 
 run_cmd do
   let env ← getEnv
@@ -6744,4 +6752,24 @@ run_cmd do
       ``Program.CohortCloseCreatePair.possible,``Program.CohortCloseCreatePair.complete,
       ``Program.CohortCloseCreateRent.minimum,``Program.CohortCloseCreateRent.balanced,
       ``Program.CohortCloseCreateRent.finalRent,``Program.CohortCloseCreateRent.created] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CohortCloseConsent.shape,``Program.CohortCloseConsent.parsed,
+      ``Program.CohortCloseConsent.guarded,``Program.CohortCloseConsent.independent,
+      ``Program.CohortCloseConsent.offeredIff,``Program.CohortCloseConsent.accepted,
+      ``Program.CohortCloseConsent.projected,``Program.CohortCloseEventInput.preserve,
+      ``Program.CohortCloseEventInput.incr,``Program.CohortCloseEventHistory.first,
+      ``Program.CohortCloseEventHistory.copied,``Program.CohortCloseEventChanges.totals,
+      ``Program.CohortCloseEventTakeover.parts,``Program.CohortCloseEventTakeover.copiedStart,
+      ``Program.CohortCloseEventTakeover.copiedFields,``Program.CohortCloseEventTakeover.savePair,
+      ``Program.CohortCloseEventTakeover.stableSave,``Program.CohortCloseEventTakeover.copiedChanges,
+      ``Program.CohortCloseEventTakeover.width,``Program.CohortCloseEventTakeover.logged,
+      ``Program.CohortCloseEventDetail.lengths,``Program.CohortCloseEventDetail.flag,
+      ``Program.CohortCloseEventDetail.later,``Program.CohortCloseEventDetail.zero,
+      ``Program.CohortCloseEventDetail.prior,``Program.CohortCloseEventArrival.splice,
+      ``Program.CohortCloseEventArrival.current,``Program.CohortCloseEventMovementStart.stable,
+      ``Program.CohortCloseEventMovementStart.start,``Program.CohortCloseEventMovementStart.records,
+      ``Program.CohortCloseEventLayout.prior,``Program.CohortCloseEventLayout.current,
+      ``Program.CohortCloseEventLayout.width,``Program.CohortCloseEventLayout.parts,
+      ``Program.CohortCloseEventMovement.sizeEq,``Program.CohortCloseEventMovement.logged,
+      ``Program.CohortCloseEventMovement.lengthsChecked] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

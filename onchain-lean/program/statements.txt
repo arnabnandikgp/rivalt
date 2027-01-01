@@ -163180,3 +163180,2060 @@ constructor:
       Program.MarketReservesPay.Valid b.payer b.sys →
         Program.CohortCloseCreateRule.issue q s = LeanSVM.SvmStep.ok () t →
           Program.CohortCloseCreateRent.Balanced s t q rt b
+def Program.CohortCloseAccounts.writer : UInt8 → Bool :=
+fun k =>
+  k == 0 || k == 3 || k == 6 || k == 7 || k == 9 || k == 10 || k == 11 || k == 16 || k == 17 || k == 18 || k == 20 ||
+    k == 21
+def Program.CohortCloseAccounts.readOnly : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc => do
+  let k ← LeanSVM.rawLoadU8 acc
+  LeanSVM.requireNonDup acc
+      (if Program.CohortCloseAccounts.writer k = true then 2040
+      else
+        if (k == 5 || k == 8) = true then LeanSVM.Err.uninitializedAccount
+        else if (k == 4 || k == 12) = true then LeanSVM.Err.illegalOwner else LeanSVM.Err.invalidAccountData)
+def Program.CohortCloseAccounts.distinct : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr →
+                            LeanSVM.Ptr →
+                              LeanSVM.Ptr →
+                                LeanSVM.Ptr →
+                                  LeanSVM.Ptr →
+                                    LeanSVM.Ptr →
+                                      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer d m i mint a v l x w pool j tok st risk layout ma ip ex c r g sys => do
+  LeanSVM.requireNonDup payer 2040
+  LeanSVM.requireSigner payer
+  LeanSVM.requireWritable payer 2000
+  Program.CohortCloseAccounts.readOnly d
+  Program.CohortCloseAccounts.readOnly m
+  LeanSVM.requireNonDup i 2040
+  let __do_lift ← LeanSVM.rawLoadU8 mint
+  LeanSVM.requireNonDup mint
+      (if Program.CohortCloseAccounts.writer __do_lift = true then 2040 else LeanSVM.Err.illegalOwner)
+  let __do_lift ← LeanSVM.rawLoadU8 a
+  LeanSVM.requireNonDup a
+      (if Program.CohortCloseAccounts.writer __do_lift = true then 2040 else LeanSVM.Err.invalidSeeds)
+  LeanSVM.requireNonDup v 2040
+  LeanSVM.requireNonDup l 2040
+  let __do_lift ← LeanSVM.rawLoadU8 x
+  LeanSVM.requireNonDup x
+      (if Program.CohortCloseAccounts.writer __do_lift = true then 2040 else LeanSVM.Err.invalidSeeds)
+  LeanSVM.requireNonDup w 2040
+  LeanSVM.requireNonDup pool 2040
+  LeanSVM.requireNonDup j 2040
+  let __do_lift ← LeanSVM.rawLoadU8 tok
+  LeanSVM.requireNonDup tok (if Program.CohortCloseAccounts.writer __do_lift = true then 2040 else 2007)
+  Program.CohortCloseAccounts.readOnly st
+  Program.CohortCloseAccounts.readOnly risk
+  Program.CohortCloseAccounts.readOnly layout
+  LeanSVM.requireNonDup ma 2040
+  LeanSVM.requireNonDup ip 2040
+  LeanSVM.requireNonDup ex 2040
+  Program.CohortCloseAccounts.readOnly c
+  LeanSVM.requireNonDup r 2040
+  LeanSVM.requireNonDup g 2040
+  let k ← LeanSVM.rawLoadU8 sys
+  LeanSVM.requireNonDup sys
+      (if Program.CohortCloseAccounts.writer k = true then 2040
+      else if (k == 12) = true then LeanSVM.Err.incorrectProgramId else 2007)
+  Program.PrefundFee.system sys
+def Program.CohortCloseAccounts.markets : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st risk layout pid => do
+  Program.MarketReserves.record st pid 51 14025441104291921152
+  Program.MarketReserves.record risk pid 243 984732861639786114
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr risk) 242
+  Program.Owner.check (decide (__do_lift ≤ 1))
+  Program.MarketReserves.record layout pid 64 15488116799811365627
+def Program.CohortCloseAccounts.receiver : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip ex c pid => do
+  Program.MarketReserves.record ma pid 162 3504297836228252056
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr ma) 150
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen ma
+  Program.Owner.check (decide (162 + __do_lift.toUInt64 * 96 ≤ __do_lift_1))
+  Program.MarketReserves.record ip pid 157 4491133857386965351
+  Program.MarketReserves.record ex pid 124 12118465183655315845
+  Program.MarketReserves.record c pid 127 1359555091626390989
+  LeanSVM.requireWritable ma 2000
+  LeanSVM.requireWritable ip 2000
+  LeanSVM.requireWritable ex 2000
+def Program.CohortCloseAccounts.state : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m st pid =>
+  have a := LeanSVM.AccountView.dataPtr st;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 111550525633389
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.AdlPermitAccounts.derive st pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr m) 2003
+  let status ← LeanSVM.loadU8 a 50
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7 && (status == 2 || status == 3)) 6007
+def Program.CohortCloseAccounts.snapshot : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m risk pid =>
+  have a := LeanSVM.AccountView.dataPtr risk;
+  do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7020675722778995058
+  LeanSVM.storeU8 buf 72 112
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (a + 9) 1
+  Program.AdlPermitAccounts.derive risk pid buf 4 (buf + 80)
+  LeanSVM.requireKeyEq (a + 11) (LeanSVM.AccountView.keyPtr d) 2003
+  LeanSVM.requireKeyEq (a + 43) (LeanSVM.AccountView.keyPtr m) 2003
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU32 a 75
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6004
+def Program.CohortCloseAccounts.margin : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d ma pid => do
+  Program.OrderStart.marginKey ma pid
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr d) 2003
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 79
+  let __do_lift_2 ← LeanSVM.loadU8 a 78
+  let __do_lift_3 ← LeanSVM.loadU8 a 82
+  let __do_lift_4 ← LeanSVM.loadU16 a 80
+  LeanSVM.SolanaM.require
+      (__do_lift == 7 && __do_lift_1 == 2 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0) 6006
+def Program.CohortCloseAccounts.isolated : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m ma ip pid =>
+  have a := LeanSVM.AccountView.dataPtr ip;
+  do
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU32 buf 80 7304041
+  Program.Owner.seed buf 0 (buf + 80) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ma) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (a + 42) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  Program.AdlPermitAccounts.derive ip pid buf 5 (buf + 88)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr ma) 2003
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 44
+  let __do_lift_2 ← LeanSVM.loadU32 a 53
+  let __do_lift_3 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == __do_lift_3) 6005
+def Program.CohortCloseAccounts.layout : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m l pid =>
+  have a := LeanSVM.AccountView.dataPtr l;
+  do
+  let buf ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 buf 48 8746391108410632562
+  LeanSVM.storeU32 buf 56 7632239
+  Program.Owner.seed buf 0 (buf + 48) 11
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.AdlPermitAccounts.derive l pid buf 3 (buf + 64)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr d) 2003
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU32 a 42
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6021
+def Program.CohortCloseAccounts.execution : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d ip r pid =>
+  have a := LeanSVM.AccountView.dataPtr r;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU32 buf 48 1667594341
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ip) 32
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.AdlPermitAccounts.derive r pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (a + 42) (LeanSVM.AccountView.keyPtr d) 2003
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr ip) 6023
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6023
+def Program.CohortCloseAccounts.capacity : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m ma ip c pid =>
+  have a := LeanSVM.AccountView.dataPtr c;
+  do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 8101822293734547810
+  LeanSVM.storeU64 buf 72 1885430623
+  Program.Owner.seed buf 0 (buf + 64) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ma) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (a + 9) 1
+  Program.AdlPermitAccounts.derive c pid buf 4 (buf + 80)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr ma) 6005
+  LeanSVM.requireKeyEq (a + 42) (LeanSVM.AccountView.keyPtr ip) 6005
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 118
+  let __do_lift_2 ← LeanSVM.loadU32 a 74
+  let __do_lift_3 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1 && __do_lift_2 == __do_lift_3) 6005
+def Program.CohortCloseAccounts.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr →
+                            LeanSVM.Ptr →
+                              LeanSVM.Ptr →
+                                LeanSVM.Ptr →
+                                  LeanSVM.Ptr →
+                                    LeanSVM.Ptr →
+                                      LeanSVM.Ptr →
+                                        LeanSVM.Ptr →
+                                          LeanSVM.Ptr →
+                                            LeanSVM.Ptr →
+                                              LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer d m i mint a v l x w pool j tok st risk ly ma ip ex c r g sys pid ix len => do
+  Program.CohortCloseAccounts.distinct payer d m i mint a v l x w pool j tok st risk ly ma ip ex c r g sys
+  Program.TopUpInsurance.records d m i pid
+  Program.TopUpInsurance.assets mint v w tok
+  Program.FlatDefaultAccounts.ledgers l pool j pid
+  Program.CohortCloseAccounts.markets st risk ly pid
+  Program.CohortCloseAccounts.receiver ma ip ex c pid
+  Program.TopUpInsurance.parents d m mint pid
+  Program.TopUpInsurance.reserve m i mint a v pid
+  Program.SweepFees.ledger d l pid
+  Program.SweepFees.vault d mint x w pid
+  Program.TopUpInsurance.accounts x mint a v w
+  Program.FlatDefaultAccounts.settlement d m pool pid
+  Program.FlatDefaultAccounts.journal d m i j pid
+  Program.CohortCloseCreate.pair payer d r g sys pid ix
+  Program.CohortCloseAccounts.state m st pid
+  Program.CohortCloseAccounts.snapshot d m risk pid
+  Program.CohortCloseAccounts.layout d m ly pid
+  Program.CohortCloseAccounts.margin d ma pid
+  Program.CohortCloseAccounts.isolated m ma ip pid
+  Program.CohortCloseAccounts.execution d ip ex pid
+  Program.CohortCloseAccounts.capacity m ma ip c pid
+  LeanSVM.SolanaM.require (decide (len ≥ 84)) LeanSVM.Err.invalidInstructionData
+def Program.CohortCloseReceiver.before : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r p layout =>
+  have old := ctx + 240;
+  do
+  let __do_lift ← LeanSVM.loadU64 p 45
+  let __do_lift_1 ← LeanSVM.loadU64 layout 46
+  Program.Tick.memberImage old p (p + 81) __do_lift __do_lift_1
+  let indexed ← LeanSVM.loadU8 old
+  let __do_lift ← LeanSVM.loadU8 r 81
+  LeanSVM.SolanaM.require (indexed == __do_lift) 6023
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+    if (indexed != 1) = true then pure ()
+    else do
+      let __do_lift ← LeanSVM.loadU8 r 82
+      let __do_lift_2 ← LeanSVM.loadU8 old 1
+      let __do_lift_3 ← LeanSVM.loadU64 r 83
+      let __do_lift_4 ← LeanSVM.loadU64 old 2
+      let __do_lift_5 ← LeanSVM.loadU8 r 91
+      let __do_lift_6 ← LeanSVM.loadU8 old 10
+      let __do_lift_7 ← LeanSVM.loadU64 r 92
+      let __do_lift_8 ← LeanSVM.loadU64 r 100
+      LeanSVM.SolanaM.require
+          (__do_lift == __do_lift_2 && __do_lift_3 == __do_lift_4 && __do_lift_5 == __do_lift_6 && __do_lift_7 == 1 &&
+            decide (__do_lift_8 > 0))
+          6023
+      let __do_lift ← LeanSVM.loadU64 r 100
+      LeanSVM.storeU64 old 19 __do_lift
+      let a ← Program.Tick.page ctx r old
+      LeanSVM.storeU64 ctx 416 a
+  if (indexed == 2) = true then do
+      let __do_lift ← Program.Wide.zero (r + 92)
+      let __r ← LeanSVM.SolanaM.require __do_lift 6023
+      __do_jp __r
+    else __do_jp ()
+def Program.CohortCloseReceiver.ready : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ip c old next => do
+  let maximum ← LeanSVM.loadU64 c 78
+  let reserved ← LeanSVM.loadU64 c 86
+  LeanSVM.SolanaM.require
+      (decide (maximum > 0) && decide (maximum ≤ 100000000) && decide (reserved ≤ maximum) &&
+        decide (Program.PlacementPortfolio.size next ≤ maximum - reserved))
+      6011
+  Program.CancelKeeperRow.position (ip + 53) (Program.PlacementPortfolio.size old) (decide (old ≥ 9223372036854775808))
+  let n ← LeanSVM.loadU64 ip 45
+  let rem ← LeanSVM.loadU64 ip 149
+  LeanSVM.SolanaM.require
+      (decide (rem < 1000000000000) && (decide (n < Program.Cash.cap) || n == Program.Cash.cap && rem == 0)) 6011
+def Program.CohortCloseReceiver.funded : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ip c risk next => do
+  let buf ← LeanSVM.stackAlloc 32
+  let old ← LeanSVM.loadU64 ip 57
+  let price ← LeanSVM.loadU64 risk 135
+  let __do_lift ← LeanSVM.loadU16 risk 177
+  Program.PlacementTotals.weighted buf (Program.PlacementPortfolio.size next) price __do_lift.toUInt64
+  let margin ← Program.Collect.ceiling buf 10000000000
+  let cash ← LeanSVM.loadU64 ip 45
+  let reserved ← LeanSVM.loadU64 ip 137
+  let stress ← LeanSVM.loadU64 c 94
+  LeanSVM.SolanaM.require
+      (decide (reserved ≤ cash) && decide (stress ≤ cash - reserved) && decide (margin ≤ cash - reserved - stress)) 6011
+  Program.PlacementTotals.claim buf (ip + 53) risk (Program.PlacementPortfolio.size old) price
+      (decide (old ≥ 9223372036854775808))
+  let claim ← Program.ReceiptFinalWords.Pair.load buf 0
+  let __do_lift ← LeanSVM.loadU64 ip 149
+  have remaining : Program.ReceiptFinalWords.Pair :=
+    (Program.ReceiptFinalWords.Pair.units (cash - reserved - stress - margin)).add
+      (Program.ReceiptFinalWords.Pair.small __do_lift)
+  if claim.negative = true then LeanSVM.SolanaM.require (!remaining.lt claim.neg) 6011 else pure ()
+def Program.CohortCloseReceiver.take : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ip r risk c draft => do
+  let prior ← LeanSVM.loadU64 ip 57
+  let delta ← LeanSVM.loadU64 r 226
+  have next : UInt64 := prior + delta
+  Program.CohortCloseReceiver.ready ip c prior next
+  let __do_lift ← LeanSVM.loadU64 risk 135
+  Program.PlacementDraft.build draft (ip + 53) risk prior (Program.PlacementPortfolio.size delta) __do_lift
+      (decide (delta < 9223372036854775808))
+  Program.CancelKeeperRow.position (draft + 4) (Program.PlacementPortfolio.size next)
+      (decide (next ≥ 9223372036854775808))
+  Program.CohortCloseReceiver.funded ip c risk next
+def Program.CohortCloseReceiver.edit : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ip ex ly draft => do
+  let __do_lift ← LeanSVM.loadU8 ex 74
+  let __do_lift_1 ← LeanSVM.loadU32 ex 75
+  let __do_lift_2 ← LeanSVM.loadU32 ly 42
+  let __do_lift_3 ← LeanSVM.loadU16 ex 79
+  let __do_lift_4 ← LeanSVM.loadU16 ly 54
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == __do_lift_2 && decide (__do_lift_3 < __do_lift_4)) 6023
+  Program.CohortCloseReceiver.before ctx ex ip ly
+  LeanSVM.memcpy (ip + 57) (draft + 8) 72
+  LeanSVM.memcpy (ctx + 160) (draft + 32) 48
+  let __do_lift ← LeanSVM.loadU64 ip 45
+  Program.Tick.after ctx ex ip ly __do_lift
+  let __do_lift ← LeanSVM.loadU64 ctx 24
+  let __do_lift_5 ← LeanSVM.loadU64 ctx 32
+  LeanSVM.SolanaM.require (Program.PlacementExtras.complete __do_lift __do_lift_5) 6028
+def Program.CohortCloseReceiver.depart : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx => do
+  let __do_lift ← LeanSVM.loadU8 ctx 240
+  if (__do_lift == 1) = true then do
+      let __do_lift ← LeanSVM.loadU64 ctx 416
+      let a ← LeanSVM.inputAddr __do_lift 4393
+      Program.Tick.depart a (ctx + 240)
+    else pure ()
+def Program.CohortCloseReceiver.install : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun a member cap stay => do
+  let cell ← Program.Tick.cellAt a member
+  let count ← LeanSVM.loadU32 cell
+  LeanSVM.SolanaM.require (decide (count < 4294967295)) 6011
+  have __do_jp : Unit → LeanSVM.SolanaM LeanSVM.Ptr := fun __r => do
+    let current ← LeanSVM.loadU64 cell 4
+    let __do_lift ← LeanSVM.loadU8 member 10
+    have off : UInt64 := __do_lift.toUInt64
+    LeanSVM.SolanaM.require (decide (off < 64)) 6021
+    have atWhole : LeanSVM.Ptr := a + 3881 + 8 * off
+    let __do_lift ← LeanSVM.loadU64 atWhole
+    let __do_lift_1 ← LeanSVM.loadU64 member 75
+    have whole : UInt64 := __do_lift + __do_lift_1
+    LeanSVM.storeU32 cell 0 (count + 1)
+    LeanSVM.storeU64 atWhole 0 whole
+    let __do_lift ← LeanSVM.loadU64 a 33
+    LeanSVM.storeU64 a 33 (__do_lift ||| 1 <<< off)
+    Program.Wide.add (cell + 12) (cell + 12) (member + 27)
+    Program.Wide.add (cell + 28) (cell + 28) (member + 43)
+    Program.Wide.add (cell + 44) (cell + 44) (member + 59)
+    Program.Tick.consistent cell member
+    Program.Tick.backed cell whole
+    let __do_lift ← Program.Tick.envelope cell
+    LeanSVM.SolanaM.require (decide (__do_lift ≤ cap)) 6024
+    pure current
+  if (count == 0 && !stay) = true then do
+      let __r ← Program.Owner.bump cell 4
+      __do_jp __r
+    else __do_jp ()
+def Program.CohortCloseReceiver.arrive : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ly ex => do
+  let __do_lift ← LeanSVM.loadU8 ctx 328
+  if (__do_lift == 1) = true then do
+      let __do_lift ← LeanSVM.loadU8 ctx 240
+      let __do_lift_1 ← LeanSVM.loadU64 ctx 416
+      let __do_lift_2 ← LeanSVM.loadU64 ctx 424
+      let __do_lift_3 ← LeanSVM.loadU8 ctx 250
+      let __do_lift_4 ← LeanSVM.loadU8 ctx 338
+      have stay : Bool := __do_lift == 1 && __do_lift_1 == __do_lift_2 && __do_lift_3 == __do_lift_4
+      let __do_lift ← LeanSVM.loadU64 ctx 424
+      let b ← LeanSVM.inputAddr __do_lift 4393
+      let __do_lift ← LeanSVM.loadU64 ly 56
+      let gen ← Program.CohortCloseReceiver.install b (ctx + 328) __do_lift stay
+      LeanSVM.storeU64 ex 100 gen
+    else pure ()
+def Program.CohortCloseReceiver.migrate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ly ex => do
+  Program.CohortCloseReceiver.depart ctx
+  LeanSVM.memcpy (ex + 81) (ctx + 328) 27
+  Program.CohortCloseReceiver.arrive ctx ly ex
+def Program.CohortCloseReceiver.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip ex prior => do
+  let next ← LeanSVM.loadU64 ip 57
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    Program.Owner.bump ma 101
+    Program.Owner.bump ex 108
+    Program.Owner.bump ex 116
+  if (prior != 0 && (next == 0 || Program.PlacementDraft.short prior != Program.PlacementDraft.short next)) = true then
+      do
+      let __r ← Program.Owner.bump ip 129
+      __do_jp __r
+    else __do_jp ()
+def Program.CohortCloseSource.unique : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a => do
+  let k ← LeanSVM.rawLoadU8 a
+  LeanSVM.requireNonDup a (if Program.CohortCloseAccounts.writer k = true then 2040 else if k ≥ 23 then 6008 else 6022)
+def Program.CohortCloseSource.aliases : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun first n => do
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  LeanSVM.SolanaM.require (decide (n > 0)) 6022
+  Program.CohortCloseSource.unique first
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => LeanSVM.SolanaM.require (decide (n ≤ 3)) 6028
+  if n > 1 then do
+      let second ← LeanSVM.AccountView.nextCursor first
+      Program.CohortCloseSource.unique second
+      if n > 2 then do
+          let __do_lift ← LeanSVM.AccountView.nextCursor second
+          let __r ← Program.CohortCloseSource.unique __do_lift
+          __do_jp __r
+        else __do_jp ()
+    else __do_jp ()
+def Program.CohortCloseSource.selected : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk ly ex ix => do
+  let __do_lift ← LeanSVM.loadU8 risk 213
+  let __do_lift_1 ← LeanSVM.loadU64 risk 214
+  let __do_lift_2 ← LeanSVM.loadU64 ix 68
+  LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == __do_lift_2) 6020
+  let __do_lift ← LeanSVM.loadU64 ex 108
+  let __do_lift_3 ← LeanSVM.loadU64 ix 76
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_3) 6023
+  let __do_lift ← LeanSVM.loadU64 ix 52
+  let __do_lift_4 ← LeanSVM.loadU8 ix 51
+  let __do_lift_5 ← LeanSVM.loadU8 ix 42
+  let __do_lift_6 ← LeanSVM.loadU16 ix 40
+  let __do_lift_7 ← LeanSVM.loadU16 ly 54
+  LeanSVM.SolanaM.require
+      (__do_lift == 1 && decide (__do_lift_4 < 64) && decide (__do_lift_5 ≤ 1) && decide (__do_lift_6 < __do_lift_7))
+      6021
+def Program.CohortCloseSource.live : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun st risk c => do
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let slot ← LeanSVM.loadU64 clock
+  let now ← LeanSVM.loadU64 clock 32
+  let last ← LeanSVM.loadU64 c 110
+  LeanSVM.SolanaM.require (decide (now < 9223372036854775808) && (last == 0 || Program.Fund.signedLess now last)) 6038
+  Program.TradeSnapshot.verify st risk slot now
+  pure slot
+def Program.CohortCloseSource.lookup : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun pid first n m ix => do
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU32 buf 80 1801677172
+  Program.Owner.seed buf 0 (buf + 80) 4
+  Program.Owner.seed buf 16 (m + 42) 4
+  Program.Owner.seed buf 32 (ix + 42) 1
+  Program.Owner.seed buf 48 (ix + 40) 2
+  Program.Owner.seed buf 64 (ix + 43) 8
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 5 pid (buf + 88) (buf + 120)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 88) (ix + 8) 6021
+  let left ← Program.Collect.seek first (ix + 8) n
+  LeanSVM.SolanaM.require (decide (left > 0) && decide (left ≤ n)) 6022
+  let __do_lift ← LeanSVM.Input.skipAccounts first (n - left)
+  let acc ← LeanSVM.inputAddr __do_lift 88
+  LeanSVM.requireWritable acc 6028
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid 6022
+  let __do_lift ← LeanSVM.AccountView.isExecutable acc
+  LeanSVM.SolanaM.require (!__do_lift) 6022
+  let __do_lift ← LeanSVM.AccountView.dataLen acc
+  LeanSVM.SolanaM.require (__do_lift == 4393) 6021
+  have p : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let __do_lift ← LeanSVM.loadU64 p
+  let __do_lift_1 ← LeanSVM.loadU8 p 8
+  let __do_lift_2 ← LeanSVM.loadU8 p 9
+  let __do_lift_3 ← LeanSVM.loadU8 buf 120
+  let __do_lift_4 ← LeanSVM.loadU32 p 10
+  let __do_lift_5 ← LeanSVM.loadU32 m 42
+  let __do_lift_6 ← LeanSVM.loadU8 p 14
+  let __do_lift_7 ← LeanSVM.loadU8 ix 42
+  let __do_lift_8 ← LeanSVM.loadU16 p 15
+  let __do_lift_9 ← LeanSVM.loadU16 ix 40
+  let __do_lift_10 ← LeanSVM.loadU64 p 17
+  let __do_lift_11 ← LeanSVM.loadU64 ix 43
+  let __do_lift_12 ← LeanSVM.loadU64 p 25
+  LeanSVM.SolanaM.require
+      (__do_lift == 9457776712957014510 && __do_lift_1 == 7 && __do_lift_2 == __do_lift_3 &&
+                __do_lift_4 == __do_lift_5 &&
+              __do_lift_6 == __do_lift_7 &&
+            __do_lift_8 == __do_lift_9 &&
+          __do_lift_10 == __do_lift_11 &&
+        __do_lift_12 == 1)
+      6021
+  pure (n - left)
+def Program.CohortCloseSource.frozen : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p ix ex => do
+  let __do_lift ← LeanSVM.loadU8 ix 51
+  have i : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (i < 64)) 6021
+  have cell : LeanSVM.Ptr := p + 41 + i * 60
+  let __do_lift ← LeanSVM.loadU64 p 33
+  have bit : UInt64 := __do_lift &&& 1 <<< i
+  let count ← LeanSVM.loadU32 cell
+  LeanSVM.SolanaM.require ((bit == 0) == (count == 0)) 6021
+  let __do_lift ← LeanSVM.loadU64 cell 4
+  let __do_lift_1 ← LeanSVM.loadU64 ix 60
+  LeanSVM.SolanaM.require (count != 0 && __do_lift == __do_lift_1) 6023
+  let __do_lift ← LeanSVM.loadU8 ex 81
+  let __do_lift_2 ← LeanSVM.loadU16 ex 79
+  let __do_lift_3 ← LeanSVM.loadU16 ix 40
+  let __do_lift_4 ← LeanSVM.loadU8 ex 82
+  let __do_lift_5 ← LeanSVM.loadU8 ix 42
+  let __do_lift_6 ← LeanSVM.loadU64 ex 83
+  let __do_lift_7 ← LeanSVM.loadU64 ix 43
+  let __do_lift_8 ← LeanSVM.loadU8 ex 91
+  let __do_lift_9 ← LeanSVM.loadU8 ix 51
+  let __do_lift_10 ← LeanSVM.loadU64 ex 92
+  let __do_lift_11 ← LeanSVM.loadU64 ex 100
+  let __do_lift_12 ← LeanSVM.loadU64 ix 60
+  LeanSVM.SolanaM.require
+      (!(__do_lift == 1 && __do_lift_2 == __do_lift_3 && __do_lift_4 == __do_lift_5 && __do_lift_6 == __do_lift_7 &&
+              __do_lift_8 == __do_lift_9 &&
+            __do_lift_10 == 1 &&
+          __do_lift_11 == __do_lift_12))
+      6008
+def Program.CohortCloseSource.history : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m ip r g ix => do
+  LeanSVM.memcpy (LeanSVM.AccountView.dataPtr r + 10) (LeanSVM.AccountView.keyPtr d) 32
+  LeanSVM.memcpy (LeanSVM.AccountView.dataPtr r + 42) (LeanSVM.AccountView.dataPtr m + 42) 4
+  LeanSVM.memcpy (LeanSVM.AccountView.dataPtr r + 46) (ix + 8) 60
+  LeanSVM.memcpy (LeanSVM.AccountView.dataPtr r + 106) (LeanSVM.AccountView.keyPtr ip) 32
+  LeanSVM.memcpy (LeanSVM.AccountView.dataPtr g + 10) (LeanSVM.AccountView.keyPtr r) 32
+def Program.CohortCloseSource.capture : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r p ly risk slot => do
+  let __do_lift ← LeanSVM.loadU8 r 89
+  have i : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (i < 64)) 6021
+  let __do_lift ← LeanSVM.loadU64 ly 46
+  Program.Wide.product (r + 138) __do_lift 1000000
+  let __do_lift ← LeanSVM.loadU64 risk 135
+  Program.Wide.product (r + 154) __do_lift 1000000
+  LeanSVM.memcpy (r + 170) (risk + 181) 16
+  LeanSVM.memcpy (r + 186) (risk + 177) 4
+  LeanSVM.memcpy (r + 190) (risk + 197) 8
+  LeanSVM.memcpy (r + 198) (risk + 214) 8
+  LeanSVM.storeU64 r 206 slot
+  LeanSVM.memcpy (r + 214) (p + 41 + i * 60) 60
+  let __do_lift ← LeanSVM.loadU64 p (3881 + 8 * i)
+  LeanSVM.storeU64 r 274 __do_lift
+def Program.CohortCloseSource.retire : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p r => do
+  let __do_lift ← LeanSVM.loadU8 r 89
+  have i : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (i < 64)) 6021
+  have cell : LeanSVM.Ptr := p + 41 + i * 60
+  let generation ← LeanSVM.loadU64 cell 4
+  LeanSVM.SolanaM.require (generation != 18446744073709551615) 6010
+  let __do_lift ← LeanSVM.loadU64 p 33
+  LeanSVM.storeU64 p 33 (__do_lift &&& 18446744073709551615 - 1 <<< i)
+  LeanSVM.storeU32 cell 0 0
+  LeanSVM.storeU64 cell 4 (generation + 1)
+  Program.Wide.set (cell + 12) 0 0
+  Program.Wide.set (cell + 28) 0 0
+  Program.Wide.set (cell + 44) 0 0
+  LeanSVM.storeU64 p (3881 + 8 * i) 0
+def Program.CohortCloseTerms.limits : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r => do
+  let width ← Program.ReceiptFinalWords.Pair.load r 138
+  let q ← Program.ReceiptFinalWords.Pair.load r 226
+  have n : Program.ReceiptFinalWords.Pair := q.abs
+  let __do_lift ← LeanSVM.loadU8 r 80
+  LeanSVM.SolanaM.require (q.negative == (__do_lift == 1)) 6039
+  let __do_lift ← LeanSVM.loadU64 r 218
+  let __do_lift_1 ← LeanSVM.loadU32 r 214
+  LeanSVM.SolanaM.require
+      (!width.zero && !Program.ReceiptFinalWords.Pair.priceCap.lt width && __do_lift != 0 && n.hi == 0 &&
+          decide (n.lo ≤ 100000000) &&
+        decide (__do_lift_1.toUInt64 ≤ n.lo))
+      6011
+def Program.CohortCloseTerms.quote : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r => do
+  let lower ← Program.ReceiptFinalInterval.lower r
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 138
+  have upper : Program.ReceiptFinalWords.Pair := lower.add __do_lift
+  let q ← Program.ReceiptFinalWords.Pair.load r 226
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 154
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 170
+  have y : Program.ReceiptFinalWords.Pair := __do_lift.sub __do_lift_1
+  have worst : Program.ReceiptFinalWords.Pair :=
+    Program.ReceiptFinalWords.Pair.select q.negative (upper.sub y) (y.sub lower)
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 154
+  let __do_lift_2 ← LeanSVM.loadU16 r 188
+  have margin : Program.ReceiptFinalWords.Pair := __do_lift.times __do_lift_2.toUInt64
+  LeanSVM.SolanaM.require (!margin.slt (worst.times 10000)) 6039
+  have a : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalInterval.byQty lower q
+  have b : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalInterval.byQty upper q
+  let w ← Program.ReceiptFinalWords.Pair.load r 242
+  LeanSVM.SolanaM.require (if q.negative = true then b.slt w && !a.slt w else !w.slt a && w.slt b) 6011
+  have mark : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalInterval.byQty y q
+  have equity : Program.ReceiptFinalWords.Pair := mark.sub w
+  have lo : Program.ReceiptFinalWords.Pair := mark.sub (Program.ReceiptFinalWords.Pair.select q.negative a b)
+  have hi : Program.ReceiptFinalWords.Pair := mark.sub (Program.ReceiptFinalWords.Pair.select q.negative b a)
+  have low : Bool := !lo.negative
+  have high : Bool := hi.negative || hi.zero
+  have mixed : Program.ReceiptFinalWords.Pair := equity.sub lo
+  have c : Program.ReceiptFinalWords.Pair :=
+    Program.ReceiptFinalWords.Pair.select low equity
+      (Program.ReceiptFinalWords.Pair.select high (Program.ReceiptFinalWords.Pair.small 0)
+        (Program.ReceiptFinalWords.Pair.select (hi.lt mixed) hi mixed))
+  have d : Program.ReceiptFinalWords.Pair :=
+    Program.ReceiptFinalWords.Pair.select low (Program.ReceiptFinalWords.Pair.small 0)
+      (Program.ReceiptFinalWords.Pair.select high equity.neg lo.neg)
+  LeanSVM.SolanaM.require (c.limited && d.limited) 6011
+  c.store r 306
+  equity.store r 338
+  d.store r 354
+  have draw : LeanSVM.Ptr := d.ceiling
+  LeanSVM.storeU64 r 298 draw
+  have held : Program.ReceiptFinalWords.Pair :=
+    Program.ReceiptFinalWords.Pair.select (low || high) ((Program.ReceiptFinalWords.Pair.units draw).sub d)
+      (Program.ReceiptFinalWords.Pair.units draw)
+  held.store r 322
+def Program.CohortCloseTerms.total : LeanSVM.Ptr → LeanSVM.SolanaM Program.ReceiptFinalWords.Pair :=
+fun r => do
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 258
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 282
+  let __do_lift_2 ← LeanSVM.loadU64 r 298
+  pure ((__do_lift.add __do_lift_1).add (Program.ReceiptFinalWords.Pair.units __do_lift_2))
+def Program.CohortCloseTerms.held : LeanSVM.Ptr → LeanSVM.SolanaM Program.ReceiptFinalWords.Pair :=
+fun r => do
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 306
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 322
+  pure (__do_lift.add __do_lift_1)
+def Program.CohortCloseTerms.reserve : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r i pool => do
+  LeanSVM.memcpy (r + 282) (pool + 48) 16
+  let n ← LeanSVM.loadU64 r 298
+  let funded ← LeanSVM.loadU64 i 76
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 258
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 282
+  LeanSVM.SolanaM.require (__do_lift.limited && __do_lift_1.limited && decide (funded ≤ Program.Cash.cap)) 6011
+  LeanSVM.SolanaM.require (decide (n ≤ funded)) 6037
+  let all ← Program.CohortCloseTerms.total r
+  let __do_lift ← Program.CohortCloseTerms.held r
+  LeanSVM.SolanaM.require (!all.lt __do_lift) 6035
+  LeanSVM.SolanaM.require all.limited 6011
+def Program.CohortCloseTerms.commit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r g i pool => do
+  let __do_lift ← LeanSVM.loadU64 r 266
+  LeanSVM.SolanaM.require (decide (__do_lift < 9223372036854775808)) 6010
+  let __do_lift ← LeanSVM.loadU64 pool 56
+  LeanSVM.SolanaM.require (decide (__do_lift < 9223372036854775808)) 6013
+  Program.CohortCloseTerms.limits r
+  Program.CohortCloseTerms.quote r
+  Program.CohortCloseTerms.reserve r i pool
+  LeanSVM.memcpy (g + 42) (r + 214) 4
+  LeanSVM.memcpy (g + 46) (r + 338) 16
+  LeanSVM.storeU64 g 95 1
+  Program.ReceiptFinalInterval.active r g
+def Program.CohortCloseFunds.draw : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m i mint a v w j tok risk pool n => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr j) 140
+  LeanSVM.SolanaM.require (decide (__do_lift < 9223372036854775808)) 6013
+  let charged ←
+    Program.FlatDefaultPlan.budget risk (LeanSVM.AccountView.dataPtr i) (LeanSVM.AccountView.dataPtr v)
+        (LeanSVM.AccountView.dataPtr j) n
+  Program.FlatDefaultPlan.capacity pool (LeanSVM.AccountView.dataPtr j) (LeanSVM.AccountView.dataPtr w) n
+  let source ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr v) 64
+  let custody ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr w) 64
+  Program.FlatDefault.pay m i mint a v w tok n
+  Program.FlatDefault.balances v w (source - n) (custody + n)
+  Program.FlatDefault.room (LeanSVM.AccountView.dataPtr i) (LeanSVM.AccountView.dataPtr j) n 0 0 0
+  let __do_lift ← LeanSVM.loadU64 risk 197
+  let __do_lift_1 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr j) 132
+  Program.FlatDefault.charge (LeanSVM.AccountView.dataPtr j) __do_lift charged __do_lift_1
+  Program.FlatDefault.totals (LeanSVM.AccountView.dataPtr j) n 0 0 0
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr i) 76
+  LeanSVM.storeU64 (LeanSVM.AccountView.dataPtr i) 76 (__do_lift - n)
+  Program.FlatDefault.step (LeanSVM.AccountView.dataPtr i) 84
+def Program.CohortCloseFunds.prepared : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun r l w => do
+  let allocated ← Program.SweepFees.total l
+  let __do_lift ← LeanSVM.loadU64 w 64
+  LeanSVM.SolanaM.require (decide (allocated ≤ __do_lift)) 6013
+  let active ← LeanSVM.loadU64 r 274
+  Program.Tick.backed (r + 214) active
+  let __do_lift ← LeanSVM.loadU64 l 44
+  LeanSVM.SolanaM.require (decide (active ≤ __do_lift)) 6013
+  pure allocated
+def Program.CohortCloseFunds.post : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r l w pool allocated => do
+  let active ← LeanSVM.loadU64 r 274
+  let n ← LeanSVM.loadU64 r 298
+  let __do_lift ← LeanSVM.loadU64 w 64
+  LeanSVM.SolanaM.require (decide (allocated + n ≤ Program.Cash.cap) && decide (allocated + n ≤ __do_lift)) 6013
+  let __do_lift ← LeanSVM.loadU64 l 44
+  LeanSVM.storeU64 l 44 (__do_lift - active)
+  let __do_lift ← LeanSVM.loadU64 l 60
+  LeanSVM.storeU64 l 60 (__do_lift + active + n)
+  Program.Owner.bump l 68
+  let __do_lift ← Program.CohortCloseTerms.total r
+  let __do_lift_1 ← Program.CohortCloseTerms.held r
+  have available : Program.ReceiptFinalWords.Pair := __do_lift.sub __do_lift_1
+  available.store pool 48
+  Program.Owner.bump pool 80
+def Program.CohortCloseFunds.settle : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m i mint a v l w j tok risk pool page r => do
+  let allocated ← Program.CohortCloseFunds.prepared r l (LeanSVM.AccountView.dataPtr w)
+  let n ← LeanSVM.loadU64 r 298
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    Program.CohortCloseSource.retire page r
+    Program.CohortCloseFunds.post r l (LeanSVM.AccountView.dataPtr w) pool allocated
+  if (n != 0) = true then do
+      let __r ← Program.CohortCloseFunds.draw m i mint a v w j tok risk pool n
+      __do_jp __r
+    else __do_jp ()
+def Program.CohortCloseEmit.takeover : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun receipt pool => do
+  let buf ← LeanSVM.stackAlloc 392
+  have e : LeanSVM.Ptr := buf + 16
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr receipt
+  Program.Owner.seed buf 0 e 373
+  LeanSVM.storeU64 e 0 5381882344246370262
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.keyPtr receipt) 32
+  LeanSVM.memcpy (e + 77) (r + 46) 60
+  let __do_lift ← LeanSVM.loadU64 r 218
+  LeanSVM.storeU64 e 137 (__do_lift + 1)
+  LeanSVM.memcpy (e + 145) (r + 106) 32
+  LeanSVM.memcpy (e + 177) (r + 226) 16
+  LeanSVM.memcpy (e + 193) (r + 214) 4
+  LeanSVM.memcpy (e + 197) (r + 258) 24
+  LeanSVM.memcpy (e + 221) (r + 154) 32
+  LeanSVM.memcpy (e + 253) (r + 338) 16
+  LeanSVM.memcpy (e + 269) (r + 306) 32
+  LeanSVM.memcpy (e + 301) (r + 298) 8
+  LeanSVM.memcpy (e + 309) (pool + 48) 16
+  let cash ← Program.ReceiptFinalWords.Pair.load r 258
+  let __do_lift ← LeanSVM.loadU64 r 298
+  have gross : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalWords.Pair.units __do_lift
+  cash.store e 325
+  (cash.add gross).store e 341
+  gross.store e 357
+  LeanSVM.sysLogData buf 1
+def Program.CohortCloseEmit.detail : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst src => do
+  let __do_lift ← LeanSVM.loadU8 src
+  if (__do_lift == 1) = true then LeanSVM.memcpy dst src 75 else LeanSVM.storeU8 dst 0 0
+def Program.CohortCloseEmit.arrival : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst src ex => do
+  let __do_lift ← LeanSVM.loadU8 src
+  if (__do_lift == 1) = true then do
+      LeanSVM.memcpy dst src 19
+      let __do_lift ← LeanSVM.loadU64 ex 100
+      LeanSVM.storeU64 dst 19 __do_lift
+      LeanSVM.memcpy (dst + 27) (src + 27) 48
+    else LeanSVM.storeU8 dst 0 0
+def Program.CohortCloseEmit.movement : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ex => do
+  let buf ← LeanSVM.stackAlloc 256
+  have e : LeanSVM.Ptr := buf + 16
+  have old : LeanSVM.Ptr := ctx + 240
+  have dest : LeanSVM.Ptr := ctx + 328
+  let __do_lift ← LeanSVM.loadU8 old
+  have a : LeanSVM.Ptr := if (__do_lift == 1) = true then 75 else 1
+  let __do_lift ← LeanSVM.loadU8 dest
+  have b : LeanSVM.Ptr := if (__do_lift == 1) = true then 75 else 1
+  Program.Owner.seed buf 0 e (87 + a + b)
+  LeanSVM.storeU64 e 0 7618539455007629346
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (ex + 42) 32
+  LeanSVM.memcpy (e + 41) (ex + 75) 6
+  LeanSVM.memcpy (e + 47) (ex + 10) 32
+  let __do_lift ← LeanSVM.loadU64 ex 108
+  LeanSVM.storeU64 e 79 (__do_lift + 1)
+  Program.CohortCloseEmit.detail (e + 87) old
+  Program.CohortCloseEmit.arrival (e + 87 + a) dest ex
+  LeanSVM.sysLogData buf 1
+def Program.CohortClose.setup : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx pid first n index => do
+  LeanSVM.storeU64 ctx 0 pid
+  LeanSVM.storeU64 ctx 24 n
+  LeanSVM.storeU64 ctx 32 (1 <<< index)
+  LeanSVM.storeU64 ctx 152 first
+  LeanSVM.storeU64 ctx 416 0
+  LeanSVM.storeU64 ctx 424 0
+def Program.CohortClose.resolve : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr →
+                            LeanSVM.Ptr →
+                              LeanSVM.Ptr →
+                                LeanSVM.Ptr →
+                                  LeanSVM.Ptr →
+                                    LeanSVM.Ptr →
+                                      LeanSVM.Ptr →
+                                        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m i mint a v l w pool j tok st risk ly ma ip ex c r g first pid ix n => do
+  Program.CohortCloseSource.aliases first n
+  Program.CohortCloseSource.selected (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr ly)
+      (LeanSVM.AccountView.dataPtr ex) ix
+  let slot ←
+    Program.CohortCloseSource.live (LeanSVM.AccountView.dataPtr st) (LeanSVM.AccountView.dataPtr risk)
+        (LeanSVM.AccountView.dataPtr c)
+  let index ← Program.CohortCloseSource.lookup pid first n (LeanSVM.AccountView.dataPtr m) ix
+  let __do_lift ← LeanSVM.Input.skipAccounts first index
+  let page ← LeanSVM.inputAddr (LeanSVM.AccountView.dataPtr __do_lift) 4393
+  Program.CohortCloseSource.frozen page ix (LeanSVM.AccountView.dataPtr ex)
+  Program.CohortCloseSource.history d m ip r g ix
+  Program.CohortCloseSource.capture (LeanSVM.AccountView.dataPtr r) page (LeanSVM.AccountView.dataPtr ly)
+      (LeanSVM.AccountView.dataPtr risk) slot
+  Program.CohortCloseTerms.commit (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.dataPtr g)
+      (LeanSVM.AccountView.dataPtr i) (LeanSVM.AccountView.dataPtr pool)
+  let prior ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr ip) 57
+  let ctx ← LeanSVM.stackAlloc 432
+  Program.CohortClose.setup ctx pid first n index
+  let draft ← LeanSVM.stackAlloc 96
+  Program.CohortCloseReceiver.take (LeanSVM.AccountView.dataPtr ip) (LeanSVM.AccountView.dataPtr r)
+      (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr c) draft
+  Program.CohortCloseReceiver.edit ctx (LeanSVM.AccountView.dataPtr ip) (LeanSVM.AccountView.dataPtr ex)
+      (LeanSVM.AccountView.dataPtr ly) draft
+  Program.CohortCloseFunds.settle m i mint a v (LeanSVM.AccountView.dataPtr l) w j tok
+      (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr pool) page (LeanSVM.AccountView.dataPtr r)
+  Program.CohortCloseEmit.takeover r (LeanSVM.AccountView.dataPtr pool)
+  Program.CohortCloseReceiver.migrate ctx (LeanSVM.AccountView.dataPtr ly) (LeanSVM.AccountView.dataPtr ex)
+  Program.CohortCloseEmit.movement ctx (LeanSVM.AccountView.dataPtr ex)
+  Program.CohortCloseReceiver.finish (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr ip)
+      (LeanSVM.AccountView.dataPtr ex) prior
+def Program.CohortClose.parse : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid ix len n =>
+  have payer := LeanSVM.Input.firstAccount input;
+  do
+  let d ← payer.nextCursor
+  let m ← LeanSVM.AccountView.nextCursor d
+  let i ← LeanSVM.AccountView.nextCursor m
+  let mint ← LeanSVM.AccountView.nextCursor i
+  let a ← LeanSVM.AccountView.nextCursor mint
+  let v ← LeanSVM.AccountView.nextCursor a
+  let l ← LeanSVM.AccountView.nextCursor v
+  let x ← LeanSVM.AccountView.nextCursor l
+  let w ← LeanSVM.AccountView.nextCursor x
+  let pool ← LeanSVM.AccountView.nextCursor w
+  let j ← LeanSVM.AccountView.nextCursor pool
+  let tok ← LeanSVM.AccountView.nextCursor j
+  let st ← LeanSVM.AccountView.nextCursor tok
+  let risk ← LeanSVM.AccountView.nextCursor st
+  let ly ← LeanSVM.AccountView.nextCursor risk
+  let ma ← LeanSVM.AccountView.nextCursor ly
+  let ip ← LeanSVM.AccountView.nextCursor ma
+  let ex ← LeanSVM.AccountView.nextCursor ip
+  let c ← LeanSVM.AccountView.nextCursor ex
+  let r ← LeanSVM.AccountView.nextCursor c
+  let g ← LeanSVM.AccountView.nextCursor r
+  let sys ← LeanSVM.AccountView.nextCursor g
+  let first ← LeanSVM.AccountView.nextCursor sys
+  Program.CohortCloseAccounts.prepare payer d m i mint a v l x w pool j tok st risk ly ma ip ex c r g sys pid ix len
+  Program.CohortClose.resolve d m i mint a v l w pool j tok st risk ly ma ip ex c r g first pid ix n
+def Program.CohortClose.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (__do_lift == 17421280309935152522) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 23)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (len ≥ 68)) LeanSVM.Err.invalidInstructionData
+  Program.CohortClose.parse input (after + 8 + len) (after + 8) len (count - 23)
+structure Program.CohortCloseRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseRule.Bundle.payer : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.d : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.m : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.i : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.mint : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.a : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.v : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.l : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.x : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.w : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.pool : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.j : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.tok : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.st : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.risk : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.ly : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.ma : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.ip : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.ex : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.c : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.r : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.g : Program.OrderRule.Row
+  Program.CohortCloseRule.Bundle.sys : Program.OrderRule.Row
+constructor:
+  Program.CohortCloseRule.Bundle.mk
+    (payer d m i mint a v l x w pool j tok st risk ly ma ip ex c r g sys : Program.OrderRule.Row) :
+    Program.CohortCloseRule.Bundle
+def Program.CohortCloseRule.Bundle.list : Program.CohortCloseRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b tail =>
+  [b.payer, b.d, b.m, b.i, b.mint, b.a, b.v, b.l, b.x, b.w, b.pool, b.j, b.tok, b.st, b.risk, b.ly, b.ma, b.ip, b.ex,
+      b.c, b.r, b.g, b.sys] ++
+    tail
+def Program.CohortCloseRule.Bundle.cash : Program.CohortCloseRule.Bundle → Program.FlatDefaultRule.Bundle :=
+fun b =>
+  { d := b.d, m := b.m, st := b.st, risk := b.risk, ma := b.ma, ip := b.ip, layout := b.ly, r := b.ex, i := b.i,
+    mint := b.mint, a := b.a, v := b.v, l := b.l, x := b.x, w := b.w, pool := b.pool, j := b.j, e := b.c, tok := b.tok }
+def Program.CohortCloseRule.Bundle.posts : Program.CohortCloseRule.Bundle → Program.CohortCloseCreateRule.Roles :=
+fun b => { payer := b.payer, d := b.d, receipt := b.r, progress := b.g, sys := b.sys }
+def Program.CohortCloseRule.Bundle.market : Program.CohortCloseRule.Bundle → List UInt8 :=
+fun b => Venue.Governance.field b.m.raw 42 4
+def Program.CohortCloseRule.Bundle.key : Program.CohortCloseRule.Bundle → Venue.Wire.Bytes :=
+fun b => Program.AdlPermitRule.address b.d ++ b.market
+def Program.CohortCloseRule.parse : List Program.OrderRule.Row →
+  Option (Program.CohortCloseRule.Bundle × List Program.OrderRule.Row) :=
+fun x =>
+  match x with
+  |
+  payer ::
+      d ::
+        m ::
+          i ::
+            mint ::
+              a ::
+                v ::
+                  l :: x :: w :: pool :: j :: tok :: st :: risk :: ly :: ma :: ip :: ex :: c :: r :: g :: sys :: tail =>
+    some
+      ({ payer := payer, d := d, m := m, i := i, mint := mint, a := a, v := v, l := l, x := x, w := w, pool := pool,
+          j := j, tok := tok, st := st, risk := risk, ly := ly, ma := ma, ip := ip, ex := ex, c := c, r := r, g := g,
+          sys := sys },
+        tail)
+  | x => none
+def Program.CohortCloseRule.selector : Venue.Wire.Bytes :=
+[138, 29, 49, 214, 35, 210, 196, 241]
+@[reducible] def Program.CohortCloseRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => List.take 8 msg = Program.CohortCloseRule.selector ∧ 68 ≤ List.length msg
+def Program.CohortCloseRule.distinct : List Program.OrderRule.Row → Bool :=
+fun rows =>
+  (List.range rows.length).all fun i =>
+    (List.range i).all fun j => Program.OrderInput.name rows j != Program.OrderInput.name rows i
+@[reducible] def Program.CohortCloseRule.privateRows : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.typed rt b.ma 162 (Venue.Wire.encode 8 3504297836228252056) ∧
+    162 + Venue.Wire.read b.ma.raw.data 150 4 * 96 ≤ List.length b.ma.raw.data ∧
+      Program.MarketReservesRule.typed rt b.ip 157 (Venue.Wire.encode 8 4491133857386965351) ∧
+        Program.MarketReservesRule.typed rt b.ly 64 (Venue.Wire.encode 8 15488116799811365627) ∧
+          Program.MarketReservesRule.typed rt b.ex 124 (Venue.Wire.encode 8 12118465183655315845) ∧
+            Program.MarketReservesRule.typed rt b.c 127 (Venue.Wire.encode 8 1359555091626390989)
+@[reducible] def Program.CohortCloseRule.header : Program.StartRule.Runtime → Program.CohortCloseRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesPay.Valid b.payer b.sys ∧
+    Program.TopUpInsuranceRule.typed rt b.cash.ins ∧
+      Program.TopUpInsuranceRule.assets b.cash.ins ∧
+        Program.FlatDefaultRule.ledgers rt b.cash ∧
+          Program.FlatDefaultRule.riskRecords rt b.cash ∧ Program.CohortCloseRule.privateRows rt b
+@[reducible] def Program.CohortCloseRule.parents : Program.StartRule.Runtime → Program.CohortCloseRule.Bundle → Prop :=
+fun rt b =>
+  Program.TopUpInsuranceRule.parents rt b.cash.ins ∧
+    Program.FlatDefaultRule.reserves rt b.cash ∧
+      Program.FlatDefaultRule.settlement rt b.cash ∧ Program.FlatDefaultRule.journal rt b.cash
+@[reducible] def Program.CohortCloseRule.receiver : Program.StartRule.Runtime → Program.CohortCloseRule.Bundle → Prop :=
+fun rt b =>
+  Program.FlatDefaultRule.state rt b.cash ∧
+    Venue.CashWire.byte b.st.raw 50 ≤ 3 ∧
+      Program.FlatDefaultRule.snapshot rt b.cash ∧
+        Program.FlatDefaultRule.position rt b.cash ∧
+          Venue.CashWire.byte b.ma.raw 79 = 2 ∧
+            Program.AdlPermitRule.index rt b.cash.adl ∧
+              Program.AdlPermitRule.pda rt b.c
+                  [Venue.Creation.seed "backstop_cap", Program.AdlPermitRule.address b.ma, b.market] ∧
+                Program.AdlPermitRule.linked b.c b.ma 10 ∧
+                  Program.AdlPermitRule.linked b.c b.ip 42 ∧
+                    Program.AdlPermitRule.current b.c ∧
+                      Venue.CashWire.byte b.c.raw 118 = 1 ∧ Venue.Governance.field b.c.raw 74 4 = b.market
+def Program.CohortCloseRule.origin : Venue.Wire.Bytes → Venue.Tick.Location :=
+fun msg => { side := msg[42]?.getD 0, page := Venue.RiskWire.signed msg 43 8, offset := Venue.Wire.read msg 51 1 }
+@[reducible] def Program.CohortCloseRule.layout : Venue.Wire.Bytes → Program.CohortCloseRule.Bundle → Prop :=
+fun msg b =>
+  Venue.CashWire.byte b.risk.raw 213 = 0 ∧
+    Program.ReceiptFinalHistorical.atoms b.risk 214 = Venue.Wire.read msg 68 8 ∧
+      Program.ReceiptFinalHistorical.atoms b.ex 108 = Venue.Wire.read msg 76 8 ∧
+        Venue.Wire.read msg 52 8 = 1 ∧
+          (Program.CohortCloseRule.origin msg).offset < 64 ∧
+            (Program.CohortCloseRule.origin msg).side ≤ 1 ∧
+              Venue.Wire.read msg 40 2 < Venue.Wire.read b.ly.raw.data 54 2
+@[reducible] def Program.CohortCloseRule.permitted : Program.StartRule.Runtime →
+  LeanSVM.Ptr → Program.CohortCloseRule.Bundle → Prop :=
+fun rt slot b =>
+  0 ≤ rt.now ∧
+    (Program.ReceiptFinalHistorical.atoms b.c 110 = 0 ∨ rt.now < Venue.RiskWire.signed b.c.raw.data 110 8) ∧
+      Program.TradeDecision.outcome b.st.raw b.risk.raw (UInt64.toNat slot) rt.now = none
+@[reducible] def Program.CohortCloseRule.fresh : Venue.Wire.Bytes →
+  Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Prop :=
+fun msg b cell =>
+  0 < cell.count ∧
+    cell.generation = Venue.Wire.read msg 60 8 ∧
+      ¬(Venue.CashWire.byte b.ex.raw 81 = 1 ∧
+          Venue.Governance.field b.ex.raw 79 2 ++ Venue.Governance.field b.ex.raw 82 26 =
+            List.take 28 (List.drop 40 msg))
+def Program.CohortClosePlan.portfolio : Program.CohortCloseRule.Bundle → Venue.Portfolio.Row :=
+fun b =>
+  { market := UInt32.ofNat (Venue.Wire.read b.m.raw.data 42 4), leg := Venue.Release.leg b.ip.raw,
+    price := Venue.RiskWire.signed b.risk.raw.data 135 16 * Venue.Portfolio.quantum,
+    index := Venue.RiskWire.signed b.risk.raw.data 181 16, initial := ↑(Venue.Wire.read b.risk.raw.data 177 2),
+    maintenance := ↑(Venue.Wire.read b.risk.raw.data 179 2) }
+def Program.CohortClosePlan.takeover : Venue.Portfolio.Row → Int → Rivalt.Risk.Leg :=
+fun x q => (Program.PlacementPreview.proposed x q x.price).leg
+def Program.CohortClosePlan.initial : Venue.Portfolio.Row → Int → Nat :=
+fun x q =>
+  ((x.leg.q + q).natAbs * x.price.toNat * x.initial.toNat + (10000 * Program.ReceiptFinalHistorical.scale - 1)) /
+    (10000 * Program.ReceiptFinalHistorical.scale)
+def Program.CohortClosePlan.collateral : Program.CohortCloseRule.Bundle → Nat :=
+fun b =>
+  Program.ReceiptFinalHistorical.atoms b.ip 45 * Program.ReceiptFinalHistorical.scale +
+    Program.ReceiptFinalHistorical.atoms b.ip 149
+def Program.CohortClosePlan.free : Program.CohortCloseRule.Bundle → Int :=
+fun b =>
+  have x := Program.CohortClosePlan.portfolio b;
+  ↑(Program.CohortClosePlan.collateral b) -
+      ↑(Program.ReceiptFinalHistorical.atoms b.ip 137) * ↑Program.ReceiptFinalHistorical.scale +
+    min 0 (Rivalt.Risk.claim x.leg x.price x.index)
+@[reducible] def Program.CohortClosePlan.receiverOK : Program.CohortCloseRule.Bundle → Int → Prop :=
+fun b q =>
+  Venue.Portfolio.validLeg (Program.CohortClosePlan.portfolio b).leg = true ∧
+    Venue.Portfolio.validLeg (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) q) = true ∧
+      0 < Program.ReceiptFinalHistorical.atoms b.c 78 ∧
+        Program.ReceiptFinalHistorical.atoms b.c 78 ≤ 10 ^ 8 ∧
+          ((Program.CohortClosePlan.portfolio b).leg.q + q).natAbs + Program.ReceiptFinalHistorical.atoms b.c 86 ≤
+              Program.ReceiptFinalHistorical.atoms b.c 78 ∧
+            Program.ReceiptFinalHistorical.atoms b.ip 149 < Program.ReceiptFinalHistorical.scale ∧
+              Program.CohortClosePlan.collateral b ≤
+                  Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale ∧
+                Program.ReceiptFinalHistorical.atoms b.ip 137 ≤ Program.ReceiptFinalHistorical.atoms b.ip 45 ∧
+                  ↑(Program.CohortClosePlan.initial (Program.CohortClosePlan.portfolio b) q +
+                          Program.ReceiptFinalHistorical.atoms b.c 94) *
+                      ↑Program.ReceiptFinalHistorical.scale ≤
+                    Program.CohortClosePlan.free b
+def Program.CohortClosePlan.orders : Program.CohortCloseRule.Bundle → Bool :=
+fun b => Venue.Wire.read b.ip.raw.data 145 4 != 0
+def Program.CohortClosePlan.width : Program.CohortCloseRule.Bundle → Nat :=
+fun b => Program.ReceiptFinalHistorical.atoms b.ly 46
+def Program.CohortClosePlan.shard : Program.CohortCloseRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.ex.raw.data 79 2
+def Program.CohortClosePlan.membership : Program.CohortCloseRule.Bundle → Rivalt.Risk.Leg → Venue.Tick.Member :=
+fun b leg =>
+  Venue.Tick.contribution leg (Program.ReceiptFinalHistorical.atoms b.ip 45)
+    (Program.ReceiptFinalHistorical.atoms b.ip 149)
+def Program.CohortClosePlan.currentRecord : Program.CohortCloseRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  if Program.CohortClosePlan.orders b = true then [2] ++ Venue.Creation.zeros 26
+  else
+    have x := Program.CohortClosePlan.membership b (Program.CohortClosePlan.portfolio b).leg;
+    if (x.q == 0) = true then Venue.Creation.zeros 27
+    else
+      Venue.Tick.location (Venue.Tick.atTick x (Program.CohortClosePlan.width b))
+        (Program.ReceiptFinalHistorical.atoms b.ex 100)
+@[reducible] def Program.CohortClosePlan.marker : Program.CohortCloseRule.Bundle → Prop :=
+fun b =>
+  Program.CohortClosePlan.shard b < Venue.Wire.read b.ly.raw.data 54 2 ∧
+    (Program.CohortClosePlan.orders b = true ∨ Program.ReceiptFinalHistorical.atoms b.ip 137 = 0) ∧
+      if Program.CohortClosePlan.orders b = true then
+        Venue.CashWire.byte b.ex.raw 81 = 2 ∧ Program.ReceiptFinalHistorical.amount b.ex 92 = 0
+      else
+        if (Program.CohortClosePlan.portfolio b).leg.q = 0 then Venue.CashWire.byte b.ex.raw 81 = 0
+        else
+          Venue.Governance.field b.ex.raw 81 27 = Program.CohortClosePlan.currentRecord b ∧
+            0 < Program.ReceiptFinalHistorical.atoms b.ex 100
+structure Program.CohortClosePlan.Quote : Type
+number of parameters: 0
+fields:
+  Program.CohortClosePlan.Quote.equity : Int
+  Program.CohortClosePlan.Quote.claims : Nat
+  Program.CohortClosePlan.Quote.loss : Nat
+  Program.CohortClosePlan.Quote.draw : Nat
+  Program.CohortClosePlan.Quote.refund : Nat
+constructor:
+  Program.CohortClosePlan.Quote.mk (equity : Int) (claims loss draw refund : Nat) : Program.CohortClosePlan.Quote
+def Program.CohortClosePlan.quote : Program.CohortCloseRule.Bundle →
+  Venue.Wire.Bytes → Venue.Tick.Cell → Program.CohortClosePlan.Quote :=
+fun b msg cell =>
+  have x := Program.CohortClosePlan.portfolio b;
+  have mark := x.price - x.index;
+  have loc := Program.CohortCloseRule.origin msg;
+  have lo := (loc.page * 64 + ↑loc.offset) * ↑(Program.CohortClosePlan.width b) * Venue.Portfolio.quantum;
+  have hi := lo + ↑(Program.CohortClosePlan.width b) * Venue.Portfolio.quantum;
+  have e := cell.q * mark - cell.weight;
+  have upper := cell.q * (mark - if cell.q < 0 then hi else lo);
+  have lower := cell.q * (mark - if cell.q < 0 then lo else hi);
+  have exactBound := decide (0 ≤ lower ∨ upper ≤ 0);
+  have loss := if exactBound = true then (-e).toNat else (-lower).toNat;
+  have claims := if exactBound = true then e.toNat else (min upper (e + ↑loss)).toNat;
+  have draw := (loss + Program.ReceiptFinalHistorical.scale - 1) / Program.ReceiptFinalHistorical.scale;
+  { equity := e, claims := claims, loss := loss, draw := draw,
+    refund := draw * Program.ReceiptFinalHistorical.scale - if exactBound = true then loss else 0 }
+def Program.CohortClosePlan.receiptBytes : Program.CohortCloseRule.Bundle →
+  Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Tick.Cell → UInt8 → Venue.Wire.Bytes :=
+fun b msg slot cell rb =>
+  have x := Program.CohortClosePlan.portfolio b;
+  have k := Program.CohortClosePlan.quote b msg cell;
+  Venue.Wire.encode 8 14847788710649242698 ++ [7, rb] ++ b.key ++ List.take 60 (List.drop 8 msg) ++
+                                          Program.AdlPermitRule.address b.ip ++
+                                        Venue.Wire.encode 16 (Program.CohortClosePlan.width b * 1000000) ++
+                                      Venue.Cross.enc 16 x.price ++
+                                    Venue.Cross.enc 16 x.index ++
+                                  Venue.Governance.field b.risk.raw 177 4 ++
+                                Venue.Governance.field b.risk.raw 197 8 ++
+                              Venue.Governance.field b.risk.raw 214 8 ++
+                            Venue.Wire.encode 8 (UInt64.toNat slot) ++
+                          Venue.Wire.encode 4 cell.count ++
+                        Venue.Wire.encode 8 cell.generation ++
+                      Venue.Cross.enc 16 cell.q ++
+                    Venue.Cross.enc 16 cell.weight ++
+                  Venue.Cross.enc 16 cell.cash ++
+                Venue.Cross.enc 8 cell.whole ++
+              Venue.Governance.field b.pool.raw 48 16 ++
+            Venue.Wire.encode 8 k.draw ++
+          Venue.Wire.encode 16 k.claims ++
+        Venue.Wire.encode 16 k.refund ++
+      Venue.Cross.enc 16 k.equity ++
+    Venue.Wire.encode 16 k.loss
+def Program.CohortClosePlan.progressBytes : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Venue.Tick.Cell → UInt8 → Venue.Wire.Bytes :=
+fun b k cell gb =>
+  Venue.Wire.encode 8 2746521576376278999 ++ [7, gb] ++ Program.AdlPermitRule.address b.r ++
+          Venue.Wire.encode 4 cell.count ++
+        Venue.Cross.enc 16 k.equity ++
+      Venue.Creation.zeros 33 ++
+    Venue.Wire.encode 8 1
+def Program.CohortCloseLane.choices : Program.CohortCloseRule.Bundle →
+  Rivalt.Risk.Leg → Option (Venue.Tick.Location × Venue.Tick.Member) :=
+fun b leg =>
+  if (Program.CohortClosePlan.orders b || leg.q == 0) = true then none
+  else
+    have x := Program.CohortClosePlan.membership b leg;
+    some (Venue.Tick.atTick x (Program.CohortClosePlan.width b), x)
+def Program.CohortCloseLane.before : Program.CohortCloseRule.Bundle →
+  Option (Venue.Tick.Location × Venue.Tick.Member) :=
+fun b => Program.CohortCloseLane.choices b (Program.CohortClosePlan.portfolio b).leg
+def Program.CohortCloseLane.after : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Option (Venue.Tick.Location × Venue.Tick.Member) :=
+fun b cell =>
+  Program.CohortCloseLane.choices b (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q)
+def Program.CohortCloseLane.delta : Venue.Tick.Member → Venue.Wire.Bytes :=
+fun x => Venue.Cross.enc 16 x.q ++ Venue.Cross.enc 16 x.weight ++ Venue.Cross.enc 16 x.cash
+def Program.CohortCloseLane.sent : Option (Venue.Tick.Location × Venue.Tick.Member) → Nat → List UInt8 :=
+fun change generation =>
+  match change with
+  | none => [0]
+  | some (loc, x) => Venue.Tick.location loc generation ++ Program.CohortCloseLane.delta x
+def Program.CohortCloseLane.found : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    List Program.OrderRule.Row → Nat → Venue.Tick.Location → Option (Program.OrderRule.Row × Venue.Tick.Cell) :=
+fun rt b tail zone loc =>
+  have e := Program.SweepFeesRule.environment rt;
+  do
+  let k ← Venue.Tick.pageKey e b.ly.raw zone loc
+  let page ← List.find? (fun x => x.raw.account.key == k) tail
+  guard ((!page.raw.executable) = true)
+  let cell ← Venue.Tick.page e b.ly.raw zone loc page.raw
+  pure (page, cell)
+def Program.CohortCloseLane.putCell : List Program.OrderRule.Row →
+  Program.OrderRule.Row → Venue.Tick.Location → Venue.Tick.Cell → List Program.OrderRule.Row :=
+fun rest a loc cell =>
+  List.map
+    (fun r =>
+      if (r.raw.account.key == a.raw.account.key) = true then
+        { raw := Venue.Tick.writeCell a.raw loc cell, funds := a.funds }
+      else r)
+    rest
+def Program.CohortCloseLane.retired : List Program.OrderRule.Row →
+  Program.OrderRule.Row → Venue.Wire.Bytes → Venue.Tick.Cell → List Program.OrderRule.Row :=
+fun rows source msg cell =>
+  Program.CohortCloseLane.putCell rows source (Program.CohortCloseRule.origin msg)
+    { q := 0, weight := 0, cash := 0, count := 0, generation := cell.generation + 1, whole := 0 }
+def Program.CohortCloseLane.depart : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    List Program.OrderRule.Row → Option (List Program.OrderRule.Row × List Venue.CashAccounts.Key) :=
+fun rt b xs =>
+  match Program.CohortCloseLane.before b with
+  | none => pure (xs, [])
+  | some (loc, m) => do
+    let __x ← Program.CohortCloseLane.found rt b xs (Program.CohortClosePlan.shard b) loc
+    match __x with
+      | (a, prior) => do
+        guard (Venue.Tick.envelope prior = true)
+        let result ← Venue.Tick.remove prior m (Program.ReceiptFinalHistorical.atoms b.ex 100)
+        guard (Venue.Tick.backed result = true)
+        pure (Program.CohortCloseLane.putCell xs a loc result, [a.raw.account.key])
+def Program.CohortCloseLane.arrive : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    List Program.OrderRule.Row →
+      Venue.Tick.Cell → Option (List Program.OrderRule.Row × List Venue.CashAccounts.Key × Nat) :=
+fun rt b xs cell =>
+  match Program.CohortCloseLane.after b cell with
+  | none => pure (xs, [], 0)
+  | some (loc, m) => do
+    let __x ← Program.CohortCloseLane.found rt b xs (Program.CohortClosePlan.shard b) loc
+    match __x with
+      | (a, prior) => do
+        guard ((Venue.Tick.envelope prior && Venue.Tick.backed prior) = true)
+        have stay : Bool := Option.map Prod.fst (Program.CohortCloseLane.before b) == some loc
+        let result ← Venue.Tick.insert prior m (Program.ReceiptFinalHistorical.atoms b.ly 56) stay
+        pure (Program.CohortCloseLane.putCell xs a loc result, [a.raw.account.key], result.generation)
+def Program.CohortCloseLane.migration : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    Venue.Wire.Bytes →
+      List Program.OrderRule.Row →
+        Program.OrderRule.Row → Venue.Tick.Cell → Option (List Program.OrderRule.Row × Nat) :=
+fun rt b msg tail source cell => do
+  let __x ← Program.CohortCloseLane.depart rt b (Program.CohortCloseLane.retired tail source msg cell)
+  match __x with
+    | (intermediate, beforeKeys) => do
+      let __x ← Program.CohortCloseLane.arrive rt b intermediate cell
+      match __x with
+        | (post, afterKeys, gen) =>
+          have used := source.raw.account.key :: (beforeKeys ++ afterKeys);
+          do
+          guard ((tail.all fun x => used.contains x.raw.account.key) = true)
+          pure (post, gen)
+def Program.CohortCloseLane.location : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Nat → Venue.Wire.Bytes :=
+fun b cell generation =>
+  match Program.CohortCloseLane.after b cell with
+  | none => [if Program.CohortClosePlan.orders b = true then 2 else 0] ++ Venue.Creation.zeros 26
+  | some (loc, snd) => Venue.Tick.location loc generation
+def Program.CohortCloseLane.flip : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Bool :=
+fun b cell =>
+  have old := (Program.CohortClosePlan.portfolio b).leg.q;
+  old != 0 && old.sign != (old + cell.q).sign
+def Program.CohortCloseLane.edited : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun b cell =>
+  have leg := Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q;
+  have image :=
+    Venue.Cross.enc 8 leg.q ++ Venue.Cross.enc 16 leg.basis ++ Venue.Cross.enc 16 leg.checkpoint ++
+        Venue.Cross.enc 16 leg.trading ++
+      Venue.Cross.enc 16 leg.funding;
+  have staged := Venue.Wire.put b.ip.raw.data 57 image;
+  if Program.CohortCloseLane.flip b cell = true then
+    Venue.Wire.put staged 129 (Program.FlatDefaultRule.advance b.ip 129)
+  else staged
+def Program.CohortCloseLane.membershipEvent : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Nat → Venue.Wire.Bytes :=
+fun b cell generation =>
+  Venue.Wire.encode 8 7618539455007629346 ++ [7] ++ b.key ++ Venue.Governance.field b.ex.raw 79 2 ++
+          Program.AdlPermitRule.address b.ip ++
+        Program.FlatDefaultRule.advance b.ex 108 ++
+      Program.CohortCloseLane.sent (Program.CohortCloseLane.before b) (Program.ReceiptFinalHistorical.atoms b.ex 100) ++
+    Program.CohortCloseLane.sent (Program.CohortCloseLane.after b cell) generation
+def Program.CohortCloseLane.receiverRows : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Nat → Program.CohortCloseRule.Bundle :=
+fun b cell generation =>
+  have ex :=
+    Venue.Wire.put
+      (Venue.Wire.put (Venue.Wire.put b.ex.raw.data 81 (Program.CohortCloseLane.location b cell generation)) 108
+        (Program.FlatDefaultRule.advance b.ex 108))
+      116 (Program.FlatDefaultRule.advance b.ex 116);
+  { payer := b.payer, d := b.d, m := b.m, i := b.i, mint := b.mint, a := b.a, v := b.v, l := b.l, x := b.x, w := b.w,
+    pool := b.pool, j := b.j, tok := b.tok, st := b.st, risk := b.risk, ly := b.ly,
+    ma :=
+      Program.SweepFeesRule.withData b.ma (Venue.Wire.put b.ma.raw.data 101 (Program.FlatDefaultRule.advance b.ma 101)),
+    ip := Program.SweepFeesRule.withData b.ip (Program.CohortCloseLane.edited b cell),
+    ex := Program.SweepFeesRule.withData b.ex ex, c := b.c, r := b.r, g := b.g, sys := b.sys }
+def Program.CohortCloseSettlement.gross : Program.CohortCloseRule.Bundle → Program.CohortClosePlan.Quote → Nat :=
+fun b k =>
+  (if Program.FlatDefaultRule.period b.cash = Program.FlatDefaultRule.epoch b.cash then
+      Program.FlatDefaultRule.old b.cash
+    else 0) +
+    k.draw
+@[reducible] def Program.CohortCloseSettlement.budget : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Prop :=
+fun b k =>
+  have f := b.cash;
+  k.draw ≤ Program.FlatDefaultRule.funded f ∧
+    Program.FlatDefaultRule.funded f ≤ Program.ReceiptFinalHistorical.cap ∧
+      Program.FlatDefaultRule.funded f ≤ Program.FlatDefaultRule.source f ∧
+        Program.FlatDefaultRule.limit f ≤ Program.ReceiptFinalHistorical.cap ∧
+          Program.FlatDefaultRule.old f ≤ Program.FlatDefaultRule.limit f ∧
+            Program.FlatDefaultRule.period f ≤ Program.FlatDefaultRule.epoch f ∧
+              Program.CohortCloseSettlement.gross b k ≤ Program.FlatDefaultRule.limit f ∧
+                Program.FlatDefaultRule.prior f < Program.ReceiptFinalHistorical.scale ∧
+                  Program.FlatDefaultRule.available f + Program.FlatDefaultRule.prior f ≤
+                      Program.FlatDefaultRule.custody f * Program.ReceiptFinalHistorical.scale ∧
+                    Program.FlatDefaultRule.available f + Program.FlatDefaultRule.prior f +
+                          k.draw * Program.ReceiptFinalHistorical.scale ≤
+                        Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale ∧
+                      Program.FlatDefaultRule.custody f + k.draw < 2 ^ 64
+@[reducible] def Program.CohortCloseSettlement.backing : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Prop :=
+fun b cell k =>
+  Program.FlatDefaultRule.allocated b.cash ≤ Program.ReceiptFinalHistorical.cap ∧
+    Program.FlatDefaultRule.allocated b.cash ≤ Program.FlatDefaultRule.custody b.cash ∧
+      Venue.Tick.backed cell = true ∧
+        cell.whole.toNat ≤ Program.ReceiptFinalHistorical.atoms b.l 44 ∧
+          (k.draw = 0 ∨ Program.CohortCloseSettlement.budget b k)
+@[reducible] def Program.CohortCloseSettlement.drawOK : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Prop :=
+fun b k =>
+  k.draw = 0 ∨
+    Program.FlatDefaultRule.token b.cash ∧
+      Program.FlatDefaultRule.advances b.i 84 ∧
+        Program.FlatDefaultRule.advances b.j 196 ∧ Program.ReceiptFinalHistorical.amount b.j 148 + k.draw < 2 ^ 128
+@[reducible] def Program.CohortCloseSettlement.room : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Prop :=
+fun b cell k =>
+  Program.CohortCloseSettlement.drawOK b k ∧
+    cell.generation + 1 < 2 ^ 64 ∧
+      Program.FlatDefaultRule.allocated b.cash + k.draw ≤ Program.ReceiptFinalHistorical.cap ∧
+        Program.FlatDefaultRule.advances b.l 68 ∧ Program.FlatDefaultRule.advances b.pool 80
+@[reducible] def Program.CohortCloseSettlement.counters : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Prop :=
+fun b cell =>
+  Program.FlatDefaultRule.advances b.ma 101 ∧
+    Program.FlatDefaultRule.advances b.ex 116 ∧
+      (Program.CohortCloseLane.flip b cell = false ∨ Program.FlatDefaultRule.advances b.ip 129)
+def Program.CohortCloseSettlement.liquid : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Nat :=
+fun b cell k =>
+  Program.FlatDefaultRule.available b.cash + cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale -
+    (k.claims + k.refund)
+def Program.CohortCloseSettlement.journal : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b k =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put (Venue.Wire.put b.j.raw.data 116 (Venue.Wire.encode 8 (Program.FlatDefaultRule.epoch b.cash))) 124
+        (Venue.Wire.encode 8 (Program.CohortCloseSettlement.gross b k)))
+      148 (Venue.Wire.encode 16 (Program.ReceiptFinalHistorical.amount b.j 148 + k.draw)))
+    196 (Program.FlatDefaultRule.advance b.j 196)
+def Program.CohortCloseSettlement.drawn : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Program.CohortCloseRule.Bundle :=
+fun b k =>
+  if k.draw = 0 then b
+  else
+    { payer := b.payer, d := b.d, m := b.m,
+      i :=
+        Program.SweepFeesRule.withData b.i
+          (Venue.Wire.put
+            (Venue.Wire.put b.i.raw.data 76 (Venue.Wire.encode 8 (Program.FlatDefaultRule.funded b.cash - k.draw))) 84
+            (Program.FlatDefaultRule.advance b.i 84)),
+      mint := b.mint, a := b.a,
+      v :=
+        Program.SweepFeesRule.withData b.v
+          (Venue.Wire.put b.v.raw.data 64 (Venue.Wire.encode 8 (Program.FlatDefaultRule.source b.cash - k.draw))),
+      l := b.l, x := b.x,
+      w :=
+        Program.SweepFeesRule.withData b.w
+          (Venue.Wire.put b.w.raw.data 64 (Venue.Wire.encode 8 (Program.FlatDefaultRule.custody b.cash + k.draw))),
+      pool := b.pool, j := Program.SweepFeesRule.withData b.j (Program.CohortCloseSettlement.journal b k), tok := b.tok,
+      st := b.st, risk := b.risk, ly := b.ly, ma := b.ma, ip := b.ip, ex := b.ex, c := b.c, r := b.r, g := b.g,
+      sys := b.sys }
+def Program.CohortCloseSettlement.ledger : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b cell k =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put b.l.raw.data 44
+        (Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.l 44 - cell.whole.toNat)))
+      60 (Venue.Wire.encode 8 (Program.FlatDefaultRule.settled b.cash + cell.whole.toNat + k.draw)))
+    68 (Program.FlatDefaultRule.advance b.l 68)
+def Program.CohortCloseSettlement.booked : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Program.CohortCloseRule.Bundle :=
+fun b cell k =>
+  have __src := Program.CohortCloseSettlement.drawn b k;
+  { payer := __src.payer, d := __src.d, m := __src.m, i := __src.i, mint := __src.mint, a := __src.a, v := __src.v,
+    l := Program.SweepFeesRule.withData b.l (Program.CohortCloseSettlement.ledger b cell k), x := __src.x, w := __src.w,
+    pool :=
+      Program.SweepFeesRule.withData b.pool
+        (Venue.Wire.put
+          (Venue.Wire.put b.pool.raw.data 48 (Venue.Wire.encode 16 (Program.CohortCloseSettlement.liquid b cell k))) 80
+          (Program.FlatDefaultRule.advance b.pool 80)),
+    j := __src.j, tok := __src.tok, st := __src.st, risk := __src.risk, ly := __src.ly, ma := __src.ma, ip := __src.ip,
+    ex := __src.ex, c := __src.c, r := __src.r, g := __src.g, sys := __src.sys }
+def Program.CohortCloseSettlement.event : Program.CohortCloseRule.Bundle →
+  Venue.Wire.Bytes → Venue.Tick.Cell → Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b msg cell k =>
+  have x := Program.CohortClosePlan.portfolio b;
+  Venue.Wire.encode 8 5381882344246370262 ++ [7] ++ b.key ++ Program.AdlPermitRule.address b.r ++
+                                    List.take 60 (List.drop 8 msg) ++
+                                  Venue.Wire.encode 8 (cell.generation + 1) ++
+                                Program.AdlPermitRule.address b.ip ++
+                              Venue.Cross.enc 16 cell.q ++
+                            Venue.Wire.encode 4 cell.count ++
+                          Venue.Cross.enc 16 cell.cash ++
+                        Venue.Cross.enc 8 cell.whole ++
+                      Venue.Cross.enc 16 x.price ++
+                    Venue.Cross.enc 16 x.index ++
+                  Venue.Cross.enc 16 k.equity ++
+                Venue.Wire.encode 16 k.claims ++
+              Venue.Wire.encode 16 k.refund ++
+            Venue.Wire.encode 8 k.draw ++
+          Venue.Wire.encode 16 (Program.CohortCloseSettlement.liquid b cell k) ++
+        Venue.Cross.enc 16 cell.cash ++
+      Venue.Cross.enc 16 (cell.cash + ↑k.draw * ↑Program.ReceiptFinalHistorical.scale) ++
+    Venue.Wire.encode 16 (k.draw * Program.ReceiptFinalHistorical.scale)
+@[reducible] def Program.CohortCloseDecision.initialState : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.CohortCloseRule.Bundle → Prop :=
+fun rt msg b =>
+  Program.CohortCloseRule.selected msg ∧
+    Program.CohortCloseRule.distinct (b.list []) = true ∧
+      Program.CohortCloseRule.header rt b ∧ Program.CohortCloseRule.parents rt b
+@[reducible] def Program.CohortCloseDecision.afterRent : Program.StartRule.Runtime →
+  LeanSVM.Ptr → Venue.Wire.Bytes → Program.CohortCloseRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun rt slot msg b tail =>
+  Program.CohortCloseRule.receiver rt b ∧
+    84 ≤ List.length msg ∧
+      1 ≤ tail.length ∧
+        tail.length ≤ 3 ∧
+          Program.CohortCloseRule.distinct (b.list tail) = true ∧
+            Program.CohortCloseRule.layout msg b ∧ Program.CohortCloseRule.permitted rt slot b
+def Program.CohortCloseDecision.start : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Tick.Cell → UInt8 → UInt8 → Program.CohortCloseRule.Bundle :=
+fun rt b msg slot cell rb gb =>
+  {
+    payer :=
+      have __src := b.payer;
+      { raw := __src.raw,
+        funds := UInt64.ofNat (b.payer.funds.toNat - Program.CohortCloseCreateRule.total rt b.posts) },
+    d := b.d, m := b.m, i := b.i, mint := b.mint, a := b.a, v := b.v, l := b.l, x := b.x, w := b.w, pool := b.pool,
+    j := b.j, tok := b.tok, st := b.st, risk := b.risk, ly := b.ly, ma := b.ma, ip := b.ip, ex := b.ex, c := b.c,
+    r :=
+      Program.MarketReservesRule.created rt b.r rt.env.program 370
+        (Program.CohortClosePlan.receiptBytes b msg slot cell rb),
+    g :=
+      Program.MarketReservesRule.created rt b.g rt.env.program 103
+        (Program.CohortClosePlan.progressBytes b (Program.CohortClosePlan.quote b msg cell) cell gb),
+    sys := b.sys }
+structure Program.CohortCloseDecision.Plan : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseDecision.Plan.rb : UInt8
+  Program.CohortCloseDecision.Plan.gb : UInt8
+  Program.CohortCloseDecision.Plan.source : Program.OrderRule.Row
+  Program.CohortCloseDecision.Plan.cell : Venue.Tick.Cell
+constructor:
+  Program.CohortCloseDecision.Plan.mk (rb gb : UInt8) (source : Program.OrderRule.Row) (cell : Venue.Tick.Cell) :
+    Program.CohortCloseDecision.Plan
+@[reducible] def Program.CohortCloseDecision.admitted : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.CohortCloseRule.Bundle → LeanSVM.Ptr → Program.CohortCloseDecision.Plan → Prop :=
+fun rt msg b slot p =>
+  have y := Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb;
+  have k := Program.CohortClosePlan.quote b msg p.cell;
+  Program.AdlPermitRule.address p.source = List.take 32 (List.drop 8 msg) ∧
+    Program.CohortCloseRule.fresh msg b p.cell ∧
+      ((Program.CohortCloseRule.origin msg).side = if p.cell.q < 0 then 1 else 0) ∧
+        0 ≤ p.cell.cash ∧
+          p.cell.cash < 2 ^ 127 ∧
+            k.claims ≤ Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale ∧
+              k.loss ≤ Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale ∧
+                Program.ReceiptFinalHistorical.active y.r y.g ∧
+                  k.draw ≤ Program.FlatDefaultRule.funded b.cash ∧
+                    Program.FlatDefaultRule.funded b.cash ≤ Program.ReceiptFinalHistorical.cap ∧
+                      Program.CohortClosePlan.receiverOK b p.cell.q ∧
+                        Program.CohortClosePlan.marker b ∧
+                          Program.FlatDefaultRule.advances b.ex 108 ∧ Program.CohortCloseSettlement.backing b p.cell k
+def Program.CohortCloseDecision.destinations : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle →
+    Program.CohortCloseDecision.Plan → List Program.OrderRule.Row → Option (List Venue.CashAccounts.Key) :=
+fun rt b p tail =>
+  List.mapM
+    (fun loc => do
+      let __x ← Program.CohortCloseLane.found rt b tail (Program.CohortClosePlan.shard b) loc
+      match __x with
+        | (page, snd) => pure page.raw.account.key)
+    (List.filterMap (fun x => Option.map Prod.fst x)
+      [Program.CohortCloseLane.before b, Program.CohortCloseLane.after b p.cell])
+def Program.CohortCloseDecision.referenced : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle → Program.CohortCloseDecision.Plan → List Program.OrderRule.Row → Bool :=
+fun rt b p tail =>
+  match Program.CohortCloseDecision.destinations rt b p tail with
+  | some keys => tail.all fun x => (p.source.raw.account.key :: keys).contains x.raw.account.key
+  | none => false
+def Program.CohortCloseDecision.offered : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes →
+      Program.CohortCloseRule.Bundle → List Program.OrderRule.Row → Option Program.CohortCloseDecision.Plan :=
+fun rt slot msg b tail => do
+  guard (Program.CohortCloseDecision.initialState rt msg b)
+  let __x ← rt.find (Program.CohortCloseCreateRule.receiptSeeds b.posts msg)
+  match __x with
+    | (fst, rb) => do
+      let __x ← rt.find (Program.CohortCloseCreateRule.progressSeeds b.posts)
+      match __x with
+        | (fst, gb) => do
+          guard (Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb)
+          guard (Program.CohortCloseDecision.afterRent rt slot msg b tail)
+          let __x ←
+            Program.CohortCloseLane.found rt b tail (Venue.Wire.read msg 40 2) (Program.CohortCloseRule.origin msg)
+          match __x with
+            | (src, cell) =>
+              have p := { rb := rb, gb := gb, source := src, cell := cell };
+              do
+              guard
+                  (Program.CohortCloseDecision.admitted rt msg b slot p ∧
+                    Program.CohortCloseDecision.referenced rt b p tail = true)
+              pure p
+def Program.CohortCloseDecision.result : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes →
+      Program.CohortCloseRule.Bundle → Program.CohortCloseDecision.Plan → Nat → Program.CohortCloseRule.Bundle :=
+fun rt slot msg b p gen =>
+  have opened := Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb;
+  have funded := Program.CohortCloseSettlement.booked opened p.cell (Program.CohortClosePlan.quote b msg p.cell);
+  Program.CohortCloseLane.receiverRows funded p.cell gen
+def Program.CohortCloseDecision.events : Program.CohortCloseRule.Bundle →
+  Venue.Wire.Bytes → Program.CohortCloseDecision.Plan → Nat → List Venue.Wire.Bytes :=
+fun b msg p generation =>
+  [Program.CohortCloseSettlement.event b msg p.cell (Program.CohortClosePlan.quote b msg p.cell),
+    Program.CohortCloseLane.membershipEvent b p.cell generation]
+def Program.CohortCloseDecision.finish : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes →
+      Program.CohortCloseRule.Bundle →
+        List Program.OrderRule.Row →
+          Program.CohortCloseDecision.Plan → Option (List Program.OrderRule.Row × List Venue.Wire.Bytes) :=
+fun rt slot msg b tail p => do
+  guard (Program.CohortCloseSettlement.room b p.cell (Program.CohortClosePlan.quote b msg p.cell))
+  let __x ← Program.CohortCloseLane.migration rt b msg tail p.source p.cell
+  match __x with
+    | (post, gen) => do
+      guard (Program.CohortCloseSettlement.counters b p.cell)
+      pure
+          ((Program.CohortCloseDecision.result rt slot msg b p gen).list post,
+            Program.CohortCloseDecision.events b msg p gen)
+def Program.CohortCloseDecision.attempt : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × List Venue.Wire.Bytes) :=
+fun rt slot msg rows => do
+  let __x ← Program.CohortCloseRule.parse rows
+  match __x with
+    | (b, tail) => do
+      let p ← Program.CohortCloseDecision.offered rt slot msg b tail
+      Program.CohortCloseDecision.finish rt slot msg b tail p
+structure Program.CohortCloseTrace.Call : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseTrace.Call.program : Venue.CashAccounts.Key
+  Program.CohortCloseTrace.Call.accounts : List Venue.CashAccounts.Key
+  Program.CohortCloseTrace.Call.data : Venue.Wire.Bytes
+constructor:
+  Program.CohortCloseTrace.Call.mk (program : Venue.CashAccounts.Key) (accounts : List Venue.CashAccounts.Key)
+    (data : Venue.Wire.Bytes) : Program.CohortCloseTrace.Call
+def Program.CohortCloseTrace.allocate : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Program.OrderRule.Row → Nat → Nat → List Program.CohortCloseTrace.Call :=
+fun rt payer dst size balance =>
+  have due := Program.MarketReservesRule.price rt dst size;
+  have both := [payer.raw.account.key, dst.raw.account.key];
+  have receiver := [dst.raw.account.key];
+  if (!dst.raw.account.writable) = true then []
+  else
+    if dst.funds = 0 then
+      [{ program := 0, accounts := both,
+          data :=
+            Venue.Wire.encode 4 0 ++ Venue.Wire.encode 8 due ++ Venue.Wire.encode 8 size ++
+              Venue.Governance.asBytes rt.env.program }]
+    else
+      have pay :=
+        if due = 0 then []
+        else [{ program := 0, accounts := both, data := Venue.Wire.encode 4 2 ++ Venue.Wire.encode 8 due }];
+      if balance < due then pay
+      else
+        have alloc :=
+          pay ++ [{ program := 0, accounts := receiver, data := Venue.Wire.encode 4 8 ++ Venue.Wire.encode 8 size }];
+        if Program.MarketReservesRule.vacant dst then
+          alloc ++
+            [{ program := 0, accounts := receiver,
+                data := Venue.Wire.encode 4 1 ++ Venue.Governance.asBytes rt.env.program }]
+        else alloc
+def Program.CohortCloseTrace.rent : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.CohortCloseRule.Bundle → List Program.CohortCloseTrace.Call :=
+fun rt msg b =>
+  if
+      Program.CohortCloseDecision.initialState rt msg b ∧
+        Option.map Prod.fst (rt.find (Program.CohortCloseCreateRule.receiptSeeds b.posts msg)) =
+          some b.r.raw.account.key then
+    have funds := b.payer.funds.toNat;
+    have first := Program.CohortCloseTrace.allocate rt b.payer b.r 370 funds;
+    if
+        Program.MarketReservesRule.vacant b.r ∧
+          Program.MarketReservesRule.price rt b.r 370 ≤ funds ∧
+            Option.map Prod.fst (rt.find (Program.CohortCloseCreateRule.progressSeeds b.posts)) =
+              some b.g.raw.account.key then
+      first ++
+        Program.CohortCloseTrace.allocate rt b.payer b.g 103 (funds - Program.MarketReservesRule.price rt b.r 370)
+    else first
+  else []
+def Program.CohortCloseTrace.transfer : Program.CohortCloseRule.Bundle → Nat → Program.CohortCloseTrace.Call :=
+fun b draw =>
+  { program := b.tok.raw.account.key,
+    accounts := [b.v.raw.account.key, b.mint.raw.account.key, b.w.raw.account.key, b.a.raw.account.key],
+    data := [12] ++ Venue.Wire.encode 8 draw ++ [6] }
+def Program.CohortCloseTrace.trace : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes → List Program.OrderRule.Row → List Program.CohortCloseTrace.Call × List Venue.Wire.Bytes :=
+fun rt slot msg rows =>
+  match Program.CohortCloseRule.parse rows with
+  | none => ([], [])
+  | some (b, tail) =>
+    have calls := Program.CohortCloseTrace.rent rt msg b;
+    match Program.CohortCloseDecision.offered rt slot msg b tail with
+    | none => (calls, [])
+    | some p =>
+      have k := Program.CohortClosePlan.quote b msg p.cell;
+      have moved := if k.draw = 0 then calls else calls ++ [Program.CohortCloseTrace.transfer b k.draw];
+      if Program.CohortCloseSettlement.room b p.cell k then
+        have first := Program.CohortCloseSettlement.event b msg p.cell k;
+        match Program.CohortCloseLane.migration rt b msg tail p.source p.cell with
+        | none => (moved, [first])
+        | some (fst, gen) => (moved, [first, Program.CohortCloseLane.membershipEvent b p.cell gen])
+      else (moved, [])
+structure Program.CohortCloseConsent.Ready (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr)
+  (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row)
+  (p : Program.CohortCloseDecision.Plan) : Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseConsent.Ready.initial : Program.CohortCloseDecision.initialState rt msg b
+  Program.CohortCloseConsent.Ready.creation : Program.CohortCloseCreateRule.Permit rt msg b.posts p.rb p.gb
+  Program.CohortCloseConsent.Ready.checked : Program.CohortCloseDecision.afterRent rt slot msg b tail
+  Program.CohortCloseConsent.Ready.source : Program.CohortCloseLane.found rt b tail (Venue.Wire.read msg 40 2)
+        (Program.CohortCloseRule.origin msg) =
+      some (p.source, p.cell)
+  Program.CohortCloseConsent.Ready.valid : Program.CohortCloseDecision.admitted rt msg b slot p
+  Program.CohortCloseConsent.Ready.known : Program.CohortCloseDecision.referenced rt b p tail = true
+constructor:
+  Program.CohortCloseConsent.Ready.mk {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+    {b : Program.CohortCloseRule.Bundle} {tail : List Program.OrderRule.Row} {p : Program.CohortCloseDecision.Plan}
+    (initial : Program.CohortCloseDecision.initialState rt msg b)
+    (creation : Program.CohortCloseCreateRule.Permit rt msg b.posts p.rb p.gb)
+    (checked : Program.CohortCloseDecision.afterRent rt slot msg b tail)
+    (source :
+      Program.CohortCloseLane.found rt b tail (Venue.Wire.read msg 40 2) (Program.CohortCloseRule.origin msg) =
+        some (p.source, p.cell))
+    (valid : Program.CohortCloseDecision.admitted rt msg b slot p)
+    (known : Program.CohortCloseDecision.referenced rt b p tail = true) :
+    Program.CohortCloseConsent.Ready rt slot msg b tail p
+structure Program.CohortCloseConsent.Commit (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr)
+  (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row)
+  (p : Program.CohortCloseDecision.Plan) (post : List Program.OrderRule.Row) (gen : Nat) : Prop
+number of parameters: 8
+fields:
+  Program.CohortCloseConsent.Commit.ready : Program.CohortCloseConsent.Ready rt slot msg b tail p
+  Program.CohortCloseConsent.Commit.space : Program.CohortCloseSettlement.room b p.cell
+      (Program.CohortClosePlan.quote b msg p.cell)
+  Program.CohortCloseConsent.Commit.moved : Program.CohortCloseLane.migration rt b msg tail p.source p.cell =
+      some (post, gen)
+  Program.CohortCloseConsent.Commit.bump : Program.CohortCloseSettlement.counters b p.cell
+constructor:
+  Program.CohortCloseConsent.Commit.mk {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+    {b : Program.CohortCloseRule.Bundle} {tail : List Program.OrderRule.Row} {p : Program.CohortCloseDecision.Plan}
+    {post : List Program.OrderRule.Row} {gen : Nat} (ready : Program.CohortCloseConsent.Ready rt slot msg b tail p)
+    (space : Program.CohortCloseSettlement.room b p.cell (Program.CohortClosePlan.quote b msg p.cell))
+    (moved : Program.CohortCloseLane.migration rt b msg tail p.source p.cell = some (post, gen))
+    (bump : Program.CohortCloseSettlement.counters b p.cell) :
+    Program.CohortCloseConsent.Commit rt slot msg b tail p post gen
+@Program.CohortCloseConsent.shape : ∀ {b : Program.CohortCloseRule.Bundle} {rows tail : List Program.OrderRule.Row},
+  Program.CohortCloseRule.parse rows = some (b, tail) → rows = b.list tail
+@Program.CohortCloseConsent.parsed : ∀ {b : Program.CohortCloseRule.Bundle} {tail : List Program.OrderRule.Row},
+  Program.CohortCloseRule.parse (b.list tail) = some (b, tail)
+Program.CohortCloseConsent.guarded : ∀ (h : Prop) [inst : Decidable h] (u : Unit), guard h = some u ↔ h
+Program.CohortCloseConsent.independent : ∀ (h : Prop), (∃ x, h) ↔ h
+@Program.CohortCloseConsent.offeredIff : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan},
+  Program.CohortCloseDecision.offered rt slot msg b tail = some p ↔
+    Program.CohortCloseConsent.Ready rt slot msg b tail p
+@Program.CohortCloseConsent.accepted : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail out : List Program.OrderRule.Row} {ev : List Venue.Wire.Bytes},
+  Program.CohortCloseDecision.attempt rt slot msg (b.list tail) = some (out, ev) ↔
+    ∃ p post gen,
+      Program.CohortCloseConsent.Commit rt slot msg b tail p post gen ∧
+        out = (Program.CohortCloseDecision.result rt slot msg b p gen).list post ∧
+          ev = Program.CohortCloseDecision.events b msg p gen
+@Program.CohortCloseConsent.projected : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr}
+  {rows out : List Program.OrderRule.Row} {ev : List Venue.Wire.Bytes},
+  Program.CohortCloseDecision.attempt rt slot msg rows = some (out, ev) →
+    ∃ b tail p post gen,
+      rows = b.list tail ∧
+        Program.CohortCloseConsent.Commit rt slot msg b tail p post gen ∧
+          out = (Program.CohortCloseDecision.result rt slot msg b p gen).list post ∧
+            ev = Program.CohortCloseDecision.events b msg p gen
+structure Program.CohortCloseEventInput.Takeover (s : LeanSVM.SvmState) (r pool : LeanSVM.Ptr)
+  (a b : Program.OrderRule.Row) : Prop
+number of parameters: 5
+fields:
+  Program.CohortCloseEventInput.Takeover.id : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) a.raw.account.key
+  Program.CohortCloseEventInput.Takeover.receipt : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr r)
+      a.raw.data
+  Program.CohortCloseEventInput.Takeover.settlement : Program.FundBuffer.Source s pool b.raw.data
+  Program.CohortCloseEventInput.Takeover.width : 354 ≤ List.length a.raw.data
+  Program.CohortCloseEventInput.Takeover.poolWidth : 64 ≤ List.length b.raw.data
+constructor:
+  Program.CohortCloseEventInput.Takeover.mk {s : LeanSVM.SvmState} {r pool : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+    (id : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) a.raw.account.key)
+    (receipt : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr r) a.raw.data)
+    (settlement : Program.FundBuffer.Source s pool b.raw.data) (width : 354 ≤ List.length a.raw.data)
+    (poolWidth : 64 ≤ List.length b.raw.data) : Program.CohortCloseEventInput.Takeover s r pool a b
+def Program.CohortCloseEventInput.next : Program.OrderRule.Row → Nat → Venue.Wire.Bytes :=
+fun a k => Venue.Wire.encode 8 (Venue.CashWire.word a.raw k + 1).toNat
+def Program.CohortCloseEventInput.gross : Program.OrderRule.Row → Nat :=
+fun a => Program.ReceiptFinalHistorical.atoms a 298 * 10 ^ 12
+def Program.CohortCloseEventInput.takeover : Program.OrderRule.Row → Program.OrderRule.Row → Venue.Wire.Bytes :=
+fun a b =>
+  Venue.Wire.encode 8 5381882344246370262 ++ [7] ++ Venue.Governance.field a.raw 10 36 ++
+                                Program.AdlPermitRule.address a ++
+                              Venue.Governance.field a.raw 46 60 ++
+                            Program.CohortCloseEventInput.next a 218 ++
+                          Venue.Governance.field a.raw 106 32 ++
+                        Venue.Governance.field a.raw 226 16 ++
+                      Venue.Governance.field a.raw 214 4 ++
+                    Venue.Governance.field a.raw 258 24 ++
+                  Venue.Governance.field a.raw 154 32 ++
+                Venue.Governance.field a.raw 338 16 ++
+              Venue.Governance.field a.raw 306 32 ++
+            Venue.Governance.field a.raw 298 8 ++
+          Venue.Governance.field b.raw 48 16 ++
+        Venue.Wire.encode 16 (Program.ReceiptFinalHistorical.amount a 258) ++
+      Venue.Wire.encode 16
+        ((Program.ReceiptFinalHistorical.amount a 258 + Program.CohortCloseEventInput.gross a) % 2 ^ 128) ++
+    Venue.Wire.encode 16 (Program.CohortCloseEventInput.gross a)
+def Program.CohortCloseEventInput.present : Venue.Wire.Bytes → Bool :=
+fun xs => Program.PlaceShape.bit xs 0 == 1
+def Program.CohortCloseEventInput.size : Venue.Wire.Bytes → Nat :=
+fun xs => if Program.CohortCloseEventInput.present xs = true then 75 else 1
+def Program.CohortCloseEventInput.detail : Venue.Wire.Bytes → List UInt8 :=
+fun xs => if Program.CohortCloseEventInput.present xs = true then List.take 75 xs else [0]
+def Program.CohortCloseEventInput.arrival : Program.OrderRule.Row → Venue.Wire.Bytes → List UInt8 :=
+fun e xs =>
+  if Program.CohortCloseEventInput.present xs = true then
+    List.take 19 xs ++ Venue.Governance.field e.raw 100 8 ++ List.take 48 (List.drop 27 xs)
+  else [0]
+structure Program.CohortCloseEventInput.Contribution (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (xs : Venue.Wire.Bytes) :
+  Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseEventInput.Contribution.data : Program.FundBuffer.Source s p xs
+  Program.CohortCloseEventInput.Contribution.room : Program.CohortCloseEventInput.size xs ≤ List.length xs
+constructor:
+  Program.CohortCloseEventInput.Contribution.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes}
+    (data : Program.FundBuffer.Source s p xs) (room : Program.CohortCloseEventInput.size xs ≤ List.length xs) :
+    Program.CohortCloseEventInput.Contribution s p xs
+structure Program.CohortCloseEventInput.Movement (s : LeanSVM.SvmState) (ctx ex : LeanSVM.Ptr)
+  (e : Program.OrderRule.Row) (old dest : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseEventInput.Movement.record : Program.FundBuffer.Source s ex e.raw.data
+  Program.CohortCloseEventInput.Movement.width : 116 ≤ List.length e.raw.data
+  Program.CohortCloseEventInput.Movement.prior : Program.CohortCloseEventInput.Contribution s (ctx + 240) old
+  Program.CohortCloseEventInput.Movement.current : Program.CohortCloseEventInput.Contribution s (ctx + 328) dest
+constructor:
+  Program.CohortCloseEventInput.Movement.mk {s : LeanSVM.SvmState} {ctx ex : LeanSVM.Ptr} {e : Program.OrderRule.Row}
+    {old dest : Venue.Wire.Bytes} (record : Program.FundBuffer.Source s ex e.raw.data)
+    (width : 116 ≤ List.length e.raw.data) (prior : Program.CohortCloseEventInput.Contribution s (ctx + 240) old)
+    (current : Program.CohortCloseEventInput.Contribution s (ctx + 328) dest) :
+    Program.CohortCloseEventInput.Movement s ctx ex e old dest
+def Program.CohortCloseEventInput.movement : Program.OrderRule.Row →
+  Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun e old dest =>
+  Venue.Wire.encode 8 7618539455007629346 ++ [7] ++ Venue.Governance.field e.raw 42 32 ++
+            Venue.Governance.field e.raw 75 6 ++
+          Venue.Governance.field e.raw 10 32 ++
+        Program.CohortCloseEventInput.next e 108 ++
+      Program.CohortCloseEventInput.detail old ++
+    Program.CohortCloseEventInput.arrival e dest
+@Program.CohortCloseEventInput.preserve : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {xs : Venue.Wire.Bytes}
+  {i n : Nat} {body : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix n s t p body i → Program.FundBuffer.Source s q xs → Program.OwnerImage.BytesAt t q xs
+@Program.CohortCloseEventInput.incr : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {a : Program.OrderRule.Row}
+  {i n : Nat} {body : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix n s t p body i →
+    Program.FundBuffer.Source s q a.raw.data →
+      ∀ (k : Nat),
+        k + 8 ≤ List.length a.raw.data →
+          autoParam (16 + i + 8 ≤ n) Program.CohortCloseEventInput.incr._auto_1 →
+            ∃ u,
+              (LeanSVM.loadU64 q (UInt64.ofNat k) >>= fun __do_lift =>
+                      LeanSVM.storeU64 (p + 16) (UInt64.ofNat i) (__do_lift + 1))
+                    t =
+                  LeanSVM.SvmStep.ok () u ∧
+                Program.FundBuffer.Prefix n s u p (body ++ Program.CohortCloseEventInput.next a k) (i + 8)
+def Program.CohortCloseEventHistory.initial : LeanSVM.Ptr → Program.OrderRule.Row → Venue.Wire.Bytes :=
+fun p a =>
+  Program.FundBuffer.headerBytes p 373 5381882344246370262 ++ Venue.Governance.field a.raw 10 36 ++
+      Program.AdlPermitRule.address a ++
+    Venue.Governance.field a.raw 46 60
+def Program.CohortCloseEventHistory.start : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r p =>
+  have e := p + 16;
+  do
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.keyPtr r) 32
+  LeanSVM.memcpy (e + 77) (LeanSVM.AccountView.dataPtr r + 46) 60
+def Program.CohortCloseEventHistory.bump : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p off src i => do
+  let __do_lift ← LeanSVM.loadU64 src i
+  LeanSVM.storeU64 (p + 16) off (__do_lift + 1)
+def Program.CohortCloseEventHistory.history : LeanSVM.Ptr →
+  Program.OrderRule.Row → Program.OrderRule.Row → Venue.Wire.Bytes :=
+fun p a b =>
+  Program.CohortCloseEventHistory.initial p a ++ Program.CohortCloseEventInput.next a 218 ++
+                    Venue.Governance.field a.raw 106 32 ++
+                  Venue.Governance.field a.raw 226 16 ++
+                Venue.Governance.field a.raw 214 4 ++
+              Venue.Governance.field a.raw 258 24 ++
+            Venue.Governance.field a.raw 154 32 ++
+          Venue.Governance.field a.raw 338 16 ++
+        Venue.Governance.field a.raw 306 32 ++
+      Venue.Governance.field a.raw 298 8 ++
+    Venue.Governance.field b.raw 48 16
+def Program.CohortCloseEventHistory.fields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r pool p =>
+  have e := p + 16;
+  have src := LeanSVM.AccountView.dataPtr r;
+  do
+  Program.CohortCloseEventHistory.bump p 137 src 218
+  LeanSVM.memcpy (e + 145) (src + 106) 32
+  LeanSVM.memcpy (e + 177) (src + 226) 16
+  LeanSVM.memcpy (e + 193) (src + 214) 4
+  LeanSVM.memcpy (e + 197) (src + 258) 24
+  LeanSVM.memcpy (e + 221) (src + 154) 32
+  LeanSVM.memcpy (e + 253) (src + 338) 16
+  LeanSVM.memcpy (e + 269) (src + 306) 32
+  LeanSVM.memcpy (e + 301) (src + 298) 8
+  LeanSVM.memcpy (e + 309) (pool + 48) 16
+@Program.CohortCloseEventHistory.first : ∀ {s t : LeanSVM.SvmState} {r pool p : LeanSVM.Ptr}
+  {a b : Program.OrderRule.Row},
+  Program.CohortCloseEventInput.Takeover s r pool a b →
+    Program.FundBuffer.Prefix 392 s t p (Program.FundBuffer.headerBytes p 373 5381882344246370262) 9 →
+      ∃ u,
+        Program.CohortCloseEventHistory.start r p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 392 s u p (Program.CohortCloseEventHistory.initial p a) 137
+@Program.CohortCloseEventHistory.copied : ∀ {s t : LeanSVM.SvmState} {r pool p : LeanSVM.Ptr}
+  {a b : Program.OrderRule.Row},
+  Program.CohortCloseEventInput.Takeover s r pool a b →
+    Program.FundBuffer.Prefix 392 s t p (Program.CohortCloseEventHistory.initial p a) 137 →
+      ∃ u,
+        Program.CohortCloseEventHistory.fields r pool p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 392 s u p (Program.CohortCloseEventHistory.history p a b) 325
+def Program.CohortCloseEventChanges.save : LeanSVM.Ptr →
+  Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun p cash funds => do
+  cash.store (p + 16) 325
+  (cash.add funds).store (p + 16) 341
+  funds.store (p + 16) 357
+def Program.CohortCloseEventChanges.changes : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r p => do
+  let cash ← Program.ReceiptFinalWords.Pair.load (LeanSVM.AccountView.dataPtr r) 258
+  let n ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr r) 298
+  Program.CohortCloseEventChanges.save p cash (Program.ReceiptFinalWords.Pair.units n)
+@Program.CohortCloseEventChanges.totals : ∀ {s t : LeanSVM.SvmState} {r pool p : LeanSVM.Ptr}
+  {a b : Program.OrderRule.Row},
+  Program.CohortCloseEventInput.Takeover s r pool a b →
+    Program.FundBuffer.Prefix 392 s t p (Program.CohortCloseEventHistory.history p a b) 325 →
+      ∃ u,
+        Program.CohortCloseEventChanges.changes r p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 392 s u p
+            (Program.EventBuffer.descriptor p 373 ++ Program.CohortCloseEventInput.takeover a b) 373
+Program.CohortCloseEventTakeover.parts : ∀ (r pool : LeanSVM.Ptr),
+  Program.CohortCloseEmit.takeover r pool = do
+    let p ← Program.FundBuffer.header 392 373 5381882344246370262
+    Program.CohortCloseEventHistory.start r p
+    Program.CohortCloseEventHistory.fields r pool p
+    Program.CohortCloseEventChanges.changes r p
+    LeanSVM.sysLogData p 1
+Program.CohortCloseEventTakeover.copiedStart : ∀ (r p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEventHistory.start r p)
+Program.CohortCloseEventTakeover.copiedFields : ∀ (r pool p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEventHistory.fields r pool p)
+Program.CohortCloseEventTakeover.savePair : ∀ (cash : Program.ReceiptFinalWords.Pair) (p i : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (cash.store p i)
+Program.CohortCloseEventTakeover.stableSave : ∀ (p : LeanSVM.Ptr) (cash funds : Program.ReceiptFinalWords.Pair),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEventChanges.save p cash funds)
+Program.CohortCloseEventTakeover.copiedChanges : ∀ (r p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEventChanges.changes r p)
+@Program.CohortCloseEventTakeover.width : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k i : Nat}
+  {xs : Venue.Wire.Bytes} {len : LeanSVM.Ptr},
+  Program.FundBuffer.Prefix k s t p (Program.EventBuffer.descriptor p len ++ xs) i → List.length xs = i
+@Program.CohortCloseEventTakeover.logged : ∀ {s : LeanSVM.SvmState} {r pool : LeanSVM.Ptr}
+  {a b : Program.OrderRule.Row},
+  Program.CohortCloseEventInput.Takeover s r pool a b →
+    392 ≤ s.stackSp.toNat →
+      ∃ t,
+        Program.CohortCloseEmit.takeover r pool s = LeanSVM.SvmStep.ok () t ∧
+          Program.GovernEmit.Emits s t (Program.CohortCloseEventInput.takeover a b) ∧ t.stackSp = s.stackSp - 392
+Program.CohortCloseEventDetail.lengths : ∀ (xs : Venue.Wire.Bytes),
+  1 ≤ Program.CohortCloseEventInput.size xs ∧ Program.CohortCloseEventInput.size xs ≤ 75
+@Program.CohortCloseEventDetail.flag : ∀ {s : LeanSVM.SvmState} {q : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Contribution s q xs → (s.readU8 (q + 0) == 1) = Program.CohortCloseEventInput.present xs
+@Program.CohortCloseEventDetail.later : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {xs body : Venue.Wire.Bytes}
+  {i : Nat},
+  Program.CohortCloseEventInput.Contribution s q xs →
+    Program.FundBuffer.Prefix 256 s t p body i → (t.readU8 (q + 0) == 1) = Program.CohortCloseEventInput.present xs
+@Program.CohortCloseEventDetail.zero : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {body : Venue.Wire.Bytes} {i : Nat},
+  Program.FundBuffer.Prefix 256 s t p body i →
+    i ≤ 162 →
+      ∃ u,
+        LeanSVM.storeU8 (p + 16 + UInt64.ofNat i) 0 0 t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 256 s u p (body ++ [0]) (i + 1)
+@Program.CohortCloseEventDetail.prior : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {xs body : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Contribution s q xs →
+    Program.FundBuffer.Prefix 256 s t p body 87 →
+      ∃ u,
+        Program.CohortCloseEmit.detail (p + 16 + 87) q t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 256 s u p (body ++ Program.CohortCloseEventInput.detail xs)
+            (87 + Program.CohortCloseEventInput.size xs)
+@Program.CohortCloseEventArrival.splice : ∀ {s t : LeanSVM.SvmState} {ex p q : LeanSVM.Ptr} {e : Program.OrderRule.Row}
+  {xs body : Venue.Wire.Bytes} {i : Nat},
+  Program.CohortCloseEventInput.Contribution s q xs →
+    Program.FundBuffer.Source s ex e.raw.data →
+      116 ≤ List.length e.raw.data →
+        i ≤ 162 →
+          Program.FundBuffer.Prefix 256 s t p body i →
+            Program.CohortCloseEventInput.present xs = true →
+              ∃ u,
+                (LeanSVM.memcpy (p + 16 + UInt64.ofNat i) q 19 >>= fun __r => do
+                        let __do_lift ← LeanSVM.loadU64 ex 100
+                        LeanSVM.storeU64 (p + 16 + UInt64.ofNat i) 19 __do_lift
+                        LeanSVM.memcpy (p + 16 + UInt64.ofNat i + 27) (q + 27) 48)
+                      t =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.FundBuffer.Prefix 256 s u p (body ++ Program.CohortCloseEventInput.arrival e xs) (i + 75)
+@Program.CohortCloseEventArrival.current : ∀ {s t : LeanSVM.SvmState} {ex p q : LeanSVM.Ptr} {e : Program.OrderRule.Row}
+  {xs body : Venue.Wire.Bytes} {i : Nat},
+  Program.CohortCloseEventInput.Contribution s q xs →
+    Program.FundBuffer.Source s ex e.raw.data →
+      116 ≤ List.length e.raw.data →
+        i ≤ 162 →
+          Program.FundBuffer.Prefix 256 s t p body i →
+            ∃ u,
+              Program.CohortCloseEmit.arrival (p + 16 + UInt64.ofNat i) q ex t = LeanSVM.SvmStep.ok () u ∧
+                Program.FundBuffer.Prefix 256 s u p (body ++ Program.CohortCloseEventInput.arrival e xs)
+                  (i + Program.CohortCloseEventInput.size xs)
+def Program.CohortCloseEventMovementStart.total : Venue.Wire.Bytes → Venue.Wire.Bytes → UInt64 :=
+fun old dest => UInt64.ofNat (87 + Program.CohortCloseEventInput.size old + Program.CohortCloseEventInput.size dest)
+def Program.CohortCloseEventMovementStart.initial : LeanSVM.Ptr →
+  Program.OrderRule.Row → Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun p e old dest =>
+  Program.FundBuffer.headerBytes p (Program.CohortCloseEventMovementStart.total old dest) 7618539455007629346 ++
+          Venue.Governance.field e.raw 42 32 ++
+        Venue.Governance.field e.raw 75 6 ++
+      Venue.Governance.field e.raw 10 32 ++
+    Program.CohortCloseEventInput.next e 108
+def Program.CohortCloseEventMovementStart.copy : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ex p =>
+  have e := p + 16;
+  do
+  LeanSVM.memcpy (e + 9) (ex + 42) 32
+  LeanSVM.memcpy (e + 41) (ex + 75) 6
+  LeanSVM.memcpy (e + 47) (ex + 10) 32
+  Program.CohortCloseEventHistory.bump p 79 ex 108
+Program.CohortCloseEventMovementStart.stable : ∀ (ex p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEventMovementStart.copy ex p)
+@Program.CohortCloseEventMovementStart.start : ∀ {s t : LeanSVM.SvmState} {ctx ex p : LeanSVM.Ptr}
+  {e : Program.OrderRule.Row} {old dest : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Movement s ctx ex e old dest →
+    Program.FundBuffer.Prefix 256 s t p
+        (Program.FundBuffer.headerBytes p (Program.CohortCloseEventMovementStart.total old dest) 7618539455007629346)
+        9 →
+      ∃ u,
+        Program.CohortCloseEventMovementStart.copy ex p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 256 s u p (Program.CohortCloseEventMovementStart.initial p e old dest) 87
+@Program.CohortCloseEventMovementStart.records : ∀ {s t : LeanSVM.SvmState} {ctx ex p : LeanSVM.Ptr}
+  {e : Program.OrderRule.Row} {old dest : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Movement s ctx ex e old dest →
+    Program.FundBuffer.Prefix 256 s t p (Program.CohortCloseEventMovementStart.initial p e old dest) 87 →
+      ∃ v u,
+        Program.CohortCloseEmit.detail (p + 16 + 87) (ctx + 240) t = LeanSVM.SvmStep.ok () v ∧
+          Program.CohortCloseEmit.arrival (p + 16 + 87 + UInt64.ofNat (Program.CohortCloseEventInput.size old))
+                (ctx + 328) ex v =
+              LeanSVM.SvmStep.ok () u ∧
+            Program.FundBuffer.Prefix 256 s u p
+              (Program.EventBuffer.descriptor p (Program.CohortCloseEventMovementStart.total old dest) ++
+                Program.CohortCloseEventInput.movement e old dest)
+              (87 + Program.CohortCloseEventInput.size old + Program.CohortCloseEventInput.size dest)
+Program.CohortCloseEventLayout.prior : ∀ (p q : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEmit.detail p q)
+Program.CohortCloseEventLayout.current : ∀ (p q ex : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.CohortCloseEmit.arrival p q ex)
+@Program.CohortCloseEventLayout.width : ∀ {s : LeanSVM.SvmState} {q : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Contribution s q xs →
+    (if (s.readU8 (q + 0) == 1) = true then 75 else 1) = UInt64.ofNat (Program.CohortCloseEventInput.size xs)
+@Program.CohortCloseEventLayout.parts : ∀ {s : LeanSVM.SvmState} {ctx ex : LeanSVM.Ptr} {e : Program.OrderRule.Row}
+  {old dest : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Movement s ctx ex e old dest →
+    Program.CohortCloseEmit.movement ctx ex s =
+      (Program.FundBuffer.header 256 (Program.CohortCloseEventMovementStart.total old dest) 7618539455007629346 >>=
+          fun p => do
+          Program.CohortCloseEventMovementStart.copy ex p
+          Program.CohortCloseEmit.detail (p + 16 + 87) (ctx + 240)
+          Program.CohortCloseEmit.arrival (p + 16 + 87 + UInt64.ofNat (Program.CohortCloseEventInput.size old))
+              (ctx + 328) ex
+          LeanSVM.sysLogData p 1)
+        s
+Program.CohortCloseEventMovement.sizeEq : ∀ (old dest : Venue.Wire.Bytes),
+  (Program.CohortCloseEventMovementStart.total old dest).toNat =
+    87 + Program.CohortCloseEventInput.size old + Program.CohortCloseEventInput.size dest
+@Program.CohortCloseEventMovement.logged : ∀ {s : LeanSVM.SvmState} {ctx ex : LeanSVM.Ptr} {e : Program.OrderRule.Row}
+  {old dest : Venue.Wire.Bytes},
+  Program.CohortCloseEventInput.Movement s ctx ex e old dest →
+    256 ≤ s.stackSp.toNat →
+      ∃ t,
+        Program.CohortCloseEmit.movement ctx ex s = LeanSVM.SvmStep.ok () t ∧
+          Program.GovernEmit.Emits s t (Program.CohortCloseEventInput.movement e old dest) ∧ t.stackSp = s.stackSp - 256
+Program.CohortCloseEventMovement.lengthsChecked : ∀ (old dest : Venue.Wire.Bytes),
+  (Program.CohortCloseEventMovementStart.total old dest).toNat = 89 ∨
+    (Program.CohortCloseEventMovementStart.total old dest).toNat = 163 ∨
+      (Program.CohortCloseEventMovementStart.total old dest).toNat = 237

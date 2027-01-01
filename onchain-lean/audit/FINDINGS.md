@@ -718,3 +718,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F109 · Receipt member binary
 
 **Compiler limit, open.** The [38,056-byte image](receipt_material.sha256) at `bfc8ff5a` passed lowering, 140 optimization steps and ELF refinement with 4,715 instructions, 41 helpers, a 352-byte frame, 279 spills and no heap. The separate exact kernel attempt reached the local 75 CPU-second limit without a verdict. The compiler found no data-length read-bounds certificate. The signed replays do not discharge either obligation.
+
+## F110 · Cohort liquidation binary
+
+**Compiler limit, open.** The [84,960-byte image](cohort_close.sha256) at `bfc8ff5a` passed lowering, 394 optimization steps and ELF refinement with 10,578 instructions, 121 helpers, a 552-byte frame, 484 spills and no heap. The separate exact kernel attempt reached the local 75 CPU-second limit without a verdict. The compiler found no data-length read-bounds certificate. The [signed suite](cohort_close.tsv) covers the observed inputs only.
