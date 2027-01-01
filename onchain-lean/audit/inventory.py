@@ -144,6 +144,26 @@ def placement_receipts(audit):
     return receipts
 
 
+def recovery_initializers(audit):
+    """Use the combined fee profile once, keeping the fresh-only control separate."""
+    entries = {}
+    for file, instruction in (
+        ("budget_open.tsv", "initialize_exposure_budget"),
+        ("prefund.tsv", "initialize_fee_counter"),
+        ("journal_open.tsv", "initialize_insurance_journal"),
+    ):
+        with (audit / file).open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        require(len(rows) == 1 and rows[0]["instruction"] == instruction,
+                f"Recovery initializer {instruction}")
+        row = rows[0]
+        for field, limit in (("max_rust_cu", 1_400_000), ("max_lean_cu", 1_400_000),
+                             ("max_bytes", 4096), ("max_keys", 64)):
+            require(0 < int(row[field]) <= limit, f"Initializer budget {instruction} {field}")
+        entries["clearing", instruction] = row
+    return entries
+
+
 def progress(records, audit=AUDIT):
     """Check the evidence links. Acceptance itself requires a reviewed replay."""
     with (audit / "engine.tsv").open() as f:
@@ -158,6 +178,9 @@ def progress(records, audit=AUDIT):
                      "release_flat_maker_capital")}, "Capital selectors")
     require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
     signed.update(capital)
+    initializers = recovery_initializers(audit)
+    require(signed.keys().isdisjoint(initializers), "Duplicate recovery initializer")
+    signed.update(initializers)
     with (audit / "orders.tsv").open() as f:
         orders = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "order comparison")
@@ -214,6 +237,7 @@ def progress(records, audit=AUDIT):
                 (row["replay"] == "-" and state != "accepted"), f"Missing replay for {key}")
         counts[state] += 1
     require(placements.keys() <= reviews.keys(), "Missing placement receipt review")
+    require(initializers.keys() <= reviews.keys(), "Missing initializer receipt review")
     return dict(total=len(records), signed=len(signed), **counts)
 
 
