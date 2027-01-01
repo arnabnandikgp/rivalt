@@ -159678,3 +159678,2864 @@ constructor:
                   Program.ReceiptFinalRule.funded (Program.ReceiptFinalRule.result b) -
                       Program.ReceiptFinalRule.source (Program.ReceiptFinalRule.result b) =
                     Program.ReceiptFinalRule.funded b - Program.ReceiptFinalRule.source b
+def Program.ReceiptMaterialAccounts.markers : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m ma ip rec l r g res count => do
+  LeanSVM.requireNonDup d
+  LeanSVM.requireNonDup m
+  LeanSVM.requireNonDup ma 2040
+  LeanSVM.requireNonDup ip 2040
+  LeanSVM.requireNonDup rec 2040
+  LeanSVM.requireNonDup l 2040
+  let k ← LeanSVM.rawLoadU8 r
+  LeanSVM.requireNonDup r (if k ≥ 2 then 2040 else LeanSVM.Err.invalidAccountData)
+  LeanSVM.requireNonDup g 2040
+  if (count == 9) = true then do
+      let a ← LeanSVM.rawLoadU8 res
+      LeanSVM.requireNonDup res (if (decide (a ≥ 2) && a != 6) = true then 2040 else 6002)
+    else pure ()
+def Program.ReceiptMaterialAccounts.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m ma ip rec l pid => do
+  Program.MarketReserves.record d pid 82 1977970369459896231
+  Program.MarketReserves.record m pid 83 11152851117305872091
+  Program.MarketReserves.record ma pid 162 3504297836228252056
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr ma) 150
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen ma
+  Program.Owner.check (decide (162 + __do_lift.toUInt64 * 96 ≤ __do_lift_1))
+  LeanSVM.requireWritable ma 2000
+  Program.MarketReserves.record ip pid 157 4491133857386965351
+  LeanSVM.requireWritable ip 2000
+  Program.MarketReserves.record rec pid 124 12118465183655315845
+  LeanSVM.requireWritable rec 2000
+  Program.MarketReserves.record l pid 76 11205525030561397375
+  LeanSVM.requireWritable l 2000
+def Program.ReceiptMaterialAccounts.history : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma rec r => do
+  let __do_lift ← LeanSVM.loadU8 ma 79
+  LeanSVM.SolanaM.require (decide (__do_lift ≤ 2)) 6002
+  let __do_lift ← LeanSVM.loadU8 rec 81
+  let __do_lift_1 ← LeanSVM.loadU16 rec 79
+  let __do_lift_2 ← LeanSVM.loadU16 r 78
+  let __do_lift_3 ← LeanSVM.loadU8 rec 82
+  let __do_lift_4 ← LeanSVM.loadU8 r 80
+  let __do_lift_5 ← LeanSVM.loadU64 rec 83
+  let __do_lift_6 ← LeanSVM.loadU64 r 81
+  let __do_lift_7 ← LeanSVM.loadU8 rec 91
+  let __do_lift_8 ← LeanSVM.loadU8 r 89
+  let __do_lift_9 ← LeanSVM.loadU64 rec 92
+  let __do_lift_10 ← LeanSVM.loadU64 r 90
+  let __do_lift_11 ← LeanSVM.loadU64 rec 100
+  let __do_lift_12 ← LeanSVM.loadU64 r 98
+  LeanSVM.SolanaM.require
+      (__do_lift == 1 && __do_lift_1 == __do_lift_2 && __do_lift_3 == __do_lift_4 && __do_lift_5 == __do_lift_6 &&
+            __do_lift_7 == __do_lift_8 &&
+          __do_lift_9 == __do_lift_10 &&
+        __do_lift_11 == __do_lift_12)
+      6023
+def Program.ReceiptMaterialAccounts.find : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m pid => do
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 64 8241431622912668276
+  LeanSVM.storeU64 buf 72 30506454308451173
+  LeanSVM.storeU16 buf 80 0
+  Program.Owner.seed buf 0 (buf + 64) 15
+  Program.Owner.seed buf 16 (m + 10) 32
+  Program.Owner.seed buf 32 (m + 42) 32
+  Program.Owner.seed buf 48 (buf + 80) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid (buf + 88) (buf + 120)
+  Program.Owner.check (__do_lift == 0)
+  pure (buf + 88)
+def Program.ReceiptMaterialAccounts.residual : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m res pid => do
+  let addr ← Program.ReceiptMaterialAccounts.find m pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.keyPtr res) addr 6002
+  LeanSVM.requireWritable res 6028
+  let a ← Program.LaneEndResidual.read res pid 100 1013225137474817395
+  LeanSVM.requireKeyEq (a + 10) (m + 10) 6002
+  LeanSVM.requireKeyEq (a + 42) (m + 42) 6002
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU16 a 74
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6002
+def Program.ReceiptMaterialAccounts.tail : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip res pid count => do
+  let __do_lift ← LeanSVM.loadU8 ma 79
+  if (__do_lift == 0) = true then do
+      let __do_lift ← LeanSVM.loadU64 ip 149
+      LeanSVM.SolanaM.require (__do_lift == 0) 6006
+      LeanSVM.SolanaM.require (count == 9) 6002
+      Program.ReceiptMaterialAccounts.residual ma res pid
+    else LeanSVM.SolanaM.require (count == 8) 6028
+def Program.ReceiptMaterialAccounts.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m ma ip rec l r g res count pid => do
+  Program.ReceiptMaterialAccounts.markers d m ma ip rec l r g res count
+  Program.ReceiptMaterialAccounts.headers d m ma ip rec l pid
+  Program.ReceiptFinalAccounts.historical r g pid
+  Program.ProducerEnroll.domain d pid
+  Program.JournalOpen.market d m pid
+  Program.AdlPermitAccounts.margin d ma pid
+  Program.AdlPermitAccounts.isolated m ma ip pid
+  Program.AdlPermitAccounts.execution d m ip rec pid
+  Program.SweepFees.ledger d l pid
+  Program.ReceiptFinalAccounts.receipt r pid
+  Program.ReceiptFinalAccounts.progress r g pid
+  Program.ReceiptFinalAccounts.link d m r g
+  Program.ReceiptMaterialAccounts.history (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr rec)
+      (LeanSVM.AccountView.dataPtr r)
+  Program.AdlPermitWitness.checkLeg (LeanSVM.AccountView.dataPtr ip)
+  Program.ReceiptMaterialAccounts.tail (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr ip) res pid count
+def Program.ReceiptMaterialPlan.funds : LeanSVM.Ptr → LeanSVM.SolanaM Program.ReceiptFinalWords.Pair :=
+fun ip => do
+  let __do_lift ← LeanSVM.loadU64 ip 45
+  let __do_lift_1 ← LeanSVM.loadU64 ip 149
+  pure ((Program.ReceiptFinalWords.Pair.units __do_lift).add (Program.ReceiptFinalWords.Pair.small __do_lift_1))
+def Program.ReceiptMaterialPlan.weight : LeanSVM.Ptr →
+  Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Program.ReceiptFinalWords.Pair :=
+fun ip cash => do
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load ip 65
+  have a : Program.ReceiptFinalWords.Pair := __do_lift.sub cash
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load ip 97
+  have b : Program.ReceiptFinalWords.Pair := a.sub __do_lift
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load ip 113
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load ip 81
+  pure ((b.sub __do_lift).sub __do_lift_1)
+def Program.ReceiptMaterialPlan.member : LeanSVM.Ptr →
+  LeanSVM.Ptr → Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun ip r q w => do
+  let __do_lift ← LeanSVM.loadU64 ip 137
+  let __do_lift_1 ← LeanSVM.loadU8 r 80
+  let __do_lift_2 ← LeanSVM.loadU8 r 89
+  LeanSVM.SolanaM.require (!q.zero && __do_lift == 0 && q.negative == (__do_lift_1 == 1) && decide (__do_lift_2 < 64))
+      6023
+  let left ← Program.ReceiptFinalInterval.lower r
+  have x : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalInterval.byQty left q
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 138
+  have y : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalInterval.byQty (left.add __do_lift) q
+  LeanSVM.SolanaM.require (if q.negative = true then y.slt w && !x.slt w else !w.slt x && w.slt y) 6023
+def Program.ReceiptMaterialPlan.valuation : LeanSVM.Ptr →
+  Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Program.ReceiptFinalWords.Pair :=
+fun r q w => do
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 154
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 170
+  pure ((Program.ReceiptFinalInterval.byQty (__do_lift.sub __do_lift_1) q).sub w)
+def Program.ReceiptMaterialPlan.credit : Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair :=
+fun x => Program.ReceiptFinalWords.Pair.select x.negative (Program.ReceiptFinalWords.Pair.small 0) x
+def Program.ReceiptMaterialPlan.cancelled : Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair :=
+fun x => Program.ReceiptFinalWords.Pair.select x.negative x.neg (Program.ReceiptFinalWords.Pair.small 0)
+def Program.ReceiptMaterialPlan.progress : LeanSVM.Ptr →
+  LeanSVM.Ptr → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun r g x => do
+  let count ← LeanSVM.loadU32 g 42
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 46
+  have net : Program.ReceiptFinalWords.Pair := __do_lift.sub x
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 62
+  have paid : Program.ReceiptFinalWords.Pair := __do_lift.add (Program.ReceiptMaterialPlan.credit x)
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 78
+  have debt : Program.ReceiptFinalWords.Pair := __do_lift.add (Program.ReceiptMaterialPlan.cancelled x)
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load r 306
+  let __do_lift_1 ← Program.ReceiptFinalWords.Pair.load r 354
+  LeanSVM.SolanaM.require (count != 0 && !__do_lift.lt paid && !__do_lift_1.lt debt && (count != 1 || net.zero)) 6023
+def Program.ReceiptMaterialPlan.prior : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun res count =>
+  if (count == 9) = true then do
+    let dust ← Program.ReceiptFinalWords.Pair.load res 76
+    LeanSVM.SolanaM.require (dust.hi == 0 && decide (dust.lo < 1000000000000)) 6013
+    let __do_lift ← LeanSVM.loadU64 res 92
+    LeanSVM.SolanaM.require (__do_lift != 18446744073709551615) 6010
+    pure dust.lo
+  else pure 0
+def Program.ReceiptMaterialPlan.admit : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip rec l g count whole =>
+  have __do_jp := fun __r => do
+    let _ ← Program.SweepFees.total l
+    let __do_lift ← LeanSVM.loadU64 l 60
+    LeanSVM.SolanaM.require (decide (whole ≤ __do_lift)) 6013
+    let __do_lift ← LeanSVM.loadU64 ma 101
+    let __do_lift_1 ← LeanSVM.loadU64 ip 129
+    let __do_lift_2 ← LeanSVM.loadU64 rec 108
+    let __do_lift_3 ← LeanSVM.loadU64 rec 116
+    let __do_lift_4 ← LeanSVM.loadU64 l 68
+    let __do_lift_5 ← LeanSVM.loadU64 g 95
+    LeanSVM.SolanaM.require
+        (__do_lift != 18446744073709551615 && __do_lift_1 != 18446744073709551615 &&
+                __do_lift_2 != 18446744073709551615 &&
+              __do_lift_3 != 18446744073709551615 &&
+            __do_lift_4 != 18446744073709551615 &&
+          __do_lift_5 != 18446744073709551615)
+        6010;
+  if (count == 9) = true then do
+    let __do_lift ← LeanSVM.loadU64 ma 83
+    let __r ←
+      LeanSVM.SolanaM.require (decide (whole ≤ Program.Cash.cap) && decide (__do_lift ≤ Program.Cash.cap - whole)) 6010
+    __do_jp __r
+  else __do_jp ()
+def Program.ReceiptMaterialPlan.balance : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma count whole => do
+  let __do_lift ← LeanSVM.loadU64 ma 83
+  LeanSVM.storeU64 ma 83 (__do_lift + if (count == 9) = true then whole else 0)
+  Program.FlatDefault.step ma 101
+def Program.ReceiptMaterialPlan.position : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ip count whole dust => do
+  LeanSVM.storeU64 ip 45 (if (count == 9) = true then 0 else whole)
+  LeanSVM.storeU64 ip 57 0
+  Program.Wide.set (ip + 65) 0 0
+  Program.Wide.set (ip + 81) 0 0
+  Program.Wide.set (ip + 97) 0 0
+  Program.Wide.set (ip + 113) 0 0
+  Program.FlatDefault.step ip 129
+  LeanSVM.storeU64 ip 149 (if (count == 9) = true then 0 else dust)
+def Program.ReceiptMaterialPlan.unindex : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun rec => do
+  LeanSVM.storeU8 rec 81 0
+  LeanSVM.storeU16 rec 82 0
+  LeanSVM.storeU64 rec 84 0
+  Program.Wide.set (rec + 92) 0 0
+  Program.FlatDefault.step rec 108
+  Program.FlatDefault.step rec 116
+def Program.ReceiptMaterialPlan.ledger : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l whole => do
+  let __do_lift ← LeanSVM.loadU64 l 44
+  LeanSVM.storeU64 l 44 (__do_lift + whole)
+  let __do_lift ← LeanSVM.loadU64 l 60
+  LeanSVM.storeU64 l 60 (__do_lift - whole)
+  Program.FlatDefault.step l 68
+def Program.ReceiptMaterialPlan.post : LeanSVM.Ptr → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun g x => do
+  let left ← LeanSVM.loadU32 g 42
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 46
+  have signed : Program.ReceiptFinalWords.Pair := __do_lift.sub x
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 62
+  have paid : Program.ReceiptFinalWords.Pair := __do_lift.add (Program.ReceiptMaterialPlan.credit x)
+  let __do_lift ← Program.ReceiptFinalWords.Pair.load g 78
+  have debt : Program.ReceiptFinalWords.Pair := __do_lift.add (Program.ReceiptMaterialPlan.cancelled x)
+  LeanSVM.storeU32 g 42 (left - 1)
+  Program.Wide.set (g + 46) signed.lo signed.hi
+  Program.Wide.set (g + 62) paid.lo paid.hi
+  Program.Wide.set (g + 78) debt.lo debt.hi
+  Program.FlatDefault.step g 95
+def Program.ReceiptMaterialPlan.retain : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun res count dust =>
+  if (count == 9) = true then do
+    Program.Wide.set (res + 76) dust 0
+    Program.FlatDefault.step res 92
+  else pure ()
+def Program.ReceiptMaterial.removed : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Program.ReceiptFinalWords.Pair →
+        Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun ip rec r q w cash => do
+  let buf ← LeanSVM.stackAlloc 184
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 163
+  LeanSVM.storeU64 e 0 7618539455007629346
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.dataPtr r + 78) 2
+  LeanSVM.memcpy (e + 47) (LeanSVM.AccountView.keyPtr ip) 32
+  LeanSVM.memcpy (e + 79) (LeanSVM.AccountView.dataPtr rec + 108) 8
+  LeanSVM.storeU8 e 87 1
+  LeanSVM.memcpy (e + 88) (LeanSVM.AccountView.dataPtr r + 80) 10
+  LeanSVM.storeU64 e 98 1
+  LeanSVM.memcpy (e + 106) (LeanSVM.AccountView.dataPtr r + 98) 8
+  LeanSVM.storeU64 e 114 q.lo
+  LeanSVM.storeU64 e 122 q.hi
+  LeanSVM.storeU64 e 130 w.lo
+  LeanSVM.storeU64 e 138 w.hi
+  LeanSVM.storeU64 e 146 cash.lo
+  LeanSVM.storeU64 e 154 cash.hi
+  LeanSVM.storeU8 e 162 0
+  LeanSVM.sysLogData buf 1
+def Program.ReceiptMaterial.settled : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun ip r g q x => do
+  let buf ← LeanSVM.stackAlloc 248
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 225
+  LeanSVM.storeU64 e 0 15607842611106886378
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.keyPtr r) 32
+  LeanSVM.memcpy (e + 77) (LeanSVM.AccountView.keyPtr ip) 32
+  LeanSVM.storeU64 e 109 q.lo
+  LeanSVM.storeU64 e 117 (Program.ReceiptMaterialPlan.credit x).lo
+  LeanSVM.storeU64 e 125 (Program.ReceiptMaterialPlan.credit x).hi
+  LeanSVM.storeU64 e 133 (Program.ReceiptMaterialPlan.cancelled x).lo
+  LeanSVM.storeU64 e 141 (Program.ReceiptMaterialPlan.cancelled x).hi
+  LeanSVM.memcpy (e + 149) (LeanSVM.AccountView.dataPtr g + 46) 16
+  LeanSVM.memcpy (e + 165) (LeanSVM.AccountView.dataPtr g + 42) 4
+  LeanSVM.memcpy (e + 169) (LeanSVM.AccountView.dataPtr g + 95) 8
+  LeanSVM.storeU64 e 177 x.neg.lo
+  LeanSVM.storeU64 e 185 x.neg.hi
+  LeanSVM.storeU64 e 193 (Program.ReceiptMaterialPlan.credit x).neg.lo
+  LeanSVM.storeU64 e 201 (Program.ReceiptMaterialPlan.credit x).neg.hi
+  LeanSVM.storeU64 e 209 (Program.ReceiptMaterialPlan.cancelled x).neg.lo
+  LeanSVM.storeU64 e 217 (Program.ReceiptMaterialPlan.cancelled x).neg.hi
+  LeanSVM.sysLogData buf 1
+def Program.ReceiptMaterial.write : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun ma ip rec l g res count whole dust x => do
+  Program.ReceiptMaterialPlan.balance (LeanSVM.AccountView.dataPtr ma) count whole
+  Program.ReceiptMaterialPlan.position (LeanSVM.AccountView.dataPtr ip) count whole dust
+  Program.ReceiptMaterialPlan.unindex (LeanSVM.AccountView.dataPtr rec)
+  Program.ReceiptMaterialPlan.ledger (LeanSVM.AccountView.dataPtr l) whole
+  Program.ReceiptMaterialPlan.post (LeanSVM.AccountView.dataPtr g) x
+  Program.ReceiptMaterialPlan.retain (LeanSVM.AccountView.dataPtr res) count dust
+def Program.ReceiptMaterial.issue : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    Program.ReceiptFinalWords.Pair →
+                      Program.ReceiptFinalWords.Pair →
+                        Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.SolanaM Unit :=
+fun ma ip rec l r g res count whole dust q w cash x => do
+  Program.ReceiptMaterialPlan.admit (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr ip)
+      (LeanSVM.AccountView.dataPtr rec) (LeanSVM.AccountView.dataPtr l) (LeanSVM.AccountView.dataPtr g) count whole
+  Program.ReceiptMaterial.write ma ip rec l g res count whole dust x
+  Program.ReceiptMaterial.removed ip rec r q w cash
+  Program.ReceiptMaterial.settled ip r g q x
+def Program.ReceiptMaterial.settle : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip rec l r g res count => do
+  Program.ReceiptFinalInterval.active (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.dataPtr g)
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr ip) 57
+  have q : Program.ReceiptFinalWords.Pair := Program.ReceiptFinalWords.Pair.signed __do_lift
+  let cash ← Program.ReceiptMaterialPlan.funds (LeanSVM.AccountView.dataPtr ip)
+  let w ← Program.ReceiptMaterialPlan.weight (LeanSVM.AccountView.dataPtr ip) cash
+  Program.ReceiptMaterialPlan.member (LeanSVM.AccountView.dataPtr ip) (LeanSVM.AccountView.dataPtr r) q w
+  let x ← Program.ReceiptMaterialPlan.valuation (LeanSVM.AccountView.dataPtr r) q w
+  Program.ReceiptMaterialPlan.progress (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.dataPtr g) x
+  let old ← Program.ReceiptMaterialPlan.prior (LeanSVM.AccountView.dataPtr res) count
+  Program.ReceiptMaterial.issue ma ip rec l r g res count
+      (Program.ReceiptFinalPlan.refund (Program.ReceiptMaterialPlan.credit x) old)
+      (Program.ReceiptFinalPlan.carry (Program.ReceiptMaterialPlan.credit x) old) q w cash x
+def Program.ReceiptMaterial.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input count pid =>
+  have d := LeanSVM.Input.firstAccount input;
+  do
+  let m ← d.nextCursor
+  let ma ← LeanSVM.AccountView.nextCursor m
+  let ip ← LeanSVM.AccountView.nextCursor ma
+  let rec ← LeanSVM.AccountView.nextCursor ip
+  let l ← LeanSVM.AccountView.nextCursor rec
+  let r ← LeanSVM.AccountView.nextCursor l
+  let g ← LeanSVM.AccountView.nextCursor r
+  let res ← LeanSVM.AccountView.nextCursor g
+  Program.ReceiptMaterialAccounts.prepare d m ma ip rec l r g res count pid
+  Program.ReceiptMaterial.settle ma ip rec l r g res count
+def Program.ReceiptMaterial.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (__do_lift == 15869051767803450976) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 8)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (count ≤ 9)) 6028
+  Program.ReceiptMaterial.parse input count (after + 8 + len)
+structure Program.ReceiptMaterialRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.ReceiptMaterialRule.Bundle.d : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.m : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.ma : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.ip : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.ex : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.l : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.r : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.g : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.res : Program.OrderRule.Row
+  Program.ReceiptMaterialRule.Bundle.extra : Bool
+constructor:
+  Program.ReceiptMaterialRule.Bundle.mk (d m ma ip ex l r g res : Program.OrderRule.Row) (extra : Bool) :
+    Program.ReceiptMaterialRule.Bundle
+def Program.ReceiptMaterialRule.Bundle.list : Program.ReceiptMaterialRule.Bundle → List Program.OrderRule.Row :=
+fun b => b.d :: b.m :: b.ma :: b.ip :: b.ex :: b.l :: b.r :: b.g :: if b.extra = true then [b.res] else []
+def Program.ReceiptMaterialRule.Bundle.size : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if b.extra = true then 9 else 8
+def Program.ReceiptMaterialRule.Bundle.cash : Program.ReceiptMaterialRule.Bundle → Program.ReceiptFinalRule.Bundle :=
+fun b =>
+  { d := b.d, m := b.m, i := b.r, mint := b.r, a := b.r, v := b.r, l := b.l, x := b.r, w := b.r, pool := b.r, j := b.r,
+    tok := b.r, r := b.r, g := b.g }
+def Program.ReceiptMaterialRule.Bundle.adl : Program.ReceiptMaterialRule.Bundle → Program.AdlPermitRule.Bundle :=
+fun b =>
+  { g := b.r, d := b.d, m := b.m, st := b.r, role := b.r, risk := b.r, e := b.r, ma := b.ma, ip := b.ip, l := b.r,
+    r := b.ex, dst := b.r, sys := b.r }
+def Program.ReceiptMaterialRule.selector : Venue.Wire.Bytes :=
+[96, 150, 53, 70, 129, 50, 58, 220]
+@[reducible] def Program.ReceiptMaterialRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => List.take 8 msg = Program.ReceiptMaterialRule.selector
+def Program.ReceiptMaterialRule.distinct : Program.ReceiptMaterialRule.Bundle → Bool :=
+fun b =>
+  (List.range b.size).all fun i =>
+    (List.range i).all fun j => Program.OrderInput.name b.list j != Program.OrderInput.name b.list i
+@[reducible] def Program.ReceiptMaterialRule.heads : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.typed rt b.d 82 (Venue.Wire.encode 8 1977970369459896231) ∧
+    Program.MarketReservesRule.typed rt b.m 83 (Venue.Wire.encode 8 11152851117305872091) ∧
+      Program.MarketReservesRule.typed rt b.ma 162 (Venue.Wire.encode 8 3504297836228252056) ∧
+        162 + Venue.Wire.read b.ma.raw.data 150 4 * 96 ≤ List.length b.ma.raw.data ∧
+          b.ma.raw.account.writable = true ∧
+            Program.MarketReservesRule.typed rt b.ip 157 (Venue.Wire.encode 8 4491133857386965351) ∧
+              b.ip.raw.account.writable = true ∧
+                Program.MarketReservesRule.typed rt b.ex 124 (Venue.Wire.encode 8 12118465183655315845) ∧
+                  b.ex.raw.account.writable = true ∧
+                    Program.MarketReservesRule.typed rt b.l 76 (Venue.Wire.encode 8 11205525030561397375) ∧
+                      b.l.raw.account.writable = true
+@[reducible] def Program.ReceiptMaterialRule.header : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b => Program.ReceiptMaterialRule.heads rt b ∧ Program.ReceiptFinalHistorical.records rt b.r b.g
+@[reducible] def Program.ReceiptMaterialRule.base : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  (Program.AdlPermitRule.pda rt b.d [Venue.Creation.seed "domain", Venue.Governance.field b.d.raw 10 2] ∧
+      Program.AdlPermitRule.current b.d) ∧
+    Program.AdlPermitRule.pda rt b.m [Venue.Creation.seed "market", Venue.Governance.field b.m.raw 42 4] ∧
+      Program.AdlPermitRule.linked b.m b.d 10 ∧ Program.AdlPermitRule.current b.m
+@[reducible] def Program.ReceiptMaterialRule.source : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  (rt.env.derive (Program.StartRule.marginSeeds b.ma.raw) = some b.ma.raw.account.key ∧
+      Program.AdlPermitRule.linked b.ma b.d 10 ∧
+        Program.AdlPermitRule.current b.ma ∧
+          Venue.CashWire.byte b.ma.raw 78 = 0 ∧
+            Venue.CashWire.byte b.ma.raw 82 = 0 ∧ Venue.Wire.read b.ma.raw.data 80 2 = 0) ∧
+    (Program.AdlPermitRule.pda rt b.ip
+          [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, Venue.Governance.field b.m.raw 42 4,
+            Venue.Governance.field b.ip.raw 42 2] ∧
+        Program.AdlPermitRule.linked b.ip b.ma 10 ∧
+          Program.AdlPermitRule.current b.ip ∧
+            Venue.CashWire.byte b.ip.raw 44 = 0 ∧
+              Venue.Governance.field b.ip.raw 53 4 = Venue.Governance.field b.m.raw 42 4) ∧
+      Program.AdlPermitRule.pda rt b.ex [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip] ∧
+        Program.AdlPermitRule.linked b.ex b.d 42 ∧
+          Program.AdlPermitRule.linked b.ex b.ip 10 ∧
+            Program.AdlPermitRule.current b.ex ∧
+              Venue.CashWire.byte b.ex.raw 74 = 0 ∧
+                Venue.Governance.field b.ex.raw 75 4 = Venue.Governance.field b.m.raw 42 4
+@[reducible] def Program.ReceiptMaterialRule.frozen : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Venue.CashWire.byte b.ma.raw 79 ≤ 2 ∧
+    Venue.CashWire.byte b.ex.raw 81 = 1 ∧
+      Venue.Wire.read b.ex.raw.data 79 2 = Venue.Wire.read b.r.raw.data 78 2 ∧
+        Venue.CashWire.byte b.ex.raw 82 = Venue.CashWire.byte b.r.raw 80 ∧
+          Program.ReceiptFinalHistorical.atoms b.ex 83 = Program.ReceiptFinalHistorical.atoms b.r 81 ∧
+            Venue.CashWire.byte b.ex.raw 91 = Venue.CashWire.byte b.r.raw 89 ∧
+              Program.ReceiptFinalHistorical.atoms b.ex 92 = Program.ReceiptFinalHistorical.atoms b.r 90 ∧
+                Program.ReceiptFinalHistorical.atoms b.ex 100 = Program.ReceiptFinalHistorical.atoms b.r 98
+@[reducible] def Program.ReceiptMaterialRule.historical : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  Program.SweepFeesRule.ledger rt b.cash.cash.cash ∧
+    Program.ReceiptFinalHistorical.receipt rt b.r ∧
+      Program.ReceiptFinalHistorical.progress rt b.r b.g ∧
+        Program.ReceiptFinalHistorical.link b.d b.m b.r b.g ∧ Program.ReceiptMaterialRule.frozen b
+def Program.ReceiptMaterialRule.residualSeeds : Program.ReceiptMaterialRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "trader_residual", Venue.Governance.field b.ma.raw 10 32, Venue.Governance.field b.ma.raw 42 32,
+    Venue.Creation.zeros 2]
+@[reducible] def Program.ReceiptMaterialRule.balance : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  b.res.raw.account.writable = true ∧
+    (b.res.raw.account.program = rt.env.program ∧
+        List.length b.res.raw.data = 100 ∧ List.take 8 b.res.raw.data = Venue.Wire.encode 8 1013225137474817395) ∧
+      b.res.raw.executable = false ∧
+        Venue.CashWire.key b.res.raw 10 = Venue.CashWire.key b.ma.raw 10 ∧
+          Venue.CashWire.key b.res.raw 42 = Venue.CashWire.key b.ma.raw 42 ∧
+            Program.AdlPermitRule.current b.res ∧ Venue.Wire.read b.res.raw.data 74 2 = 0
+@[reducible] def Program.ReceiptMaterialRule.trader : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b => Venue.CashWire.byte b.ma.raw 79 = 0
+@[reducible] def Program.ReceiptMaterialRule.tail : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  if Program.ReceiptMaterialRule.trader b then
+    Program.ReceiptFinalHistorical.atoms b.ip 149 = 0 ∧
+      b.extra = true ∧
+        Option.map Prod.fst (rt.find (Program.ReceiptMaterialRule.residualSeeds b)) = some b.res.raw.account.key ∧
+          Program.ReceiptMaterialRule.balance rt b
+  else b.extra = false
+@[reducible] def Program.ReceiptMaterialRule.valid : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Venue.Portfolio.validLeg (Venue.Release.leg b.ip.raw) = true ∧
+    Program.TickMemberFunds.test (Venue.CashWire.word b.ip.raw 45) (Venue.CashWire.word b.ip.raw 149) = true
+@[reducible] def Program.ReceiptMaterialRule.setup : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b =>
+  Program.ReceiptMaterialRule.header rt b ∧
+    Program.ReceiptMaterialRule.base rt b ∧
+      Program.ReceiptMaterialRule.source rt b ∧
+        Program.ReceiptMaterialRule.historical rt b ∧
+          Program.ReceiptMaterialRule.valid b ∧ Program.ReceiptMaterialRule.tail rt b
+@[reducible] def Program.ReceiptMaterialRule.lots : Program.ReceiptMaterialRule.Bundle → Int :=
+fun b => (Venue.Release.leg b.ip.raw).q
+@[reducible] def Program.ReceiptMaterialRule.funded : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => Program.TickMemberFunds.funds (Venue.CashWire.word b.ip.raw 45) (Venue.CashWire.word b.ip.raw 149)
+@[reducible] def Program.ReceiptMaterialRule.cost : Program.ReceiptMaterialRule.Bundle → Int :=
+fun b =>
+  (Venue.Release.leg b.ip.raw).basis - ↑(Program.ReceiptMaterialRule.funded b) - (Venue.Release.leg b.ip.raw).trading -
+      (Venue.Release.leg b.ip.raw).funding -
+    (Venue.Release.leg b.ip.raw).checkpoint
+@[reducible] def Program.ReceiptMaterialRule.member : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Program.ReceiptMaterialRule.lots b ≠ 0 ∧
+    Program.ReceiptFinalHistorical.atoms b.ip 137 = 0 ∧
+      (Program.ReceiptMaterialRule.lots b < 0 ↔ Venue.CashWire.byte b.r.raw 80 = 1) ∧
+        Venue.CashWire.byte b.r.raw 89 < 64 ∧
+          if Program.ReceiptMaterialRule.lots b < 0 then
+            Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.upper b.r <
+                Program.ReceiptMaterialRule.cost b ∧
+              Program.ReceiptMaterialRule.cost b ≤
+                Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.lower b.r
+          else
+            Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.lower b.r ≤
+                Program.ReceiptMaterialRule.cost b ∧
+              Program.ReceiptMaterialRule.cost b <
+                Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.upper b.r
+@[reducible] def Program.ReceiptMaterialRule.value : Program.ReceiptMaterialRule.Bundle → Int :=
+fun b =>
+  Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.mark b.r - Program.ReceiptMaterialRule.cost b
+@[reducible] def Program.ReceiptMaterialRule.credit : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => (Program.ReceiptMaterialRule.value b).toNat
+@[reducible] def Program.ReceiptMaterialRule.cancelled : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => (-Program.ReceiptMaterialRule.value b).toNat
+@[reducible] def Program.ReceiptMaterialRule.after : Program.ReceiptMaterialRule.Bundle → Int :=
+fun b => Program.ReceiptFinalHistorical.net b.g - Program.ReceiptMaterialRule.value b
+@[reducible] def Program.ReceiptMaterialRule.progressOK : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Program.ReceiptFinalHistorical.remaining b.g ≠ 0 ∧
+    Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b ≤
+        Program.ReceiptFinalHistorical.claims b.r ∧
+      Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b ≤
+          Program.ReceiptFinalHistorical.deficit b.r ∧
+        (Program.ReceiptFinalHistorical.remaining b.g ≠ 1 ∨ Program.ReceiptMaterialRule.after b = 0)
+@[reducible] def Program.ReceiptMaterialRule.allowed : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Program.ReceiptFinalHistorical.active b.r b.g ∧
+    Program.ReceiptMaterialRule.member b ∧ Program.ReceiptMaterialRule.progressOK b
+@[reducible] def Program.ReceiptMaterialRule.prior : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if b.extra = true then Program.ReceiptFinalHistorical.amount b.res 76 else 0
+@[reducible] def Program.ReceiptMaterialRule.whole : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b =>
+  (Program.ReceiptMaterialRule.prior b + Program.ReceiptMaterialRule.credit b) / Program.ReceiptFinalHistorical.scale
+@[reducible] def Program.ReceiptMaterialRule.dust : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b =>
+  (Program.ReceiptMaterialRule.prior b + Program.ReceiptMaterialRule.credit b) % Program.ReceiptFinalHistorical.scale
+@[reducible] def Program.ReceiptMaterialRule.allocated : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b =>
+  Program.ReceiptFinalHistorical.atoms b.l 44 + Program.ReceiptFinalHistorical.atoms b.l 52 +
+    Program.ReceiptFinalHistorical.atoms b.l 60
+@[reducible] def Program.ReceiptMaterialRule.retained : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  b.extra = true →
+    Program.ReceiptFinalHistorical.amount b.res 76 < Program.ReceiptFinalHistorical.scale ∧
+      Program.FlatDefaultRule.advances b.res 92
+@[reducible] def Program.ReceiptMaterialRule.released : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  (b.extra = true →
+      Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.whole b ≤
+        Program.ReceiptFinalHistorical.cap) ∧
+    Program.ReceiptMaterialRule.allocated b ≤ Program.ReceiptFinalHistorical.cap ∧
+      Program.ReceiptMaterialRule.whole b ≤ Program.ReceiptFinalHistorical.atoms b.l 60 ∧
+        Program.FlatDefaultRule.advances b.ma 101 ∧
+          Program.FlatDefaultRule.advances b.ip 129 ∧
+            Program.FlatDefaultRule.advances b.ex 108 ∧
+              Program.FlatDefaultRule.advances b.ex 116 ∧
+                Program.FlatDefaultRule.advances b.l 68 ∧ Program.FlatDefaultRule.advances b.g 95
+@[reducible] def Program.ReceiptMaterialRule.accept : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt msg b =>
+  Program.ReceiptMaterialRule.selected msg ∧
+    Program.ReceiptMaterialRule.distinct b = true ∧
+      Program.ReceiptMaterialRule.setup rt b ∧
+        Program.ReceiptMaterialRule.allowed b ∧
+          Program.ReceiptMaterialRule.retained b ∧ Program.ReceiptMaterialRule.released b
+@[reducible] def Program.ReceiptMaterialRule.parentCredit : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if b.extra = true then Program.ReceiptMaterialRule.whole b else 0
+@[reducible] def Program.ReceiptMaterialRule.positionCredit : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if b.extra = true then 0 else Program.ReceiptMaterialRule.whole b
+@[reducible] def Program.ReceiptMaterialRule.positionDust : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if b.extra = true then 0 else Program.ReceiptMaterialRule.dust b
+def Program.ReceiptMaterialRule.parentImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put b.ma.raw.data 83
+      (Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.parentCredit b)))
+    101 (Program.FlatDefaultRule.advance b.ma 101)
+def Program.ReceiptMaterialRule.positionImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put
+        (Venue.Wire.put
+          (Venue.Wire.put
+            (Venue.Wire.put
+              (Venue.Wire.put
+                (Venue.Wire.put b.ip.raw.data 45 (Venue.Wire.encode 8 (Program.ReceiptMaterialRule.positionCredit b)))
+                57 (Venue.Wire.encode 8 0))
+              65 (Venue.Wire.encode 16 0))
+            81 (Venue.Wire.encode 16 0))
+          97 (Venue.Wire.encode 16 0))
+        113 (Venue.Wire.encode 16 0))
+      129 (Program.FlatDefaultRule.advance b.ip 129))
+    149 (Venue.Wire.encode 8 (Program.ReceiptMaterialRule.positionDust b))
+def Program.ReceiptMaterialRule.recordImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put
+        (Venue.Wire.put
+          (Venue.Wire.put (Venue.Wire.put b.ex.raw.data 81 (Venue.Wire.encode 1 0)) 82 (Venue.Wire.encode 2 0)) 84
+          (Venue.Wire.encode 8 0))
+        92 (Venue.Wire.encode 16 0))
+      108 (Program.FlatDefaultRule.advance b.ex 108))
+    116 (Program.FlatDefaultRule.advance b.ex 116)
+def Program.ReceiptMaterialRule.cashImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put b.l.raw.data 44
+        (Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.l 44 + Program.ReceiptMaterialRule.whole b)))
+      60 (Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.l 60 - Program.ReceiptMaterialRule.whole b)))
+    68 (Program.FlatDefaultRule.advance b.l 68)
+def Program.ReceiptMaterialRule.progressImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put
+        (Venue.Wire.put
+          (Venue.Wire.put b.g.raw.data 42 (Venue.Wire.encode 4 (Program.ReceiptFinalHistorical.remaining b.g - 1))) 46
+          (Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.after b))))
+        62 (Venue.Wire.encode 16 (Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b)))
+      78 (Venue.Wire.encode 16 (Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b)))
+    95 (Program.FlatDefaultRule.advance b.g 95)
+def Program.ReceiptMaterialRule.residualImage : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put (Venue.Wire.put b.res.raw.data 76 (Venue.Wire.encode 16 (Program.ReceiptMaterialRule.dust b))) 92
+    (Program.FlatDefaultRule.advance b.res 92)
+def Program.ReceiptMaterialRule.result : Program.ReceiptMaterialRule.Bundle → Program.ReceiptMaterialRule.Bundle :=
+fun b =>
+  { d := b.d, m := b.m, ma := Program.SweepFeesRule.withData b.ma (Program.ReceiptMaterialRule.parentImage b),
+    ip := Program.SweepFeesRule.withData b.ip (Program.ReceiptMaterialRule.positionImage b),
+    ex := Program.SweepFeesRule.withData b.ex (Program.ReceiptMaterialRule.recordImage b),
+    l := Program.SweepFeesRule.withData b.l (Program.ReceiptMaterialRule.cashImage b), r := b.r,
+    g := Program.SweepFeesRule.withData b.g (Program.ReceiptMaterialRule.progressImage b),
+    res := Program.SweepFeesRule.withData b.res (Program.ReceiptMaterialRule.residualImage b), extra := b.extra }
+def Program.ReceiptMaterialRule.removed : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 7618539455007629346 ++ [7] ++ Venue.Governance.field b.r.raw 10 36 ++
+                        Venue.Governance.field b.r.raw 78 2 ++
+                      Program.AdlPermitRule.address b.ip ++
+                    Program.FlatDefaultRule.advance b.ex 108 ++
+                  [1] ++
+                Venue.Governance.field b.r.raw 80 10 ++
+              Venue.Wire.encode 8 1 ++
+            Venue.Governance.field b.r.raw 98 8 ++
+          Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.lots b)) ++
+        Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.cost b)) ++
+      Venue.Wire.encode 16 (Program.ReceiptMaterialRule.funded b) ++
+    [0]
+def Program.ReceiptMaterialRule.settled : Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 15607842611106886378 ++ [7] ++ Venue.Governance.field b.r.raw 10 36 ++
+                        Program.AdlPermitRule.address b.r ++
+                      Program.AdlPermitRule.address b.ip ++
+                    Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.ip 57) ++
+                  Venue.Wire.encode 16 (Program.ReceiptMaterialRule.credit b) ++
+                Venue.Wire.encode 16 (Program.ReceiptMaterialRule.cancelled b) ++
+              Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.after b)) ++
+            Venue.Wire.encode 4 (Program.ReceiptFinalHistorical.remaining b.g - 1) ++
+          Program.FlatDefaultRule.advance b.g 95 ++
+        Venue.Wire.encode 16 (Program.WideDivide.pack (-Program.ReceiptMaterialRule.value b)) ++
+      Venue.Wire.encode 16 (Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.credit b))) ++
+    Venue.Wire.encode 16 (Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.cancelled b)))
+def Program.ReceiptMaterialRule.unpack : List Program.OrderRule.Row → Option Program.ReceiptMaterialRule.Bundle :=
+fun x =>
+  match x with
+  | [d, m, ma, ip, ex, l, r, g] =>
+    some { d := d, m := m, ma := ma, ip := ip, ex := ex, l := l, r := r, g := g, res := g, extra := false }
+  | [d, m, ma, ip, ex, l, r, g, res] =>
+    some { d := d, m := m, ma := ma, ip := ip, ex := ex, l := l, r := r, g := g, res := res, extra := true }
+  | x => none
+def Program.ReceiptMaterialRule.attempt : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × List Venue.Wire.Bytes) :=
+fun rt msg input => do
+  let b ← Program.ReceiptMaterialRule.unpack input
+  guard (Program.ReceiptMaterialRule.accept rt msg b)
+  pure
+      ((Program.ReceiptMaterialRule.result b).list,
+        [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b])
+@[reducible] def Program.ReceiptMaterialWire.tag : Venue.Wire.Bytes :=
+Program.ReceiptMaterialRule.selector
+@[reducible] def Program.ReceiptMaterialWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.ReceiptMaterialWire.tag
+@Program.ReceiptMaterialWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.ReceiptMaterial.entry p s =
+      if Program.ReceiptMaterialWire.Selector s p xs len then
+        if 8 ≤ xs.length then
+          if xs.length ≤ 9 then
+            Program.ReceiptMaterial.parse p (UInt64.ofNat xs.length) (Program.OwnerPair.program p xs len) s
+          else LeanSVM.SvmStep.err 6028 s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.ReceiptMaterialWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.ReceiptMaterialWire.Slots.d : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.m : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.ma : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.ip : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.ex : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.l : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.r : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.g : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.res : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.count : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.pid : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.ix : LeanSVM.Ptr
+  Program.ReceiptMaterialWire.Slots.len : LeanSVM.Ptr
+constructor:
+  Program.ReceiptMaterialWire.Slots.mk (d m ma ip ex l r g res count pid ix len : LeanSVM.Ptr) :
+    Program.ReceiptMaterialWire.Slots
+def Program.ReceiptMaterialWire.Slots.cash : Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWire.Slots :=
+fun q =>
+  { d := q.d, m := q.m, i := q.r, mint := q.r, a := q.r, v := q.r, l := q.l, x := q.r, w := q.r, pool := q.r, j := q.r,
+    tok := q.r, r := q.r, g := q.g, pid := q.pid, ix := q.ix, len := q.len }
+def Program.ReceiptMaterialWire.Slots.adl : Program.ReceiptMaterialWire.Slots → Program.AdlPermitWire.Slots :=
+fun q =>
+  { g := q.r, d := q.d, m := q.m, st := q.r, role := q.r, risk := q.r, e := q.r, ma := q.ma, ip := q.ip, l := q.r,
+    r := q.ex, dst := q.r, sys := q.r, first := q.r, pid := q.pid, ix := q.ix, len := q.len }
+def Program.ReceiptMaterialWire.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.ReceiptMaterialWire.Slots :=
+fun p len xs =>
+  { d := LeanSVM.Verify.accPtr p xs 0, m := LeanSVM.Verify.accPtr p xs 1, ma := LeanSVM.Verify.accPtr p xs 2,
+    ip := LeanSVM.Verify.accPtr p xs 3, ex := LeanSVM.Verify.accPtr p xs 4, l := LeanSVM.Verify.accPtr p xs 5,
+    r := LeanSVM.Verify.accPtr p xs 6, g := LeanSVM.Verify.accPtr p xs 7, res := LeanSVM.Verify.accPtr p xs 8,
+    count := UInt64.ofNat xs.length, pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs,
+    len := len }
+def Program.ReceiptMaterialWire.init : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.ReceiptMaterialAccounts.prepare q.d q.m q.ma q.ip q.ex q.l q.r q.g q.res q.count q.pid
+def Program.ReceiptMaterialWire.run : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.ReceiptMaterial.settle q.ma q.ip q.ex q.l q.r q.g q.res q.count
+def Program.ReceiptMaterialWire.route : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.ReceiptMaterialWire.init q
+  Program.ReceiptMaterialWire.run q
+@Program.ReceiptMaterialWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    8 ≤ xs.length →
+      Program.ReceiptMaterial.parse p (UInt64.ofNat xs.length) (Program.OwnerPair.program p xs len) s =
+        Program.ReceiptMaterialWire.route (Program.ReceiptMaterialWire.slots p len xs) s
+@Program.ReceiptMaterialWire.enter : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    (Program.ReceiptMaterial.entry p s = LeanSVM.SvmStep.ok () t ↔
+      Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) ∧
+        8 ≤ xs.length ∧
+          xs.length ≤ 9 ∧
+            ∃ u,
+              Program.ReceiptMaterialWire.init (Program.ReceiptMaterialWire.slots p len xs) s =
+                  LeanSVM.SvmStep.ok () u ∧
+                Program.ReceiptMaterialWire.run (Program.ReceiptMaterialWire.slots p len xs) u =
+                  LeanSVM.SvmStep.ok () t)
+Program.ReceiptMaterialInput.length : ∀ (b : Program.ReceiptMaterialRule.Bundle), b.list.length = b.size
+Program.ReceiptMaterialInput.bounds : ∀ (b : Program.ReceiptMaterialRule.Bundle), 8 ≤ b.size ∧ b.size ≤ 9
+structure Program.ReceiptMaterialInput.Images (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialInput.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.ReceiptMaterialInput.Images.program : Program.Address.Stored s q.pid rt.env.program
+  Program.ReceiptMaterialInput.Images.count : q.count = UInt64.ofNat b.size
+  Program.ReceiptMaterialInput.Images.d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds
+  Program.ReceiptMaterialInput.Images.m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds
+  Program.ReceiptMaterialInput.Images.ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds
+  Program.ReceiptMaterialInput.Images.ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds
+  Program.ReceiptMaterialInput.Images.ex : Program.BankSlot.Slot s q.ex b.ex.raw b.ex.funds
+  Program.ReceiptMaterialInput.Images.l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds
+  Program.ReceiptMaterialInput.Images.r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds
+  Program.ReceiptMaterialInput.Images.g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds
+  Program.ReceiptMaterialInput.Images.res : b.extra = true → Program.BankSlot.Slot s q.res b.res.raw b.res.funds
+constructor:
+  Program.ReceiptMaterialInput.Images.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (program : Program.Address.Stored s q.pid rt.env.program)
+    (count : q.count = UInt64.ofNat b.size) (d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds)
+    (m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds) (ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds)
+    (ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds) (ex : Program.BankSlot.Slot s q.ex b.ex.raw b.ex.funds)
+    (l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds) (r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds)
+    (g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds)
+    (res : b.extra = true → Program.BankSlot.Slot s q.res b.res.raw b.res.funds) :
+    Program.ReceiptMaterialInput.Images s q rt b
+@Program.ReceiptMaterialInput.Images.cash : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b → Program.ReceiptFinalInput.Images s q.cash rt b.cash
+def Program.ReceiptMaterialInput.identify : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.ReceiptMaterialAccounts.markers q.d q.m q.ma q.ip q.ex q.l q.r q.g q.res q.count
+@Program.ReceiptMaterialInput.test : ∀ {s t : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.identify q s = LeanSVM.SvmStep.ok () t ↔
+    (s.readU8 q.d = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.m = LeanSVM.ABI.nonDupMarker ∧
+          s.readU8 q.ma = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 q.ip = LeanSVM.ABI.nonDupMarker ∧
+              s.readU8 q.ex = LeanSVM.ABI.nonDupMarker ∧
+                s.readU8 q.l = LeanSVM.ABI.nonDupMarker ∧
+                  s.readU8 q.r = LeanSVM.ABI.nonDupMarker ∧
+                    s.readU8 q.g = LeanSVM.ABI.nonDupMarker ∧
+                      (q.count = 9 → s.readU8 q.res = LeanSVM.ABI.nonDupMarker)) ∧
+      t = s
+@Program.ReceiptMaterialInput.nine : ∀ {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  q.count = UInt64.ofNat b.size → (q.count = 9 ↔ b.extra = true)
+@Program.ReceiptMaterialInput.complete : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b → Program.ReceiptMaterialInput.identify q s = LeanSVM.SvmStep.ok () s
+@Program.ReceiptMaterialInput.still : ∀ {s t : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.identify q s = LeanSVM.SvmStep.ok () t → t = s
+@Program.ReceiptMaterialInput.comparisons : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.distinct b = true ↔ Program.BankAlias.Distinct (Program.OrderInput.name b.list) b.size
+@Program.ReceiptMaterialInput.count : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle}, Program.StartInput.Input s p len xs rt b.list → xs.length = b.size
+@Program.ReceiptMaterialInput.separate : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    (Program.ReceiptMaterialRule.distinct b = true ↔
+      ∀ (i : Nat), i < b.size → (Program.BankTable.descriptor xs i).isDup = false)
+@Program.ReceiptMaterialInput.initial : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.ReceiptMaterialInput.identify (Program.ReceiptMaterialWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.ReceiptMaterialRule.distinct b = true
+@Program.ReceiptMaterialInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    ∀ {i : Nat} {r : Program.OrderRule.Row},
+      i < b.size →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          b.list[i]? = some r →
+            Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+              List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.ReceiptMaterialInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.ReceiptMaterialRule.distinct b = true →
+      Program.ReceiptMaterialInput.Images s (Program.ReceiptMaterialWire.slots p len xs) rt b
+structure Program.ReceiptMaterialData.Data (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (msg : Venue.Wire.Bytes) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialData.Data.above : s.stackSp.toNat ≤ UInt64.toNat q.ix
+  Program.ReceiptMaterialData.Data.ix : Program.OwnerImage.BytesAt s q.ix msg
+  Program.ReceiptMaterialData.Data.count : q.count = UInt64.ofNat b.size
+  Program.ReceiptMaterialData.Data.d : Program.JournalOpenSpace.Parent s q.d b.d
+  Program.ReceiptMaterialData.Data.m : Program.JournalOpenSpace.Parent s q.m b.m
+  Program.ReceiptMaterialData.Data.ma : Program.JournalOpenSpace.Parent s q.ma b.ma
+  Program.ReceiptMaterialData.Data.ip : Program.JournalOpenSpace.Parent s q.ip b.ip
+  Program.ReceiptMaterialData.Data.ex : Program.JournalOpenSpace.Parent s q.ex b.ex
+  Program.ReceiptMaterialData.Data.l : Program.JournalOpenSpace.Parent s q.l b.l
+  Program.ReceiptMaterialData.Data.r : Program.JournalOpenSpace.Parent s q.r b.r
+  Program.ReceiptMaterialData.Data.g : Program.JournalOpenSpace.Parent s q.g b.g
+  Program.ReceiptMaterialData.Data.res : b.extra = true → Program.JournalOpenSpace.Parent s q.res b.res
+constructor:
+  Program.ReceiptMaterialData.Data.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} (above : s.stackSp.toNat ≤ UInt64.toNat q.ix)
+    (ix : Program.OwnerImage.BytesAt s q.ix msg) (count : q.count = UInt64.ofNat b.size)
+    (d : Program.JournalOpenSpace.Parent s q.d b.d) (m : Program.JournalOpenSpace.Parent s q.m b.m)
+    (ma : Program.JournalOpenSpace.Parent s q.ma b.ma) (ip : Program.JournalOpenSpace.Parent s q.ip b.ip)
+    (ex : Program.JournalOpenSpace.Parent s q.ex b.ex) (l : Program.JournalOpenSpace.Parent s q.l b.l)
+    (r : Program.JournalOpenSpace.Parent s q.r b.r) (g : Program.JournalOpenSpace.Parent s q.g b.g)
+    (res : b.extra = true → Program.JournalOpenSpace.Parent s q.res b.res) : Program.ReceiptMaterialData.Data s q msg b
+structure Program.ReceiptMaterialData.Width (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.ReceiptMaterialData.Width.d : 82 ≤ List.length b.d.raw.data
+  Program.ReceiptMaterialData.Width.m : 83 ≤ List.length b.m.raw.data
+  Program.ReceiptMaterialData.Width.ma : 162 ≤ List.length b.ma.raw.data
+  Program.ReceiptMaterialData.Width.ip : 157 ≤ List.length b.ip.raw.data
+  Program.ReceiptMaterialData.Width.ex : 124 ≤ List.length b.ex.raw.data
+  Program.ReceiptMaterialData.Width.l : 76 ≤ List.length b.l.raw.data
+  Program.ReceiptMaterialData.Width.r : 370 ≤ List.length b.r.raw.data
+  Program.ReceiptMaterialData.Width.g : 103 ≤ List.length b.g.raw.data
+constructor:
+  Program.ReceiptMaterialData.Width.mk {b : Program.ReceiptMaterialRule.Bundle} (d : 82 ≤ List.length b.d.raw.data)
+    (m : 83 ≤ List.length b.m.raw.data) (ma : 162 ≤ List.length b.ma.raw.data) (ip : 157 ≤ List.length b.ip.raw.data)
+    (ex : 124 ≤ List.length b.ex.raw.data) (l : 76 ≤ List.length b.l.raw.data) (r : 370 ≤ List.length b.r.raw.data)
+    (g : 103 ≤ List.length b.g.raw.data) : Program.ReceiptMaterialData.Width b
+@Program.ReceiptMaterialData.width : ∀ {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.header rt b → Program.ReceiptMaterialData.Width b
+@Program.ReceiptMaterialData.Data.cash : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b → Program.ReceiptFinalData.Data s q.cash msg b.cash
+@Program.ReceiptMaterialData.Data.adl : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b → Program.AdlPermitFields.Data s q.adl b.adl
+@Program.ReceiptMaterialData.Width.cash : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b → Program.ReceiptFinalData.Width b.cash
+@Program.ReceiptMaterialData.Width.adl : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b → Program.AdlPermitFields.Width b.adl
+@Program.ReceiptMaterialData.Data.later : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots} {k : Nat},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.GovernInput.Frame s t k → Program.ReceiptMaterialData.Data t q msg b
+@Program.ReceiptMaterialData.inputs : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b →
+    s.stackSp.toNat ≤ UInt64.toNat q.ix →
+      Program.OwnerImage.BytesAt s q.ix msg → Program.ReceiptMaterialData.Data s q msg b
+def Program.ReceiptMaterialExposure.quantity : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q => Program.ReceiptFinalWords.Pair.signed (s.readU64 (LeanSVM.AccountView.dataPtr q.ip + 57))
+def Program.ReceiptMaterialExposure.balancePair : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q =>
+  (Program.ReceiptFinalWords.Pair.units (s.readU64 (LeanSVM.AccountView.dataPtr q.ip + 45))).add
+    (Program.ReceiptFinalWords.Pair.small (s.readU64 (LeanSVM.AccountView.dataPtr q.ip + 149)))
+def Program.ReceiptMaterialExposure.weightPair : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q =>
+  have a :=
+    (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.ip) 65).sub
+      (Program.ReceiptMaterialExposure.balancePair s q);
+  have t := a.sub (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.ip) 97);
+  (t.sub (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.ip) 113)).sub
+    (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.ip) 81)
+def Program.ReceiptMaterialExposure.marked : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q =>
+  (Program.ReceiptFinalInterval.byQty (Program.ReceiptFinalBreach.markPair s (LeanSVM.AccountView.dataPtr q.r))
+        (Program.ReceiptMaterialExposure.quantity s q)).sub
+    (Program.ReceiptMaterialExposure.weightPair s q)
+structure Program.ReceiptMaterialExposure.Limits (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.ReceiptMaterialExposure.Limits.lots : (Program.ReceiptMaterialRule.lots b).natAbs ≤ 100000000
+  Program.ReceiptMaterialExposure.Limits.funds : Program.ReceiptMaterialRule.funded b ≤ 10 ^ 27
+  Program.ReceiptMaterialExposure.Limits.cost : (Program.ReceiptMaterialRule.cost b).natAbs ≤ 7 * 10 ^ 32
+constructor:
+  Program.ReceiptMaterialExposure.Limits.mk {b : Program.ReceiptMaterialRule.Bundle}
+    (lots : (Program.ReceiptMaterialRule.lots b).natAbs ≤ 100000000)
+    (funds : Program.ReceiptMaterialRule.funded b ≤ 10 ^ 27)
+    (cost : (Program.ReceiptMaterialRule.cost b).natAbs ≤ 7 * 10 ^ 32) : Program.ReceiptMaterialExposure.Limits b
+@Program.ReceiptMaterialExposure.limits : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.valid b → Program.ReceiptMaterialExposure.Limits b
+@Program.ReceiptMaterialExposure.lotsRead : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      UInt64.toNat (Program.ReceiptMaterialExposure.quantity s q).lo = Program.ReceiptFinalHistorical.atoms b.ip 57
+@Program.ReceiptMaterialExposure.lotsSigned : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptFinalMath.num (Program.ReceiptMaterialExposure.quantity s q) = Program.ReceiptMaterialRule.lots b
+@Program.ReceiptMaterialExposure.fundsRead : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialExposure.balancePair s q) =
+        Program.ReceiptMaterialRule.funded b
+@Program.ReceiptMaterialExposure.combine : ∀ {a c d e f : Program.ReceiptFinalWords.Pair},
+  (Program.ReceiptFinalMath.num a).natAbs ≤ 10 ^ 32 →
+    (Program.ReceiptFinalMath.num f).natAbs ≤ 10 ^ 27 →
+      (Program.ReceiptFinalMath.num c).natAbs ≤ 2 * 10 ^ 32 →
+        (Program.ReceiptFinalMath.num d).natAbs ≤ 2 * 10 ^ 32 →
+          (Program.ReceiptFinalMath.num e).natAbs ≤ 10 ^ 32 →
+            Program.ReceiptFinalMath.num ((((a.sub f).sub c).sub d).sub e) =
+              Program.ReceiptFinalMath.num a - Program.ReceiptFinalMath.num f - Program.ReceiptFinalMath.num c -
+                  Program.ReceiptFinalMath.num d -
+                Program.ReceiptFinalMath.num e
+@Program.ReceiptMaterialExposure.costRead : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalMath.num (Program.ReceiptMaterialExposure.weightPair s q) =
+          Program.ReceiptMaterialRule.cost b
+@Program.ReceiptMaterialExposure.magnitude : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.valid b →
+    Program.ReceiptFinalHistorical.active b.r b.g → (Program.ReceiptMaterialRule.value b).natAbs ≤ 8 * 10 ^ 32
+@Program.ReceiptMaterialExposure.markedRead : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          Program.ReceiptFinalMath.num (Program.ReceiptMaterialExposure.marked s q) =
+            Program.ReceiptMaterialRule.value b
+structure Program.ReceiptMaterialEventInput.Sources (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.ReceiptMaterialEventInput.Sources.ip : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.ip)
+      b.ip.raw.account.key
+  Program.ReceiptMaterialEventInput.Sources.r : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.r)
+      b.r.raw.account.key
+  Program.ReceiptMaterialEventInput.Sources.receipt : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.r)
+      b.r.raw.data
+  Program.ReceiptMaterialEventInput.Sources.record : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.ex)
+      (Program.ReceiptMaterialRule.recordImage b)
+  Program.ReceiptMaterialEventInput.Sources.progress : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.g)
+      (Program.ReceiptMaterialRule.progressImage b)
+constructor:
+  Program.ReceiptMaterialEventInput.Sources.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle}
+    (ip : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.ip) b.ip.raw.account.key)
+    (r : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.r) b.r.raw.account.key)
+    (receipt : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.r) b.r.raw.data)
+    (record :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.ex) (Program.ReceiptMaterialRule.recordImage b))
+    (progress :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.g) (Program.ReceiptMaterialRule.progressImage b)) :
+    Program.ReceiptMaterialEventInput.Sources s q b
+structure Program.ReceiptMaterialEventInput.Args (b : Program.ReceiptMaterialRule.Bundle)
+  (qty wt cash x : Program.ReceiptFinalWords.Pair) : Prop
+number of parameters: 5
+fields:
+  Program.ReceiptMaterialEventInput.Args.quantity : Program.ReceiptFinalMath.val qty =
+      Program.WideDivide.pack (Program.ReceiptMaterialRule.lots b)
+  Program.ReceiptMaterialEventInput.Args.low : UInt64.toNat qty.lo = Program.ReceiptFinalHistorical.atoms b.ip 57
+  Program.ReceiptMaterialEventInput.Args.weight : Program.ReceiptFinalMath.val wt =
+      Program.WideDivide.pack (Program.ReceiptMaterialRule.cost b)
+  Program.ReceiptMaterialEventInput.Args.funds : Program.ReceiptFinalMath.val cash =
+      Program.ReceiptMaterialRule.funded b
+  Program.ReceiptMaterialEventInput.Args.paid : Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.credit x) =
+      Program.ReceiptMaterialRule.credit b
+  Program.ReceiptMaterialEventInput.Args.debt : Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.cancelled x) =
+      Program.ReceiptMaterialRule.cancelled b
+  Program.ReceiptMaterialEventInput.Args.change : Program.ReceiptFinalMath.val x.neg =
+      Program.WideDivide.pack (-Program.ReceiptMaterialRule.value b)
+  Program.ReceiptMaterialEventInput.Args.refund : Program.ReceiptFinalMath.val
+        (Program.ReceiptMaterialPlan.credit x).neg =
+      Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.credit b))
+  Program.ReceiptMaterialEventInput.Args.loss : Program.ReceiptFinalMath.val
+        (Program.ReceiptMaterialPlan.cancelled x).neg =
+      Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.cancelled b))
+constructor:
+  Program.ReceiptMaterialEventInput.Args.mk {b : Program.ReceiptMaterialRule.Bundle}
+    {qty wt cash x : Program.ReceiptFinalWords.Pair}
+    (quantity : Program.ReceiptFinalMath.val qty = Program.WideDivide.pack (Program.ReceiptMaterialRule.lots b))
+    (low : UInt64.toNat qty.lo = Program.ReceiptFinalHistorical.atoms b.ip 57)
+    (weight : Program.ReceiptFinalMath.val wt = Program.WideDivide.pack (Program.ReceiptMaterialRule.cost b))
+    (funds : Program.ReceiptFinalMath.val cash = Program.ReceiptMaterialRule.funded b)
+    (paid : Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.credit x) = Program.ReceiptMaterialRule.credit b)
+    (debt :
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.cancelled x) = Program.ReceiptMaterialRule.cancelled b)
+    (change : Program.ReceiptFinalMath.val x.neg = Program.WideDivide.pack (-Program.ReceiptMaterialRule.value b))
+    (refund :
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.credit x).neg =
+        Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.credit b)))
+    (loss :
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.cancelled x).neg =
+        Program.WideDivide.pack (-↑(Program.ReceiptMaterialRule.cancelled b))) :
+    Program.ReceiptMaterialEventInput.Args b qty wt cash x
+Program.ReceiptMaterialProgress.splitValue : ∀ (x : Program.ReceiptFinalWords.Pair),
+  Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.credit x) = (Program.ReceiptFinalMath.num x).toNat ∧
+    Program.ReceiptFinalMath.val (Program.ReceiptMaterialPlan.cancelled x) = (-Program.ReceiptFinalMath.num x).toNat
+@Program.ReceiptMaterialProgress.negBytes : ∀ {x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptFinalMath.val x < 2 ^ 127 →
+    Program.ReceiptFinalMath.val x.neg = Program.WideDivide.pack (-↑(Program.ReceiptFinalMath.val x))
+@Program.ReceiptMaterialProgress.args : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          Program.ReceiptMaterialEventInput.Args b (Program.ReceiptMaterialExposure.quantity s q)
+            (Program.ReceiptMaterialExposure.weightPair s q) (Program.ReceiptMaterialExposure.balancePair s q)
+            (Program.ReceiptMaterialExposure.marked s q)
+def Program.ReceiptMaterialProgress.next : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair :=
+fun s q x => (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.g) 46).sub x
+def Program.ReceiptMaterialProgress.paidPair : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair :=
+fun s q x =>
+  (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.g) 62).add (Program.ReceiptMaterialPlan.credit x)
+def Program.ReceiptMaterialProgress.debtPair : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair :=
+fun s q x =>
+  (Program.ReceiptFinalFields.piece s (LeanSVM.AccountView.dataPtr q.g) 78).add
+    (Program.ReceiptMaterialPlan.cancelled x)
+structure Program.ReceiptMaterialProgress.Updated (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) (x : Program.ReceiptFinalWords.Pair) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialProgress.Updated.count : (s.readU32 (LeanSVM.AccountView.dataPtr q.g + 42)).toNat =
+      Program.ReceiptFinalHistorical.remaining b.g
+  Program.ReceiptMaterialProgress.Updated.net : Program.ReceiptFinalMath.num
+        (Program.ReceiptMaterialProgress.next s q x) =
+      Program.ReceiptMaterialRule.after b
+  Program.ReceiptMaterialProgress.Updated.paid : Program.ReceiptFinalMath.val
+        (Program.ReceiptMaterialProgress.paidPair s q x) =
+      Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b
+  Program.ReceiptMaterialProgress.Updated.debt : Program.ReceiptFinalMath.val
+        (Program.ReceiptMaterialProgress.debtPair s q x) =
+      Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b
+constructor:
+  Program.ReceiptMaterialProgress.Updated.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle} {x : Program.ReceiptFinalWords.Pair}
+    (count : (s.readU32 (LeanSVM.AccountView.dataPtr q.g + 42)).toNat = Program.ReceiptFinalHistorical.remaining b.g)
+    (net :
+      Program.ReceiptFinalMath.num (Program.ReceiptMaterialProgress.next s q x) = Program.ReceiptMaterialRule.after b)
+    (paid :
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialProgress.paidPair s q x) =
+        Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b)
+    (debt :
+      Program.ReceiptFinalMath.val (Program.ReceiptMaterialProgress.debtPair s q x) =
+        Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b) :
+    Program.ReceiptMaterialProgress.Updated s q b x
+@Program.ReceiptMaterialProgress.sizes : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptFinalHistorical.active b.r b.g →
+        Program.ReceiptFinalHistorical.paid b.g ≤ 10 ^ 27 ∧
+          Program.ReceiptFinalHistorical.debt b.g ≤ 10 ^ 27 ∧
+            (Program.ReceiptFinalHistorical.net b.g).natAbs ≤ 10 ^ 38 + 10 ^ 32
+@Program.ReceiptMaterialProgress.carried : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots} {x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialData.Data t q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          Program.ReceiptFinalMath.num x = Program.ReceiptMaterialRule.value b →
+            Program.ReceiptFinalFields.Field s (LeanSVM.AccountView.dataPtr q.g) b.g 103 →
+              Program.ReceiptMaterialProgress.Updated s q b x
+@Program.ReceiptMaterialProgress.totals : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots} {x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          Program.ReceiptFinalMath.num x = Program.ReceiptMaterialRule.value b →
+            Program.ReceiptMaterialProgress.Updated s q b x
+@Program.ReceiptMaterialProgress.checked : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          (Program.ReceiptMaterialPlan.progress (LeanSVM.AccountView.dataPtr q.r) (LeanSVM.AccountView.dataPtr q.g)
+                (Program.ReceiptMaterialExposure.marked s q) s =
+              LeanSVM.SvmStep.ok () t ↔
+            Program.ReceiptMaterialRule.progressOK b ∧ t = s)
+structure Program.ReceiptMaterialView.Views (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialView.Views.pid : Program.Address.Stored s q.pid rt.env.program
+  Program.ReceiptMaterialView.Views.view : b.extra = true →
+      ∀ (k : Nat) (t : LeanSVM.SvmState),
+        Program.GovernInput.Frame s t k → Program.LaneEndWitnessHeader.View t q.res b.res.raw
+constructor:
+  Program.ReceiptMaterialView.Views.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (pid : Program.Address.Stored s q.pid rt.env.program)
+    (view :
+      b.extra = true →
+        ∀ (k : Nat) (t : LeanSVM.SvmState),
+          Program.GovernInput.Frame s t k → Program.LaneEndWitnessHeader.View t q.res b.res.raw) :
+    Program.ReceiptMaterialView.Views s q rt b
+@Program.ReceiptMaterialView.Views.later : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots} {k : Nat},
+  Program.ReceiptMaterialView.Views s q rt b →
+    Program.GovernInput.Frame s t k → Program.ReceiptMaterialView.Views t q rt b
+@Program.ReceiptMaterialView.views : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.ReceiptMaterialRule.distinct b = true →
+      Program.ReceiptMaterialView.Views s (Program.ReceiptMaterialWire.slots p len xs) rt b
+def Program.ReceiptMaterialView.fields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m a => do
+  LeanSVM.requireKeyEq (a + 10) (m + 10) 6002
+  LeanSVM.requireKeyEq (a + 42) (m + 42) 6002
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU16 a 74
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6002
+def Program.ReceiptMaterialView.access : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireWritable q.res 6028
+  let a ← Program.LaneEndResidual.read q.res q.pid 100 1013225137474817395
+  Program.ReceiptMaterialView.fields (LeanSVM.AccountView.dataPtr q.ma) a
+@Program.ReceiptMaterialView.data : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      b.extra = true →
+        List.length b.res.raw.data = 100 →
+          (Program.ReceiptMaterialView.fields (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.res) s =
+              LeanSVM.SvmStep.ok () t ↔
+            Venue.CashWire.key b.res.raw 10 = Venue.CashWire.key b.ma.raw 10 ∧
+              Venue.CashWire.key b.res.raw 42 = Venue.CashWire.key b.ma.raw 42 ∧
+                Program.AdlPermitRule.current b.res ∧ Venue.Wire.read b.res.raw.data 74 2 = 0 ∧ t = s)
+@Program.ReceiptMaterialView.accessed : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.Address.Stored s q.pid rt.env.program →
+        b.extra = true →
+          Program.LaneEndWitnessHeader.View s q.res b.res.raw →
+            (Program.ReceiptMaterialView.access q s = LeanSVM.SvmStep.ok () t ↔
+              Program.ReceiptMaterialRule.balance rt b ∧ t = s)
+def Program.ReceiptMaterialResidual.query : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Option Venue.CashAccounts.Key :=
+fun s q =>
+  Program.LaneEndFind.answer (s.stackSp - 128 + 88)
+    (Program.LaneEndFind.search s (LeanSVM.AccountView.dataPtr q.ma) q.pid)
+@[reducible] def Program.ReceiptMaterialResidual.resultKey : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Option Venue.CashAccounts.Key :=
+fun rt b => Option.map Prod.fst (rt.find (Program.ReceiptMaterialRule.residualSeeds b))
+@[reducible] def Program.ReceiptMaterialResidual.Service : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.StartRule.Runtime → Program.ReceiptMaterialRule.Bundle → Prop :=
+fun s q rt b =>
+  Program.ReceiptMaterialRule.trader b →
+    Program.ReceiptFinalHistorical.atoms b.ip 149 = 0 →
+      b.extra = true → Program.ReceiptMaterialResidual.query s q = Program.ReceiptMaterialResidual.resultKey rt b
+def Program.ReceiptMaterialResidual.account : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.ReceiptMaterialAccounts.residual (LeanSVM.AccountView.dataPtr q.ma) q.res q.pid
+Program.ReceiptMaterialResidual.parts : ∀ (q : Program.ReceiptMaterialWire.Slots),
+  Program.ReceiptMaterialResidual.account q = do
+    let key ← Program.LaneEndFind.find (LeanSVM.AccountView.dataPtr q.ma) q.pid
+    LeanSVM.requireKeyEq (LeanSVM.AccountView.keyPtr q.res) key 6002
+    Program.ReceiptMaterialView.access q
+@Program.ReceiptMaterialResidual.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialView.Views s q rt b →
+        b.extra = true →
+          Program.ReceiptMaterialResidual.query s q = Program.ReceiptMaterialResidual.resultKey rt b →
+            128 ≤ s.stackSp.toNat →
+              Program.GovernCheck.Spec s (Program.ReceiptMaterialResidual.account q s) 128
+                (Program.ReceiptMaterialResidual.resultKey rt b = some b.res.raw.account.key ∧
+                  Program.ReceiptMaterialRule.balance rt b)
+@[reducible] def Program.ReceiptMaterialResidual.spent : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => if Program.ReceiptMaterialRule.trader b then 128 else 0
+def Program.ReceiptMaterialResidual.run : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.ReceiptMaterialAccounts.tail (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip) q.res q.pid
+    q.count
+@Program.ReceiptMaterialResidual.eight : ∀ {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots}, q.count = UInt64.ofNat b.size → (q.count = 8 ↔ b.extra = false)
+@Program.ReceiptMaterialResidual.resultSpec : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialView.Views s q rt b →
+        Program.ReceiptMaterialResidual.Service s q rt b →
+          128 ≤ s.stackSp.toNat →
+            Program.GovernCheck.Spec s (Program.ReceiptMaterialResidual.run q s)
+              (Program.ReceiptMaterialResidual.spent b) (Program.ReceiptMaterialRule.tail rt b)
+def Program.ReceiptMaterialCash.amountWord : Program.ReceiptMaterialRule.Bundle → UInt64 :=
+fun b => UInt64.ofNat (Program.ReceiptMaterialRule.whole b)
+def Program.ReceiptMaterialCash.dustWord : Program.ReceiptMaterialRule.Bundle → UInt64 :=
+fun b => UInt64.ofNat (Program.ReceiptMaterialRule.dust b)
+@Program.ReceiptMaterialCash.wholeLimit : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.allowed b →
+    Program.ReceiptMaterialRule.retained b →
+      Program.ReceiptMaterialRule.whole b ≤ Program.ReceiptFinalHistorical.cap ∧
+        Program.ReceiptMaterialRule.dust b < Program.ReceiptFinalHistorical.scale ∧
+          Program.ReceiptMaterialRule.whole b * Program.ReceiptFinalHistorical.scale +
+              Program.ReceiptMaterialRule.dust b =
+            Program.ReceiptMaterialRule.prior b + Program.ReceiptMaterialRule.credit b
+@Program.ReceiptMaterialCash.wholeNat : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.allowed b →
+    Program.ReceiptMaterialRule.retained b →
+      (Program.ReceiptMaterialCash.amountWord b).toNat = Program.ReceiptMaterialRule.whole b
+@Program.ReceiptMaterialCash.dustNat : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.allowed b →
+    Program.ReceiptMaterialRule.retained b →
+      (Program.ReceiptMaterialCash.dustWord b).toNat = Program.ReceiptMaterialRule.dust b
+@Program.ReceiptMaterialCash.amountOf : ∀ {b : Program.ReceiptMaterialRule.Bundle} (x : Program.ReceiptFinalWords.Pair)
+  (old : LeanSVM.Ptr),
+  Program.ReceiptMaterialRule.allowed b →
+    Program.ReceiptMaterialRule.retained b →
+      Program.ReceiptFinalMath.val x = Program.ReceiptMaterialRule.credit b →
+        UInt64.toNat old = Program.ReceiptMaterialRule.prior b →
+          Program.ReceiptFinalPlan.refund x old = Program.ReceiptMaterialCash.amountWord b ∧
+            Program.ReceiptFinalPlan.carry x old = Program.ReceiptMaterialCash.dustWord b
+Program.ReceiptMaterialCash.priorFit : ∀ (x : Program.ReceiptFinalWords.Pair),
+  x.hi = 0 ∧ x.lo < 1000000000000 ↔ Program.ReceiptFinalMath.val x < Program.ReceiptFinalHistorical.scale
+@Program.ReceiptMaterialCash.recovered : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialRule.tail rt b →
+      ∀ {k : LeanSVM.Ptr},
+        Program.ReceiptMaterialPlan.prior (LeanSVM.AccountView.dataPtr q.res) q.count s = LeanSVM.SvmStep.ok k t ↔
+          Program.ReceiptMaterialRule.retained b ∧ UInt64.toNat k = Program.ReceiptMaterialRule.prior b ∧ t = s
+@Program.ReceiptMaterialCash.received : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialRule.tail rt b →
+      Program.ReceiptMaterialRule.retained b →
+        Program.ReceiptMaterialPlan.prior (LeanSVM.AccountView.dataPtr q.res) q.count s =
+          LeanSVM.SvmStep.ok (UInt64.ofNat (Program.ReceiptMaterialRule.prior b)) s
+def Program.ReceiptMaterialSpace.ptr : Program.ReceiptMaterialWire.Slots → Nat → LeanSVM.Ptr :=
+fun q x =>
+  match x with
+  | 0 => q.d
+  | 1 => q.m
+  | 2 => q.ma
+  | 3 => q.ip
+  | 4 => q.ex
+  | 5 => q.l
+  | 6 => q.r
+  | 7 => q.g
+  | x => q.res
+def Program.ReceiptMaterialSpace.row : Program.ReceiptMaterialRule.Bundle → Nat → Program.OrderRule.Row :=
+fun b x =>
+  match x with
+  | 0 => b.d
+  | 1 => b.m
+  | 2 => b.ma
+  | 3 => b.ip
+  | 4 => b.ex
+  | 5 => b.l
+  | 6 => b.r
+  | 7 => b.g
+  | x => b.res
+structure Program.ReceiptMaterialSpace.Space (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.ReceiptMaterialSpace.Space.prior : ∀ (i : Nat),
+      i < b.size →
+        UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q i)) + 32 ≤
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+  Program.ReceiptMaterialSpace.Space.order : ∀ (i j : Nat),
+      i < j →
+        j < b.size →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) +
+              List.length (Program.ReceiptMaterialSpace.row b i).raw.data ≤
+            UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q j))
+  Program.ReceiptMaterialSpace.Space.window : ∀ (i : Nat),
+      i < b.size → LeanSVM.Verify.CpiInvokeAuto.AccWindow (Program.ReceiptMaterialSpace.ptr q i)
+constructor:
+  Program.ReceiptMaterialSpace.Space.mk {q : Program.ReceiptMaterialWire.Slots} {b : Program.ReceiptMaterialRule.Bundle}
+    (prior :
+      ∀ (i : Nat),
+        i < b.size →
+          UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q i)) + 32 ≤
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)))
+    (order :
+      ∀ (i j : Nat),
+        i < j →
+          j < b.size →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) +
+                List.length (Program.ReceiptMaterialSpace.row b i).raw.data ≤
+              UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q j)))
+    (window : ∀ (i : Nat), i < b.size → LeanSVM.Verify.CpiInvokeAuto.AccWindow (Program.ReceiptMaterialSpace.ptr q i)) :
+    Program.ReceiptMaterialSpace.Space q b
+@Program.ReceiptMaterialSpace.same : ∀ {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {b : Program.ReceiptMaterialRule.Bundle} {i : Nat},
+  i < b.size →
+    Program.ReceiptMaterialSpace.ptr (Program.ReceiptMaterialWire.slots p len xs) i = LeanSVM.Verify.accPtr p xs i ∧
+      b.list[i]? = some (Program.ReceiptMaterialSpace.row b i)
+@Program.ReceiptMaterialSpace.checked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.ReceiptMaterialRule.distinct b = true →
+      Program.ReceiptMaterialSpace.Space (Program.ReceiptMaterialWire.slots p len xs) b
+@Program.ReceiptMaterialSpace.Space.separate : ∀ {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialSpace.Space q b →
+    ∀ (i j : Nat),
+      i < j →
+        j < b.size →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) +
+              List.length (Program.ReceiptMaterialSpace.row b i).raw.data ≤
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q j))
+def Program.ReceiptMaterialSpace.apart : LeanSVM.Ptr → Nat → LeanSVM.Ptr → Nat → Prop :=
+fun p n x m => UInt64.toNat p + n ≤ UInt64.toNat x ∨ UInt64.toNat x + m ≤ UInt64.toNat p
+@Program.ReceiptMaterialSpace.Space.apart : ∀ {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialSpace.Space q b →
+    ∀ (i j : Nat),
+      i < b.size →
+        j < b.size →
+          i ≠ j →
+            Program.ReceiptMaterialSpace.apart (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+              (List.length (Program.ReceiptMaterialSpace.row b i).raw.data)
+              (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q j))
+              (List.length (Program.ReceiptMaterialSpace.row b j).raw.data)
+@Program.ReceiptMaterialSpace.Space.keys : ∀ {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialSpace.Space q b →
+    ∀ (i j : Nat),
+      i < b.size →
+        j < b.size →
+          Program.ReceiptMaterialSpace.apart (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (List.length (Program.ReceiptMaterialSpace.row b i).raw.data)
+            (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q j)) 32
+def Program.ReceiptMaterialFrame.outside : Program.ReceiptMaterialWire.Slots →
+  Program.ReceiptMaterialRule.Bundle → List Nat → LeanSVM.Ptr → Prop :=
+fun q b indices p =>
+  ∀ (i : Nat),
+    i < b.size →
+      i ∈ indices →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (List.length (Program.ReceiptMaterialSpace.row b i).raw.data) p
+structure Program.ReceiptMaterialFrame.Stable (s t : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) (indices : List Nat) : Prop
+number of parameters: 5
+fields:
+  Program.ReceiptMaterialFrame.Stable.stack : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.ReceiptMaterialFrame.Stable.keep : ∀ (p : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat p → Program.ReceiptMaterialFrame.outside q b indices p → t.mem p = s.mem p
+constructor:
+  Program.ReceiptMaterialFrame.Stable.mk {s t : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle} {indices : List Nat} (stack : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (keep :
+      ∀ (p : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat p → Program.ReceiptMaterialFrame.outside q b indices p → t.mem p = s.mem p) :
+    Program.ReceiptMaterialFrame.Stable s t q b indices
+@Program.ReceiptMaterialFrame.Stable.join : ∀ {s t u : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices more : List Nat},
+  Program.ReceiptMaterialFrame.Stable s t q b indices →
+    Program.ReceiptMaterialFrame.Stable t u q b more → Program.ReceiptMaterialFrame.Stable s u q b (indices ++ more)
+@Program.ReceiptMaterialFrame.Stable.key : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices : List Nat},
+  Program.ReceiptMaterialFrame.Stable s t q b indices →
+    Program.ReceiptMaterialSpace.Space q b →
+      ∀ (i : Nat),
+        Program.JournalOpenSpace.Parent s (Program.ReceiptMaterialSpace.ptr q i)
+            (Program.ReceiptMaterialSpace.row b i) →
+          i < b.size →
+            Program.Address.Stored t (LeanSVM.AccountView.keyPtr (Program.ReceiptMaterialSpace.ptr q i))
+              (Program.ReceiptMaterialSpace.row b i).raw.account.key
+@Program.ReceiptMaterialFrame.Stable.shift : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices : List Nat} {data : Venue.Wire.Bytes},
+  Program.ReceiptMaterialFrame.Stable s t q b indices →
+    Program.ReceiptMaterialSpace.Space q b →
+      ∀ (i : Nat),
+        Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) data →
+          s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) →
+            List.length data = List.length (Program.ReceiptMaterialSpace.row b i).raw.data →
+              autoParam (¬i ∈ indices) Program.ReceiptMaterialFrame.Stable.shift._auto_1 →
+                i < b.size →
+                  Program.FundBuffer.Source t (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i)) data
+@Program.ReceiptMaterialFrame.Stable.original : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices : List Nat},
+  Program.ReceiptMaterialFrame.Stable s t q b indices →
+    Program.ReceiptMaterialSpace.Space q b →
+      ∀ (i : Nat),
+        Program.JournalOpenSpace.Parent s (Program.ReceiptMaterialSpace.ptr q i)
+            (Program.ReceiptMaterialSpace.row b i) →
+          autoParam (¬i ∈ indices) Program.ReceiptMaterialFrame.Stable.original._auto_1 →
+            i < b.size →
+              Program.FundBuffer.Source t (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+                (Program.ReceiptMaterialSpace.row b i).raw.data
+structure Program.ReceiptMaterialRows.Rows (s u : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) (indices : List Nat) : Prop
+number of parameters: 5
+fields:
+  Program.ReceiptMaterialRows.Rows.frame : Program.ReceiptMaterialFrame.Stable s u q b indices
+  Program.ReceiptMaterialRows.Rows.trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+  Program.ReceiptMaterialRows.Rows.level : u.stackSp = s.stackSp
+  Program.ReceiptMaterialRows.Rows.bound : ∀ (i : Nat), i ∈ indices → i < b.size
+  Program.ReceiptMaterialRows.Rows.get : ∀ (i : Nat),
+      i ∈ indices →
+        Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data ∧
+          List.length (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data =
+            List.length (Program.ReceiptMaterialSpace.row b i).raw.data
+constructor:
+  Program.ReceiptMaterialRows.Rows.mk {s u : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle} {indices : List Nat}
+    (frame : Program.ReceiptMaterialFrame.Stable s u q b indices)
+    (trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s) (level : u.stackSp = s.stackSp)
+    (bound : ∀ (i : Nat), i ∈ indices → i < b.size)
+    (get :
+      ∀ (i : Nat),
+        i ∈ indices →
+          Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+              (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data ∧
+            List.length (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data =
+              List.length (Program.ReceiptMaterialSpace.row b i).raw.data) :
+    Program.ReceiptMaterialRows.Rows s u q b indices
+@Program.ReceiptMaterialRows.Rows.add : ∀ {s u v : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices : List Nat} {off : Nat},
+  Program.ReceiptMaterialRows.Rows s u q b indices →
+    Program.ReceiptMaterialSpace.Space q b →
+      ∀ (i : Nat),
+        Program.FlatDefaultChain.Chain u v (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (Program.ReceiptMaterialSpace.row b i).raw.data
+            (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data off →
+          i < b.size →
+            autoParam (¬i ∈ indices) Program.ReceiptMaterialRows.Rows.add._auto_1 →
+              Program.ReceiptMaterialRows.Rows s v q b (i :: indices)
+def Program.ReceiptMaterialRows.changed : Program.ReceiptMaterialRule.Bundle → List Nat :=
+fun b => if b.extra = true then [8, 7, 5, 4, 3, 2] else [7, 5, 4, 3, 2]
+@Program.ReceiptMaterialRows.Rows.source : ∀ {s u : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {indices : List Nat},
+  Program.ReceiptMaterialRows.Rows s u q b indices →
+    ∀ (i : Nat),
+      Program.JournalOpenSpace.Parent s (Program.ReceiptMaterialSpace.ptr q i) (Program.ReceiptMaterialSpace.row b i) →
+        autoParam (i ∈ indices) Program.ReceiptMaterialRows.Rows.source._auto_1 →
+          Program.FundBuffer.Source u (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data
+Program.ReceiptMaterialRows.initial : ∀ (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle), Program.ReceiptMaterialRows.Rows s s q b []
+@Program.ReceiptMaterialStores.single : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : Venue.Wire.Bytes}
+  {off : Nat},
+  Program.FlatDefaultChain.Chain s t p a d off →
+    ∀ (i : Nat),
+      i + 1 ≤ List.length a →
+        autoParam (off ≤ i) Program.ReceiptMaterialStores.single._auto_1 →
+          ∃ u,
+            LeanSVM.storeU8 p (UInt64.ofNat i) 0 t = LeanSVM.SvmStep.ok () u ∧
+              Program.FlatDefaultChain.Chain s u p a (Venue.Wire.put d i (Venue.Wire.encode 1 0)) (i + 1)
+@Program.ReceiptMaterialStores.half : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : Venue.Wire.Bytes} {off : Nat},
+  Program.FlatDefaultChain.Chain s t p a d off →
+    ∀ (i : Nat),
+      i + 2 ≤ List.length a →
+        autoParam (off ≤ i) Program.ReceiptMaterialStores.half._auto_1 →
+          ∃ u,
+            LeanSVM.storeU16 p (UInt64.ofNat i) 0 t = LeanSVM.SvmStep.ok () u ∧
+              Program.FlatDefaultChain.Chain s u p a (Venue.Wire.put d i (Venue.Wire.encode 2 0)) (i + 2)
+@Program.ReceiptMaterialStores.four : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : Venue.Wire.Bytes} {off : Nat},
+  Program.FlatDefaultChain.Chain s t p a d off →
+    ∀ (i : Nat) (u : UInt32) (n : Nat),
+      u.toNat = n →
+        i + 4 ≤ List.length a →
+          autoParam (off ≤ i) Program.ReceiptMaterialStores.four._auto_1 →
+            ∃ v,
+              LeanSVM.storeU32 p (UInt64.ofNat i) u t = LeanSVM.SvmStep.ok () v ∧
+                Program.FlatDefaultChain.Chain s v p a (Venue.Wire.put d i (Venue.Wire.encode 4 n)) (i + 4)
+@Program.ReceiptMaterialStores.cleared : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.OwnerImage.BytesAt s p b.ex.raw.data →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.released b →
+        ∃ t,
+          Program.ReceiptMaterialPlan.unindex p s = LeanSVM.SvmStep.ok () t ∧
+            Program.FlatDefaultChain.Chain s t p b.ex.raw.data (Program.ReceiptMaterialRule.recordImage b) 124
+@Program.ReceiptMaterialStores.parent : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.OwnerImage.BytesAt s p b.ma.raw.data →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          Program.ReceiptMaterialRule.released b →
+            q.count = UInt64.ofNat b.size →
+              ∃ t,
+                Program.ReceiptMaterialPlan.balance p q.count (Program.ReceiptMaterialCash.amountWord b) s =
+                    LeanSVM.SvmStep.ok () t ∧
+                  Program.FlatDefaultChain.Chain s t p b.ma.raw.data (Program.ReceiptMaterialRule.parentImage b) 109
+@Program.ReceiptMaterialStores.flat : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.OwnerImage.BytesAt s p b.ip.raw.data →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          Program.ReceiptMaterialRule.released b →
+            q.count = UInt64.ofNat b.size →
+              ∃ t,
+                Program.ReceiptMaterialPlan.position p q.count (Program.ReceiptMaterialCash.amountWord b)
+                      (Program.ReceiptMaterialCash.dustWord b) s =
+                    LeanSVM.SvmStep.ok () t ∧
+                  Program.FlatDefaultChain.Chain s t p b.ip.raw.data (Program.ReceiptMaterialRule.positionImage b) 157
+@Program.ReceiptMaterialBooks.cash : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.OwnerImage.BytesAt s p b.l.raw.data →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          Program.ReceiptMaterialRule.released b →
+            ∃ t,
+              Program.ReceiptMaterialPlan.ledger p (Program.ReceiptMaterialCash.amountWord b) s =
+                  LeanSVM.SvmStep.ok () t ∧
+                Program.FlatDefaultChain.Chain s t p b.l.raw.data (Program.ReceiptMaterialRule.cashImage b) 76
+@Program.ReceiptMaterialBooks.ledger : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptMaterialRule.allowed b →
+          Program.ReceiptMaterialRule.released b →
+            Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.g) b.g.raw.data →
+              ∃ u,
+                Program.ReceiptMaterialPlan.post (LeanSVM.AccountView.dataPtr q.g)
+                      (Program.ReceiptMaterialExposure.marked s q) t =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.FlatDefaultChain.Chain t u (LeanSVM.AccountView.dataPtr q.g) b.g.raw.data
+                    (Program.ReceiptMaterialRule.progressImage b) 103
+@Program.ReceiptMaterialBooks.dustPosted : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.OwnerImage.BytesAt s p b.res.raw.data →
+    List.length b.res.raw.data = 100 →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          b.extra = true →
+            q.count = UInt64.ofNat b.size →
+              ∃ t,
+                Program.ReceiptMaterialPlan.retain p q.count (Program.ReceiptMaterialCash.dustWord b) s =
+                    LeanSVM.SvmStep.ok () t ∧
+                  Program.FlatDefaultChain.Chain s t p b.res.raw.data (Program.ReceiptMaterialRule.residualImage b) 100
+def Program.ReceiptMaterialPublish.write : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptMaterialRule.Bundle → LeanSVM.SolanaM Unit :=
+fun s q b =>
+  Program.ReceiptMaterial.write q.ma q.ip q.ex q.l q.g q.res q.count (Program.ReceiptMaterialCash.amountWord b)
+    (Program.ReceiptMaterialCash.dustWord b) (Program.ReceiptMaterialExposure.marked s q)
+@Program.ReceiptMaterialPublish.retainedRows : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialSpace.Space q b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          Program.ReceiptMaterialRule.tail rt b →
+            Program.ReceiptMaterialRows.Rows s t q b [7, 5, 4, 3, 2] →
+              ∃ u,
+                Program.ReceiptMaterialPlan.retain (LeanSVM.AccountView.dataPtr q.res) q.count
+                      (Program.ReceiptMaterialCash.dustWord b) t =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.ReceiptMaterialRows.Rows s u q b (Program.ReceiptMaterialRows.changed b)
+@Program.ReceiptMaterialPublish.written : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptMaterialSpace.Space q b →
+          Program.ReceiptMaterialRule.allowed b →
+            Program.ReceiptMaterialRule.retained b →
+              Program.ReceiptMaterialRule.tail rt b →
+                Program.ReceiptMaterialRule.released b →
+                  ∃ u,
+                    Program.ReceiptMaterialPublish.write s q b s = LeanSVM.SvmStep.ok () u ∧
+                      Program.ReceiptMaterialRows.Rows s u q b (Program.ReceiptMaterialRows.changed b)
+@Program.ReceiptMaterialPublish.ready : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialSpace.Space q b →
+      Program.ReceiptMaterialRows.Rows s t q b (Program.ReceiptMaterialRows.changed b) →
+        Program.ReceiptMaterialEventInput.Sources t q b
+def Program.ReceiptMaterialMember.low : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q =>
+  Program.ReceiptFinalInterval.byQty (Program.ReceiptFinalEndpoint.bottom s (LeanSVM.AccountView.dataPtr q.r))
+    (Program.ReceiptMaterialExposure.quantity s q)
+def Program.ReceiptMaterialMember.high : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptFinalWords.Pair :=
+fun s q =>
+  Program.ReceiptFinalInterval.byQty (Program.ReceiptFinalBreach.ceilPair s (LeanSVM.AccountView.dataPtr q.r))
+    (Program.ReceiptMaterialExposure.quantity s q)
+@Program.ReceiptMaterialMember.bounds : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          Program.ReceiptFinalMath.num (Program.ReceiptMaterialMember.low s q) =
+              Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.lower b.r ∧
+            Program.ReceiptFinalMath.num (Program.ReceiptMaterialMember.high s q) =
+              Program.ReceiptMaterialRule.lots b * Program.ReceiptFinalHistorical.upper b.r
+def Program.ReceiptMaterialMember.gate : LeanSVM.SvmState → Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun s q =>
+  Program.ReceiptMaterialPlan.member (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.r)
+    (Program.ReceiptMaterialExposure.quantity s q) (Program.ReceiptMaterialExposure.weightPair s q)
+@Program.ReceiptMaterialMember.checked : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptFinalHistorical.active b.r b.g →
+          (Program.ReceiptMaterialMember.gate s q s = LeanSVM.SvmStep.ok () t ↔
+            Program.ReceiptMaterialRule.member b ∧ t = s)
+@Program.ReceiptMaterialMember.euclidean : ∀ {n d t : Int}, 0 < d → (n / d = t ↔ t * d ≤ n ∧ n < t * d + d)
+@Program.ReceiptMaterialMember.tickMember : ∀ {n a f j : Int},
+  n ≠ 0 →
+    0 < f →
+      (a * n.sign / (↑n.natAbs * f) = j ↔
+        if n < 0 then n * (j * f + f) < a ∧ a ≤ n * (j * f) else n * (j * f) ≤ a ∧ a < n * (j * f + f))
+@Program.ReceiptMaterialMember.location : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptFinalHistorical.active b.r b.g →
+    Program.ReceiptMaterialRule.member b →
+      have k :=
+        Program.ReceiptMaterialRule.cost b * (Program.ReceiptMaterialRule.lots b).sign /
+          (↑(Program.ReceiptMaterialRule.lots b).natAbs * Program.ReceiptFinalHistorical.width b.r);
+      k / 64 = Program.ReceiptFinalHistorical.page b.r ∧ k % 64 = ↑(Venue.CashWire.byte b.r.raw 89).toNat
+def Program.ReceiptMaterialAdmit.guardCash : Program.ReceiptMaterialWire.Slots →
+  Program.ReceiptMaterialRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b =>
+  if (q.count == 9) = true then do
+    let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ma) 83
+    LeanSVM.SolanaM.require
+        (decide (Program.ReceiptMaterialCash.amountWord b ≤ Program.Cash.cap) &&
+          decide (__do_lift ≤ Program.Cash.cap - Program.ReceiptMaterialCash.amountWord b))
+        6010
+  else pure ()
+def Program.ReceiptMaterialAdmit.checkBook : Program.ReceiptMaterialWire.Slots →
+  Program.ReceiptMaterialRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => do
+  let _ ← Program.SweepFees.total (LeanSVM.AccountView.dataPtr q.l)
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.l) 60
+  LeanSVM.SolanaM.require (decide (Program.ReceiptMaterialCash.amountWord b ≤ __do_lift)) 6013
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ma) 101
+  let __do_lift_1 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ip) 129
+  let __do_lift_2 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ex) 108
+  let __do_lift_3 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ex) 116
+  let __do_lift_4 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.l) 68
+  let __do_lift_5 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.g) 95
+  LeanSVM.SolanaM.require
+      (__do_lift != 18446744073709551615 && __do_lift_1 != 18446744073709551615 &&
+              __do_lift_2 != 18446744073709551615 &&
+            __do_lift_3 != 18446744073709551615 &&
+          __do_lift_4 != 18446744073709551615 &&
+        __do_lift_5 != 18446744073709551615)
+      6010
+def Program.ReceiptMaterialAdmit.admit : Program.ReceiptMaterialWire.Slots →
+  Program.ReceiptMaterialRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b =>
+  Program.ReceiptMaterialPlan.admit (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip)
+    (LeanSVM.AccountView.dataPtr q.ex) (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.g) q.count
+    (Program.ReceiptMaterialCash.amountWord b)
+Program.ReceiptMaterialAdmit.split : ∀ (q : Program.ReceiptMaterialWire.Slots) (b : Program.ReceiptMaterialRule.Bundle),
+  Program.ReceiptMaterialAdmit.admit q b = do
+    Program.ReceiptMaterialAdmit.guardCash q b
+    Program.ReceiptMaterialAdmit.checkBook q b
+@Program.ReceiptMaterialAdmit.enough : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          (Program.ReceiptMaterialAdmit.guardCash q b s = LeanSVM.SvmStep.ok () t ↔
+            (b.extra = true →
+                Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.whole b ≤
+                  Program.ReceiptFinalHistorical.cap) ∧
+              t = s)
+@[reducible] def Program.ReceiptMaterialAdmit.book : Program.ReceiptMaterialRule.Bundle → Prop :=
+fun b =>
+  Program.ReceiptMaterialRule.allocated b ≤ Program.ReceiptFinalHistorical.cap ∧
+    Program.ReceiptMaterialRule.whole b ≤ Program.ReceiptFinalHistorical.atoms b.l 60 ∧
+      Program.FlatDefaultRule.advances b.ma 101 ∧
+        Program.FlatDefaultRule.advances b.ip 129 ∧
+          Program.FlatDefaultRule.advances b.ex 108 ∧
+            Program.FlatDefaultRule.advances b.ex 116 ∧
+              Program.FlatDefaultRule.advances b.l 68 ∧ Program.FlatDefaultRule.advances b.g 95
+@Program.ReceiptMaterialAdmit.totalStep : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots}
+  {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      ((Program.SweepFees.total (LeanSVM.AccountView.dataPtr q.l) >>= k) s = LeanSVM.SvmStep.ok () t ↔
+        Program.ReceiptMaterialRule.allocated b ≤ Program.ReceiptFinalHistorical.cap ∧
+          k (Program.SweepFeesMath.pooled b.cash.cash.cash) s = LeanSVM.SvmStep.ok () t)
+@Program.ReceiptMaterialAdmit.sufficient : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          (Program.ReceiptMaterialAdmit.checkBook q b s = LeanSVM.SvmStep.ok () t ↔
+            Program.ReceiptMaterialAdmit.book b ∧ t = s)
+@Program.ReceiptMaterialAdmit.checked : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.retained b →
+          (Program.ReceiptMaterialAdmit.admit q b s = LeanSVM.SvmStep.ok () t ↔
+            Program.ReceiptMaterialRule.released b ∧ t = s)
+def Program.ReceiptMaterialOffer.finish : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → Program.ReceiptMaterialRule.Bundle → LeanSVM.SolanaM Unit :=
+fun s q b =>
+  Program.ReceiptMaterial.issue q.ma q.ip q.ex q.l q.r q.g q.res q.count (Program.ReceiptMaterialCash.amountWord b)
+    (Program.ReceiptMaterialCash.dustWord b) (Program.ReceiptMaterialExposure.quantity s q)
+    (Program.ReceiptMaterialExposure.weightPair s q) (Program.ReceiptMaterialExposure.balancePair s q)
+    (Program.ReceiptMaterialExposure.marked s q)
+def Program.ReceiptMaterialOffer.decideMember : LeanSVM.SvmState →
+  Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun s q => do
+  Program.ReceiptMaterialMember.gate s q
+  Program.ReceiptMaterialPlan.progress (LeanSVM.AccountView.dataPtr q.r) (LeanSVM.AccountView.dataPtr q.g)
+      (Program.ReceiptMaterialExposure.marked s q)
+def Program.ReceiptMaterialOffer.route : LeanSVM.SvmState → Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun s q => do
+  Program.ReceiptFinalInterval.active (LeanSVM.AccountView.dataPtr q.r) (LeanSVM.AccountView.dataPtr q.g)
+  Program.ReceiptMaterialOffer.decideMember s q
+  let old ← Program.ReceiptMaterialPlan.prior (LeanSVM.AccountView.dataPtr q.res) q.count
+  have x : Program.ReceiptFinalWords.Pair := Program.ReceiptMaterialExposure.marked s q
+  Program.ReceiptMaterial.issue q.ma q.ip q.ex q.l q.r q.g q.res q.count
+      (Program.ReceiptFinalPlan.refund (Program.ReceiptMaterialPlan.credit x) old)
+      (Program.ReceiptFinalPlan.carry (Program.ReceiptMaterialPlan.credit x) old)
+      (Program.ReceiptMaterialExposure.quantity s q) (Program.ReceiptMaterialExposure.weightPair s q)
+      (Program.ReceiptMaterialExposure.balancePair s q) x
+Program.ReceiptMaterialOffer.reset : ∀ (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots),
+  Program.ReceiptFinalInterval.active (LeanSVM.AccountView.dataPtr q.r) (LeanSVM.AccountView.dataPtr q.g) s =
+      LeanSVM.SvmStep.ok () s →
+    Program.ReceiptMaterialMember.gate s q s = LeanSVM.SvmStep.ok () s →
+      Program.ReceiptMaterialWire.run q s = Program.ReceiptMaterialOffer.route s q s
+@Program.ReceiptMaterialOffer.initial : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptMaterialWire.run q s = LeanSVM.SvmStep.ok () t →
+          Program.ReceiptFinalHistorical.active b.r b.g ∧ Program.ReceiptMaterialRule.member b
+@Program.ReceiptMaterialOffer.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.valid b →
+        Program.ReceiptMaterialRule.tail rt b →
+          (Program.ReceiptMaterialWire.run q s = LeanSVM.SvmStep.ok () t ↔
+            Program.ReceiptMaterialRule.allowed b ∧
+              Program.ReceiptMaterialRule.retained b ∧
+                Program.ReceiptMaterialOffer.finish s q b s = LeanSVM.SvmStep.ok () t)
+Program.ReceiptMaterialRightsMath.split : ∀ (b : Program.ReceiptMaterialRule.Bundle),
+  ↑(Program.ReceiptMaterialRule.credit b) - ↑(Program.ReceiptMaterialRule.cancelled b) =
+      Program.ReceiptMaterialRule.value b ∧
+    (Program.ReceiptMaterialRule.credit b = 0 ∨ Program.ReceiptMaterialRule.cancelled b = 0)
+Program.ReceiptMaterialRightsMath.journal : ∀ (b : Program.ReceiptMaterialRule.Bundle),
+  -Program.ReceiptMaterialRule.value b - -↑(Program.ReceiptMaterialRule.credit b) +
+      -↑(Program.ReceiptMaterialRule.cancelled b) =
+    0
+Program.ReceiptMaterialRightsMath.balanced : ∀ (b : Program.ReceiptMaterialRule.Bundle) (T S X : Int),
+  T - Program.ReceiptMaterialRule.value b - (S - ↑(Program.ReceiptMaterialRule.credit b)) +
+      (X - ↑(Program.ReceiptMaterialRule.cancelled b)) =
+    T - S + X
+@Program.ReceiptMaterialRightsMath.limits : ∀ {r : Program.OrderRule.Row},
+  Program.ReceiptFinalHistorical.amounts r →
+    -↑(Program.ReceiptFinalHistorical.deficit r) ≤ Program.ReceiptFinalHistorical.equity r ∧
+      Program.ReceiptFinalHistorical.equity r ≤ ↑(Program.ReceiptFinalHistorical.claims r)
+@Program.ReceiptMaterialRightsMath.progress : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.allowed b →
+    0 < Program.ReceiptFinalHistorical.remaining b.g ∧
+      Program.ReceiptFinalHistorical.remaining b.g - 1 < Program.ReceiptFinalHistorical.members b.r ∧
+        Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b ≤
+            Program.ReceiptFinalHistorical.claims b.r ∧
+          Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b ≤
+              Program.ReceiptFinalHistorical.deficit b.r ∧
+            (Program.ReceiptFinalHistorical.remaining b.g - 1 = 0 → Program.ReceiptMaterialRule.after b = 0) ∧
+              Program.ReceiptFinalHistorical.equity b.r -
+                    ↑(Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b) +
+                  ↑(Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b) =
+                Program.ReceiptMaterialRule.after b
+@Program.ReceiptMaterialRightsMath.safe : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.allowed b → (Program.ReceiptMaterialRule.after b).natAbs < 2 ^ 127
+Program.ReceiptMaterialRightsMath.payout : ∀ (b : Program.ReceiptMaterialRule.Bundle),
+  Program.ReceiptMaterialRule.whole b * Program.ReceiptFinalHistorical.scale + Program.ReceiptMaterialRule.dust b =
+      Program.ReceiptMaterialRule.prior b + Program.ReceiptMaterialRule.credit b ∧
+    Program.ReceiptMaterialRule.dust b < Program.ReceiptFinalHistorical.scale
+structure Program.ReceiptMaterialRightsPost.Post (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.ReceiptMaterialRightsPost.Post.size : List.length (Program.ReceiptMaterialRule.progressImage b) =
+      List.length b.g.raw.data
+  Program.ReceiptMaterialRightsPost.Post.count : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 42 4 =
+      Program.ReceiptFinalHistorical.remaining b.g - 1
+  Program.ReceiptMaterialRightsPost.Post.net : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 46 16 =
+      Program.WideDivide.pack (Program.ReceiptMaterialRule.after b)
+  Program.ReceiptMaterialRightsPost.Post.pos : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 62 16 =
+      Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b
+  Program.ReceiptMaterialRightsPost.Post.neg : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 78 16 =
+      Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b
+  Program.ReceiptMaterialRightsPost.Post.flag : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 94 1 =
+      Venue.Wire.read b.g.raw.data 94 1
+  Program.ReceiptMaterialRightsPost.Post.sequence : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 95 8 =
+      Program.ReceiptFinalHistorical.atoms b.g 95 + 1
+constructor:
+  Program.ReceiptMaterialRightsPost.Post.mk {b : Program.ReceiptMaterialRule.Bundle}
+    (size : List.length (Program.ReceiptMaterialRule.progressImage b) = List.length b.g.raw.data)
+    (count :
+      Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 42 4 =
+        Program.ReceiptFinalHistorical.remaining b.g - 1)
+    (net :
+      Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 46 16 =
+        Program.WideDivide.pack (Program.ReceiptMaterialRule.after b))
+    (pos :
+      Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 62 16 =
+        Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b)
+    (neg :
+      Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 78 16 =
+        Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b)
+    (flag : Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 94 1 = Venue.Wire.read b.g.raw.data 94 1)
+    (sequence :
+      Venue.Wire.read (Program.ReceiptMaterialRule.progressImage b) 95 8 =
+        Program.ReceiptFinalHistorical.atoms b.g 95 + 1) :
+    Program.ReceiptMaterialRightsPost.Post b
+@Program.ReceiptMaterialRightsPost.post : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.allowed b →
+      Program.ReceiptMaterialRule.released b → Program.ReceiptMaterialRightsPost.Post b
+@Program.ReceiptMaterialRightsPost.interpret : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRightsPost.Post b →
+    Program.ReceiptMaterialRule.allowed b →
+      Program.ReceiptFinalHistorical.net (Program.ReceiptMaterialRule.result b).g = Program.ReceiptMaterialRule.after b
+structure Program.ReceiptMaterialRightsPost.Next (b z : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.ReceiptMaterialRightsPost.Next.fixed : z.r = b.r
+  Program.ReceiptMaterialRightsPost.Next.count : Program.ReceiptFinalHistorical.remaining z.g + 1 =
+      Program.ReceiptFinalHistorical.remaining b.g
+  Program.ReceiptMaterialRightsPost.Next.signed : Program.ReceiptFinalHistorical.net z.g =
+      Program.ReceiptFinalHistorical.net b.g - Program.ReceiptMaterialRule.value b
+  Program.ReceiptMaterialRightsPost.Next.funded : Program.ReceiptFinalHistorical.paid z.g =
+      Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b
+  Program.ReceiptMaterialRightsPost.Next.loss : Program.ReceiptFinalHistorical.debt z.g =
+      Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b
+  Program.ReceiptMaterialRightsPost.Next.finalFlag : Venue.CashWire.byte z.g.raw 94 = Venue.CashWire.byte b.g.raw 94
+  Program.ReceiptMaterialRightsPost.Next.next : Program.ReceiptFinalHistorical.atoms z.g 95 =
+      Program.ReceiptFinalHistorical.atoms b.g 95 + 1
+  Program.ReceiptMaterialRightsPost.Next.valid : Program.ReceiptFinalHistorical.active z.r z.g
+  Program.ReceiptMaterialRightsPost.Next.closed : Program.ReceiptFinalHistorical.remaining z.g = 0 →
+      Program.ReceiptFinalHistorical.net z.g = 0 ∧ ¬Program.ReceiptMaterialRule.progressOK z
+constructor:
+  Program.ReceiptMaterialRightsPost.Next.mk {b z : Program.ReceiptMaterialRule.Bundle} (fixed : z.r = b.r)
+    (count : Program.ReceiptFinalHistorical.remaining z.g + 1 = Program.ReceiptFinalHistorical.remaining b.g)
+    (signed :
+      Program.ReceiptFinalHistorical.net z.g =
+        Program.ReceiptFinalHistorical.net b.g - Program.ReceiptMaterialRule.value b)
+    (funded :
+      Program.ReceiptFinalHistorical.paid z.g =
+        Program.ReceiptFinalHistorical.paid b.g + Program.ReceiptMaterialRule.credit b)
+    (loss :
+      Program.ReceiptFinalHistorical.debt z.g =
+        Program.ReceiptFinalHistorical.debt b.g + Program.ReceiptMaterialRule.cancelled b)
+    (finalFlag : Venue.CashWire.byte z.g.raw 94 = Venue.CashWire.byte b.g.raw 94)
+    (next : Program.ReceiptFinalHistorical.atoms z.g 95 = Program.ReceiptFinalHistorical.atoms b.g 95 + 1)
+    (valid : Program.ReceiptFinalHistorical.active z.r z.g)
+    (closed :
+      Program.ReceiptFinalHistorical.remaining z.g = 0 →
+        Program.ReceiptFinalHistorical.net z.g = 0 ∧ ¬Program.ReceiptMaterialRule.progressOK z) :
+    Program.ReceiptMaterialRightsPost.Next b z
+@Program.ReceiptMaterialRightsPost.preserved : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.allowed b →
+      Program.ReceiptMaterialRule.released b →
+        Program.ReceiptMaterialRightsPost.Next b (Program.ReceiptMaterialRule.result b)
+structure Program.ReceiptMaterialRightsRetire.Record (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.ReceiptMaterialRightsRetire.Record.size : List.length (Program.ReceiptMaterialRule.recordImage b) =
+      List.length b.ex.raw.data
+  Program.ReceiptMaterialRightsRetire.Record.clear : Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 81 1 =
+      0
+  Program.ReceiptMaterialRightsRetire.Record.sequence : Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 108
+        8 =
+      Program.ReceiptFinalHistorical.atoms b.ex 108 + 1
+  Program.ReceiptMaterialRightsRetire.Record.nonce : Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 116 8 =
+      Program.ReceiptFinalHistorical.atoms b.ex 116 + 1
+constructor:
+  Program.ReceiptMaterialRightsRetire.Record.mk {b : Program.ReceiptMaterialRule.Bundle}
+    (size : List.length (Program.ReceiptMaterialRule.recordImage b) = List.length b.ex.raw.data)
+    (clear : Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 81 1 = 0)
+    (sequence :
+      Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 108 8 =
+        Program.ReceiptFinalHistorical.atoms b.ex 108 + 1)
+    (nonce :
+      Venue.Wire.read (Program.ReceiptMaterialRule.recordImage b) 116 8 =
+        Program.ReceiptFinalHistorical.atoms b.ex 116 + 1) :
+    Program.ReceiptMaterialRightsRetire.Record b
+@Program.ReceiptMaterialRightsRetire.record : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.released b → Program.ReceiptMaterialRightsRetire.Record b
+@Program.ReceiptMaterialRightsRetire.retired : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.released b →
+      Venue.CashWire.byte (Program.ReceiptMaterialRule.result b).ex.raw 81 = 0 ∧
+        Program.ReceiptFinalHistorical.atoms (Program.ReceiptMaterialRule.result b).ex 108 =
+            Program.ReceiptFinalHistorical.atoms b.ex 108 + 1 ∧
+          Program.ReceiptFinalHistorical.atoms (Program.ReceiptMaterialRule.result b).ex 116 =
+              Program.ReceiptFinalHistorical.atoms b.ex 116 + 1 ∧
+            ∀ (rt' : Program.StartRule.Runtime) (msg' : Venue.Wire.Bytes),
+              ¬Program.ReceiptMaterialRule.accept rt' msg' (Program.ReceiptMaterialRule.result b)
+@Program.ReceiptMaterialEventFields.generation : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.released b →
+        Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.ex + 108) (Program.FlatDefaultRule.advance b.ex 108)
+@Program.ReceiptMaterialEventFields.progression : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.released b →
+          Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.g + 46)
+              (Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.after b))) ∧
+            Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.g + 42)
+                (Venue.Wire.encode 4 (Program.ReceiptFinalHistorical.remaining b.g - 1)) ∧
+              Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.g + 95)
+                (Program.FlatDefaultRule.advance b.g 95)
+@Program.ReceiptMaterialEventPair.wide : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k i n : Nat}
+  {xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix k s t p xs i →
+    ∀ (arg : Program.ReceiptFinalWords.Pair),
+      Program.ReceiptFinalMath.val arg = n →
+        autoParam (16 + i + 16 ≤ k) Program.ReceiptMaterialEventPair.wide._auto_1 →
+          ∃ a u,
+            LeanSVM.storeU64 (p + 16) (UInt64.ofNat i) arg.lo t = LeanSVM.SvmStep.ok () a ∧
+              LeanSVM.storeU64 (p + 16) (UInt64.ofNat (i + 8)) arg.hi a = LeanSVM.SvmStep.ok () u ∧
+                Program.FundBuffer.Prefix k s u p (xs ++ Venue.Wire.encode 16 n) (i + 16)
+def Program.ReceiptMaterialEventRemoval.initial : LeanSVM.Ptr → Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun p b =>
+  Program.FundBuffer.headerBytes p 163 7618539455007629346 ++ Venue.Governance.field b.r.raw 10 36 ++
+                Venue.Governance.field b.r.raw 78 2 ++
+              Program.AdlPermitRule.address b.ip ++
+            Program.FlatDefaultRule.advance b.ex 108 ++
+          [1] ++
+        Venue.Governance.field b.r.raw 80 10 ++
+      Venue.Wire.encode 8 1 ++
+    Venue.Governance.field b.r.raw 98 8
+def Program.ReceiptMaterialEventRemoval.start : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q => do
+  let p ← Program.FundBuffer.header 184 163 7618539455007629346
+  have e : LeanSVM.Ptr := p + 16
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr q.r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.dataPtr q.r + 78) 2
+  LeanSVM.memcpy (e + 47) (LeanSVM.AccountView.keyPtr q.ip) 32
+  LeanSVM.memcpy (e + 79) (LeanSVM.AccountView.dataPtr q.ex + 108) 8
+  LeanSVM.storeU8 e 87 1
+  LeanSVM.memcpy (e + 88) (LeanSVM.AccountView.dataPtr q.r + 80) 10
+  LeanSVM.storeU64 e 98 1
+  LeanSVM.memcpy (e + 106) (LeanSVM.AccountView.dataPtr q.r + 98) 8
+  pure p
+@Program.ReceiptMaterialEventRemoval.written : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.released b →
+        184 ≤ s.stackSp.toNat →
+          have p := s.stackSp - 184;
+          ∃ t,
+            Program.ReceiptMaterialEventRemoval.start q s = LeanSVM.SvmStep.ok p t ∧
+              Program.FundBuffer.Prefix 184 s t p (Program.ReceiptMaterialEventRemoval.initial p b) 114
+def Program.ReceiptMaterialEventRemoval.finish : Program.ReceiptFinalWords.Pair →
+  Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun qty wt cash p =>
+  have e := p + 16;
+  do
+  LeanSVM.storeU64 e 114 qty.lo
+  LeanSVM.storeU64 e 122 qty.hi
+  LeanSVM.storeU64 e 130 wt.lo
+  LeanSVM.storeU64 e 138 wt.hi
+  LeanSVM.storeU64 e 146 cash.lo
+  LeanSVM.storeU64 e 154 cash.hi
+  LeanSVM.storeU8 e 162 0
+@Program.ReceiptMaterialEventRemoval.body : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {p : LeanSVM.Ptr} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+    Program.FundBuffer.Prefix 184 s t p (Program.ReceiptMaterialEventRemoval.initial p b) 114 →
+      ∃ u,
+        Program.ReceiptMaterialEventRemoval.finish qty wt cash p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 184 s u p
+            (Program.EventBuffer.descriptor p 163 ++ Program.ReceiptMaterialRule.removed b) 163
+Program.ReceiptMaterialEventRemoval.parts : ∀ (q : Program.ReceiptMaterialWire.Slots)
+  (qty wt cash : Program.ReceiptFinalWords.Pair),
+  Program.ReceiptMaterial.removed q.ip q.ex q.r qty wt cash = do
+    let p ← Program.ReceiptMaterialEventRemoval.start q
+    Program.ReceiptMaterialEventRemoval.finish qty wt cash p
+    LeanSVM.sysLogData p 1
+@Program.ReceiptMaterialEventRemoval.logged : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.released b →
+        Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+          184 ≤ s.stackSp.toNat →
+            ∃ t,
+              Program.ReceiptMaterial.removed q.ip q.ex q.r qty wt cash s = LeanSVM.SvmStep.ok () t ∧
+                Program.GovernEmit.Emits s t (Program.ReceiptMaterialRule.removed b)
+def Program.ReceiptMaterialEventDepth.prelude : Program.ReceiptMaterialWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q p =>
+  have e := p + 16;
+  do
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr q.r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.dataPtr q.r + 78) 2
+  LeanSVM.memcpy (e + 47) (LeanSVM.AccountView.keyPtr q.ip) 32
+  LeanSVM.memcpy (e + 79) (LeanSVM.AccountView.dataPtr q.ex + 108) 8
+  LeanSVM.storeU8 e 87 1
+  LeanSVM.memcpy (e + 88) (LeanSVM.AccountView.dataPtr q.r + 80) 10
+  LeanSVM.storeU64 e 98 1
+  LeanSVM.memcpy (e + 106) (LeanSVM.AccountView.dataPtr q.r + 98) 8
+  pure p
+Program.ReceiptMaterialEventDepth.copied : ∀ (q : Program.ReceiptMaterialWire.Slots) (p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.ReceiptMaterialEventDepth.prelude q p)
+Program.ReceiptMaterialEventDepth.written : ∀ (qty wt cash : Program.ReceiptFinalWords.Pair) (p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.ReceiptMaterialEventRemoval.finish qty wt cash p)
+@Program.ReceiptMaterialEventDepth.depth : ∀ {s t : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+  {qty wt cash : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterial.removed q.ip q.ex q.r qty wt cash s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp - 184
+def Program.ReceiptMaterialEventSettlement.initial : LeanSVM.Ptr →
+  Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun p b =>
+  Program.FundBuffer.headerBytes p 225 15607842611106886378 ++ Venue.Governance.field b.r.raw 10 36 ++
+      Program.AdlPermitRule.address b.r ++
+    Program.AdlPermitRule.address b.ip
+def Program.ReceiptMaterialEventSettlement.start : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q => do
+  let p ← Program.FundBuffer.header 248 225 15607842611106886378
+  have e : LeanSVM.Ptr := p + 16
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr q.r + 10) 36
+  LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.keyPtr q.r) 32
+  LeanSVM.memcpy (e + 77) (LeanSVM.AccountView.keyPtr q.ip) 32
+  pure p
+@Program.ReceiptMaterialEventSettlement.written : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      248 ≤ s.stackSp.toNat →
+        have p := s.stackSp - 248;
+        ∃ t,
+          Program.ReceiptMaterialEventSettlement.start q s = LeanSVM.SvmStep.ok p t ∧
+            Program.FundBuffer.Prefix 248 s t p (Program.ReceiptMaterialEventSettlement.initial p b) 109
+def Program.ReceiptMaterialEventSettlement.middle : LeanSVM.Ptr →
+  Program.ReceiptMaterialRule.Bundle → Venue.Wire.Bytes :=
+fun p b =>
+  Program.ReceiptMaterialEventSettlement.initial p b ++
+              Venue.Wire.encode 8 (Program.ReceiptFinalHistorical.atoms b.ip 57) ++
+            Venue.Wire.encode 16 (Program.ReceiptMaterialRule.credit b) ++
+          Venue.Wire.encode 16 (Program.ReceiptMaterialRule.cancelled b) ++
+        Venue.Wire.encode 16 (Program.WideDivide.pack (Program.ReceiptMaterialRule.after b)) ++
+      Venue.Wire.encode 4 (Program.ReceiptFinalHistorical.remaining b.g - 1) ++
+    Program.FlatDefaultRule.advance b.g 95
+def Program.ReceiptMaterialEventSettlement.fields : Program.ReceiptMaterialWire.Slots →
+  Program.ReceiptFinalWords.Pair → Program.ReceiptFinalWords.Pair → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q qty x p =>
+  have e := p + 16;
+  do
+  LeanSVM.storeU64 e 109 qty.lo
+  LeanSVM.storeU64 e 117 (Program.ReceiptMaterialPlan.credit x).lo
+  LeanSVM.storeU64 e 125 (Program.ReceiptMaterialPlan.credit x).hi
+  LeanSVM.storeU64 e 133 (Program.ReceiptMaterialPlan.cancelled x).lo
+  LeanSVM.storeU64 e 141 (Program.ReceiptMaterialPlan.cancelled x).hi
+  LeanSVM.memcpy (e + 149) (LeanSVM.AccountView.dataPtr q.g + 46) 16
+  LeanSVM.memcpy (e + 165) (LeanSVM.AccountView.dataPtr q.g + 42) 4
+  LeanSVM.memcpy (e + 169) (LeanSVM.AccountView.dataPtr q.g + 95) 8
+@Program.ReceiptMaterialEventSettlement.body : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {p : LeanSVM.Ptr} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.released b →
+          Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+            Program.FundBuffer.Prefix 248 s t p (Program.ReceiptMaterialEventSettlement.initial p b) 109 →
+              ∃ u,
+                Program.ReceiptMaterialEventSettlement.fields q qty x p t = LeanSVM.SvmStep.ok () u ∧
+                  Program.FundBuffer.Prefix 248 s u p (Program.ReceiptMaterialEventSettlement.middle p b) 177
+def Program.ReceiptMaterialEventSettlement.last : Program.ReceiptFinalWords.Pair → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x p =>
+  have e := p + 16;
+  do
+  LeanSVM.storeU64 e 177 x.neg.lo
+  LeanSVM.storeU64 e 185 x.neg.hi
+  LeanSVM.storeU64 e 193 (Program.ReceiptMaterialPlan.credit x).neg.lo
+  LeanSVM.storeU64 e 201 (Program.ReceiptMaterialPlan.credit x).neg.hi
+  LeanSVM.storeU64 e 209 (Program.ReceiptMaterialPlan.cancelled x).neg.lo
+  LeanSVM.storeU64 e 217 (Program.ReceiptMaterialPlan.cancelled x).neg.hi
+@Program.ReceiptMaterialEventSettlement.changes : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {p : LeanSVM.Ptr} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+    Program.FundBuffer.Prefix 248 s t p (Program.ReceiptMaterialEventSettlement.middle p b) 177 →
+      ∃ u,
+        Program.ReceiptMaterialEventSettlement.last x p t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 248 s u p
+            (Program.EventBuffer.descriptor p 225 ++ Program.ReceiptMaterialRule.settled b) 225
+Program.ReceiptMaterialEventSettlement.parts : ∀ (q : Program.ReceiptMaterialWire.Slots)
+  (qty x : Program.ReceiptFinalWords.Pair),
+  Program.ReceiptMaterial.settled q.ip q.r q.g qty x = do
+    let p ← Program.ReceiptMaterialEventSettlement.start q
+    Program.ReceiptMaterialEventSettlement.fields q qty x p
+    Program.ReceiptMaterialEventSettlement.last x p
+    LeanSVM.sysLogData p 1
+@Program.ReceiptMaterialEventSettlement.logged : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.released b →
+          Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+            248 ≤ s.stackSp.toNat →
+              ∃ t,
+                Program.ReceiptMaterial.settled q.ip q.r q.g qty x s = LeanSVM.SvmStep.ok () t ∧
+                  Program.GovernEmit.Emits s t (Program.ReceiptMaterialRule.settled b)
+@Program.ReceiptMaterialEvent.retain : ∀ {s t : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.GovernEmit.Emits s t (Program.ReceiptMaterialRule.removed b) →
+      t.stackSp.toNat ≤ s.stackSp.toNat → Program.ReceiptMaterialEventInput.Sources t q b
+@Program.ReceiptMaterialEvent.logged : ∀ {s : LeanSVM.SvmState} {b : Program.ReceiptMaterialRule.Bundle}
+  {q : Program.ReceiptMaterialWire.Slots} {qty wt cash x : Program.ReceiptFinalWords.Pair},
+  Program.ReceiptMaterialEventInput.Sources s q b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialRule.allowed b →
+        Program.ReceiptMaterialRule.released b →
+          Program.ReceiptMaterialEventInput.Args b qty wt cash x →
+            432 ≤ s.stackSp.toNat →
+              ∃ t u,
+                Program.ReceiptMaterial.removed q.ip q.ex q.r qty wt cash s = LeanSVM.SvmStep.ok () t ∧
+                  Program.ReceiptMaterial.settled q.ip q.r q.g qty x t = LeanSVM.SvmStep.ok () u ∧
+                    Program.GovernEmit.Emits s t (Program.ReceiptMaterialRule.removed b) ∧
+                      Program.GovernEmit.Emits t u (Program.ReceiptMaterialRule.settled b)
+structure Program.ReceiptMaterialRun.Effect (s z : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialRun.Effect.steps : ∃ u t,
+      Program.ReceiptMaterialRows.Rows s u q b (Program.ReceiptMaterialRows.changed b) ∧
+        Program.GovernEmit.Emits u t (Program.ReceiptMaterialRule.removed b) ∧
+          Program.GovernEmit.Emits t z (Program.ReceiptMaterialRule.settled b) ∧ t.stackSp.toNat ≤ u.stackSp.toNat
+constructor:
+  Program.ReceiptMaterialRun.Effect.mk {s z : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle}
+    (steps :
+      ∃ u t,
+        Program.ReceiptMaterialRows.Rows s u q b (Program.ReceiptMaterialRows.changed b) ∧
+          Program.GovernEmit.Emits u t (Program.ReceiptMaterialRule.removed b) ∧
+            Program.GovernEmit.Emits t z (Program.ReceiptMaterialRule.settled b) ∧ t.stackSp.toNat ≤ u.stackSp.toNat) :
+    Program.ReceiptMaterialRun.Effect s z q b
+@Program.ReceiptMaterialRun.issue : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialSpace.Space q b →
+        432 ≤ s.stackSp.toNat →
+          Program.ReceiptMaterialRule.valid b →
+            Program.ReceiptMaterialRule.tail rt b →
+              Program.ReceiptMaterialRule.allowed b →
+                Program.ReceiptMaterialRule.retained b →
+                  Program.ReceiptMaterialRule.released b →
+                    ∃ z,
+                      Program.ReceiptMaterialOffer.finish s q b s = LeanSVM.SvmStep.ok () z ∧
+                        Program.ReceiptMaterialRun.Effect s z q b
+@Program.ReceiptMaterialRun.receipt : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialSpace.Space q b →
+        432 ≤ s.stackSp.toNat →
+          Program.ReceiptMaterialRule.valid b →
+            Program.ReceiptMaterialRule.tail rt b →
+              Program.ReceiptMaterialRule.allowed b →
+                Program.ReceiptMaterialRule.retained b →
+                  Program.FundSpec.Spec s (Program.ReceiptMaterialOffer.finish s q b)
+                    (Program.ReceiptMaterialRule.released b) fun z => Program.ReceiptMaterialRun.Effect s z q b
+@Program.ReceiptMaterialHeader.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b →
+    (Program.ReceiptMaterialAccounts.headers q.d q.m q.ma q.ip q.ex q.l q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.ReceiptMaterialRule.heads rt b ∧ t = s)
+def Program.ReceiptMaterialHeader.read : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.ReceiptMaterialInput.identify q
+  Program.ReceiptMaterialAccounts.headers q.d q.m q.ma q.ip q.ex q.l q.pid
+  Program.ReceiptFinalAccounts.historical q.r q.g q.pid
+@Program.ReceiptMaterialHeader.all : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b →
+    (Program.ReceiptMaterialHeader.read q s = LeanSVM.SvmStep.ok () t ↔ Program.ReceiptMaterialRule.header rt b ∧ t = s)
+def Program.ReceiptMaterialParents.first : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.ProducerEnroll.domain q.d q.pid
+  Program.JournalOpen.market q.d q.m q.pid
+def Program.ReceiptMaterialParents.target : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.AdlPermitAddress.margin q.adl
+  Program.AdlPermitAddress.isolated q.adl
+  Program.AdlPermitAddress.execution q.adl
+structure Program.ReceiptMaterialParents.BaseService (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialParents.BaseService.dom : Program.GovernLookup.domainResult s q.d q.pid =
+      rt.env.derive (Program.JournalOpenRule.domain b.d.raw)
+  Program.ReceiptMaterialParents.BaseService.mkt : ∀ (t : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.marketResult t q.m q.pid = rt.env.derive (Program.JournalOpenRule.market b.m.raw)
+constructor:
+  Program.ReceiptMaterialParents.BaseService.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (dom : Program.GovernLookup.domainResult s q.d q.pid = rt.env.derive (Program.JournalOpenRule.domain b.d.raw))
+    (mkt :
+      ∀ (t : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.marketResult t q.m q.pid = rt.env.derive (Program.JournalOpenRule.market b.m.raw)) :
+    Program.ReceiptMaterialParents.BaseService s q rt b
+structure Program.ReceiptMaterialParents.AccountService (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialParents.AccountService.margin : Program.AdlPermitSeeds.marginLookup s q.adl =
+      rt.env.derive (Program.StartRule.marginSeeds b.ma.raw)
+  Program.ReceiptMaterialParents.AccountService.isolated : ∀ (u : LeanSVM.SvmState),
+      Program.AdlPermitAddress.margin q.adl s = LeanSVM.SvmStep.ok () u →
+        Program.AdlPermitSeeds.isolatedLookup u q.adl =
+          rt.env.derive
+            [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, Venue.Governance.field b.m.raw 42 4,
+              Venue.Governance.field b.ip.raw 42 2, [Venue.CashWire.byte b.ip.raw 9]]
+  Program.ReceiptMaterialParents.AccountService.executed : ∀ (u v : LeanSVM.SvmState),
+      Program.AdlPermitAddress.margin q.adl s = LeanSVM.SvmStep.ok () u →
+        Program.AdlPermitAddress.isolated q.adl u = LeanSVM.SvmStep.ok () v →
+          Program.AdlPermitSeeds.executionLookup v q.adl =
+            rt.env.derive
+              [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip, [Venue.CashWire.byte b.ex.raw 9]]
+constructor:
+  Program.ReceiptMaterialParents.AccountService.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (margin : Program.AdlPermitSeeds.marginLookup s q.adl = rt.env.derive (Program.StartRule.marginSeeds b.ma.raw))
+    (isolated :
+      ∀ (u : LeanSVM.SvmState),
+        Program.AdlPermitAddress.margin q.adl s = LeanSVM.SvmStep.ok () u →
+          Program.AdlPermitSeeds.isolatedLookup u q.adl =
+            rt.env.derive
+              [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, Venue.Governance.field b.m.raw 42 4,
+                Venue.Governance.field b.ip.raw 42 2, [Venue.CashWire.byte b.ip.raw 9]])
+    (executed :
+      ∀ (u v : LeanSVM.SvmState),
+        Program.AdlPermitAddress.margin q.adl s = LeanSVM.SvmStep.ok () u →
+          Program.AdlPermitAddress.isolated q.adl u = LeanSVM.SvmStep.ok () v →
+            Program.AdlPermitSeeds.executionLookup v q.adl =
+              rt.env.derive
+                [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip, [Venue.CashWire.byte b.ex.raw 9]]) :
+    Program.ReceiptMaterialParents.AccountService s q rt b
+@Program.ReceiptMaterialParents.baseChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialParents.BaseService s q rt b →
+        176 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.ReceiptMaterialParents.first q s) 176
+            (Program.ReceiptMaterialRule.base rt b)
+@Program.ReceiptMaterialParents.sourceChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialParents.AccountService s q rt b →
+        312 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.ReceiptMaterialParents.target q s) 312
+            (Program.ReceiptMaterialRule.source rt b)
+def Program.ReceiptMaterialHistory.proof : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.SweepFees.ledger q.d q.l q.pid
+  Program.ReceiptFinalAccounts.receipt q.r q.pid
+  Program.ReceiptFinalAccounts.progress q.r q.g q.pid
+  Program.ReceiptFinalAccounts.link q.d q.m q.r q.g
+  Program.ReceiptMaterialAccounts.history (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ex)
+      (LeanSVM.AccountView.dataPtr q.r)
+structure Program.ReceiptMaterialHistory.Service (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialHistory.Service.ledger : Program.CashLedgerGate.answer s q.l q.d q.pid =
+      rt.env.derive (Program.SweepFeesRule.cashSeeds b.cash.cash.cash)
+  Program.ReceiptMaterialHistory.Service.receipt : ∀ (u : LeanSVM.SvmState),
+      Program.SweepFees.ledger q.d q.l q.pid s = LeanSVM.SvmStep.ok () u →
+        Program.ReceiptFinalSeeds.receiptLookup u q.cash =
+          rt.env.derive (Program.ReceiptFinalHistorical.seeds b.r ++ [[Venue.CashWire.byte b.r.raw 9]])
+  Program.ReceiptMaterialHistory.Service.progress : ∀ (u v : LeanSVM.SvmState),
+      Program.SweepFees.ledger q.d q.l q.pid s = LeanSVM.SvmStep.ok () u →
+        Program.ReceiptFinalAccounts.receipt q.r q.pid u = LeanSVM.SvmStep.ok () v →
+          Program.ReceiptFinalSeeds.progressLookup v q.cash =
+            rt.env.derive
+              [Venue.Creation.seed "receipt_settle", Program.AdlPermitRule.address b.r, [Venue.CashWire.byte b.g.raw 9]]
+constructor:
+  Program.ReceiptMaterialHistory.Service.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (ledger :
+      Program.CashLedgerGate.answer s q.l q.d q.pid = rt.env.derive (Program.SweepFeesRule.cashSeeds b.cash.cash.cash))
+    (receipt :
+      ∀ (u : LeanSVM.SvmState),
+        Program.SweepFees.ledger q.d q.l q.pid s = LeanSVM.SvmStep.ok () u →
+          Program.ReceiptFinalSeeds.receiptLookup u q.cash =
+            rt.env.derive (Program.ReceiptFinalHistorical.seeds b.r ++ [[Venue.CashWire.byte b.r.raw 9]]))
+    (progress :
+      ∀ (u v : LeanSVM.SvmState),
+        Program.SweepFees.ledger q.d q.l q.pid s = LeanSVM.SvmStep.ok () u →
+          Program.ReceiptFinalAccounts.receipt q.r q.pid u = LeanSVM.SvmStep.ok () v →
+            Program.ReceiptFinalSeeds.progressLookup v q.cash =
+              rt.env.derive
+                [Venue.Creation.seed "receipt_settle", Program.AdlPermitRule.address b.r,
+                  [Venue.CashWire.byte b.g.raw 9]]) :
+    Program.ReceiptMaterialHistory.Service s q rt b
+@Program.ReceiptMaterialHistory.eqBoth : ∀ {α : Type} {a b c d : α}, a = b → c = d → (a = c) = (b = d)
+@Program.ReceiptMaterialHistory.origin : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      (Program.ReceiptMaterialAccounts.history (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ex)
+            (LeanSVM.AccountView.dataPtr q.r) s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.ReceiptMaterialRule.frozen b ∧ t = s)
+@Program.ReceiptMaterialHistory.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      Program.ReceiptMaterialHistory.Service s q rt b →
+        352 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.ReceiptMaterialHistory.proof q s) 352
+            (Program.ReceiptMaterialRule.historical rt b)
+def Program.ReceiptMaterialPrepare.leg : Program.ReceiptMaterialWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.AdlPermitWitness.checkLeg (LeanSVM.AccountView.dataPtr q.ip)
+def Program.ReceiptMaterialPrepare.used : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => Program.CollectPosition.used (Program.CollectLeg.size (Venue.CashWire.word b.ip.raw 57))
+def Program.ReceiptMaterialPrepare.total : Program.ReceiptMaterialRule.Bundle → Nat :=
+fun b => 840 + (Program.ReceiptMaterialPrepare.used b + Program.ReceiptMaterialResidual.spent b)
+Program.ReceiptMaterialPrepare.bound : ∀ (b : Program.ReceiptMaterialRule.Bundle),
+  Program.ReceiptMaterialPrepare.total b ≤ 1016
+@Program.ReceiptMaterialPrepare.checkedLeg : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    Program.ReceiptMaterialData.Width b →
+      48 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.ReceiptMaterialPrepare.leg q s) (Program.ReceiptMaterialPrepare.used b)
+          (Program.ReceiptMaterialRule.valid b)
+structure Program.ReceiptMaterialPrepare.Service (s : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialPrepare.Service.base : Program.ReceiptMaterialParents.BaseService s q rt b
+  Program.ReceiptMaterialPrepare.Service.accounts : ∀ (t : LeanSVM.SvmState),
+      Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+        Program.ReceiptMaterialParents.AccountService t q rt b
+  Program.ReceiptMaterialPrepare.Service.history : ∀ (t u : LeanSVM.SvmState),
+      Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+        Program.ReceiptMaterialParents.target q t = LeanSVM.SvmStep.ok () u →
+          Program.ReceiptMaterialHistory.Service u q rt b
+  Program.ReceiptMaterialPrepare.Service.tail : ∀ (t u v y : LeanSVM.SvmState),
+      Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+        Program.ReceiptMaterialParents.target q t = LeanSVM.SvmStep.ok () u →
+          Program.ReceiptMaterialHistory.proof q u = LeanSVM.SvmStep.ok () v →
+            Program.ReceiptMaterialPrepare.leg q v = LeanSVM.SvmStep.ok () y →
+              Program.ReceiptMaterialResidual.Service y q rt b
+constructor:
+  Program.ReceiptMaterialPrepare.Service.mk {s : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle}
+    (base : Program.ReceiptMaterialParents.BaseService s q rt b)
+    (accounts :
+      ∀ (t : LeanSVM.SvmState),
+        Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+          Program.ReceiptMaterialParents.AccountService t q rt b)
+    (history :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+          Program.ReceiptMaterialParents.target q t = LeanSVM.SvmStep.ok () u →
+            Program.ReceiptMaterialHistory.Service u q rt b)
+    (tail :
+      ∀ (t u v y : LeanSVM.SvmState),
+        Program.ReceiptMaterialParents.first q s = LeanSVM.SvmStep.ok () t →
+          Program.ReceiptMaterialParents.target q t = LeanSVM.SvmStep.ok () u →
+            Program.ReceiptMaterialHistory.proof q u = LeanSVM.SvmStep.ok () v →
+              Program.ReceiptMaterialPrepare.leg q v = LeanSVM.SvmStep.ok () y →
+                Program.ReceiptMaterialResidual.Service y q rt b) :
+    Program.ReceiptMaterialPrepare.Service s q rt b
+@Program.ReceiptMaterialPrepare.parts : ∀ {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialWire.init q = do
+    Program.ReceiptMaterialHeader.read q
+    Program.ReceiptMaterialParents.first q
+    Program.ReceiptMaterialParents.target q
+    Program.ReceiptMaterialHistory.proof q
+    Program.ReceiptMaterialPrepare.leg q
+    Program.ReceiptMaterialResidual.run q
+@Program.ReceiptMaterialPrepare.prepared : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialInput.Images s q rt b →
+    Program.ReceiptMaterialData.Data s q msg b →
+      Program.ReceiptMaterialView.Views s q rt b →
+        (Program.ReceiptMaterialRule.header rt b → Program.ReceiptMaterialPrepare.Service s q rt b) →
+          1016 ≤ s.stackSp.toNat →
+            Program.GovernCheck.Spec s (Program.ReceiptMaterialWire.init q s) (Program.ReceiptMaterialPrepare.total b)
+              (Program.ReceiptMaterialRule.setup rt b)
+structure Program.ReceiptMaterialBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (rows : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.ReceiptMaterialBank.Bank.wire : Program.StartInput.Input s p len xs rt rows
+  Program.ReceiptMaterialBank.Bank.depth : 1448 ≤ s.stackSp.toNat
+  Program.ReceiptMaterialBank.Bank.high : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat
+  Program.ReceiptMaterialBank.Bank.address : ∀ (b : Program.ReceiptMaterialRule.Bundle),
+      rows = b.list →
+        Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) →
+          Program.ReceiptMaterialRule.distinct b = true →
+            Program.ReceiptMaterialRule.header rt b →
+              Program.ReceiptMaterialPrepare.Service s (Program.ReceiptMaterialWire.slots p len xs) rt b
+constructor:
+  Program.ReceiptMaterialBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (wire : Program.StartInput.Input s p len xs rt rows) (depth : 1448 ≤ s.stackSp.toNat)
+    (high : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat)
+    (address :
+      ∀ (b : Program.ReceiptMaterialRule.Bundle),
+        rows = b.list →
+          Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) →
+            Program.ReceiptMaterialRule.distinct b = true →
+              Program.ReceiptMaterialRule.header rt b →
+                Program.ReceiptMaterialPrepare.Service s (Program.ReceiptMaterialWire.slots p len xs) rt b) :
+    Program.ReceiptMaterialBank.Bank s p len xs rt rows
+@[reducible] def Program.ReceiptMaterialBank.Setup : Program.StartRule.Runtime →
+  Program.ReceiptMaterialRule.Bundle → Prop :=
+fun rt b => Program.ReceiptMaterialRule.distinct b = true ∧ Program.ReceiptMaterialRule.setup rt b
+structure Program.ReceiptMaterialBank.Prepared (s t : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 6
+fields:
+  Program.ReceiptMaterialBank.Prepared.accepted : Program.ReceiptMaterialBank.Setup rt b
+  Program.ReceiptMaterialBank.Prepared.frame : Program.GovernInput.Frame s t (Program.ReceiptMaterialPrepare.total b)
+  Program.ReceiptMaterialBank.Prepared.space : Program.ReceiptMaterialSpace.Space q b
+  Program.ReceiptMaterialBank.Prepared.data : Program.ReceiptMaterialData.Data t q msg b
+  Program.ReceiptMaterialBank.Prepared.depth : 432 ≤ t.stackSp.toNat
+  Program.ReceiptMaterialBank.Prepared.high : t.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat
+constructor:
+  Program.ReceiptMaterialBank.Prepared.mk {s t : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.ReceiptMaterialRule.Bundle}
+    (accepted : Program.ReceiptMaterialBank.Setup rt b)
+    (frame : Program.GovernInput.Frame s t (Program.ReceiptMaterialPrepare.total b))
+    (space : Program.ReceiptMaterialSpace.Space q b) (data : Program.ReceiptMaterialData.Data t q msg b)
+    (depth : 432 ≤ t.stackSp.toNat) (high : t.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat) :
+    Program.ReceiptMaterialBank.Prepared s t q rt msg b
+@Program.ReceiptMaterialBank.test : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialBank.Bank s p len xs rt b.list →
+    Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) →
+      Program.ReceiptMaterialRule.distinct b = true →
+        Program.GovernCheck.Spec s (Program.ReceiptMaterialWire.init (Program.ReceiptMaterialWire.slots p len xs) s)
+          (Program.ReceiptMaterialPrepare.total b) (Program.ReceiptMaterialRule.setup rt b)
+@Program.ReceiptMaterialBank.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialBank.Bank s p len xs rt b.list →
+    Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) →
+      Program.ReceiptMaterialWire.init (Program.ReceiptMaterialWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+        Program.ReceiptMaterialBank.Prepared s t (Program.ReceiptMaterialWire.slots p len xs) rt
+          (Program.BankWire.message s p xs len) b
+@Program.ReceiptMaterialBank.start : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialBank.Bank s p len xs rt b.list →
+    Program.ReceiptMaterialRule.selected (Program.BankWire.message s p xs len) →
+      Program.ReceiptMaterialBank.Setup rt b →
+        ∃ t,
+          Program.ReceiptMaterialWire.init (Program.ReceiptMaterialWire.slots p len xs) s = LeanSVM.SvmStep.ok () t ∧
+            Program.ReceiptMaterialBank.Prepared s t (Program.ReceiptMaterialWire.slots p len xs) rt
+              (Program.BankWire.message s p xs len) b
+structure Program.ReceiptMaterialEffect.Written (s z : LeanSVM.SvmState) (q : Program.ReceiptMaterialWire.Slots)
+  (b : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.ReceiptMaterialEffect.Written.images : ∀ (i : Nat),
+      i ∈ Program.ReceiptMaterialRows.changed b →
+        Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+          (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data
+  Program.ReceiptMaterialEffect.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.ReceiptMaterialFrame.outside q b (Program.ReceiptMaterialRows.changed b) j → z.mem j = s.mem j
+  Program.ReceiptMaterialEffect.Written.trace : Program.OwnerEvents.traceOf z =
+      Program.OwnerEvents.traceOf
+        (Program.OwnerTriple.logged s [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b])
+  Program.ReceiptMaterialEffect.Written.packets : ∃ u,
+      Program.GovernInput.Frame s u (Program.ReceiptMaterialPrepare.total b) ∧ Program.ReceiptMaterialRun.Effect u z q b
+constructor:
+  Program.ReceiptMaterialEffect.Written.mk {s z : LeanSVM.SvmState} {q : Program.ReceiptMaterialWire.Slots}
+    {b : Program.ReceiptMaterialRule.Bundle}
+    (images :
+      ∀ (i : Nat),
+        i ∈ Program.ReceiptMaterialRows.changed b →
+          Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+            (Program.ReceiptMaterialSpace.row (Program.ReceiptMaterialRule.result b) i).raw.data)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.ReceiptMaterialFrame.outside q b (Program.ReceiptMaterialRows.changed b) j → z.mem j = s.mem j)
+    (trace :
+      Program.OwnerEvents.traceOf z =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged s [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b]))
+    (packets :
+      ∃ u,
+        Program.GovernInput.Frame s u (Program.ReceiptMaterialPrepare.total b) ∧
+          Program.ReceiptMaterialRun.Effect u z q b) :
+    Program.ReceiptMaterialEffect.Written s z q b
+@Program.ReceiptMaterialEffect.original : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots},
+  Program.ReceiptMaterialData.Data s q msg b →
+    ∀ (i : Nat),
+      i < b.size → s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.ReceiptMaterialSpace.ptr q i))
+@Program.ReceiptMaterialEffect.emitted : ∀ {s t v z : LeanSVM.SvmState} {e f : Venue.Wire.Bytes},
+  Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s →
+    Program.GovernEmit.Emits v t e →
+      Program.GovernEmit.Emits t z f →
+        Program.OwnerEvents.traceOf z = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [e, f])
+@Program.ReceiptMaterialEffect.observed : ∀ {s u : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle} {q : Program.ReceiptMaterialWire.Slots} {z : LeanSVM.SvmState},
+  Program.GovernInput.Frame s u (Program.ReceiptMaterialPrepare.total b) →
+    Program.ReceiptMaterialData.Data u q msg b →
+      Program.ReceiptMaterialRun.Effect u z q b → Program.ReceiptMaterialEffect.Written s z q b
+@Program.ReceiptMaterialDecision.rowsOf : ∀ {rows : List Program.OrderRule.Row},
+  8 ≤ rows.length → rows.length ≤ 9 → ∃ b, rows = b.list ∧ Program.ReceiptMaterialRule.unpack rows = some b
+@Program.ReceiptMaterialDecision.shape : ∀ {rows : List Program.OrderRule.Row} {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.unpack rows = some b → rows = b.list
+@Program.ReceiptMaterialDecision.attempted : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row} {b : Program.ReceiptMaterialRule.Bundle} {ev : List Venue.Wire.Bytes},
+  Program.ReceiptMaterialRule.unpack rows = some b →
+    (Program.ReceiptMaterialRule.attempt rt msg rows = some (out, ev) ↔
+      Program.ReceiptMaterialRule.accept rt msg b ∧
+        out = (Program.ReceiptMaterialRule.result b).list ∧
+          ev = [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b])
+@Program.ReceiptMaterialDecision.projected : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row} {ev : List Venue.Wire.Bytes},
+  Program.ReceiptMaterialRule.attempt rt msg rows = some (out, ev) →
+    ∃ b,
+      rows = b.list ∧
+        Program.ReceiptMaterialRule.accept rt msg b ∧
+          out = (Program.ReceiptMaterialRule.result b).list ∧
+            ev = [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b]
+structure Program.ReceiptMaterialRightsLedger.Ledger (b z : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.ReceiptMaterialRightsLedger.Ledger.activeCash : Program.ReceiptFinalHistorical.atoms z.l 44 =
+      Program.ReceiptFinalHistorical.atoms b.l 44 + Program.ReceiptMaterialRule.whole b
+  Program.ReceiptMaterialRightsLedger.Ledger.fees : Program.ReceiptFinalHistorical.atoms z.l 52 =
+      Program.ReceiptFinalHistorical.atoms b.l 52
+  Program.ReceiptMaterialRightsLedger.Ledger.settlement : Program.ReceiptFinalHistorical.atoms z.l 60 +
+        Program.ReceiptMaterialRule.whole b =
+      Program.ReceiptFinalHistorical.atoms b.l 60
+  Program.ReceiptMaterialRightsLedger.Ledger.sequence : Program.ReceiptFinalHistorical.atoms z.l 68 =
+      Program.ReceiptFinalHistorical.atoms b.l 68 + 1
+  Program.ReceiptMaterialRightsLedger.Ledger.same : Program.ReceiptMaterialRule.allocated z =
+      Program.ReceiptMaterialRule.allocated b
+  Program.ReceiptMaterialRightsLedger.Ledger.backed : ∀ (vault : Nat),
+      Program.ReceiptMaterialRule.allocated z ≤ vault ↔ Program.ReceiptMaterialRule.allocated b ≤ vault
+constructor:
+  Program.ReceiptMaterialRightsLedger.Ledger.mk {b z : Program.ReceiptMaterialRule.Bundle}
+    (activeCash :
+      Program.ReceiptFinalHistorical.atoms z.l 44 =
+        Program.ReceiptFinalHistorical.atoms b.l 44 + Program.ReceiptMaterialRule.whole b)
+    (fees : Program.ReceiptFinalHistorical.atoms z.l 52 = Program.ReceiptFinalHistorical.atoms b.l 52)
+    (settlement :
+      Program.ReceiptFinalHistorical.atoms z.l 60 + Program.ReceiptMaterialRule.whole b =
+        Program.ReceiptFinalHistorical.atoms b.l 60)
+    (sequence : Program.ReceiptFinalHistorical.atoms z.l 68 = Program.ReceiptFinalHistorical.atoms b.l 68 + 1)
+    (same : Program.ReceiptMaterialRule.allocated z = Program.ReceiptMaterialRule.allocated b)
+    (backed :
+      ∀ (vault : Nat),
+        Program.ReceiptMaterialRule.allocated z ≤ vault ↔ Program.ReceiptMaterialRule.allocated b ≤ vault) :
+    Program.ReceiptMaterialRightsLedger.Ledger b z
+@Program.ReceiptMaterialRightsLedger.ledger : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.released b →
+      Program.ReceiptMaterialRightsLedger.Ledger b (Program.ReceiptMaterialRule.result b)
+@Program.ReceiptMaterialRightsLedger.parent : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.released b →
+      Program.ReceiptFinalHistorical.atoms (Program.ReceiptMaterialRule.result b).ma 83 =
+          Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.parentCredit b ∧
+        Program.ReceiptFinalHistorical.atoms (Program.ReceiptMaterialRule.result b).ma 101 =
+          Program.ReceiptFinalHistorical.atoms b.ma 101 + 1
+structure Program.ReceiptMaterialRightsCash.Position (b z : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.ReceiptMaterialRightsCash.Position.balance : Program.ReceiptFinalHistorical.atoms z.ip 45 =
+      Program.ReceiptMaterialRule.positionCredit b
+  Program.ReceiptMaterialRightsCash.Position.qty : Program.ReceiptFinalHistorical.atoms z.ip 57 = 0
+  Program.ReceiptMaterialRightsCash.Position.basis : Program.ReceiptFinalHistorical.amount z.ip 65 = 0
+  Program.ReceiptMaterialRightsCash.Position.checkpoint : Program.ReceiptFinalHistorical.amount z.ip 81 = 0
+  Program.ReceiptMaterialRightsCash.Position.trading : Program.ReceiptFinalHistorical.amount z.ip 97 = 0
+  Program.ReceiptMaterialRightsCash.Position.funding : Program.ReceiptFinalHistorical.amount z.ip 113 = 0
+  Program.ReceiptMaterialRightsCash.Position.next : Program.ReceiptFinalHistorical.atoms z.ip 129 =
+      Program.ReceiptFinalHistorical.atoms b.ip 129 + 1
+  Program.ReceiptMaterialRightsCash.Position.fraction : Program.ReceiptFinalHistorical.atoms z.ip 149 =
+      Program.ReceiptMaterialRule.positionDust b
+constructor:
+  Program.ReceiptMaterialRightsCash.Position.mk {b z : Program.ReceiptMaterialRule.Bundle}
+    (balance : Program.ReceiptFinalHistorical.atoms z.ip 45 = Program.ReceiptMaterialRule.positionCredit b)
+    (qty : Program.ReceiptFinalHistorical.atoms z.ip 57 = 0) (basis : Program.ReceiptFinalHistorical.amount z.ip 65 = 0)
+    (checkpoint : Program.ReceiptFinalHistorical.amount z.ip 81 = 0)
+    (trading : Program.ReceiptFinalHistorical.amount z.ip 97 = 0)
+    (funding : Program.ReceiptFinalHistorical.amount z.ip 113 = 0)
+    (next : Program.ReceiptFinalHistorical.atoms z.ip 129 = Program.ReceiptFinalHistorical.atoms b.ip 129 + 1)
+    (fraction : Program.ReceiptFinalHistorical.atoms z.ip 149 = Program.ReceiptMaterialRule.positionDust b) :
+    Program.ReceiptMaterialRightsCash.Position b z
+@Program.ReceiptMaterialRightsCash.position : ∀ {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialData.Width b →
+    Program.ReceiptMaterialRule.released b →
+      Program.ReceiptMaterialRightsCash.Position b (Program.ReceiptMaterialRule.result b)
+@Program.ReceiptMaterialRightsCash.choice : ∀ {rt : Program.StartRule.Runtime} {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.tail rt b →
+    (b.extra = true ↔ Program.ReceiptMaterialRule.trader b) ∧
+      (b.extra = true → List.length b.res.raw.data = 100 ∧ Program.ReceiptFinalHistorical.atoms b.ip 149 = 0)
+@Program.ReceiptMaterialRightsCash.residual : ∀ {rt : Program.StartRule.Runtime}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.tail rt b →
+    Program.ReceiptMaterialRule.retained b →
+      (Program.ReceiptMaterialRule.prior (Program.ReceiptMaterialRule.result b) =
+          if b.extra = true then Program.ReceiptMaterialRule.dust b else 0) ∧
+        (b.extra = true →
+          Program.ReceiptFinalHistorical.atoms (Program.ReceiptMaterialRule.result b).res 92 =
+            Program.ReceiptFinalHistorical.atoms b.res 92 + 1)
+structure Program.ReceiptMaterialRights.Conserved (b z : Program.ReceiptMaterialRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.ReceiptMaterialRights.Conserved.books : Program.ReceiptMaterialRightsLedger.Ledger b z
+  Program.ReceiptMaterialRights.Conserved.position : Program.ReceiptMaterialRightsCash.Position b z
+  Program.ReceiptMaterialRights.Conserved.progress : Program.ReceiptMaterialRightsPost.Next b z
+  Program.ReceiptMaterialRights.Conserved.marker : Venue.CashWire.byte z.ex.raw 81 = 0
+  Program.ReceiptMaterialRights.Conserved.retry : ∀ (rt' : Program.StartRule.Runtime) (msg' : Venue.Wire.Bytes),
+      ¬Program.ReceiptMaterialRule.accept rt' msg' z
+  Program.ReceiptMaterialRights.Conserved.journal : ∀ (T S X : Int),
+      T - Program.ReceiptMaterialRule.value b - (S - ↑(Program.ReceiptMaterialRule.credit b)) +
+          (X - ↑(Program.ReceiptMaterialRule.cancelled b)) =
+        T - S + X
+  Program.ReceiptMaterialRights.Conserved.parent : Program.ReceiptFinalHistorical.atoms z.ma 83 =
+      Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.parentCredit b
+  Program.ReceiptMaterialRights.Conserved.owner : Program.ReceiptMaterialRule.trader b →
+      Program.ReceiptFinalHistorical.atoms z.ma 83 =
+          Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.whole b ∧
+        Program.ReceiptFinalHistorical.atoms z.ip 45 = 0 ∧
+          Program.ReceiptFinalHistorical.atoms z.ip 149 = 0 ∧
+            Program.ReceiptMaterialRule.prior z = Program.ReceiptMaterialRule.dust b ∧
+              Program.ReceiptFinalHistorical.atoms z.res 92 = Program.ReceiptFinalHistorical.atoms b.res 92 + 1
+  Program.ReceiptMaterialRights.Conserved.lane : ¬Program.ReceiptMaterialRule.trader b →
+      Program.ReceiptFinalHistorical.atoms z.ma 83 = Program.ReceiptFinalHistorical.atoms b.ma 83 ∧
+        Program.ReceiptFinalHistorical.atoms z.ip 45 = Program.ReceiptMaterialRule.whole b ∧
+          Program.ReceiptFinalHistorical.atoms z.ip 149 = Program.ReceiptMaterialRule.dust b ∧
+            Program.ReceiptMaterialRule.prior z = 0
+  Program.ReceiptMaterialRights.Conserved.exact : (Program.ReceiptFinalHistorical.atoms z.ma 83 +
+              Program.ReceiptFinalHistorical.atoms z.ip 45) *
+            Program.ReceiptFinalHistorical.scale +
+          Program.ReceiptMaterialRule.prior z +
+        Program.ReceiptFinalHistorical.atoms z.ip 149 =
+      Program.ReceiptFinalHistorical.atoms b.ma 83 * Program.ReceiptFinalHistorical.scale +
+          Program.ReceiptMaterialRule.prior b +
+        Program.ReceiptMaterialRule.credit b
+  Program.ReceiptMaterialRights.Conserved.fraction : Program.ReceiptMaterialRule.prior z +
+        Program.ReceiptFinalHistorical.atoms z.ip 149 <
+      Program.ReceiptFinalHistorical.scale
+constructor:
+  Program.ReceiptMaterialRights.Conserved.mk {b z : Program.ReceiptMaterialRule.Bundle}
+    (books : Program.ReceiptMaterialRightsLedger.Ledger b z) (position : Program.ReceiptMaterialRightsCash.Position b z)
+    (progress : Program.ReceiptMaterialRightsPost.Next b z) (marker : Venue.CashWire.byte z.ex.raw 81 = 0)
+    (retry :
+      ∀ (rt' : Program.StartRule.Runtime) (msg' : Venue.Wire.Bytes), ¬Program.ReceiptMaterialRule.accept rt' msg' z)
+    (journal :
+      ∀ (T S X : Int),
+        T - Program.ReceiptMaterialRule.value b - (S - ↑(Program.ReceiptMaterialRule.credit b)) +
+            (X - ↑(Program.ReceiptMaterialRule.cancelled b)) =
+          T - S + X)
+    (parent :
+      Program.ReceiptFinalHistorical.atoms z.ma 83 =
+        Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.parentCredit b)
+    (owner :
+      Program.ReceiptMaterialRule.trader b →
+        Program.ReceiptFinalHistorical.atoms z.ma 83 =
+            Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.whole b ∧
+          Program.ReceiptFinalHistorical.atoms z.ip 45 = 0 ∧
+            Program.ReceiptFinalHistorical.atoms z.ip 149 = 0 ∧
+              Program.ReceiptMaterialRule.prior z = Program.ReceiptMaterialRule.dust b ∧
+                Program.ReceiptFinalHistorical.atoms z.res 92 = Program.ReceiptFinalHistorical.atoms b.res 92 + 1)
+    (lane :
+      ¬Program.ReceiptMaterialRule.trader b →
+        Program.ReceiptFinalHistorical.atoms z.ma 83 = Program.ReceiptFinalHistorical.atoms b.ma 83 ∧
+          Program.ReceiptFinalHistorical.atoms z.ip 45 = Program.ReceiptMaterialRule.whole b ∧
+            Program.ReceiptFinalHistorical.atoms z.ip 149 = Program.ReceiptMaterialRule.dust b ∧
+              Program.ReceiptMaterialRule.prior z = 0)
+    (exact :
+      (Program.ReceiptFinalHistorical.atoms z.ma 83 + Program.ReceiptFinalHistorical.atoms z.ip 45) *
+              Program.ReceiptFinalHistorical.scale +
+            Program.ReceiptMaterialRule.prior z +
+          Program.ReceiptFinalHistorical.atoms z.ip 149 =
+        Program.ReceiptFinalHistorical.atoms b.ma 83 * Program.ReceiptFinalHistorical.scale +
+            Program.ReceiptMaterialRule.prior b +
+          Program.ReceiptMaterialRule.credit b)
+    (fraction :
+      Program.ReceiptMaterialRule.prior z + Program.ReceiptFinalHistorical.atoms z.ip 149 <
+        Program.ReceiptFinalHistorical.scale) :
+    Program.ReceiptMaterialRights.Conserved b z
+Program.ReceiptMaterialRights.exactUnits : ∀ (a q d c r k : Nat) (extra : Bool),
+  q * k + d = r + c →
+    ((((a + if extra = true then q else 0) + if extra = true then 0 else q) * k + if extra = true then d else 0) +
+        if extra = true then 0 else d) =
+      a * k + r + c
+@Program.ReceiptMaterialRights.combine : ∀ {b z : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRightsLedger.Ledger b z →
+    Program.ReceiptMaterialRightsCash.Position b z →
+      Program.ReceiptMaterialRightsPost.Next b z →
+        Venue.CashWire.byte z.ex.raw 81 = 0 →
+          (∀ (rt' : Program.StartRule.Runtime) (msg' : Venue.Wire.Bytes),
+              ¬Program.ReceiptMaterialRule.accept rt' msg' z) →
+            (b.extra = true ↔ Program.ReceiptMaterialRule.trader b) →
+              Program.ReceiptFinalHistorical.atoms z.ma 83 =
+                  Program.ReceiptFinalHistorical.atoms b.ma 83 + Program.ReceiptMaterialRule.parentCredit b →
+                (Program.ReceiptMaterialRule.prior z =
+                    if b.extra = true then Program.ReceiptMaterialRule.dust b else 0) →
+                  (b.extra = true →
+                      Program.ReceiptFinalHistorical.atoms z.res 92 =
+                        Program.ReceiptFinalHistorical.atoms b.res 92 + 1) →
+                    Program.ReceiptMaterialRights.Conserved b z
+@Program.ReceiptMaterialRights.conserved : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.ReceiptMaterialRule.Bundle},
+  Program.ReceiptMaterialRule.accept rt msg b →
+    Program.ReceiptMaterialRights.Conserved b (Program.ReceiptMaterialRule.result b)
+@Program.ReceiptMaterialSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.ReceiptMaterialBank.Bank s p len xs rt rows →
+    Program.ReceiptMaterial.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b,
+        rows = b.list ∧
+          Program.ReceiptMaterialRule.unpack rows = some b ∧
+            Program.ReceiptMaterialRule.accept rt (Program.BankWire.message s p xs len) b ∧
+              Program.ReceiptMaterialEffect.Written s t (Program.ReceiptMaterialWire.slots p len xs) b
+@Program.ReceiptMaterialSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.ReceiptMaterialBank.Bank s p len xs rt rows →
+    (Program.GovernProof.Success (Program.ReceiptMaterial.entry p s) ↔
+      ∃ out ev, Program.ReceiptMaterialRule.attempt rt (Program.BankWire.message s p xs len) rows = some (out, ev))
+@Program.ReceiptMaterialSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.ReceiptMaterialBank.Bank s p len xs rt rows →
+    (Program.ReceiptMaterialRule.attempt rt (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.ReceiptMaterial.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.ReceiptMaterial.entry p s) = s)
+@Program.ReceiptMaterialSigned.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.ReceiptMaterialBank.Bank s p len xs rt rows →
+    Program.ReceiptMaterial.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b,
+        rows = b.list ∧
+          Program.ReceiptMaterialRule.attempt rt (Program.BankWire.message s p xs len) rows =
+              some
+                ((Program.ReceiptMaterialRule.result b).list,
+                  [Program.ReceiptMaterialRule.removed b, Program.ReceiptMaterialRule.settled b]) ∧
+            Program.ReceiptMaterialRule.accept rt (Program.BankWire.message s p xs len) b ∧
+              Program.ReceiptMaterialEffect.Written s t (Program.ReceiptMaterialWire.slots p len xs) b ∧
+                Program.ReceiptMaterialRights.Conserved b (Program.ReceiptMaterialRule.result b)

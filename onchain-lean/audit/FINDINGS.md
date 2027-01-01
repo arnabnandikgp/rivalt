@@ -706,3 +706,15 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F106 · Receipt finalization binary
 
 **Compiler limit, open.** The [32,896-byte image](receipt_final.sha256) at `bfc8ff5a` passed lowering, 132 optimization steps and ELF refinement with 4,070 instructions, 43 helpers, a 352-byte frame, 219 spills and no heap. The exact kernel attempt stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler found no data-length read-bounds certificate.
+
+## F107 · Receipt member validation order
+
+**Model error corrected.** The first Lean adapter applied the trader fraction check before checking the funded amount. With two atoms of cash and a fraction of 10¹² subatoms (`badFraction`), the first version returned 6006. Rust and the independent rule return 6013 because a fraction must be smaller than one atom. The same distinction occurs at 10¹⁵ cash atoms plus one subatom (`highFunded`). [The adapter](../program/ReceiptMaterialAccounts.lean) now checks the leg first. A valid funded amount with a one-subatom trader fraction still refuses with 6006. The signed cases cover these individual codes. General precedence with competing invalid fields remains outside the decision theorem.
+
+## F108 · Receipt membership premises
+
+**Initial-state and identity limits.** In [the signed controls](../../tests/rpc-contract/lean-receipt-material.ts), `openOrderCount` has one recorded open order and zero reserved atoms. Both banks allow materialization and preserve the count. Clearing the marker prevents a second settlement of this incarnation. A claim that no order is outstanding requires separate agreement with the order records. In `bump-8` the trader residual is at the canonical derived address but its stored bump differs. The address is checked by derivation. The stored bump is not used in this step. These synthetic inputs establish neither reachability nor a change in eligibility.
+
+## F109 · Receipt member binary
+
+**Compiler limit, open.** The [38,056-byte image](receipt_material.sha256) at `bfc8ff5a` passed lowering, 140 optimization steps and ELF refinement with 4,715 instructions, 41 helpers, a 352-byte frame, 279 spills and no heap. The separate exact kernel attempt reached the local 75 CPU-second limit without a verdict. The compiler found no data-length read-bounds certificate. The signed replays do not discharge either obligation.

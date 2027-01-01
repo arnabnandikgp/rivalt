@@ -311,3 +311,4 @@ import DefaultRecoveryRights
 import ReceiptFinalSigned
 import ReceiptFinalDispatch
 import ReceiptFinalGap
+import ReceiptMaterialSigned
