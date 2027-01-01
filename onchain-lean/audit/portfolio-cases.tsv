@@ -1,0 +1,7 @@
+profile	instruction	commits	refusals	max_lean_cu	max_rust_cu	max_bytes	max_keys
+flat	place_resting_order	17	62	19819	21790	916	13
+flat	place_packed_order	85	64	42924	31989	990	15
+active	place_resting_order	20	16	20512	27726	784	12
+active	place_packed_order	20	16	30290	40969	858	14
+indexed	place_packed_order	138	18	51463	48242	968	16
+portfolio	place_resting_order	49	15	220307	198553	1884	44

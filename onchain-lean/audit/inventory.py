@@ -118,16 +118,110 @@ def inventory(root=ROOT, audit=AUDIT):
     return rows
 
 
+def placement_receipts(audit):
+    """Only count paired comparisons with a registered whole-entry receipt."""
+    with (audit / "placement.tsv").open() as f:
+        receipts = unique(((("clearing", row["instruction"]), row)
+                           for row in csv.DictReader(f, delimiter="\t")), "placement comparison")
+    profiles = {
+        "place_packed_order": {"flat", "active", "indexed", "access", "nested"},
+        "place_resting_order": {"flat", "active", "portfolio", "access", "nested"},
+    }
+    equal(receipts, {("clearing", name) for name in profiles}, "Placement selectors")
+    with (audit / "place-cases.tsv").open() as f:
+        groups = unique((((row["instruction"], row["profile"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "placement profile")
+    equal({name for name, _ in groups}, set(profiles), "Placement profile selectors")
+    for (_, name), receipt in receipts.items():
+        equal({profile for ix, profile in groups if ix == name}, profiles[name],
+              f"Placement profiles for {name}")
+        rows = [groups[name, profile] for profile in profiles[name]]
+        for field in ("commits", "refusals", "max_lean_cu", "max_rust_cu", "max_bytes", "max_keys"):
+            values = [int(row[field]) for row in rows]
+            aggregate = max if field.startswith("max_") else sum
+            require(min(values) >= 0 and aggregate(values) == int(receipt[field]),
+                    f"Placement totals for {name} {field}")
+    return receipts
+
+
+def cancellation_receipts(audit):
+    """Require both mandate controls. Count each pinned selector only once."""
+    def read(name):
+        with (audit / name).open() as f:
+            return unique((((row["rust"], row["profile"]), row)
+                           for row in csv.DictReader(f, delimiter="\t")), "cancellation control")
+
+    rust, paired = read("cancel-rust.tsv"), read("cancel-paired.tsv")
+    profiles = {"cross", "legacy", "packed"}
+    expected = {(build, form) for build in ("pinned", "9958e4c0") for form in profiles}
+    equal(paired, expected, "Cancellation profiles")
+    equal(rust, expected, "Cancellation Rust profiles")
+    for key, row in paired.items():
+        require(dict(row, max_lean_cu="-") == rust[key], f"Cancellation Rust totals {key}")
+        commits, refusals, repeats = (int(row[k]) for k in ("commits", "refusals", "repeats"))
+        require(0 < commits == repeats <= refusals and 0 < int(row["max_lean_cu"]) <= 1_400_000,
+                f"Incomplete cancellation replay {key}")
+
+    receipts = {}
+    for name, forms in (("cancel_packed_order", ("packed",)),
+                        ("cancel_resting_order", ("legacy", "cross"))):
+        # Both margin modes use the same individual-order selector.
+        rows = [paired["pinned", form] for form in forms]
+        commits = sum(int(row["commits"]) for row in rows)
+        refusals = sum(int(row["refusals"]) for row in rows)
+        receipts["clearing", name] = dict(
+            selector=hashlib.sha256(f"global:{name}".encode()).hexdigest()[:16],
+            commits=commits, refusals=refusals, second_bank=commits + refusals)
+    return receipts
+
+
 def progress(records, audit=AUDIT):
     """Check the evidence links. Acceptance itself requires a reviewed replay."""
     with (audit / "engine.tsv").open() as f:
         signed = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "signed case group")
-    for key, row in signed.items():
+    with (audit / "capital.tsv").open() as f:
+        capital = unique(((("clearing", row["instruction"]), row)
+                          for row in csv.DictReader(f, delimiter="\t")), "capital comparison")
+    equal(capital, {("clearing", name) for name in
+                    ("adjust_maker_capital", "manage_maker_lane", "open_maker_lane", "register_maker", "retire_maker", "reprice_binding", "revoke_binding",
+                     "publish_binding", "enroll_binding", "retire_maker_lane",
+                     "release_flat_maker_capital")}, "Capital selectors")
+    require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
+    signed.update(capital)
+    with (audit / "orders.tsv").open() as f:
+        orders = unique(((("clearing", row["instruction"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "order comparison")
+    equal(orders, {("clearing", name) for name in
+                   ("close_order_page", "initialize_resting_order", "initialize_order_page")}, "Order selectors")
+    require(signed.keys().isdisjoint(orders), "Duplicate order comparison")
+    signed.update(orders)
+    placements = placement_receipts(audit)
+    require(signed.keys().isdisjoint(placements), "Duplicate placement comparison")
+    signed.update(placements)
+    cancellations = cancellation_receipts(audit)
+    require(signed.keys().isdisjoint(cancellations), "Duplicate cancellation comparison")
+    signed.update(cancellations)
+    with (audit / "makers.tsv").open() as f:
+        makers = unique((((row["identity"], row["instruction"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "maker comparison")
+
+    def check_signed(key, row):
         require(key in records and row["selector"] == records[key]["selector"], f"Signed selector {key}")
         commits, refusals, compared = (int(row[k]) for k in ("commits", "refusals", "second_bank"))
         require(commits > 0 and refusals > 0 and commits + refusals == compared,
                 f"Incomplete signed comparison {key}")
+
+    for key, row in signed.items():
+        check_signed(key, row)
+    # Count an instruction once, only after each identity has both outcomes.
+    for name in {"publish", "create_book", "quote", "manage"} | {name for _, name in makers}:
+        identities = {pid for pid, ix in makers if ix == name}
+        equal(identities, {"maker-a", "maker-b"}, f"Maker identities for {name}")
+        key = ("maker", name)
+        for pid in identities:
+            check_signed(key, makers[pid, name])
+        signed[key] = makers["maker-a", name]
 
     with (audit / "phase2.tsv").open() as f:
         reviews = unique((((row["program"], row["instruction"]), row)
@@ -153,6 +247,8 @@ def progress(records, audit=AUDIT):
         require(re.fullmatch("[1-9][0-9]*", row["replay"]) or
                 (row["replay"] == "-" and state != "accepted"), f"Missing replay for {key}")
         counts[state] += 1
+    require(cancellations.keys() <= reviews.keys(), "Missing cancellation receipt review")
+    require(placements.keys() <= reviews.keys(), "Missing placement receipt review")
     return dict(total=len(records), signed=len(signed), **counts)
 
 

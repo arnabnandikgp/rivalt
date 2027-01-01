@@ -37,6 +37,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/Statements.lean" >"$out/statements.txt"
   diff -u "$here/statements.txt" "$out/statements.txt"
+  python3 -B "$root/onchain-lean/audit/test_producer.py"
   leanchecker --fresh ProgramProofs
 )
 if "$proofs_only"; then
@@ -54,8 +55,73 @@ fi
   "$bin/lean-svm" build FundWire Program.FundWire.entry --certify -o "$out/fund.so"
   "$bin/lean-svm" build CashSigned Program.CashSigned.entry --certify -o "$out/cash.so"
   "$bin/lean-svm" build ReleaseSigned Program.ReleaseSigned.entry --certify -o "$out/release.so"
-  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
+  "$bin/lean-svm" build MakerInit Program.MakerInit.entry --certify -o "$out/book.so"
+  "$bin/lean-svm" build MakerPublish Program.MakerPublish.entry --certify -o "$out/publish.so"
+  "$bin/lean-svm" build MakerQuote Program.MakerQuote.entry --certify -o "$out/quote.so"
+  "$bin/lean-svm" build MakerExit Program.MakerExit.entry --certify -o "$out/exit.so"
+  "$bin/lean-svm" build FirmPublish Program.FirmPublish.entry --certify -o "$out/replace.so"
+  "$bin/lean-svm" build FirmEnroll Program.FirmEnroll.entry --certify -o "$out/enroll.so"
+  "$bin/lean-svm" build LaneEnd Program.LaneEnd.entry --certify -o "$out/lane.so"
+  "$bin/lean-svm" build LaneStart Program.LaneStart.entry --certify -o "$out/opening.so"
+  "$bin/lean-svm" build LaneControl Program.LaneControl.entry --certify -o "$out/control.so"
+  "$bin/lean-svm" build LaneCash Program.LaneCash.entry --certify -o "$out/adjust.so"
+  "$bin/lean-svm" build ProducerEnroll Program.ProducerEnroll.entry --certify -o "$out/producer.so"
+  "$bin/lean-svm" build FirmChange Program.FirmChange.entry --certify -o "$out/firm.so"
+  "$bin/lean-svm" build MakerManage Program.MakerManage.entry --certify -o "$out/manage.so"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/ManageFixture.olean" "$here/../audit/ManageFixture.lean"
+  "$bin/lean-svm" build ManageFixture ManageFixture.entry --certify -o "$out/caller.so"
+  # F074 is a pinned diagnostic. The two explicitly scoped test programs never
+  # substitute for an entry that reads invocation depth at runtime.
+  lean -DautoImplicit=false -DwarningAsError=true --run "$here/../audit/OrderRuntime.lean"
+  for mod in OrderCaller OrderDepth StartCaller StartDepth PackedCaller PackedDepth PlacementCaller PlacementDepth; do
+    lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/$mod.olean" "$here/../audit/$mod.lean"
+  done
+  "$bin/lean-svm" build OrderCaller OrderCaller.entry --certify -o "$out/order-caller.so"
+  "$bin/lean-svm" build OrderDepth OrderDepth.direct --certify -o "$out/order-direct.so"
+  "$bin/lean-svm" build OrderDepth OrderDepth.nested --certify -o "$out/order-nested.so"
+  "$bin/lean-svm" build StartCaller StartCaller.entry --certify -o "$out/start-caller.so"
+  "$bin/lean-svm" build StartDepth StartDepth.direct --certify -o "$out/start-direct.so"
+  "$bin/lean-svm" build StartDepth StartDepth.nested --certify -o "$out/start-nested.so"
+  "$bin/lean-svm" build PackedCaller PackedCaller.entry --certify -o "$out/packed-caller.so"
+  "$bin/lean-svm" build PackedDepth PackedDepth.direct --certify -o "$out/packed-direct.so"
+  "$bin/lean-svm" build PackedDepth PackedDepth.nested --certify -o "$out/packed-nested.so"
+  "$bin/lean-svm" build PlacementCaller PlacementCaller.entry --certify -o "$out/place-caller.so"
+  "$bin/lean-svm" build PlacementDepth PlacementDepth.direct --certify -o "$out/place-direct.so"
+  "$bin/lean-svm" build PlacementDepth PlacementDepth.nested --certify -o "$out/place-nested.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/place-depth.sha256")
+  for policy in entry corrected; do
+    "$bin/lean-svm" build CancelEntry "Program.CancelEntry.$policy" --certify -o "$out/$policy.so"
+  done
+  (cd "$out" && shasum -a 256 -c "$here/../audit/cancel.sha256")
+  "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.direct --certify -o "$out/flat-direct.so"
+  "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.active --certify -o "$out/active-direct.so"
+  "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.indexed --certify -o "$out/indexed.so"
+  "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.portfolio --certify -o "$out/portfolio.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/flat-direct.sha256" "$here/../audit/active-direct.sha256" "$here/../audit/indexed.sha256" "$here/../audit/portfolio.sha256")
+  (cd "$out" && shasum -a 256 -c "$here/../audit/order-depth.sha256" "$here/../audit/start-depth.sha256" "$here/../audit/packed-depth.sha256")
+  (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/opening.sha256" "$here/control.sha256" "$here/adjust.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
+# The F028 Rust control has a separate pin and checkout. A missing
+# control does not change which program is compared to the main pin.
+cancel_args=("$rust" --lean "$out/entry.so")
+if [[ -n ${RIVALT_CANCEL_CORRECTION:-} ]]; then
+  cancel_args+=(--correction "$RIVALT_CANCEL_CORRECTION" --lean-corrected "$out/corrected.so")
+fi
+python3 -B onchain-lean/audit/cancel_replay.py "${cancel_args[@]}" | tee "$out/cancel-paired.tsv"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/flat-direct.so" \
+  --cases "$out/placement-cases.tsv" | tee "$out/placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/active-direct.so" \
+  --active --cases "$out/active-cases.tsv" | tee "$out/active-placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py "$rust" "$out/indexed.so" \
+  --cases "$out/indexed-cases.tsv" | tee "$out/indexed-placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py --portfolio "$rust" "$out/portfolio.so" \
+  --cases "$out/portfolio-cases.tsv" | tee "$out/portfolio-placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/indexed_placements.py --entry "$rust" "$out/place-direct.so" \
+  --cases "$out/place-cases.tsv" | tee "$out/place-placements.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" "$out/control.so" "$out/adjust.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "$out/cash.so" --cash-layouts \
   | tee "$out/cash-layouts.log"
@@ -111,7 +177,7 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned; do
+  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned MakerPublish MakerInit MakerQuote MakerExit FirmChange FirmPublish FirmEnroll LaneEnd LaneStart LaneControl LaneCash ProducerEnroll MakerManage; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
     if [[ $mod == GovernWire ]]; then name=govern; fi
@@ -122,11 +188,63 @@ if [[ ${3:-} == --kernel ]]; then
     if [[ $mod == FundWire ]]; then name=fund; fi
     if [[ $mod == CashSigned ]]; then name=cash; fi
     if [[ $mod == ReleaseSigned ]]; then name=release; fi
+    if [[ $mod == MakerInit ]]; then name=book; fi
+    if [[ $mod == MakerPublish ]]; then name=publish; fi
+    if [[ $mod == MakerQuote ]]; then name=quote; fi
+    if [[ $mod == MakerExit ]]; then name=exit; fi
+    if [[ $mod == FirmChange ]]; then name=firm; fi
+    if [[ $mod == FirmPublish ]]; then name=replace; fi
+    if [[ $mod == FirmEnroll ]]; then name=enroll; fi
+    if [[ $mod == LaneEnd ]]; then name=lane; fi
+    if [[ $mod == LaneStart ]]; then name=opening; fi
+    if [[ $mod == LaneControl ]]; then name=control; fi
+    if [[ $mod == LaneCash ]]; then name=adjust; fi
+    if [[ $mod == ProducerEnroll ]]; then name=producer; fi
+    if [[ $mod == MakerManage ]]; then name=manage; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \
       --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
     tail -6 "$out/$name.kernel"
+  done
+  "$bin/cert-diagnostics" PlacementLocal Program.PlacementLocal.direct "$out/flat-direct.so" \
+    >"$out/flat-direct.diag" 2>&1 || failed=1
+  "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.direct --so "$out/flat-direct.so" --kernel-proof \
+    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/flat-direct.kernel" 2>&1 || failed=1
+  tail -6 "$out/flat-direct.kernel"
+  "$bin/cert-diagnostics" PlacementLocal Program.PlacementLocal.active "$out/active-direct.so" \
+    >"$out/active-direct.diag" 2>&1 || failed=1
+  "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.active --so "$out/active-direct.so" --kernel-proof \
+    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/active-direct.kernel" 2>&1 || failed=1
+  tail -6 "$out/active-direct.kernel"
+  "$bin/cert-diagnostics" PlacementLocal Program.PlacementLocal.indexed "$out/indexed.so" \
+    >"$out/indexed.diag" 2>&1 || failed=1
+  "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.indexed --so "$out/indexed.so" --kernel-proof \
+    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/indexed.kernel" 2>&1 || failed=1
+  tail -6 "$out/indexed.kernel"
+  "$bin/cert-diagnostics" PlacementLocal Program.PlacementLocal.portfolio "$out/portfolio.so" \
+    >"$out/portfolio.diag" 2>&1 || failed=1
+  "$bin/lean-svm" certify PlacementLocal Program.PlacementLocal.portfolio --so "$out/portfolio.so" --kernel-proof \
+    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/portfolio.kernel" 2>&1 || failed=1
+  tail -6 "$out/portfolio.kernel"
+  for name in order-direct order-nested order-caller start-direct start-nested start-caller packed-direct packed-nested packed-caller \
+    place-direct place-nested place-caller; do
+    fixture=Order
+    if [[ $name == start-* ]]; then fixture=Start; fi
+    if [[ $name == packed-* ]]; then fixture=Packed; fi
+    if [[ $name == place-* ]]; then fixture=Placement; fi
+    mod="${fixture}Depth"
+    fn=${name#*-}
+    if [[ $fn == caller ]]; then mod="${fixture}Caller"; fn=entry; fi
+    "$bin/cert-diagnostics" "$mod" "$mod.$fn" "$out/$name.so" >"$out/$name.diag" 2>&1 || failed=1
+    "$bin/lean-svm" certify "$mod" "$mod.$fn" --so "$out/$name.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
+    tail -6 "$out/$name.kernel"
+  done
+  for policy in entry corrected; do
+    "$bin/lean-svm" certify CancelEntry "Program.CancelEntry.$policy" --so "$out/$policy.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/cancel-$policy.kernel" 2>&1 || failed=1
+    tail -6 "$out/cancel-$policy.kernel"
   done
   exit "$failed"
 fi

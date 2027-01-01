@@ -1,0 +1,7 @@
+rust	profile	commits	refusals	repeats	late_logs	max_rust_cu	max_bytes	max_keys	max_lean_cu
+pinned	cross	49	65	49	0	17131	571	11	27642
+pinned	legacy	17	30	17	2	31903	637	13	49869
+pinned	packed	17	30	17	2	32212	645	13	48620
+9958e4c0	cross	49	65	49	0	17132	571	11	27640
+9958e4c0	legacy	17	30	17	2	31904	637	13	49867
+9958e4c0	packed	17	30	17	2	32213	645	13	48618

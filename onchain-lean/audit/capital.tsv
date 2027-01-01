@@ -1,0 +1,12 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+adjust_maker_capital	181f229552f9b400	56	141	197	69250	59618	786	17
+enroll_binding	835c724107b73e5e	86	138	224	15977	19004	2180	10
+manage_maker_lane	9cd2136df5052b39	38	160	198	53318	56142	1015	10
+open_maker_lane	d586d80f48d5eb89	38	220	258	67814	55414	841	17
+publish_binding	b44b35281d08b379	88	142	230	9900	16473	2025	7
+register_maker	94fd38ea1f21e10b	18	100	118	54808	49120	696	12
+release_flat_maker_capital	eb499b9b74acbaec	49	119	168	18598	11589	580	11
+reprice_binding	291699e20bdd9d0f	30	70	100	1940	5256	459	5
+retire_maker	20a0e2dad3bd1357	25	163	188	4106	3934	492	6
+retire_maker_lane	1fde61cf96da2fff	44	124	168	18617	11607	580	11
+revoke_binding	ea9ad91c1580a76b	34	44	78	1753	5110	451	5

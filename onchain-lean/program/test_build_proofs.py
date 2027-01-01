@@ -40,12 +40,27 @@ class ProgramBuild(unittest.TestCase):
             (root / "A.lean").write_text("import Lean\nimport Venue.Owner\nimport B\n")
             (root / "B.lean").write_text("import LeanSVM.CPI\n")
             audit = root / "CheckOwner.lean"
-            audit.write_text("unless [`A, `B].contains mod")
+            guard = "unless modules.contains mod do continue"
+            def source(second="`B", groups="reviewedModules0 ++ reviewedModules1"):
+                return (
+                    "private def reviewedModules0 : List Name := [`A]\n"
+                    f"private def reviewedModules1 : List Name := [{second}]\n"
+                    f"let modules : Std.HashSet Name := Std.HashSet.ofList ({groups})\n"
+                )
+
+            audit.write_text(source() + guard + "\n`unrelated")
             self.assertEqual(dependencies(root), {"ProgramProofs": ["A"], "A": ["B"], "B": []})
-            for names in ("`A", "`A, `B, `C", "`A, `B, `B"):
-                audit.write_text(f"unless [{names}].contains mod")
+            for names in ("", "`B, `C", "`B, `B"):
+                audit.write_text(source(names) + guard)
                 with self.assertRaises(ValueError):
                     dependencies(root)
+            for groups in ("reviewedModules0", "reviewedModules0 ++ reviewedModules0"):
+                audit.write_text(source(groups=groups) + guard)
+                with self.assertRaisesRegex(ValueError, "groups disagree"):
+                    dependencies(root)
+            audit.write_text(source())
+            with self.assertRaisesRegex(ValueError, "Missing audit module check"):
+                dependencies(root)
 
 
 if __name__ == "__main__":

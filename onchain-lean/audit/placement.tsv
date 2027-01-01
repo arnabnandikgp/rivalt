@@ -1,0 +1,3 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+place_packed_order	1ea69052aee3b441	244	108	352	51515	48242	990	16
+place_resting_order	184b9d8d37ebb30d	87	103	190	220362	198553	1884	44

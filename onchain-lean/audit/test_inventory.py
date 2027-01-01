@@ -6,7 +6,7 @@ import json
 import shutil
 import unittest
 
-from inventory import AUDIT, ROOT, inventory, progress
+from inventory import AUDIT, ROOT, cancellation_receipts, inventory, progress
 from proofs import declarations
 
 
@@ -25,6 +25,8 @@ class InventoryTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, dest)
         inventory(self.root, self.audit)
+        for name in ("cancel-rust.tsv", "cancel-paired.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
 
     def mutate(self, path, before, after, reason):
         p = self.root / path
@@ -55,7 +57,8 @@ class InventoryTests(unittest.TestCase):
         self.mutate(path, row, row.rsplit("\t", 1)[0] + "\t ", "Missing proof obligation for quote")
 
     def test_review_links(self):
-        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/FINDINGS.md", "PHASE2.md",
+        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/capital.tsv", "audit/orders.tsv", "audit/makers.tsv",
+                     "audit/placement.tsv", "audit/place-cases.tsv", "audit/FINDINGS.md", "PHASE2.md",
                      "program/CheckOwner.lean", "program/Statements.lean"):
             dest = self.audit.parent / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -81,6 +84,128 @@ class InventoryTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
                 edit(**change)
                 progress(records, self.audit)
+
+    def test_capital_coverage(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "capital.tsv"
+        lines = table.read_text().splitlines()
+        for name in ("publish_binding", "enroll_binding", "adjust_maker_capital"):
+            table.write_text("\n".join(x for x in lines if not x.startswith(name + "\t")) + "\n")
+            with self.subTest(instruction=name), self.assertRaisesRegex(ValueError, "Capital selectors"):
+                progress(records, self.audit)
+        sample, = [x for x in lines if x.startswith("retire_maker\t")]
+        other = [x for x in lines if x != sample]
+        for row, reason in [
+            ("", "Capital selectors"),
+            (sample + "\n" + sample, "Duplicate capital"),
+            (sample.replace("retire_maker", "unknown"), "Capital selectors"),
+            (sample.replace(sample.split("\t")[1], "bad"), "Signed selector"),
+            ("\t".join(sample.split("\t")[:4] + ["0"] + sample.split("\t")[5:]), "Incomplete signed"),
+        ]:
+            table.write_text("\n".join(other) + "\n" + row)
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                progress(records, self.audit)
+
+    def test_both_maker_identities(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "makers.tsv"
+        original = table.read_text()
+        lines = original.splitlines()
+        for name in ("create_book", "publish", "quote", "manage"):
+            table.write_text("\n".join(row for row in lines if f"\t{name}\t" not in row) + "\n")
+            with self.subTest(instruction=name), self.assertRaisesRegex(ValueError, "Maker identities"):
+                progress(records, self.audit)
+        b = next(row for row in lines if row.startswith("maker-b\tpublish\t"))
+        fields = b.split("\t")
+        for replacement, reason in [
+            ("", "Maker identities"),
+            ("\t".join(fields[:2] + ["bad"] + fields[3:]), "Signed selector"),
+            ("\t".join(fields[:3] + ["0", fields[5]] + fields[5:]), "Incomplete signed comparison"),
+        ]:
+            table.write_text(original.replace(b, replacement))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                progress(records, self.audit)
+
+    def test_order_coverage(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "orders.tsv"
+        header, row, *others = table.read_text().splitlines()
+        fields = row.split("\t")
+        for sample, reason in [
+            ("", "Order selectors"),
+            (row + "\n" + row, "Duplicate order"),
+            (row.replace(fields[1], "wrong"), "Signed selector"),
+            ("\t".join(fields[:3] + ["0"] + fields[4:]), "Incomplete signed"),
+        ]:
+            table.write_text("\n".join([header, *others, sample]))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                progress(records, self.audit)
+
+    def test_placement_coverage(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "placement.tsv"
+        profiles = self.audit / "place-cases.tsv"
+        original = profiles.read_text()
+        header, *rows = table.read_text().splitlines()
+        for sample in rows:
+            for column, reason in [(1, "Signed selector"), (2, "Placement totals"),
+                                   (4, "Incomplete signed"), (5, "Placement totals")]:
+                fields = sample.split("\t")
+                fields[column] = "0"
+                table.write_text((AUDIT / table.name).read_text().replace(sample, "\t".join(fields)))
+                with self.subTest(name=fields[0], column=column), self.assertRaisesRegex(ValueError, reason):
+                    progress(records, self.audit)
+        table.write_text(header + "\n")
+        with self.assertRaisesRegex(ValueError, "Placement selectors"):
+            progress(records, self.audit)
+        shutil.copyfile(AUDIT / table.name, table)
+        for token in ("nested\tplace_packed_order", "portfolio\tplace_resting_order"):
+            sample = next(row for row in original.splitlines() if row.startswith(token + "\t"))
+            for row, reason in [("", "Placement profiles"),
+                                (sample + "\n" + sample, "Duplicate placement profile"),
+                                (sample.replace(token, "flat\tunknown"), "Placement profile selectors")]:
+                profiles.write_text(original.replace(sample, row))
+                with self.subTest(group=token, reason=reason), self.assertRaisesRegex(ValueError, reason):
+                    progress(records, self.audit)
+
+    def test_cancellation_forms(self):
+        receipts = cancellation_receipts(self.audit)
+        self.assertEqual({name: (row["commits"], row["refusals"], row["second_bank"])
+                          for (_, name), row in receipts.items()},
+                         {"cancel_resting_order": (66, 95, 161), "cancel_packed_order": (17, 30, 47)})
+        table = self.audit / "cancel-paired.tsv"
+        lines = table.read_text().splitlines()
+        for profile in ("legacy", "cross"):
+            for build in ("pinned", "9958e4c0"):
+                table.write_text("\n".join(line for line in lines
+                                           if not line.startswith(f"{build}\t{profile}\t")))
+                with self.subTest(form=profile, build=build), self.assertRaisesRegex(
+                        ValueError, "Cancellation profiles"):
+                    cancellation_receipts(self.audit)
+
+    def test_cancellation_coverage(self):
+        table = self.audit / "cancel-paired.tsv"
+        original = table.read_text()
+        _, *rows = original.splitlines()
+        row = next(r for r in rows if r.startswith("9958e4c0\tpacked\t"))
+        fields = row.split("\t")
+        for replacement, reason in [
+            ("", "Cancellation profiles"),
+            (row + "\n" + row, "Duplicate cancellation control"),
+            ("\t".join(fields[:-1] + ["0"]), "Incomplete cancellation replay"),
+            ("\t".join(fields[:2] + ["0"] + fields[3:]), "Cancellation Rust totals"),
+        ]:
+            table.write_text(original.replace(row, replacement))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                cancellation_receipts(self.audit)
 
     def test_missing_import(self):
         root = self.root / "onchain-lean"

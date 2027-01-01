@@ -221,7 +221,9 @@ Consider a healthy, live order with one funded atom reserved. Take a current del
 
 The [independent accounting test](../../tests/reference/test_durable_intents.py) creates a healthy one-lot position and a live reduce-only order. The owner’s cancellation releases exactly one atom once. Cash remains 39, the position remains one lot and eligible collateral rises from 38 to 39. The independent ledger also reads grants from trader margin bytes for all eight trader masks and checks cancellation, expiry, replacement, revocation and rollback. This is model evidence. The table compares source rules. Signed grant fixtures check what gets stored and do not exercise later cancellation.
 
-The [owner chose separate flags](../../docs/DECISIONS.md#29-december-2026--separate-direct-cancellation-from-trade-delegation). The [Lean cancellation predicate](../program/BankCancellation.lean) uses the actual grant readback for the direct path. The [other readers](../program/BankCurrent.lean) still check their own scopes. This proof does not change Rust. Keep parity open until the production rule is addressed separately and both order representations pass signed comparison, including expiry, replacement and the independent keeper path.
+The [owner chose separate flags](../../docs/DECISIONS.md#29-december-2026--separate-direct-cancellation-from-trade-delegation). The [Lean cancellation predicate](../program/BankCancellation.lean) uses the actual grant readback for the direct path. The [other readers](../program/BankCurrent.lean) still check their own scopes. This proof does not change Rust. Keep parity open on the original Rust pin.
+
+[PR #429](https://github.com/arnabnandikgp/rivalt/pull/429) isolates the approved correction at `9958e4c0`. The [signed fixture](https://github.com/arnabnandikgp/rivalt/blob/9958e4c0/tests/rpc-contract/cancellation-mandate.ts) checks all eight masks, replacement, revocation, expiry, keeper cancellation, tick membership and revision rollback for individual cross and packed isolated orders. The corrected local-unified Rust bank accepted 42 grant changes and 18 cancellations or expirations. It refused 18 initial requests and 18 repeated revisions. Four identical signed messages against the previous Rust bank confirmed the differences for masks 1 and 2. [All six checks](https://github.com/arnabnandikgp/rivalt/actions/runs/52781917638) passed. These are separate Rust controls. The original comparison ELF remains pinned here. The two Lean cancellation entries and signed replay against the corrected Rust remain open.
 
 ## F029 · Maintenance refusal priority
 
@@ -418,3 +420,213 @@ Release `4d34e504` matched all [219 layouts](../PHASE2.md#signed-isolated-releas
 **Narrowed proof premise.** The earlier [collection proof](../program/ReleasePool.lean) required every memory image matching a witness record to follow the ledger. That property does not follow from a unique list of account keys. For example, copying a settlement header and its 88 data bytes to a separate buffer could give two matching images even with one serialized settlement slot. The program follows a cursor through the serialized accounts.
 
 The updated [row receipt](../program/ReleaseCollectRow.lean) retains the actual shard call. [The locator](../program/BankReleaseLocator.lean) maps the key to its unique original slot after the seven fixed accounts. The [settlement write](../program/BankReleasePoolWrite.lean) and [unchanged bytes](../program/BankReleaseFixed.lean) use that slot. Positive debt requires separation from live pages at the selected address. Zero debt requires no shard call. This is a change to the proof and its assumptions. It adds no signed cases or executable change.
+
+## F054 · Publication account widths
+
+**Corrected the comparison program.** The initial Lean maker publication `56a57f77` required exactly 619 book bytes and 82 price bytes. Append a single 0xa5 byte to either record on an otherwise valid publication. Rust accepts and preserves it. The initial Lean entry returned invalid account data. With one and eight trailing bytes on each account, both maker identities disagreed on eight of 114 messages. A one-byte truncation refused on both banks.
+
+[MakerPublish.record](../program/MakerPublish.lean) now checks a lower bound for each decoded prefix. [The write rule](../program/MakerRule.lean) keeps bytes before offset 42 and after offset 81 in the price record. The corrected ELF `d570eaf2` matched all 114 messages, including the eight longer records. This is specific to the maker Borsh records. No account layout or production behavior changed.
+
+## F055 · Maker publication binary
+
+**Open.** For [publication](../program/publish.sha256), compiler `bfc8ff5a` emitted 4,008 bytes with a 32-byte frame and no heap allocation. Lowering, 19 optimizer steps and refinement passed. The kernel certificate stopped because separation of a buffer access from the compiler stack cell was not shown. Data-length read bounds are uncertified. [Signed comparison](../PHASE2.md#maker-publication) is finite evidence.
+
+## F056 · Publication inherits book validity
+
+**Corrected the premise.** The [publication obligation](handlers.tsv) asks for a valid curve with bounded depth and lifetime. A publication changes only price data. For a preloaded book with only the lifetime changed from 100 to zero slots, a valid owner publishing anchor 1,000 at the current epoch and sequence can still advance the sequence. The book keeps the zero lifetime. Such a book does not satisfy the creation and management contract.
+
+The [signed driver](../../tests/rpc-contract/lean-maker.ts) adds six cases per maker ID to the original 114. Disabled mode, lifetimes 0, 800 and 801, and final bid depths of 100,000,000 and 100,000,001 all preserve the supplied book on commit. Both Rust and Lean banks and both references agreed. These fixtures characterize publication in isolation. They make no claim that a normal writer can initialize the out-of-range examples.
+
+[The source theorem](../program/MakerLifetime.lean) proves preservation and conditional bounds. [Book writers](../../programs/maker/src/lib.rs) validate the shape with an 800-slot limit. The quote handler checks both elapsed slots and elapsed seconds. The writer and quote proofs remain separate obligations. No production rule changed.
+
+## F057 · Maker creation address errors
+
+**Corrected the comparison program.** With four accounts and valid arguments, supply a book address different from the derived key. Rust refuses with `InvalidSeeds` before the first allocation. The first Lean build `ae006f1c` used the shared initialization helper and returned `InvalidAccountData`. The [maker-specific lookup](../program/MakerInit.lean) now returns `InvalidSeeds` for a key mismatch. A price address mismatch refuses after one attempted allocation. Both cases preserve the original bank on each identity. The original financial creation helper remains unchanged.
+
+## F058 · Maker creation binary
+
+**Open.** The [maker creation binary](../program/book.sha256) at `891e3195` used 8,944 bytes, a 56-byte frame and no heap under compiler `bfc8ff5a`. Lowering, 52 optimization steps and refinement passed. The kernel certificate refused the combined check for separation from the stack cell or placement of CPI account information. Data-length read bounds remain uncertified. The [signed results](../PHASE2.md#maker-book-creation) cover the exercised programs and messages only.
+
+## F059 · A rolled-back creation can emit an event
+
+**Corrected the scope of the reference.** With an ordinary empty System wallet as owner, a separate transaction fee payer and 4,861,561 lamports, the program can pay both rents and emit the book configuration. The resulting one lamport fails the bank's rent check. Both [signed banks](../../tests/rpc-contract/lean-maker.ts) report `InsufficientFundsForRent` for the owner on both maker identities. They preserve both attempted calls and the event in transaction metadata, while restoring the initial balances, owners and data. A remainder of 650,239 also fails. Exactly 650,240 or zero commits.
+
+The previous Python fixture excluded a positive remainder below the base rent. The Lean host reported committed events only. [The reference](../../tests/reference/maker_receipts.py) now predicts the attempted event and bank failure separately. [MakerInitPlan.finalization](../program/MakerInitPlan.lean) relates program submission and the final payer check to the original four-account commitment rule. The host comparison tests both the observed trace and the committed event list. This distinction affects the evidence and leaves the executable and production rules unchanged.
+
+## F060 · Maker address service refusals
+
+**Corrected the comparison programs.** In the [signed fixture](../../tests/rpc-contract/lean-maker.ts) derive the book key and bump using a zero capital key, but keep the original capital bytes in the book. On maker B, the address call using the stored fields failed. Rust reported `InvalidSeeds` and the first quote binary `236fec94` reported `InvalidAccountData`. This differs from a valid book with different capital in the request, which returns 6001.
+
+The [shared reader](../program/MakerPublish.lean) and [proof](../program/MakerAddress.lean) now use `InvalidSeeds` for address service failure as well as key mismatch for both account types. Rebuilt publication and quote, included the seed case on both identities in both suites and checked all 510 maker comparisons. Rust and the financial readers are unchanged. The original [publication replay](https://github.com/arnabnandikgp/rivalt/actions/runs/52643359657) at `80dc1ed4` predates this change. Review the revised source separately.
+
+## F061 · Maker quote binary
+
+**Open.** For [quote](../program/quote.sha256) at `dc858fd4`, compiler `bfc8ff5a` produced 9,616 bytes with a 72-byte frame and no heap. Lowering, 117 optimization steps and refinement passed. For the updated [publication](../program/publish.sha256) at `3f5faa12` the corresponding figures are 4,008 bytes, a 32-byte frame, no heap and 19 steps. Neither kernel check established separation of the buffer access from the stack cell. Data-length read bounds remain uncertified. The signed comparisons apply only to the tested messages and binaries.
+
+## F062 · Maker retirement binary
+
+**Open.** The [retirement entry](../program/MakerExit.lean) produced a [5,016-byte ELF](../program/exit.sha256) on compiler `bfc8ff5a` with a 16-byte frame, no heap and 28 checked optimization steps. The lowering certificate and program refinement passed. The binary claim that all accesses are certified remains open. Run `lean-svm certify MakerExit Program.MakerExit.entry --so OUTPUT_DIR/exit.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not establish stack cell separation for a buffer load or store. Data-length read bounds were also uncertified. The source receipt and 188 local signed comparisons have separate scopes.
+
+## F063 · Firm change binary
+
+**Open.** The [repricing and revocation entry](../program/FirmChange.lean) on compiler `bfc8ff5a` produced a [3,208-byte ELF](../program/firm.sha256) with a 32-byte frame and no heap. Lowering, 18 optimization steps and refinement passed. Run `lean-svm certify FirmChange Program.FirmChange.entry --so OUTPUT_DIR/firm.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not establish separation of a buffer access from the stack cell. Data-length read bounds were also uncertified. The two conditional source receipts and the 178 local signed comparisons do not certify the binary.
+
+## F064 · Maker management binary
+
+**Open.** Compiler `bfc8ff5a` produced a [6,184-byte management ELF](../program/manage.sha256) with a 40-byte frame and no heap. Lowering, 35 optimization steps and refinement passed. Run `lean-svm certify MakerManage Program.MakerManage.entry --so OUTPUT_DIR/manage.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not separate a buffer access from the stack cell. Data-length read bounds were also uncertified. The pinned 3,344-byte [test caller](ManageFixture.lean) is a fixture only. Its lowering, 10 optimization steps and refinement passed. Its read bounds remain uncertified and it has no kernel claim. Neither result establishes clearing authorization or general CPI equivalence.
+
+## F065 · Firm initialization order and shorter replacements
+
+**Corrected in the experimental programs.** Enroll an otherwise valid two-sided ladder with the registration version byte at offset 8 changed from 7 to 6. Rust and the first [enrollment](../program/FirmEnroll.lean) implementation both refused with 6014. Only Rust recorded a System CreateAccount call. The runtime rolled the account back. The experimental entry now checks typed headers, attempts the allocation, then checks the address and field constraints. A read-only destination previously returned InvalidAccountData in Lean instead of the runtime's PrivilegeEscalation. A signed read-only payer now returns MissingRequiredSignature as in the pinned Rust build. The [driver](../../tests/rpc-contract/lean-capital.ts) checks exact errors, CPI bytes and keys, rollback and both full account images. These are single-fault comparisons on a fresh destination. General competing error priority and prefunded addresses remain outside the result.
+
+A [replacement](../program/FirmPublish.lean) with one old region per side and one new ask committed on both banks. In the first Lean writer, bytes 226 through 237 retained the old final region. Anchor 2.0.0-rc.2 clears the difference between the previous and new serialized lengths in `SerializedAccount::serialize_mutable_borrow`. Padding after the old value stays unchanged. The [writer](../program/FirmInstall.lean) and [Python](../../tests/reference/capital_receipts.py) now account for both boundaries. The cases include replacing 128 regions with one, nonzero padding and a signed suffix. All 454 structural comparisons passed on the recorded hashes. No production change.
+
+## F066 · Structural publication binaries
+
+**Open.** Compiler `bfc8ff5a` rejected an earlier recursive region scan and a clearing loop when the TraceSpillSafe partition budget ran out. The strict check also rejected the memset syscall. An earlier length expression failed forward optimization validation and an earlier conditional write failed join replay. The final [implementation](../program/FirmInstall.lean) scans eight blocks of eight per side and clears up to 128 vacated 12-byte regions with bounded helpers. No change to compiler settings or book capacity.
+
+The [replacement](../program/replace.sha256) and [enrollment](../program/enroll.sha256) ELFs occupy 9,480 and 11,856 bytes. Stack frames are 56 and 64 bytes, both with no heap. Lowering, 61 and 70 optimization steps respectively, and refinement passed. Run `lean-svm certify FirmPublish Program.FirmPublish.entry --so OUTPUT_DIR/replace.so --kernel-proof --jobs 1` and the corresponding `FirmEnroll` check on `enroll.so`. Neither established the required buffer separation from the stack cell. Enrollment's diagnostic also allows a call with account infos outside a stack buffer as a cause. Neither program has a read-bounds certificate. The successful signed runs do not discharge either limitation.
+
+## F067 · Lane exit binary
+
+**Open.** The experimental [lane exit program](../program/lane.sha256) built with the pinned research toolchain. Its 15,648-byte ELF has 1,914 instructions, a 72-byte frame and no heap allocation. Lowering, 69 optimizer steps and program refinement passed. The read-bounds check produced no certificate. The separate kernel run could not show that a buffer access stays clear of the stack cell. Diagnostics reject spill, host and log-field obligations. The [signed comparisons](capital.tsv) cover particular executions. They do not discharge these obligations or qualify this ELF for release.
+
+## F068 · Maker registration
+
+**Source selector corrected. Binary obligations open.** The first local registration message with correct authority and maker A's complete ProgramData committed in Rust and returned `InvalidAccountData` in the experimental entry before the first allocation. Its selector literal had the wrong low bytes. The reviewed [selector](handlers.tsv) is `94fd38ea1f21e10b` in instruction order. The [entry](../program/ProducerEnroll.lean) now loads the corresponding little-endian word. [Both producer suites](../PHASE2.md#maker-registration) matched after the correction.
+
+The pinned compiler rejected the inlined identity comparisons for reuse of the machine state. Splitting those operations into non-inlined helpers preserved the [source statements](../program/ProducerVerified.lean). The resulting [9,144-byte ELF](../program/producer.sha256) has 1,101 instructions, an 88-byte stack frame and no heap allocation. Lowering, 46 optimization steps and refinement passed. The kernel certificate still lacks the stack separation or CPI account buffer evidence required by `renderCursorCertModule`. The read-bound checker also returned no certificate.
+
+## F069 · Registration with a shared signer
+
+**Resolved for the six tested repeated-account layouts.** Give the same key both the governance and owner roles in a nine-account registration, sign once for that key, use maker ID 7 and a 46-byte ProgramData record. The message carries the owner as a duplicate of slot 0. With both producer IDs, the local-unified Rust bank returned 2040 and experimental Lean ELF `3c98f163` returned `MissingRequiredSignature`. Both refused before System and preserved the original accounts. The baseline of 106 distinct-account comparisons did not include this form. The original-slot proof excludes it.
+
+Repeating the margin as the registration produced 2040 before either call in Rust. The first Lean ELF attempted the first allocation and returned `InvalidAccountData` on the second destination. Repeating protocol as domain or System and repeating a loader identity also gave different errors.
+
+The [updated experimental entry](../program/ProducerEnroll.lean) reads original markers for the signers, setup rows, both destinations and System before allocating. It delays the loader checks until after both calls. The [shared-signer theorem](../program/ProducerShared.lean) proves error 2040 with the initial state, and [successful registration](../program/ProducerKeys.lean) implies every account was original. The [signed driver](../../tests/rpc-contract/lean-capital.ts) now includes these six layouts on each producer. The two banks and the independent model agreed on all 118 comparisons. Competing error priority for other malformed layouts remains outside the source claim.
+
+The replacement [9,392-byte ELF](../program/producer.sha256) has 1,132 instructions and an 88-byte frame. Lowering, 46 optimization steps and refinement passed. Kernel and read-bound certification remain open for the reasons described under F068.
+
+## F070 · Lane opening call order
+
+**Corrected in the experimental program.** Start with the signed opening control (maker 7, market 2, 10 funded atoms at the root, 21 of 30 lots assigned, request 6 atoms and 7 lots). Change only the margin to read-only. Rust refused with error 2000 before calling System. The first Lean ELF (`e54cd998`) refused with the same error and final bytes, but it first requested both allocations. Changing only the budget to read-only had the same effect for both producer IDs.
+
+[LaneStart.headers](../program/LaneStart.lean) now checks writability of both existing records before creation. [The comparison](capital.py) requires the early refusals and zero calls per producer. All 258 messages matched, including the two refusals at final rent settlement that retained attempted logs.
+
+The revised [18,464-byte ELF](../program/opening.sha256) uses 2,266 instructions, a 144-byte frame, 69 spills and no heap. Lowering, 79 optimization steps and refinement passed. The separate kernel certificate for this ELF stopped at the stack separation or account-info buffer check in `renderCursorCertModule`. Diagnostics marked the spill checks at the digest syscall and two memory copies. The compiler did not certify account read bounds. No production code, compiler pin or admission policy changed.
+
+## F071 · Lane management repeated accounts
+
+**Corrected in the experimental program.** With maker 7, market 2, depth 14 and book epoch 5, repeat the owner in the controller slot. Both programs refused before CPI. Rust reported `InvalidSeeds` and the first Lean ELF (`31edc37b`) returned 2040. Repeating the lane as the book instead gave 2040 in Rust and 2001 in the next Lean build (`56d9d1a8`). The [entry](../program/LaneControl.lean) now assigns these two marker errors separately. Both identities matched all 198 messages. The source claim concerns the decision and projected effects. It does not order competing malformed-input errors.
+
+The final [8,544-byte ELF](../program/control.sha256) uses 1,026 instructions, a 128-byte frame, 23 spills and no heap. Lowering, 46 optimization steps and refinement passed. The separate kernel certificate stopped at the stack separation or account-info buffer check in `renderCursorCertModule`. Diagnostics flagged the comparison and copy buffers. Data read bounds also remain uncertified. The compiler pin, production code and economics are unchanged.
+
+## F072 · Maker adjustment owner error
+
+**Corrected in the experimental entry.** The top-level owner check originally reused an account reader whose default error differs from Anchor's error for an account owned by another program. In the flat release control, change only the program owner of the domain. Rust returned `IllegalOwner`. The first adjustment ELF (`04442d44`) returned `InvalidAccountData`. Both refused silently.
+
+[The guard](../program/LaneCashGuard.lean) now checks the domain, layout and execution record program owners explicitly. The signed comparison includes a separate wrong-program case for each of the eight fixed data records. All 197 messages agreed after recompilation. The comparisons do not establish priority between simultaneous unrelated errors.
+
+The [45,776-byte ELF](../program/adjust.sha256) has 5,680 instructions, a 176-byte stack frame, 161 spills and no heap allocation. Lowering, 222 optimization steps and refinement passed. The separate kernel certificate stopped at the stack separation check in `renderCursorCertModule`. Diagnostics also flagged spill, host, log and copy buffer obligations. Read bounds remain uncertified.
+
+## F073 · Withdrawal address premise
+
+**Corrected a proof premise.** At b3d2a66a, `LaneCashWithdraw.Addresses` quantified over every state with provisional balances, bill and witness table. The premise required each state to supply valid program and domain pointers. Those pointers were absent from the quantified preconditions. For example, take a positive bill and vary only the word at offset 0 of the scratch context to zero. The provisional data start elsewhere. [The provider](../program/LaneCashPointers.lean) requires that word to point at or above the account region. This obligation was too broad to justify from a real entry. A successful kernel check alone could not resolve it.
+
+[The revised decision](../program/LaneCashWithdraw.lean) passes the actual check and debit results into the address premise. [The source proof](../program/LaneCashServices.lean) now supplies the links from the original pointers, disjoint regions, lookup effects and provisional writes. It requires external agreement on the two address computations for positive debt. This narrows the caller obligation and leaves the conclusion and financial rules unchanged. The earlier component replay cannot stand in for replay of the corrected proof.
+
+## F074 · Invocation height
+
+**Open compiler limit.** The claim that one pinned Lean image can enforce the same top-level rule as [Rust](../../programs/clearing/src/execution/resting.rs#L221) is unproved. With a valid drained page, call once directly and once through the [test caller](OrderCaller.lean). Rust credits the payer only in the first case and returns 6025 on the second. The pinned compiler has no source primitive for the stack-height syscall. [OrderRuntime](OrderRuntime.lean) checks the unbound entry with strict lowering, tries to supply the second argument from `sol_get_stack_height` and reproduces the static spill checker's unsupported-syscall refusal. The probe emits no linked image. The unbound entry itself passes zero and cannot commit.
+
+For local comparison only, [OrderDepth](OrderDepth.lean) passes height 1 or 2 to the same executable rule. [The driver](../../tests/rpc-contract/lean-orders.ts) chooses the fixture from the signed outer program ID and checks actual invocation logs, forwarded accounts and bytes in both banks. Substituting the direct image at other depths would invalidate the evidence. These images cannot be used as a clearing program. A single runtime-bound image remains a separate requirement.
+
+Both [specializations](order-depth.sha256) passed strict compilation. Each uses 348 instructions, a 32-byte stack frame, four spills, no heap allocation and 3,120 ELF bytes. Exact-byte kernel certification refuses `sol_memset_` and diagnostics also report unresolved stack separation. The 2,200-byte caller fails stack separation. Read bounds remain uncertified. These results leave all three binaries unverified.
+
+## F075 · Order page retirement errors
+
+**Corrected in the Lean entry.** On a drained page, making the signed payer read-only returned 2000 in the first model. Rust returned `MissingRequiredSignature`. Appending the payer as a third account returned 6028 in Lean and 2040 in Rust. A zero-byte page owned by clearing returned `InvalidAccountData` in Lean and `AccountDataTooSmall` in Rust. Both banks refused all five initial mismatches, including the one- and seven-byte variants.
+
+[OrderClose](../program/OrderClose.lean) now groups the writable signer requirement, separates the short discriminator case, and walks surplus accounts for aliases of either mutable slot. An alias confined to unrelated tail keys still yields 6028. The first unbounded cursor walk exhausted the compiler's partition budget. The revised walk computes an error code with a bounded counter only after rejecting counts above 255. No surplus path can write. All [69 comparisons](orders.tsv) matched after the changes. Exact error priority for every combination of malformed inputs is outside the theorem.
+
+## F076 · Repeated keys during individual order initialization
+
+**Corrected in the experimental entry and reference.** Start with four accounts for an ordinary owner creating a vacant order. Repeat the payer in slot 3, where the System program belongs. Both banks refused without a call, but the first Lean result was 2007 and the pinned Rust result was 2040. The same mutable overlap occurs when slot 3 repeats the destination. Repeating the read-only margin there instead produces 2007.
+
+[The entry](../program/OrderStart.lean) now distinguishes these markers. [The signed comparison](orders.tsv) includes all six pairs of repeated fixed slots. [The source proof](../program/StartInput.lean) derives the distinctness requirement independently of the precise framework error. Error priority across arbitrary combinations of bad inputs remains outside that claim.
+
+## F077 · When an order acquires a position identity
+
+**Clarified the initialization obligation.** The [register](handlers.tsv) calls for valid owner and position identity. An owner with a live cross margin, no slots and no position can initialize order ID zero. The [Rust initializer](../../programs/clearing/src/execution/resting.rs#L225) stores the margin key and ID. The financial key, generation, terms and status are zero. The [receipt](../program/StartRights.lean) proves this separation for every successful creation. It would be incorrect to infer a live position from successful initialization. The placement and execution reviews must still establish the position and generation before taking a reservation or filling an order. This is a claim boundary, with no change to the release rules.
+
+## F078 · Read-only overlap in page creation
+
+**Corrected in the Lean entry.** With a valid payer and margin, repeat the margin as the position in slot 2. The first Lean header returned 2040. Rust returned `InvalidAccountData` because a margin cannot decode as the isolated position. Both refused before the System call. [The header](../program/PackedStart.lean) now distinguishes this read-only pair from overlaps with a mutable account. All ten repeated pairs in the five fixed slots matched on rerun. This is fixture-level error agreement. First-error priority across combinations remains open.
+
+## F079 · Generations in a packed header
+
+**Clarified the claim boundary.** The [page header](../../programs/clearing/src/execution/resting/page.rs#L18) stores the position address, payer, margin, page number, format, bump and active mask. It has no generation field. Two drained instances of the same position with generations 6 and 7 would produce identical empty pages for the same payer and page number. The sibling reconciliation checks the count and total hold of live rows. Neither equality establishes a generation. The placement and execution reviews must prove which live generation can reserve and consume those rows. The original generation requirement stays open for the lifecycle.
+
+## F080 · A failed packed placement can leave a membership log
+
+**Corrected in the reference.** The first flat placement comparison assumed an empty event list for every refusal. In the [nonce end fixture](../../tests/rpc-contract/lean-placement.ts), a flat isolated position has no prior orders, a mark of 100 and 100 atoms of cash. Posting one lot at 100 would hold 11 atoms. The execution sequence is 4 and the nonce is already at the unsigned maximum. Rust emits `TickMembershipChanged` with sequence 5 and both memberships absent before the nonce advance returns 6010. The transaction writes nothing and emits no order event. An extra witness can also refuse at account completion after that membership log. In contrast, an exhausted execution sequence fails before movement. The [reference](../../tests/reference/flat_placements.py) now preserves the ordered attempt log separately from the bank outcome. The production instruction is unchanged. The placement reviews still require the corresponding Lean execution and rollback evidence.
+
+## F081 · Reusing a terminal row opens a new order
+
+**Corrected a host-model assumption.** The initial posting driver used the physical row status to decide whether to increase the open-order count. On a packed page a retired ID 64 can have status 2 and revision 2. With margin sequence 2 and zero live orders, placing ID 128 at the same location and revision zero creates a new logical order. The resulting count must be one. The earlier model would either reject on the old revision or leave the count at zero. The page format byte is 1 while each nonempty order has version 7.
+
+[PackedPick](../program/PackedPick.lean) already distinguishes creation from lookup. The [posting driver](FlatCommit.lean) now uses the creation decision for an approved packed request. The [reference](../../tests/reference/flat_placements.py) checks the retired row independently. Signed fixtures with synthetic prior statuses 2, 3 and 4 each match through count, aggregate, page, membership and order event. They do not establish reachability of the prior terminal states. Production behavior is unchanged.
+
+## F082 · Flat placement binary
+
+**Compiler limit, open.** The [local comparison](../program/PlacementLocal.lean) uses a direct invocation and the existing schema-7 deployment restrictions. The first compiler attempts rejected a dynamic position callback, helpers taking over seven words, dynamic write pointers and replay of the one-byte bump comparison across a call boundary. The test entry uses the same inlined checks, derives the addresses locally and guards the variable row, balance and position destinations. [PlacementOutputEq.same](../program/PlacementOutputEq.lean) proves that the extra writer guards and the order of reads produce the same result under the source layout and candidate policy.
+
+With compiler `bfc8ff5a`, build `PlacementLocal Program.PlacementLocal.direct --certify` emits the [pinned binary](flat-direct.sha256). Translation, 261 optimization steps and refinement pass. There is no data-length read certificate. Running `certify PlacementLocal Program.PlacementLocal.direct --so flat-direct.so --kernel-proof --jobs 1` refuses an unsupported syscall. Diagnostics identify the two `sol_memset_` sites (26 location bytes and the 390-byte packed row) and also report spill and buffer obligations. A single packed creation uses both clears. The diagnostic report does not establish that adding syscall support alone would finish certification. The signed flat comparison passes independently. No binary verification or release claim follows.
+
+## F083 · Placement preview compilation
+
+**Compiler limit, open.** With compiler `bfc8ff5a`, the first single-market preview called the eight-argument realized-value helper across a seven-word boundary. Inlining the entire check next failed strict optimization replay in `forwardOpt`. A separate pricing function isolated the pass, but lowering still refused jumps to join points in the realized-value computation and draft check. A partial close of a three-lot long with basis 300 plus one external price quantum exercises the division path. The compilation issue occurs before any input runs.
+
+The [pricing wrapper](../program/PlacementFlat.lean) passes five words. The [draft](../program/PlacementDraft.lean) calls a six-argument helper that derives the addresses and side, inlines realization and leaves the multiplication and division helpers separate. [PlacementDraftTrade.run](../program/PlacementDraftTrade.lean) covers this call. Building `PlacementLocal Program.PlacementLocal.active --certify` now passes translation, 300 optimization steps and refinement for [42,088 bytes](active-direct.sha256). No read-bounds certificate was produced. The separate `--kernel-proof` run still refuses an unsupported syscall. Diagnostics report two `sol_memset_` sites and additional spill and buffer obligations. The compiler pin, Rust behavior and release restrictions are unchanged.
+
+## F084 · Indexed packed placement
+
+**Compiler limit, open.** The [indexed program](indexed.sha256) builds from `PlacementLocal Program.PlacementLocal.indexed --certify` with the unchanged experimental compiler. The 53,592-byte program passes translation, 349 optimization steps and refinement. There is no read-bounds certificate. The separate kernel proof refuses an unsupported syscall and the diagnostic reports the same two `sol_memset_` sites as [F083](#f083--placement-preview-compilation), with spill and buffer obligations. The [first-order comparison](../PHASE2.md#indexed-packed-placement) includes removal of the only member in a cell, its event and the subsequent packed row clear. Its success on the two banks gives no binary-equivalence guarantee.
+
+The first local prototype checked membership after route authentication. The Rust adapter loads the old position and membership before the route guard. The [shared page reader](../program/PageOrderRequest.lean) now allows the indexed entry to perform this check in the position lookup. Combining a wrong nonce with a missing page returns 6022. Combining it with a stale generation returns 6023. This ordering was corrected in the experimental entry. Rust was unchanged. The comparison does not cover arbitrary malformed cells or competing errors.
+
+## F085 · Cross-market placement
+
+**Compiler limit, open.** The [portfolio program](portfolio.sha256) builds with `PlacementLocal Program.PlacementLocal.portfolio --certify` on the unchanged experimental compiler. The 62,856-byte program passes lowering, 377 checked optimization steps and refinement. The compiler reports 7,815 instructions, a 400-byte frame and zero heap allocation. It supplies no read-bounds certificate. The separate kernel proof refuses an unsupported syscall. Diagnostics identify three `sol_memset_` sites, plus outstanding spill and copy buffer obligations. Successful [signed replay](../PHASE2.md#cross-market-placement) on two local banks leaves equivalence to these exact bytes unproved.
+
+An early implementation using a recursive sibling traversal exceeded the compiler's stack budget. The executable reader now uses four bounded groups of four. Sharing the final posting step also changed the previously pinned indexed program. Keeping its existing path intact and specializing the cross writer allowed all three earlier binaries to rebuild byte-for-byte. The [individual receipt](../PHASE2.md#individual-placement-across-the-signed-input) now composes the cross writer at source level. The compiler limitation remains.
+
+## F086 · Placement mode and invocation
+
+**Scope clarified and test dispatch corrected.** The [register](handlers.tsv) previously listed legacy isolated and cross placement together. On [the pinned Rust profile](../../programs/clearing/src/execution/resting.rs#L346), passing an isolated margin to the individual selector must refuse. The packed selector must refuse a cross margin. For either selector, start from a funded single order that would hold 11 atoms with the correct mode. Supplying the other mode and a matching execution-record flag returns 6006 before any reservation. This also precedes a competing session, revision, short destination or extra witness in the [signed controls](place-cases.tsv). No economic rule changed.
+
+Earlier direct test entries checked the destination before mode. The [new entry](../program/PlacementEntry.lean) checks the signer, fixed headers and destination writability, then invocation height, account count and margin mode before reading the destination owner and size. Both [packed](../program/PlacementPackedSigned.lean) and [individual](../program/PlacementIndividualSigned.lean) entry proofs now derive distinctness on success from canonical serialization and witness coverage. At depth two Rust returns 6025 even for the wrong mode. The Lean driver selects a separate depth specialization as in [F074](#f074--invocation-height). This gives no runtime-bound binary claim.
+
+**Compiler limit, open.** The [two test images](place-depth.sha256) each have 63,208 bytes and pass 379 optimization steps, lowering and refinement. The compiler reports 7,859 instructions, a 424-byte frame and zero heap allocation. Both kernel proofs reject an unsupported syscall. The first test caller used a variable account count that the compiler could not certify. The caller now uses the fixture's two fixed counts, ten and twelve. Its 3,376-byte image passes strict compilation with ten optimization steps. Its kernel proof cannot establish the stack or account-information buffer condition. None has a read-bounds certificate.
+
+## F087 · Cancelling after a generation change
+
+**The generation claim needs qualification.** The [packed cancellation obligation](handlers.tsv) mentions consuming the current slot generation. The pinned [cancellation path](../../programs/clearing/src/execution/resting.rs) calls [order cancellation](../../crates/financial-core/src/intents.rs) with the expected order revision, aggregate and expiry flag. This operation does not compare the order generation with the current position generation. The [release arithmetic](../program/CancelFundsRead.lean) reflects this fact. Order execution still has its own generation obligation.
+
+In the [signed old-generation control](../../tests/rpc-contract/lean-cancellation.ts) the position is at generation 2. Its one open order has generation 1, ID 64, revision 5, no remaining risk hold and one atom of unspent fee. An owner cancellation at revision 5 leaves generation 2 on the position and generation 1 on the terminal order, increments its revision to 6 and releases exactly one atom. A second attempt at revision 5 refuses with 6025. This matched cross individual, isolated individual and packed isolated Rust on both builds. Neither generation is advanced. The initial bank is synthetic. Reachability from an arbitrary sequence of instructions is still a separate question.
+
+A proof that release requires equal generations would be false on these inputs. Keep the original review obligation visible. Prove which revision and hold are consumed, that the active bit or status is cleared, that the position generation is preserved, and that the terminal row cannot execute. [Packed cancellation](../program/CancelOncePacked.lean) now derives this qualified result through final position readback. No change to eligibility or economics is made here.
+
+## F088 · Late cancellation refusal and tick logs
+
+**Rollback and attempted events differ.** In an isolated position with one open order, cancelling the last order can return the position to the risk index. Add a single surplus witness to the [owner control](../../tests/rpc-contract/lean-cancellation.ts). Rust emits the membership change before the coverage check returns 6028. With full coverage but the margin sequence at its maximum, it emits that event before returning 6010. Neither failure emits a terminal order event. Exhausting the execution sequence instead returns 6010 before the membership event.
+
+Both isolated encodings on both Rust builds matched the [independent projection](../../tests/reference/cancellations.py). The instruction accounts and balances rolled back. Consumers must consider transaction status, as in [F080](#f080--a-failed-packed-placement-can-leave-a-membership-log). [The packed source receipt](../PHASE2.md#packed-cancellation-across-the-signed-input) proves committed events and rollback. The signed comparisons separately check the attempted trace on failure.
+
+## F089 · Cancellation executable and compiler checks
+
+**Open compiler limit.** The two [entry points](../program/CancelEntry.lean) model a direct invocation. Neither obtains the live invocation height from sBPF. The same restriction as [F074](#f074--invocation-height) applies to both. A signed direct attempt cannot discharge a nested invocation claim.
+
+At compiler `bfc8ff5a`, cross booking exceeded the seven-word helper boundary. The spill check also required an explicit span for a computed destination and a bounded width for the packed fill. The new [slot](../program/CancelEntrySlot.lean) and [terms](../program/CancelEntryBounds.lean) checks hold after successful selection. [Padding](../program/CancelImage.lean) proves the 511 mask preserves the exact suffix size after the width check. Lowering first rejected a step argument, a word comparison and a replay jump. Inlining the top-level call, keeping the selector and keeper tests out of line and spelling out the cross path passed strict lowering. The expanded path agrees with the earlier continuation in `CancelEntrySlot.expanded`.
+
+With that unchanged compiler, the two [pinned ELFs](cancel.sha256) each have 5,506 instructions, 44,384 bytes, a 256-byte frame, 161 spills and no heap allocation. Lowering, 329 optimization steps and program refinement passed. The compiler produced no data-length read certificate. Both separate `certify CancelEntry Program.CancelEntry.<entry> --so <image> --kernel-proof --jobs 1` attempts stopped at an unsupported syscall. Neither ELF is qualified for deployment.

@@ -33,3 +33,25 @@ clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.r
 clearing	deposit	accepted	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	cefaa115	52619139291	-
 clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	afaebc13	52626109658	-
 clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	659a0132	52637140024	-
+maker	publish	accepted	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	9bcaabad	52647845387	-
+maker	create_book	accepted	MakerInitComplete.complete	MakerInitComplete.refused	Maker creation across the signed input	a8a5f1e1	52647845387	-
+maker	quote	accepted	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Maker quotes across the signed input	39c7fcac	52652994991	-
+clearing	retire_maker	accepted	MakerExitComplete.complete	MakerExitComplete.refused	Maker retirement across the signed input	380ddf51	52657480129	-
+clearing	reprice_binding	accepted	FirmComplete.repriced	FirmComplete.repriceRefused	Firm repricing across the signed input	286184b8	52657480129	-
+clearing	revoke_binding	accepted	FirmComplete.revoked	FirmComplete.revokeRefused	Firm revocation across the signed input	286184b8	52657480129	-
+maker	manage	accepted	MakerManageComplete.complete	MakerManageComplete.refused	Maker management across the signed input	0500cac1	52663137296	-
+clearing	publish_binding	accepted	FirmReplaceComplete.complete	FirmReplaceComplete.refused	Firm replacement across the signed input	d9d0a98d	52764114476	-
+clearing	enroll_binding	accepted	FirmEnrollComplete.receipt	FirmEnrollComplete.refused	Firm enrollment across the signed input	8f03f4fd	52764114476	-
+clearing	release_flat_maker_capital	accepted	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	52777678120	-
+clearing	retire_maker_lane	accepted	LaneEndProjected.complete	LaneEndProjected.refused	Maker exits across the signed input	1f3d53bd	52777678120	-
+clearing	register_maker	accepted	ProducerProjected.complete	ProducerProjected.refused	Maker registration across the signed input	7908627e	52789974379	-
+clearing	open_maker_lane	accepted	LaneStartProjected.complete	LaneStartProjected.refused	Maker lane opening across the signed input	65db9390	52796202699	-
+clearing	manage_maker_lane	accepted	LaneControlProjected.complete	LaneControlProjected.refused	Maker lane management across the signed input	b6da25f3	52805038233	-
+clearing	adjust_maker_capital	accepted	LaneCashSigned.complete	LaneCashSigned.refused	Maker capital adjustment across the signed input	ef4259c0	52834090813	-
+clearing	close_order_page	accepted	OrderSigned.complete	OrderSigned.refused	Order page retirement across the signed input	7c35734f	52840042196	-
+clearing	initialize_resting_order	accepted	StartSigned.complete	StartSigned.refused	Individual order initialization across the signed input	5c402186	52840042196	-
+clearing	initialize_order_page	accepted	PackedSigned.complete	PackedSigned.refused	Packed page initialization across the signed input	2b138463	52846671616	-
+clearing	place_packed_order	accepted	PlacementPackedSigned.complete	PlacementPackedSigned.refused	Packed placement across the signed input	3f141ace	53074185365	-
+clearing	place_resting_order	accepted	PlacementIndividualSigned.complete	PlacementIndividualSigned.refused	Individual placement across the signed input	e9e98e0d	53079222459	-
+clearing	cancel_packed_order	blocked	CancelOncePacked.complete	CancelDistinctFinal.refused	Packed cancellation across the signed input	eeea0f17	-	F028
+clearing	cancel_resting_order	blocked	CancelTogetherFinal.complete	CancelTogetherDecision.refused	Individual cancellation across the signed input	58fae3e1	-	F028

@@ -21,9 +21,9 @@ theorem header (size : r.data.length = 4393) (off : loc.offset < 64)
     before _ _ _ (by omega) (by rw [TickPatch.length,one];omega),first,
     before _ _ _ (by decide) (by rw [width,size];decide)]
 
-theorem preserved (size : r.data.length = 4393) (off : loc.offset < 64) (c : Venue.Tick.Cell)
-    (ok : TickHeader.accepts e r l shard other) :
-    TickHeader.accepts e (Venue.Tick.writeCell r loc c) l shard other := by
+theorem sameHeader (size : r.data.length = 4393) (off : loc.offset < 64) (c : Venue.Tick.Cell) :
+    TickHeader.accepts e (Venue.Tick.writeCell r loc c) l shard other ↔
+    TickHeader.accepts e r l shard other := by
   let out := Venue.Tick.writeCell r loc c
   have head : out.data.take 33 = r.data.take 33 := header size off c
   have bytes (i n : Nat) (small : i+n ≤ 33) : field out i n = field r i n := by
@@ -36,11 +36,15 @@ theorem preserved (size : r.data.length = 4393) (off : loc.offset < 64) (c : Ven
   have same : out.account = r.account := rfl
   have exec : out.executable = r.executable := rfl
   have len : out.data.length = r.data.length := (sizes size off c).2.2.trans size.symm
-  change TickHeader.accepts e out l shard other
+  change TickHeader.accepts e out l shard other ↔ TickHeader.accepts e r l shard other
   simp only [TickHeader.accepts,record,RiskWire.schema,same,exec,len,tag,byte,word,RiskWire.signed,
     bytes 10 4 (by decide),get 8 1 (by decide),get 9 1 (by decide),get 14 1 (by decide),
     get 15 2 (by decide),get 17 8 (by decide),get 25 8 (by decide)]
-  exact ok
+
+theorem preserved (size : r.data.length = 4393) (off : loc.offset < 64) (c : Venue.Tick.Cell)
+    (ok : TickHeader.accepts e r l shard other) :
+    TickHeader.accepts e (Venue.Tick.writeCell r loc c) l shard other :=
+  (sameHeader size off c).mpr ok
 
 theorem lookup (key : CashAccounts.Key) (r : Raw) (xs : List Raw) :
     RiskWire.lookup (Venue.Tick.replace xs r) key =

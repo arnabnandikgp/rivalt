@@ -37,10 +37,17 @@ theorem missing (absent : RiskWire.lookup xs k = none) :
   rw [absent] at res
   exact ⟨_,res,fr⟩
 
+/-- The address is the actual cursor reached in the remaining table after
+the page derivation. This lets serialized callers prove the address bound
+from the selected slot alone. -/
+def Selected (s : SvmState) (ctx : Ptr) (xs : List Raw) (a : Raw) (acc : Ptr) :=
+  ∃ (i : Ptr) (t : SvmState), xs[i.toNat]? = some a ∧ GovernInput.Frame s t 128 ∧
+    Input.skipAccounts (t.readU64 (ctx+152)) i t = .ok acc t
+
 include h in
-theorem found (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
-    (window : ∀ acc, GovernInput.Image (input s) acc a → acc.toNat+4481 < 2^64) :
-    ∃ acc u, GovernInput.Image (input u) acc a ∧ View u ctx xs (k :: used) ∧
+theorem foundAt (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
+    (window : ∀ acc, Selected s ctx xs a acc → GovernInput.Image (input s) acc a → acc.toNat+4481 < 2^64) :
+    ∃ acc u, Selected s ctx xs a acc ∧ GovernInput.Image (input u) acc a ∧ View u ctx xs (k :: used) ∧
       Effect s u ctx 128 ∧
       ∀ dest t, Tick.page ctx rec member s = .ok dest t ↔
         TickHeader.accepts e a l (read r.data 79 2) loc ∧ dest = AccountView.dataPtr acc ∧ t = u := by
@@ -85,10 +92,21 @@ theorem found (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
       FundEvent.move h.recData (fun j ge _ => all.above lo hi j (by omega)),
       FundEvent.move h.data (fun j ge _ => all.keep j (by omega) (.inr (by omega))),
       sz,h.recSize,h.market,by rw [equal,ref.2,bump],h.signed⟩
-  refine ⟨addr,u,post,next,all,?_⟩
+  have selected : Selected s ctx xs a addr := ⟨i,t,item,fr,skip⟩
+  refine ⟨addr,u,selected,post,next,all,?_⟩
   intro dest z
-  rw [applyHeader (window addr prior)]
+  rw [applyHeader (window addr selected prior)]
   exact TickHeader.checked view _
+
+include h in
+theorem found (sel : RiskWire.lookup xs k = some a) (sz : a.data.length = 4393)
+    (window : ∀ acc, GovernInput.Image (input s) acc a → acc.toNat+4481 < 2^64) :
+    ∃ acc u, GovernInput.Image (input u) acc a ∧ View u ctx xs (k :: used) ∧
+      Effect s u ctx 128 ∧
+      ∀ dest t, Tick.page ctx rec member s = .ok dest t ↔
+        TickHeader.accepts e a l (read r.data 79 2) loc ∧ dest = AccountView.dataPtr acc ∧ t = u := by
+  obtain ⟨acc,u,_,post⟩ := foundAt h sel sz (fun acc _ => window acc)
+  exact ⟨acc,u,post⟩
 
 theorem generation {u : SvmState} (fr : Effect s u ctx 128)
     (lo : s.stackSp.toNat ≤ ctx.toNat) (hi : ctx.toNat+432 ≤ 2^64) :
