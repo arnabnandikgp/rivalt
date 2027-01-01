@@ -18,6 +18,7 @@ RECOVERY_TABLES = (
     "top_up_insurance.tsv",
     "sweep_fees.tsv",
     "adl_permit.tsv",
+    "flat_default.tsv",
 )
 
 
