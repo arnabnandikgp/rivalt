@@ -126906,3 +126906,233 @@ constructor:
                         Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code t ∧
                           Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
                       ¬Program.CancelRenewSigned.Required s p len i xs e supply corrected packed)
+def Program.CancelChooseSlot.Services : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          Venue.Governance.Env → (LeanSVM.Ptr → Venue.RiskWire.Keys) → Bool → Bool → Prop :=
+fun s u p len xs e supply corrected packed =>
+  ∀ (i : LeanSVM.Ptr) (v : LeanSVM.SvmState),
+    Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.ok i v →
+      Program.CancelSoloSigned.ReachedService s u v p len i xs e (supply i) corrected packed ∧
+        Program.CancelRenewSigned.PageService s u v p len i xs e corrected packed
+def Program.CancelChooseSlot.Permitted : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env → (LeanSVM.Ptr → Venue.RiskWire.Keys) → Bool → Bool → Prop :=
+fun s p len xs e supply corrected packed =>
+  ∃ i,
+    Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+      Program.CancelRenewSigned.Required s p len i xs e (supply i) corrected packed
+@Program.CancelChooseSlot.decision : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected packed : Bool} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        1784 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+            Program.CancelWalkBank.Tail xs keys →
+              Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed →
+                ((∃ post, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post) ↔
+                  Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected packed)
+@Program.CancelChooseSlot.complete : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected packed : Bool} {post : LeanSVM.SvmState} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        1784 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+            Program.CancelWalkBank.Tail xs keys →
+              Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed →
+                Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+                  ∃ i v,
+                    Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+                      Program.CancelEntryAccount.Selected s u v p xs e i ∧
+                        Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected packed ∧
+                          Program.CancelSealFull.Receipt s post p len (Program.PlacementContext.base v) i xs e packed
+                            (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected packed)
+@Program.CancelChooseSlot.refused : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected packed : Bool} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        1784 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+            Program.CancelWalkBank.Tail xs keys →
+              Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed →
+                ((∃ code v,
+                    Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+                      Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
+                  ¬Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected packed)
+def Program.CancelChooseAuth.Answers : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Program.StartRule.Runtime → Bool → Prop :=
+fun s t p len xs e rt packed =>
+  if packed = true then Program.CancelPackedLookupPolicy.Agrees s t p xs len e rt
+  else Program.CancelLookupLoaded.Agrees s t p xs len e rt
+def Program.CancelChooseAuth.Authentic : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Program.StartRule.Runtime → Bool → Prop :=
+fun s p len xs e rt packed =>
+  if packed = true then
+    Program.CancelPackedLookupPolicy.Accepted e rt (Program.CancelGateInput.rows s p xs)
+      (Program.CancelPackedLookupInput.signed s p len xs)
+  else Program.CancelLookupLoaded.Accepted e rt (Program.CancelGateInput.rows s p xs)
+@Program.CancelChooseAuth.lookup : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool}
+  {rt : Program.StartRule.Runtime},
+  Program.CancelChooseAuth.Answers s t p len xs e rt packed →
+    (Program.CancelClockLookup.Ready s t p len xs e packed ↔ Program.CancelChooseAuth.Authentic s p len xs e rt packed)
+def Program.CancelChooseAuth.Gate : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Program.StartRule.Runtime → Bool → Prop :=
+fun s p len height xs e rt packed =>
+  Program.CancelDispatchResult.Ready s p xs len height e packed ∧
+    Program.CancelWitnessTail.Clean xs ∧
+      Program.BankReleaseTail.Fresh xs ∧ Program.CancelChooseAuth.Authentic s p len xs e rt packed
+def Program.CancelChooseAuth.Service : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Program.StartRule.Runtime → Prop :=
+fun s p len height xs e rt =>
+  ∀ (b : Bool) (t : LeanSVM.SvmState),
+    Program.CancelDispatch.run p height s = LeanSVM.SvmStep.ok b t →
+      Program.CancelWitnessTail.Clean xs →
+        Program.BankReleaseTail.Fresh xs → Program.CancelChooseAuth.Answers s t p len xs e rt b
+@Program.CancelChooseAuth.handoff : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool}
+  {rt : Program.StartRule.Runtime},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.PlacementBankClock.Runtime s e →
+      Program.CancelChooseAuth.Service s p len height xs e rt →
+        ((∃ t u tail, Program.CancelEntryReached.Reached s t u p len height tail xs e packed) ↔
+          Program.CancelChooseAuth.Gate s p len height xs e rt packed)
+@Program.CancelChooseAuth.packedMode : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {rt : Program.StartRule.Runtime},
+  Program.CancelChooseAuth.Gate s p len height xs e rt true →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0
+@Program.CancelChooseAuth.space : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+    2408 ≤ s.stackSp.toNat → 1784 ≤ (Program.MakerClock.stamp u).stackSp.toNat
+structure Program.CancelChooseSigned.Runtime (s : LeanSVM.SvmState) (p len height : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (rt : Program.StartRule.Runtime)
+  (keys : Nat → Venue.CashAccounts.Key) (supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys) (corrected : Bool) : Prop
+number of parameters: 10
+fields:
+  Program.CancelChooseSigned.Runtime.bank : Program.CancelGateRaw.Runtime s p xs len e
+  Program.CancelChooseSigned.Runtime.time : Program.PlacementBankClock.Runtime s e
+  Program.CancelChooseSigned.Runtime.room : 2408 ≤ s.stackSp.toNat
+  Program.CancelChooseSigned.Runtime.order : Program.CancelChooseAuth.Service s p len height xs e rt
+  Program.CancelChooseSigned.Runtime.suffix : ∀ (packed : Bool),
+      Program.CancelChooseAuth.Gate s p len height xs e rt packed → Program.CancelWalkBank.Tail xs keys
+  Program.CancelChooseSigned.Runtime.lookup : ∀ (packed : Bool) (t u : LeanSVM.SvmState) (tail : LeanSVM.Ptr),
+      Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e ∧
+          Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed
+constructor:
+  Program.CancelChooseSigned.Runtime.mk {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {rt : Program.StartRule.Runtime}
+    {keys : Nat → Venue.CashAccounts.Key} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys} {corrected : Bool}
+    (bank : Program.CancelGateRaw.Runtime s p xs len e) (time : Program.PlacementBankClock.Runtime s e)
+    (room : 2408 ≤ s.stackSp.toNat) (order : Program.CancelChooseAuth.Service s p len height xs e rt)
+    (suffix :
+      ∀ (packed : Bool),
+        Program.CancelChooseAuth.Gate s p len height xs e rt packed → Program.CancelWalkBank.Tail xs keys)
+    (lookup :
+      ∀ (packed : Bool) (t u : LeanSVM.SvmState) (tail : LeanSVM.Ptr),
+        Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e ∧
+            Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed) :
+    Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected
+def Program.CancelChooseSigned.Allows : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          Venue.Governance.Env → Program.StartRule.Runtime → (LeanSVM.Ptr → Venue.RiskWire.Keys) → Bool → Prop :=
+fun s p len height xs e rt supplyFn corrected =>
+  ∃ packed,
+    Program.CancelChooseAuth.Gate s p len height xs e rt packed ∧
+      Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected packed
+@Program.CancelChooseSigned.decision : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      ((∃ post, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post) ↔
+        Program.CancelChooseSigned.Allows s p len height xs e rt supplyFn corrected)
+@Program.CancelChooseSigned.complete : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        ∃ packed i ctx,
+          Program.CancelChooseAuth.Gate s p len height xs e rt packed ∧
+            Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+              Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected packed ∧
+                Program.CancelSealFull.Receipt s post p len ctx i xs e packed
+                  (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected packed)
+@Program.CancelChooseSigned.refused : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      ((∃ code v,
+          Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
+        ¬Program.CancelChooseSigned.Allows s p len height xs e rt supplyFn corrected)
+@Program.CancelChoosePacked.form : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool}
+  {rt : Program.StartRule.Runtime},
+  List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+    Program.CancelChooseAuth.Gate s p len height xs e rt packed → packed = true
+@Program.CancelChoosePacked.required : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0
+@Program.CancelChoosePacked.decision : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      ((∃ post, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post) ↔
+        Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+          Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true)
+@Program.CancelChoosePacked.complete : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+          ∃ i ctx,
+            Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+              Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected true ∧
+                Program.CancelSealFull.Receipt s post p len ctx i xs e true
+                  (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected true)
+@Program.CancelChoosePacked.refused : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      ((∃ code v,
+          Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
+        ¬(Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+            Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true))

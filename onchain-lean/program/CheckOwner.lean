@@ -953,7 +953,9 @@ private def reviewedModules6 : List Name :=
             `CancelRenewSigned,
             `CancelSealOrder,`CancelSealPage,`CancelSealArrival,
             `CancelSealReach,`CancelSealSigned,`CancelSealSignal,
-            `CancelSealWrites,`CancelSealBank,`CancelSealFull]
+            `CancelSealWrites,`CancelSealBank,`CancelSealFull,
+            `CancelChooseSlot,`CancelChooseAuth,`CancelChooseSigned,
+            `CancelChoosePacked]
 
 run_cmd do
   let env ← getEnv
@@ -5505,4 +5507,13 @@ run_cmd do
       ``Program.CancelSealWrites.membership,``Program.CancelSealBank.preserved,
       ``Program.CancelSealBank.bank,``Program.CancelSealFull.quiet,
       ``Program.CancelSealFull.complete,``Program.CancelSealFull.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelChooseSlot.decision,``Program.CancelChooseSlot.complete,
+      ``Program.CancelChooseSlot.refused,``Program.CancelChooseAuth.lookup,
+      ``Program.CancelChooseAuth.handoff,``Program.CancelChooseAuth.packedMode,
+      ``Program.CancelChooseAuth.space,``Program.CancelChooseSigned.decision,
+      ``Program.CancelChooseSigned.complete,``Program.CancelChooseSigned.refused,
+      ``Program.CancelChoosePacked.form,``Program.CancelChoosePacked.required,
+      ``Program.CancelChoosePacked.decision,``Program.CancelChoosePacked.complete,
+      ``Program.CancelChoosePacked.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
