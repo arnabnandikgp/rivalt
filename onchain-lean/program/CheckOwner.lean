@@ -953,7 +953,17 @@ private def reviewedModules6 : List Name :=
             `CancelRenewSigned,
             `CancelSealOrder,`CancelSealPage,`CancelSealArrival,
             `CancelSealReach,`CancelSealSigned,`CancelSealSignal,
-            `CancelSealWrites,`CancelSealBank,`CancelSealFull]
+            `CancelSealWrites,`CancelSealBank,`CancelSealFull,
+            `CancelChooseSlot,`CancelChooseAuth,`CancelChooseSigned,
+            `CancelChoosePacked,
+            `CancelDistinctKeeper,`CancelDistinctWindow,`CancelDistinctPage,
+            `CancelDistinctPrior,`CancelDistinctStart,`CancelDistinctRelease,
+            `CancelDistinctWire,`CancelDistinctDebit,`CancelDistinctFinish,
+            `CancelDistinctRecord,`CancelDistinctVisit,`CancelDistinctMove,
+            `CancelDistinctPost,`CancelDistinctEntry,`CancelDistinctSigned,
+            `CancelDistinctFinal,
+            `CancelOncePosition,`CancelOnceRead,`CancelOnceHold,
+            `CancelOncePacked]
 
 private def reviewedModules7 : List Name :=
     [`Prefund,`PrefundCalls,`PrefundBank,
@@ -5643,6 +5653,37 @@ run_cmd do
       ``Program.CancelSealWrites.membership,``Program.CancelSealBank.preserved,
       ``Program.CancelSealBank.bank,``Program.CancelSealFull.quiet,
       ``Program.CancelSealFull.complete,``Program.CancelSealFull.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelChooseSlot.decision,``Program.CancelChooseSlot.complete,
+      ``Program.CancelChooseSlot.refused,``Program.CancelChooseAuth.lookup,
+      ``Program.CancelChooseAuth.handoff,``Program.CancelChooseAuth.packedMode,
+      ``Program.CancelChooseAuth.space,``Program.CancelChooseSigned.decision,
+      ``Program.CancelChooseSigned.complete,``Program.CancelChooseSigned.refused,
+      ``Program.CancelChoosePacked.form,``Program.CancelChoosePacked.required,
+      ``Program.CancelChoosePacked.decision,``Program.CancelChoosePacked.complete,
+      ``Program.CancelChoosePacked.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelDistinctKeeper.kept,``Program.CancelDistinctWindow.localStep,
+      ``Program.CancelDistinctWindow.pick,``Program.CancelDistinctPage.read,
+      ``Program.CancelDistinctPage.passed,``Program.CancelDistinctPrior.priorWindow,
+      ``Program.CancelDistinctStart.carry,``Program.CancelDistinctStart.retained,
+      ``Program.CancelDistinctStart.started,``Program.CancelDistinctRelease.through,
+      ``Program.CancelDistinctWire.header,``Program.CancelDistinctWire.serialized,
+      ``Program.CancelDistinctDebit.renewed,``Program.CancelDistinctDebit.fixed,
+      ``Program.CancelDistinctFinish.complete,``Program.CancelDistinctFinish.idle,
+      ``Program.CancelDistinctFinish.live,``Program.CancelDistinctRecord.record,
+      ``Program.CancelDistinctRecord.apart,``Program.CancelDistinctVisit.visit,
+      ``Program.CancelDistinctMove.original,``Program.CancelDistinctPost.renewed,
+      ``Program.CancelDistinctEntry.original,``Program.CancelDistinctSigned.unique,
+      ``Program.CancelDistinctSigned.original,``Program.CancelDistinctSigned.decision,
+      ``Program.CancelDistinctSigned.complete,``Program.CancelDistinctFinal.original,
+      ``Program.CancelDistinctFinal.decision,``Program.CancelDistinctFinal.complete,
+      ``Program.CancelDistinctFinal.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelOncePosition.apart,``Program.CancelOncePosition.untouched,
+      ``Program.CancelOnceRead.readback,``Program.CancelOnceRead.current,
+      ``Program.CancelOnceHold.heldAfter,``Program.CancelOnceHold.released,
+      ``Program.CancelOncePacked.terminal,``Program.CancelOncePacked.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
 
 run_cmd do

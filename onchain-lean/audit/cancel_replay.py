@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tests/reference"))
 from cancellations import cancel  # noqa: E402
-from flat_placements import read  # noqa: E402
+from flat_placements import read, tag  # noqa: E402
 
 PROFILES = ("cross", "legacy", "packed")
 CASES = {
@@ -50,6 +50,8 @@ def compare(rows, corrected, paired):
         key = row["profile"], row["label"], row["round"]
         require(key not in groups and key[-1] in (0, 1), ("unexpected attempt", key))
         groups[key] = row
+        instruction = "cancel_packed_order" if key[0] == "packed" else "cancel_resting_order"
+        require(b64decode(row["ix"])[:8] == tag(f"global:{instruction}"), ("wrong selector", key))
         ref = cancel(row["before"], row["ix"], row["slot"], row["time"], corrected=corrected)
         for field, expected in ref.items():
             require(expected == row[field], (key, field))

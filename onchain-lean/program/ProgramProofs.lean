@@ -284,6 +284,9 @@ import CancelFinishSigned
 import CancelSoloSigned
 import CancelRenewSigned
 import CancelSealFull
+import CancelChoosePacked
+import CancelDistinctFinal
+import CancelOncePacked
 import BudgetOpenJournal
 import JournalOpenRights
 import FeeOpenReceipt
