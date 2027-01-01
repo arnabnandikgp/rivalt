@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+insure_flat_default	73c038b8c84c7c5d	65	406	471	33223	35743	892	22

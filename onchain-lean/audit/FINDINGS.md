@@ -684,3 +684,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F101 · Emergency authorization binary
 
 **Compiler limit, open.** The [33,744-byte permit image](adl_permit.sha256) passed the strict build at `bfc8ff5a`. The exact kernel certificate stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler also reported no data-length read-bounds certificate. The signed local comparisons cover this image. Neither those comparisons nor the Lean source receipt discharges these compiler obligations.
+
+## F102 · Flat default insurance binary
+
+**Compiler limit, open.** The [30,440-byte image](flat_default.sha256) built at `bfc8ff5a` passed lowering, 166 optimization steps and ELF refinement. Its exact kernel check stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. Data-length read bounds also lack a certificate. The local bank comparisons and source-level insurance accounting leave these binary obligations open.
