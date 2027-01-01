@@ -155,6 +155,7 @@ def recovery_receipts(audit):
         ("journal_open.tsv", "initialize_insurance_journal"),
         ("market_reserves.tsv", "initialize_market_reserves"),
         ("resume_isolated.tsv", "resume_isolated"),
+        ("backstop_release.tsv", "release_backstop"),
         ("backstop_register.tsv", "register_backstop"),
     ):
         with (audit / file).open() as f:
