@@ -630,3 +630,101 @@ Both isolated encodings on both Rust builds matched the [independent projection]
 At compiler `bfc8ff5a`, cross booking exceeded the seven-word helper boundary. The spill check also required an explicit span for a computed destination and a bounded width for the packed fill. The new [slot](../program/CancelEntrySlot.lean) and [terms](../program/CancelEntryBounds.lean) checks hold after successful selection. [Padding](../program/CancelImage.lean) proves the 511 mask preserves the exact suffix size after the width check. Lowering first rejected a step argument, a word comparison and a replay jump. Inlining the top-level call, keeping the selector and keeper tests out of line and spelling out the cross path passed strict lowering. The expanded path agrees with the earlier continuation in `CancelEntrySlot.expanded`.
 
 With that unchanged compiler, the two [pinned ELFs](cancel.sha256) each have 5,506 instructions, 44,384 bytes, a 256-byte frame, 161 spills and no heap allocation. Lowering, 329 optimization steps and program refinement passed. The compiler produced no data-length read certificate. Both separate `certify CancelEntry Program.CancelEntry.<entry> --so <image> --kernel-proof --jobs 1` attempts stopped at an unsupported syscall. Neither ELF is qualified for deployment.
+
+## F090 · Prefunded creation and payer rent
+
+**Model corrected.** The first fee comparison predicted CreateAccount on a fresh destination only. With one existing lamport and a 949,960-lamport rent requirement the pinned Rust instruction tops up 949,959, then allocates and assigns. The [five original controls](fee_open_boundary.tsv) preserve that discrepancy, including an occupied destination. [The combined path](../program/Prefund.lean) covers both starting states. Signed evidence for all three initializers includes refused calls and rollback after a provisional transfer.
+
+A separate initial projection treated rent exemption as mandatory on every nonzero payer output. With a fully funded empty destination a one-lamport payer stays at one and the transaction succeeds. With a one-lamport deficit, 1 → 0 succeeds while 2 → 1 fails the bank rent check. The shared rule accepts the unchanged balance in addition to zero and exempt outputs. These are account-creation lamports, separate from financial collateral. No production rule changed.
+
+## F091 · Journal and insurance vault
+
+**Premise required.** The original register asks whether the insurance journal is bound to the actual vault and market. The [instruction](../../programs/clearing/src/execution/insurance.rs) receives MarketInsurance without the token vault. Changing only the stored vault key at offset 42 or its bump at offset 74 can leave journal initialization successful. The [signed fixture](../../tests/rpc-contract/lean-journal-open.ts) checks both cases.
+
+The stable claim is that the journal names the checked insurance record for its market. [The vault link](../program/JournalOpenRights.lean) also follows if that record already satisfies the Reserve relation. Proving its establishment at reserve creation and preservation across subsequent handlers is separate. The unconditional vault check is not claimed.
+
+## F092 · Recovery initialization binaries
+
+**Compiler limit, open.** With pinned compiler `bfc8ff5a`, the [budget](budget_open.sha256), [combined counter](prefund.sha256) and [journal](journal_open.sha256) images are 9,320, 8,080 and 10,736 bytes. All passed strict lowering, optimization and program refinement. Separate exact-byte kernel certificates stopped in `renderCursorCertModule` at stack separation or account-info buffer checks. The journal diagnostic identified a spill at function 18, block 2, step 0. The [fresh-only control](fee_open.sha256) stopped at the same certificate stage. The depth-two fixture lacked the CPI memory-read proof. None has a read-bounds certificate. The signed samples and source receipts do not close these compiler gates.
+
+## F093 · Budget revision and exit notice binaries
+
+**Compiler limit, open.** At `bfc8ff5a`, [BudgetChange](budget_change.sha256) and [BackstopExit](backstop_exit.sha256) produced 4,704 and 4,688 bytes respectively. Both passed lowering, optimization and program refinement. Both exact-byte kernel attempts stopped at the stack separation check in `renderCursorCertModule`. Neither has a certificate for data-length read bounds. The checked source decisions and matched signed transactions leave those requirements open.
+
+## F094 · Market reserve binaries
+
+**Compiler limit, open.** At `bfc8ff5a`, the [pinned images](market_reserves.sha256) for reserve initialization and its depth-two caller were 14,304 and 3,136 bytes. Both exact-byte kernel checks stopped at `renderCursorCertModule` on stack separation or account-info buffers. Neither has a data-length read-bounds certificate. The 184 signed samples include both invocation depths. They do not certify either image.
+
+## F095 · Isolated reopening read bounds
+
+**Compiler limit, open.** For the 896-byte [unified refusal image](resume_isolated.sha256) built at `bfc8ff5a`, lowering, optimization, refinement, kernel outputs and exact ELF checks passed. The 70-instruction entry uses eight bytes of stack. The data-length read-bounds checker produced no certificate. A proof of refusal on valid serialized inputs leaves that binary obligation open.
+
+## F096 · Backstop registration binary
+
+**Compiler limit, open.** For the [17,208-byte image](backstop_register.sha256) at `bfc8ff5a`, lowering, all 99 optimization steps and refinement passed. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation or CPI account-info buffers. Read bounds remain uncertified. The source receipt and 273 signed comparisons do not close these obligations.
+
+## F097 · Backstop release and order counts
+
+**Prior-state condition.** The claim that release always checks for zero open orders is too strong. The [signed comparison](../../tests/rpc-contract/lean-backstop-release.ts) includes a synthetic record with empty membership, a flat position, one recorded order, no reserved cash and 45 whole atoms. With zero fraction, the `orders-only` case committed and emitted two events on both banks. A nonzero fraction requires a cleared position. The `orders-fraction` case refused with 6012. These are comparisons of supplied states. They say nothing about reachability of an inconsistent record.
+
+[BackstopRetirement](../program/BackstopRetirement.lean) proves that an accepted release has no outstanding order given the ordinary agreement between deferred membership and a positive order count. A nonzero fraction implies that conclusion independently. The budget address uses the capacity market. No conclusion about a separate market field follows just from the address check. Reconciliation of the input assignment to all live commitments remains a prior-state premise. No release rule changed.
+
+## F098 · Backstop release binary
+
+**Compiler limit, open.** At `bfc8ff5a`, the [17,736-byte image](backstop_release.sha256) passed lowering, 94 optimization steps and refinement. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation. Data-length read bounds remain open.
+
+## F099 · Insurance funding binary
+
+**Compiler limit, open.** The [9,808-byte image](top_up_insurance.sha256) at `bfc8ff5a` passed lowering, 53 optimization steps and refinement. The exact ELF check stopped at `renderCursorCertModule` on stack separation or CPI account-info buffers. Data-length read bounds remain open. The signed comparisons cover the actual Token invocation under the local fixture profile.
+
+## F100 · Fee sweep binary
+
+**Compiler limit, open.** At `bfc8ff5a`, the [17,272-byte image](sweep_fees.sha256) passed the strict build. The exact ELF kernel check stopped at `renderCursorCertModule` on stack-cell separation or account-info buffer placement. There is no data-length read-bounds certificate. The signed comparisons and source proofs leave both obligations open.
+
+## F101 · Emergency authorization binary
+
+**Compiler limit, open.** The [33,744-byte permit image](adl_permit.sha256) passed the strict build at `bfc8ff5a`. The exact kernel certificate stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler also reported no data-length read-bounds certificate. The signed local comparisons cover this image. Neither those comparisons nor the Lean source receipt discharges these compiler obligations.
+
+## F102 · Flat default insurance binary
+
+**Compiler limit, open.** The [30,440-byte image](flat_default.sha256) built at `bfc8ff5a` passed lowering, 166 optimization steps and ELF refinement. Its exact kernel check stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. Data-length read bounds also lack a certificate. The local bank comparisons and source-level insurance accounting leave these binary obligations open.
+
+## F103 · Isolated default evidence binary
+
+**Compiler limit, open.** The [31,000-byte evidence image](default_pending.sha256) passed the strict build and 169 optimization steps at `bfc8ff5a`. The first exact kernel run hit its 75-second CPU limit. With a 180-second limit, the single-worker check stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler found no data-length read-bounds certificate. The source and signed comparisons establish neither binary obligation.
+
+## F104 · Entering recovery binary
+
+**Compiler limit, open.** The [27,120-byte image](default_recovery.sha256) at `bfc8ff5a` passed lowering, 147 optimization steps and ELF refinement with 3,348 instructions, 51 helpers, a 192-byte frame, 96 spills and no heap. The exact kernel run stopped at `renderCursorCertModule` because it could not establish that a buffer access stays off the stack cell. The compiler also found no data-length read-bounds certificate. The source receipt and signed comparisons remain separate evidence.
+
+## F105 · Receipt finalization and initial insurance backing
+
+**Initial-state premise.** Successful finalization does not establish unconditional insurance backing. In the synthetic [lowPhysical case](../../tests/rpc-contract/lean-receipt-final.ts), insurance records 99 atoms while its token account has zero. A refund of four atoms changes those balances to 103 and four, preserving the 99-atom shortfall. The clearing vault falls from 300 to 296. Both signed banks and both reference projections agree.
+
+[The gap theorem](../program/ReceiptFinalGap.lean) shows that a refund preserves the signed difference between physical and recorded insurance, including when that difference is negative. One missing atom remains one missing atom. The source receipt separately requires the clearing allocation to be covered. This example starts outside the insurance backing invariant. No valid history leading to the example has been established. No payout or eligibility rule changed.
+
+## F106 · Receipt finalization binary
+
+**Compiler limit, open.** The [32,896-byte image](receipt_final.sha256) at `bfc8ff5a` passed lowering, 132 optimization steps and ELF refinement with 4,070 instructions, 43 helpers, a 352-byte frame, 219 spills and no heap. The exact kernel attempt stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler found no data-length read-bounds certificate.
+
+## F107 · Receipt member validation order
+
+**Model error corrected.** The first Lean adapter applied the trader fraction check before checking the funded amount. With two atoms of cash and a fraction of 10¹² subatoms (`badFraction`), the first version returned 6006. Rust and the independent rule return 6013 because a fraction must be smaller than one atom. The same distinction occurs at 10¹⁵ cash atoms plus one subatom (`highFunded`). [The adapter](../program/ReceiptMaterialAccounts.lean) now checks the leg first. A valid funded amount with a one-subatom trader fraction still refuses with 6006. The signed cases cover these individual codes. General precedence with competing invalid fields remains outside the decision theorem.
+
+## F108 · Receipt membership premises
+
+**Initial-state and identity limits.** In [the signed controls](../../tests/rpc-contract/lean-receipt-material.ts), `openOrderCount` has one recorded open order and zero reserved atoms. Both banks allow materialization and preserve the count. Clearing the marker prevents a second settlement of this incarnation. A claim that no order is outstanding requires separate agreement with the order records. In `bump-8` the trader residual is at the canonical derived address but its stored bump differs. The address is checked by derivation. The stored bump is not used in this step. These synthetic inputs establish neither reachability nor a change in eligibility.
+
+## F109 · Receipt member binary
+
+**Compiler limit, open.** The [38,056-byte image](receipt_material.sha256) at `bfc8ff5a` passed lowering, 140 optimization steps and ELF refinement with 4,715 instructions, 41 helpers, a 352-byte frame, 279 spills and no heap. The separate exact kernel attempt reached the local 75 CPU-second limit without a verdict. The compiler found no data-length read-bounds certificate. The signed replays do not discharge either obligation.
+
+## F110 · Cohort liquidation binary
+
+**Compiler limit, open.** The [84,960-byte image](cohort_close.sha256) at `bfc8ff5a` passed lowering, 394 optimization steps and ELF refinement with 10,578 instructions, 121 helpers, a 552-byte frame, 484 spills and no heap. The separate exact kernel attempt reached the local 75 CPU-second limit without a verdict. The compiler found no data-length read-bounds certificate. The [signed suite](cohort_close.tsv) covers the observed inputs only.
+
+## F111 · Cross deficit compiler trials
+
+**Open compilation and comparison.** [The source and Rust comparison](../PHASE2.md#cross-deficit-recording) cover different parts of the obligation. To reproduce the compiler target on a suitably provisioned runner with the existing pin, use `lean-svm build CrossDeficit Program.CrossDeficit.entry --certify -o "$OUT/cross_deficit.so"` with the compiled imports available. The local watchdog stopped two grouped-walk builds at sampled peaks of 1,855,808 and 2,382,832 KiB, the latter after 13.5 seconds. Neither identified the compiler pass consuming the memory. The final duplicate-domain check was added after those trials. A bounded held-vector helper alone emitted 1,512 bytes with refinement, without certified read bounds. With stub visits the instruction count dropped from 138 instructions in four groups of four to 51 with structural recursion, but the full recursive variant reached the compiler's allocation-on-loop refusal (lean-svm#258). The real visits allocate seed, lookup, position and event scratch. Moving scratch to a single 400-byte allocation hit a stack provenance refusal between parse and AccountView.nextCursor. A smaller trial with a separate 144-byte seed buffer, only snapshot authentication and no holds or financial calculation, reached an unbounded-offset refusal on argument 1 of visitPortfolio. Inlining lookup did not remove it. An inlined probe stopped at 1,879,088 KiB. These isolated scratch variants neither establish the full program cost nor certify the full program.
+
+The default comparison command takes a Lean fixture directory as its second argument and requires a pinned `cross_deficit.so`, `cross_deficit.sha256` and paired `cross_deficit.tsv`. Those three artifacts do not yet exist. Keep the instruction open for paired signed evidence, terminal compiler checks and the normal Phase 2 review gates.

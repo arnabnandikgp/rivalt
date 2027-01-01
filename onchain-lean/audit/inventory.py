@@ -144,6 +144,40 @@ def placement_receipts(audit):
     return receipts
 
 
+def recovery_receipts(audit):
+    """Use the combined fee profile once, keeping the fresh-only control separate."""
+    entries = {}
+    for file, instruction in (
+        ("budget_open.tsv", "initialize_exposure_budget"),
+        ("budget_change.tsv", "configure_exposure_budget"),
+        ("backstop_exit.tsv", "request_backstop_exit"),
+        ("prefund.tsv", "initialize_fee_counter"),
+        ("journal_open.tsv", "initialize_insurance_journal"),
+        ("market_reserves.tsv", "initialize_market_reserves"),
+        ("resume_isolated.tsv", "resume_isolated"),
+        ("receipt_material.tsv", "materialize_receipt"),
+        ("receipt_final.tsv", "finalize_receipt"),
+        ("default_recovery.tsv", "enter_default_recovery"),
+        ("default_pending.tsv", "record_default_pending"),
+        ("flat_default.tsv", "insure_flat_default"),
+        ("adl_permit.tsv", "authorize_emergency_adl"),
+        ("sweep_fees.tsv", "sweep_fees"),
+        ("top_up_insurance.tsv", "top_up_insurance"),
+        ("backstop_release.tsv", "release_backstop"),
+        ("backstop_register.tsv", "register_backstop"),
+    ):
+        with (audit / file).open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        require(len(rows) == 1 and rows[0]["instruction"] == instruction,
+                f"Recovery receipt {instruction}")
+        row = rows[0]
+        for field, limit in (("max_rust_cu", 1_400_000), ("max_lean_cu", 1_400_000),
+                             ("max_bytes", 4096), ("max_keys", 64)):
+            require(0 < int(row[field]) <= limit, f"Recovery budget {instruction} {field}")
+        entries["clearing", instruction] = row
+    return entries
+
+
 def cancellation_receipts(audit):
     """Require both mandate controls. Count each pinned selector only once."""
     def read(name):
@@ -189,6 +223,9 @@ def progress(records, audit=AUDIT):
                      "release_flat_maker_capital")}, "Capital selectors")
     require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
     signed.update(capital)
+    recovery = recovery_receipts(audit)
+    require(signed.keys().isdisjoint(recovery), "Duplicate recovery receipt")
+    signed.update(recovery)
     with (audit / "orders.tsv").open() as f:
         orders = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "order comparison")
@@ -209,7 +246,10 @@ def progress(records, audit=AUDIT):
     def check_signed(key, row):
         require(key in records and row["selector"] == records[key]["selector"], f"Signed selector {key}")
         commits, refusals, compared = (int(row[k]) for k in ("commits", "refusals", "second_bank"))
-        require(commits > 0 and refusals > 0 and commits + refusals == compared,
+        # The private reopening selector has no successful transition in local-unified.
+        refusal_only = key == ("clearing", "resume_isolated") and records[key]["unified"] == "refuse"
+        outcomes = commits == 0 if refusal_only else commits > 0
+        require(outcomes and refusals > 0 and commits + refusals == compared,
                 f"Incomplete signed comparison {key}")
 
     for key, row in signed.items():
@@ -249,6 +289,7 @@ def progress(records, audit=AUDIT):
         counts[state] += 1
     require(cancellations.keys() <= reviews.keys(), "Missing cancellation receipt review")
     require(placements.keys() <= reviews.keys(), "Missing placement receipt review")
+    require(recovery.keys() <= reviews.keys(), "Missing recovery receipt review")
     return dict(total=len(records), signed=len(signed), **counts)
 
 

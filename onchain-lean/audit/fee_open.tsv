@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+initialize_fee_counter	7f9d9dacbb11d65a	20	311	331	16781	22359	899	7

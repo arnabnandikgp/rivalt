@@ -10,6 +10,22 @@ from inventory import AUDIT, ROOT, cancellation_receipts, inventory, progress
 from proofs import declarations
 
 
+RECOVERY_TABLES = (
+    "budget_open.tsv", "journal_open.tsv", "prefund.tsv",
+    "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv", "resume_isolated.tsv",
+    "backstop_register.tsv",
+    "backstop_release.tsv",
+    "top_up_insurance.tsv",
+    "sweep_fees.tsv",
+    "adl_permit.tsv",
+    "flat_default.tsv",
+    "default_pending.tsv",
+    "default_recovery.tsv",
+    "receipt_final.tsv",
+    "receipt_material.tsv",
+)
+
+
 class InventoryTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -26,6 +42,8 @@ class InventoryTests(unittest.TestCase):
             shutil.copyfile(ROOT / relative, dest)
         inventory(self.root, self.audit)
         for name in ("cancel-rust.tsv", "cancel-paired.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        for name in RECOVERY_TABLES:
             shutil.copyfile(AUDIT / name, self.audit / name)
 
     def mutate(self, path, before, after, reason):
@@ -84,6 +102,35 @@ class InventoryTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
                 edit(**change)
                 progress(records, self.audit)
+
+    def test_recovery_coverage(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        for name in RECOVERY_TABLES:
+            path = self.audit / name
+            original = path.read_text()
+            header, row = original.splitlines()
+            fields = row.split("\t")
+            # Preserve the total when inverting the commit requirement so this
+            # tests the profile rule independently of the sum check.
+            wrong = 1 if name == "resume_isolated.tsv" else 0
+            unmatched = str(int(fields[4]) + 1)
+            for sample, reason in [
+                ("", "Recovery receipt"),
+                ("\t".join([*fields[:2], str(wrong), str(int(fields[4]) - wrong), *fields[4:]]),
+                 "Incomplete signed comparison"),
+                ("\t".join([*fields[:4], unmatched, *fields[5:]]), "Incomplete signed comparison"),
+                (row + "\n" + row, "Recovery receipt"),
+                ("\t".join(["unknown", *fields[1:]]), "Recovery receipt"),
+                ("\t".join([fields[0], "bad", *fields[2:]]), "Signed selector"),
+                ("\t".join([*fields[:3], "0", *fields[4:]]), "Incomplete signed comparison"),
+                ("\t".join([*fields[:5], "1400001", *fields[6:]]), "Recovery budget"),
+            ]:
+                path.write_text(header + "\n" + sample + "\n")
+                with self.subTest(name=name, sample=sample), self.assertRaisesRegex(ValueError, reason):
+                    progress(records, self.audit)
+            path.write_text(original)
 
     def test_capital_coverage(self):
         for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):

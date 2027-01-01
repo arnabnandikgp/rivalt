@@ -55,3 +55,20 @@ clearing	place_packed_order	accepted	PlacementPackedSigned.complete	PlacementPac
 clearing	place_resting_order	accepted	PlacementIndividualSigned.complete	PlacementIndividualSigned.refused	Individual placement across the signed input	e9e98e0d	53079222459	-
 clearing	cancel_packed_order	blocked	CancelOncePacked.complete	CancelDistinctFinal.refused	Packed cancellation across the signed input	eeea0f17	-	F028
 clearing	cancel_resting_order	blocked	CancelTogetherFinal.complete	CancelTogetherDecision.refused	Individual cancellation across the signed input	58fae3e1	-	F028
+clearing	initialize_exposure_budget	accepted	BudgetOpenSigned.complete	BudgetOpenSigned.refused	Exposure budget initialization	fa79f42f	53144036789	-
+clearing	initialize_fee_counter	accepted	PrefundFeeSigned.complete	PrefundFeeSigned.refused	Fee counter initialization	fa79f42f	53144036789	-
+clearing	initialize_insurance_journal	accepted	JournalOpenSigned.complete	JournalOpenSigned.refused	Insurance journal initialization	fa79f42f	53144036789	-
+clearing	configure_exposure_budget	accepted	BudgetChangeSigned.complete	BudgetChangeSigned.refused	Exposure budget revision	ba7b9158	53144036789	-
+clearing	request_backstop_exit	accepted	BackstopExitSigned.complete	BackstopExitSigned.refused	Backstop exit notice	ba7b9158	53144036789	-
+clearing	initialize_market_reserves	accepted	MarketReservesRent.accepted	MarketReservesRent.rollback	Market reserve initialization	14925348	53150644163	-
+clearing	resume_isolated	accepted	ResumeIsolatedSigned.complete	ResumeIsolatedSigned.refused	Unified isolated reopening refusal	52aee604	53150644163	-
+clearing	register_backstop	accepted	BackstopRegisterRent.accepted	BackstopRegisterRent.rollback	Backstop registration	17c7adf2	53150644163	-
+clearing	release_backstop	accepted	BackstopReleaseSigned.complete	BackstopReleaseSigned.refused	Backstop release	3e023e5e	53150644163	-
+clearing	top_up_insurance	accepted	TopUpInsuranceSigned.complete	TopUpInsuranceSigned.refused	Insurance funding	81170c49	53150644163	-
+clearing	sweep_fees	accepted	SweepFeesSigned.complete	SweepFeesSigned.refused	Fee sweep and insurance share	a0da8030	53156915880	-
+clearing	authorize_emergency_adl	accepted	AdlPermitRent.complete	AdlPermitRent.rollback	Emergency ADL authorization	59eb6660	53162348961	-
+clearing	insure_flat_default	accepted	FlatDefaultSigned.accepted	FlatDefaultSigned.refused	Flat default insurance	089a4071	53162348961	-
+clearing	record_default_pending	accepted	DefaultPendingRent.complete	DefaultPendingRent.rollback	Isolated default evidence	becc9cd5	53162348961	-
+clearing	enter_default_recovery	accepted	DefaultRecoverySigned.complete	DefaultRecoverySigned.refused	Entering isolated recovery	fe72443d	53168714694	-
+clearing	finalize_receipt	accepted	ReceiptFinalSigned.accepted	ReceiptFinalSigned.refused	Finalizing a cohort receipt	896492f3	53168714694	-
+clearing	materialize_receipt	pending	ReceiptMaterialSigned.accepted	ReceiptMaterialSigned.refused	Materializing a cohort member	2859aa8e	-	-

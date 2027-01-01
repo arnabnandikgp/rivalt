@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+initialize_insurance_journal	f58b3cb8661f66f5	25	94	119	15152	7990	538	10

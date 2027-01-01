@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+finalize_receipt	292bafbee8409bac	60	230	290	23981	21436	697	17

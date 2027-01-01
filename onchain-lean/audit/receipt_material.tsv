@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+materialize_receipt	6096354681323adc	65	189	254	18856	19974	532	12

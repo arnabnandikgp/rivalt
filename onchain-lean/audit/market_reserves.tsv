@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+initialize_market_reserves	b91c85405faa8d48	34	150	184	39042	24446	695	15
