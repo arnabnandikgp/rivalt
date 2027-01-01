@@ -176,6 +176,21 @@ class InventoryTests(unittest.TestCase):
                 with self.subTest(group=token, reason=reason), self.assertRaisesRegex(ValueError, reason):
                     progress(records, self.audit)
 
+    def test_cancellation_forms(self):
+        receipts = cancellation_receipts(self.audit)
+        self.assertEqual({name: (row["commits"], row["refusals"], row["second_bank"])
+                          for (_, name), row in receipts.items()},
+                         {"cancel_resting_order": (66, 95, 161), "cancel_packed_order": (17, 30, 47)})
+        table = self.audit / "cancel-paired.tsv"
+        lines = table.read_text().splitlines()
+        for profile in ("legacy", "cross"):
+            for build in ("pinned", "9958e4c0"):
+                table.write_text("\n".join(line for line in lines
+                                           if not line.startswith(f"{build}\t{profile}\t")))
+                with self.subTest(form=profile, build=build), self.assertRaisesRegex(
+                        ValueError, "Cancellation profiles"):
+                    cancellation_receipts(self.audit)
+
     def test_cancellation_coverage(self):
         table = self.audit / "cancel-paired.tsv"
         original = table.read_text()

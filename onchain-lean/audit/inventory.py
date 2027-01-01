@@ -145,7 +145,7 @@ def placement_receipts(audit):
 
 
 def cancellation_receipts(audit):
-    """Require both mandate controls. Count the pinned handler only once."""
+    """Require both mandate controls. Count each pinned selector only once."""
     def read(name):
         with (audit / name).open() as f:
             return unique((((row["rust"], row["profile"]), row)
@@ -162,11 +162,17 @@ def cancellation_receipts(audit):
         require(0 < commits == repeats <= refusals and 0 < int(row["max_lean_cu"]) <= 1_400_000,
                 f"Incomplete cancellation replay {key}")
 
-    # The individual form also requires the cross-mode financial proof.
-    name = "cancel_packed_order"
-    row = paired["pinned", "packed"]
-    return {("clearing", name): dict(row, selector=hashlib.sha256(f"global:{name}".encode()).hexdigest()[:16],
-                                     second_bank=int(row["commits"]) + int(row["refusals"]))}
+    receipts = {}
+    for name, forms in (("cancel_packed_order", ("packed",)),
+                        ("cancel_resting_order", ("legacy", "cross"))):
+        # Both margin modes use the same individual-order selector.
+        rows = [paired["pinned", form] for form in forms]
+        commits = sum(int(row["commits"]) for row in rows)
+        refusals = sum(int(row["refusals"]) for row in rows)
+        receipts["clearing", name] = dict(
+            selector=hashlib.sha256(f"global:{name}".encode()).hexdigest()[:16],
+            commits=commits, refusals=refusals, second_bank=commits + refusals)
+    return receipts
 
 
 def progress(records, audit=AUDIT):
