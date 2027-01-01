@@ -630,3 +630,19 @@ Both isolated encodings on both Rust builds matched the [independent projection]
 At compiler `bfc8ff5a`, cross booking exceeded the seven-word helper boundary. The spill check also required an explicit span for a computed destination and a bounded width for the packed fill. The new [slot](../program/CancelEntrySlot.lean) and [terms](../program/CancelEntryBounds.lean) checks hold after successful selection. [Padding](../program/CancelImage.lean) proves the 511 mask preserves the exact suffix size after the width check. Lowering first rejected a step argument, a word comparison and a replay jump. Inlining the top-level call, keeping the selector and keeper tests out of line and spelling out the cross path passed strict lowering. The expanded path agrees with the earlier continuation in `CancelEntrySlot.expanded`.
 
 With that unchanged compiler, the two [pinned ELFs](cancel.sha256) each have 5,506 instructions, 44,384 bytes, a 256-byte frame, 161 spills and no heap allocation. Lowering, 329 optimization steps and program refinement passed. The compiler produced no data-length read certificate. Both separate `certify CancelEntry Program.CancelEntry.<entry> --so <image> --kernel-proof --jobs 1` attempts stopped at an unsupported syscall. Neither ELF is qualified for deployment.
+
+## F090 · Prefunded creation and payer rent
+
+**Model corrected.** The first fee comparison predicted CreateAccount on a fresh destination only. With one existing lamport and a 949,960-lamport rent requirement the pinned Rust instruction tops up 949,959, then allocates and assigns. The [five original controls](fee_open_boundary.tsv) preserve that discrepancy, including an occupied destination. [The combined path](../program/Prefund.lean) covers both starting states. Signed evidence for all three initializers includes refused calls and rollback after a provisional transfer.
+
+A separate initial projection treated rent exemption as mandatory on every nonzero payer output. With a fully funded empty destination a one-lamport payer stays at one and the transaction succeeds. With a one-lamport deficit, 1 → 0 succeeds while 2 → 1 fails the bank rent check. The shared rule accepts the unchanged balance in addition to zero and exempt outputs. These are account-creation lamports, separate from financial collateral. No production rule changed.
+
+## F091 · Journal and insurance vault
+
+**Premise required.** The original register asks whether the insurance journal is bound to the actual vault and market. The [instruction](../../programs/clearing/src/execution/insurance.rs) receives MarketInsurance without the token vault. Changing only the stored vault key at offset 42 or its bump at offset 74 can leave journal initialization successful. The [signed fixture](../../tests/rpc-contract/lean-journal-open.ts) checks both cases.
+
+The stable claim is that the journal names the checked insurance record for its market. [The vault link](../program/JournalOpenRights.lean) also follows if that record already satisfies the Reserve relation. Proving its establishment at reserve creation and preservation across subsequent handlers is separate. The unconditional vault check is not claimed.
+
+## F092 · Recovery initialization binaries
+
+**Compiler limit, open.** With pinned compiler `bfc8ff5a`, the [budget](budget_open.sha256), [combined counter](prefund.sha256) and [journal](journal_open.sha256) images are 9,320, 8,080 and 10,736 bytes. All passed strict lowering, optimization and program refinement. Separate exact-byte kernel certificates stopped in `renderCursorCertModule` at stack separation or account-info buffer checks. The journal diagnostic identified a spill at function 18, block 2, step 0. The [fresh-only control](fee_open.sha256) stopped at the same certificate stage. The depth-two fixture lacked the CPI memory-read proof. None has a read-bounds certificate. The signed samples and source receipts do not close these compiler gates.

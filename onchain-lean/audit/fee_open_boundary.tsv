@@ -1,0 +1,6 @@
+control	starting_lamports	rust_charge	rust_ending_lamports	rust_calls	rust_error	lean_error
+one	1	949959	949960	3	none	InvalidAccountData
+base	650240	299720	949960	3	none	InvalidAccountData
+exact	949960	0	949960	2	none	InvalidAccountData
+over	1500000	0	1500000	2	none	InvalidAccountData
+existing	949960	0	949960	1	Custom(0)	InvalidAccountData
