@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+record_default_pending	cb49e66395161048	34	158	192	41869	21889	703	15

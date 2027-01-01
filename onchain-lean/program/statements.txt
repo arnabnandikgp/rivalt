@@ -151177,3 +151177,2308 @@ constructor:
                     (Program.CashPacket.invoke x (Program.CashSigner.group u) 1 >>= fun __r =>
                         Program.FlatDefaultDispatch.afterRefund (Program.FlatDefaultWire.slots p len xs) b)
                       v
+def Program.DefaultPendingWitness.active : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst ip l => do
+  let q ← LeanSVM.loadU64 ip 57
+  let cash ← LeanSVM.loadU64 ip 45
+  let fraction ← LeanSVM.loadU64 ip 149
+  let width ← LeanSVM.loadU64 l 46
+  Program.Wide.set (dst + 27) q (if q ≥ 9223372036854775808 then 18446744073709551615 else 0)
+  let rem ← LeanSVM.stackAlloc 16
+  Program.Wide.set rem fraction 0
+  Program.Wide.product (dst + 59) cash 1000000000000
+  Program.Wide.add (dst + 59) (dst + 59) rem
+  Program.Wide.sub (dst + 43) (ip + 65) (dst + 59)
+  Program.Wide.sub (dst + 43) (dst + 43) (ip + 81)
+  Program.Wide.sub (dst + 43) (dst + 43) (ip + 81 + 16)
+  Program.Wide.sub (dst + 43) (dst + 43) (ip + 81 + 32)
+  Program.Tick.locate dst width
+def Program.DefaultPendingWitness.indexed : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun pid start ip layout r => do
+  let member ← LeanSVM.stackAlloc 88
+  Program.DefaultPendingWitness.active member ip layout
+  let __do_lift ← LeanSVM.loadU8 r 81
+  let __do_lift_1 ← LeanSVM.loadU8 member
+  let __do_lift_2 ← LeanSVM.loadU8 r 82
+  let __do_lift_3 ← LeanSVM.loadU8 member 1
+  let __do_lift_4 ← LeanSVM.loadU64 r 83
+  let __do_lift_5 ← LeanSVM.loadU64 member 2
+  let __do_lift_6 ← LeanSVM.loadU8 r 91
+  let __do_lift_7 ← LeanSVM.loadU8 member 10
+  let __do_lift_8 ← LeanSVM.loadU64 r 92
+  let __do_lift_9 ← LeanSVM.loadU64 r 100
+  LeanSVM.SolanaM.require
+      (__do_lift == 1 && __do_lift_1 == 1 && __do_lift_2 == __do_lift_3 && __do_lift_4 == __do_lift_5 &&
+            __do_lift_6 == __do_lift_7 &&
+          __do_lift_8 == 1 &&
+        decide (__do_lift_9 > 0))
+      6023
+  let __do_lift ← LeanSVM.loadU64 r 100
+  LeanSVM.storeU64 member 19 __do_lift
+  Program.AdlPermitWitness.page pid r member start
+def Program.DefaultPendingWitness.membership : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun pid first n ip layout r => do
+  let __do_lift ← LeanSVM.loadU16 r 79
+  let __do_lift_1 ← LeanSVM.loadU16 layout 54
+  LeanSVM.SolanaM.require (decide (__do_lift < __do_lift_1)) 6023
+  let tag ← LeanSVM.loadU8 r 81
+  if (tag == 2) = true then do
+      let __do_lift ← Program.Wide.zero (r + 92)
+      LeanSVM.SolanaM.require __do_lift 6023
+      LeanSVM.SolanaM.require (n == 0) 6028
+    else do
+      let __do_lift ← LeanSVM.loadU64 ip 57
+      if (__do_lift == 0) = true then do
+          LeanSVM.SolanaM.require (tag == 0) 6023
+          LeanSVM.SolanaM.require (n == 0) 6028
+        else do
+          LeanSVM.SolanaM.require (decide (n > 0)) 6022
+          Program.DefaultPendingWitness.indexed pid first ip layout r
+          LeanSVM.SolanaM.require (n == 1) 6028
+def Program.DefaultPendingMember.build : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p l => do
+  let d ← LeanSVM.stackAlloc 88
+  Program.DefaultPendingWitness.active d p l
+Program.DefaultPendingMember.calculation : ∀ (s : LeanSVM.SvmState) (d p l : LeanSVM.Ptr),
+  Program.DefaultPendingWitness.active d p l s =
+    Program.TickMemberLive.live d p (p + 81) (s.readU64 (p + 57)) (s.readU64 (p + 45)) (s.readU64 (p + 149))
+      (s.readU64 (l + 46)) s
+@Program.DefaultPendingMember.buildStep : ∀ {s : LeanSVM.SvmState} {r p l : LeanSVM.Ptr}
+  {rec ip layout : Venue.CashWire.Raw},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    184 ≤ s.stackSp.toNat →
+      Program.AdlPermitGuard.Approved ip →
+        (Venue.Release.leg ip).q ≠ 0 →
+          Program.GovernCheck.Spec s (Program.DefaultPendingMember.build p l s) 184
+              (Program.AdlPermitGuard.valid ip layout) ∧
+            ∀ (t : LeanSVM.SvmState),
+              Program.DefaultPendingMember.build p l s = LeanSVM.SvmStep.ok () t →
+                Program.AdlPermitGuard.Built s t ip layout
+def Program.DefaultPendingIndexed.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p l r m => do
+  Program.DefaultPendingMember.build p l
+  Program.AdlPermitGeneration.verify r m
+  Program.AdlPermitGeneration.stamp r m
+Program.DefaultPendingIndexed.parts : ∀ (s : LeanSVM.SvmState) (pid a p l r : LeanSVM.Ptr),
+  Program.DefaultPendingWitness.indexed pid a p l r s =
+    (Program.DefaultPendingIndexed.prepare p l r (s.stackSp - 88) >>= fun __r =>
+        Program.AdlPermitWitness.page pid r (s.stackSp - 88) a)
+      s
+@Program.DefaultPendingIndexed.prepared : ∀ {s : LeanSVM.SvmState} {r p l : LeanSVM.Ptr}
+  {rec ip layout : Venue.CashWire.Raw},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    184 ≤ s.stackSp.toNat →
+      Program.AdlPermitGuard.Approved ip →
+        (Venue.Release.leg ip).q ≠ 0 →
+          have m := s.stackSp - 88;
+          Program.GovernCheck.Spec s (Program.DefaultPendingIndexed.prepare p l r m s) 184
+              (Program.AdlPermitExposure.indexed rec layout (Program.AdlPermitExposure.loc ip layout)) ∧
+            ∀ (t : LeanSVM.SvmState),
+              Program.DefaultPendingIndexed.prepare p l r m s = LeanSVM.SvmStep.ok () t →
+                Program.AdlPermitPageData.Witness t r m rec (Program.AdlPermitExposure.loc ip layout)
+                  (Program.AdlPermitExposure.member ip)
+@[reducible] def Program.DefaultPendingIndexed.Service : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → Program.StartRule.Runtime → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun s pid p l r rt ip layout rec =>
+  ∀ (t : LeanSVM.SvmState),
+    Program.DefaultPendingIndexed.prepare p l r (s.stackSp - 88) s = LeanSVM.SvmStep.ok () t →
+      Program.AdlPermitPage.Service t pid r (s.stackSp - 88) rt rec (Program.AdlPermitExposure.loc ip layout)
+@Program.DefaultPendingIndexed.checked : ∀ {s : LeanSVM.SvmState} {pid r a p l : LeanSVM.Ptr}
+  {rec raw ip layout : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    440 ≤ s.stackSp.toNat →
+      Program.AdlPermitGuard.Approved ip →
+        (Venue.Release.leg ip).q ≠ 0 →
+          Program.AdlPermitPageData.Page s pid a rt raw →
+            Program.DefaultPendingIndexed.Service s pid p l r rt ip layout rec →
+              have y := Program.AdlPermitExposure.loc ip layout;
+              Program.GovernCheck.Spec s (Program.DefaultPendingWitness.indexed pid a p l r s) 440
+                (Program.AdlPermitExposure.indexed rec layout y ∧
+                  Program.AdlPermitExposure.page rt rec raw y ∧
+                    Program.AdlPermitExposure.removable (Program.TickCell.entry raw y.offset)
+                      (Program.AdlPermitExposure.member ip) (Venue.CashWire.word rec 100).toNat)
+@[reducible] def Program.DefaultPendingMembership.offPage : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun ip rec =>
+  Venue.CashWire.byte rec 81 = 2 ∧ Venue.CashWire.word rec 92 = 0 ∧ Venue.CashWire.word rec 100 = 0 ∨
+    Venue.CashWire.byte rec 81 = 0 ∧ (Venue.Release.leg ip).q = 0
+@Program.DefaultPendingMembership.path : ∀ {s t : LeanSVM.SvmState} {pid r a p l : LeanSVM.Ptr}
+  {rec ip layout : Venue.CashWire.Raw} {count : LeanSVM.Ptr},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    (Program.DefaultPendingWitness.membership pid a count p l r s = LeanSVM.SvmStep.ok () t ↔
+      Program.AdlPermitExposure.aligned rec layout ∧
+        (Program.DefaultPendingMembership.offPage ip rec ∧ count = 0 ∧ t = s ∨
+          Venue.CashWire.byte rec 81 ≠ 2 ∧
+            (Venue.Release.leg ip).q ≠ 0 ∧
+              count = 1 ∧ Program.DefaultPendingWitness.indexed pid a p l r s = LeanSVM.SvmStep.ok () t))
+@Program.DefaultPendingMembership.alias : ∀ {s t : LeanSVM.SvmState} {pid r a p l : LeanSVM.Ptr}
+  {rec ip layout : Venue.CashWire.Raw},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    440 ≤ s.stackSp.toNat →
+      Program.AdlPermitGuard.Approved ip →
+        (Venue.Release.leg ip).q ≠ 0 →
+          s.stackSp.toNat ≤ UInt64.toNat a →
+            Program.DefaultPendingWitness.indexed pid a p l r s = LeanSVM.SvmStep.ok () t →
+              s.mem a = LeanSVM.ABI.nonDupMarker
+def Program.DefaultPendingWitnessed.prior : Program.StartRule.Runtime →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Program.OrderRule.Row → Bool :=
+fun rt ip l r x =>
+  match x with
+  | [] => decide (Program.DefaultPendingMembership.offPage ip r)
+  | [a] =>
+    have x := Program.AdlPermitExposure.loc ip l;
+    decide
+      ((Venue.Release.leg ip).q ≠ 0 ∧
+        Program.AdlPermitExposure.indexed r l x ∧
+          Program.AdlPermitExposure.page rt r a.raw x ∧
+            Program.AdlPermitExposure.removable (Program.TickCell.entry a.raw x.offset)
+              (Program.AdlPermitExposure.member ip) (Venue.CashWire.word r 100).toNat)
+  | x => false
+@[reducible] def Program.DefaultPendingWitnessed.Service : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Program.StartRule.Runtime →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Program.OrderRule.Row → Prop :=
+fun s pid p l r a rt ip layout rec rest =>
+  ∀ (u : Program.OrderRule.Row),
+    rest = [u] → s.mem a = LeanSVM.ABI.nonDupMarker → Program.DefaultPendingIndexed.Service s pid p l r rt ip layout rec
+@Program.DefaultPendingWitnessed.checked : ∀ {s : LeanSVM.SvmState} {pid r a p l : LeanSVM.Ptr}
+  {rec ip layout : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row},
+  Program.AdlPermitGuard.Data s p l r ip layout rec →
+    440 ≤ s.stackSp.toNat →
+      Program.AdlPermitGuard.Approved ip →
+        Program.AdlPermitWitnessed.Ready s pid a rt rest →
+          Program.DefaultPendingWitnessed.Service s pid p l r a rt ip layout rec rest →
+            rest.length < 2 ^ 64 →
+              Program.GovernCheck.Spec s
+                (Program.DefaultPendingWitness.membership pid a (UInt64.ofNat rest.length) p l r s)
+                (Program.AdlPermitWitnessed.cost rest)
+                (Program.AdlPermitExposure.aligned rec layout ∧
+                  Program.AdlPermitWitnessed.Exact s a rest ∧
+                    Program.DefaultPendingWitnessed.prior rt ip layout rec rest = true)
+def Program.DefaultPendingAudit.run : Program.AdlPermitWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.AdlPermitWitness.checkLeg (LeanSVM.AccountView.dataPtr q.ip)
+  Program.DefaultPendingWitness.membership q.pid q.first n (LeanSVM.AccountView.dataPtr q.ip)
+      (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.r)
+@[reducible] def Program.DefaultPendingAudit.Service : LeanSVM.SvmState →
+  Program.AdlPermitWire.Slots →
+    Program.StartRule.Runtime → Program.AdlPermitRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt b rest =>
+  ∀ (u : LeanSVM.SvmState),
+    Program.AdlPermitWitness.checkLeg (LeanSVM.AccountView.dataPtr q.ip) s = LeanSVM.SvmStep.ok () u →
+      Program.DefaultPendingWitnessed.Service u q.pid (LeanSVM.AccountView.dataPtr q.ip)
+        (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.r) q.first rt b.ip.raw b.l.raw b.r.raw rest
+@[reducible] def Program.DefaultPendingAudit.Valid : LeanSVM.SvmState →
+  Program.AdlPermitWire.Slots →
+    Program.StartRule.Runtime → Program.AdlPermitRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt b rest =>
+  Program.AdlPermitGuard.Approved b.ip.raw ∧
+    Program.AdlPermitExposure.aligned b.r.raw b.l.raw ∧
+      Program.AdlPermitWitnessed.Exact s q.first rest ∧
+        Program.DefaultPendingWitnessed.prior rt b.ip.raw b.l.raw b.r.raw rest = true
+@Program.DefaultPendingAudit.checked : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row},
+  488 ≤ s.stackSp.toNat →
+    Program.AdlPermitFields.Data s q b →
+      Program.AdlPermitFields.Width b →
+        Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest →
+          rest.length < 2 ^ 64 →
+            Program.DefaultPendingAudit.Service s q rt b rest →
+              Program.AdlPermitAudit.Check s (Program.DefaultPendingAudit.run q (UInt64.ofNat rest.length) s) 488
+                (Program.DefaultPendingAudit.Valid s q rt b rest)
+def Program.DefaultPendingValue.finish : Program.AdlPermitWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n d => do
+  Program.DefaultPendingAudit.run q n
+  Program.AdlPermitWitness.deficit d (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.risk)
+@[reducible] def Program.DefaultPendingValue.Debt : Program.StartRule.Runtime →
+  Program.AdlPermitRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun rt b rest =>
+  Program.AdlPermitGuard.Approved b.ip.raw ∧
+    Program.AdlPermitExposure.aligned b.r.raw b.l.raw ∧
+      Program.DefaultPendingWitnessed.prior rt b.ip.raw b.l.raw b.r.raw rest = true ∧
+        Program.AdlPermitExposure.equity b.ip.raw b.risk.raw < 0
+@Program.DefaultPendingValue.checked : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {slot : UInt64},
+  Program.AdlPermitLive.Clock s rt slot →
+    528 ≤ s.stackSp.toNat →
+      Program.AdlPermitFields.Data s q b →
+        Program.AdlPermitFields.Width b →
+          Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest →
+            rest.length < 2 ^ 64 →
+              Program.DefaultPendingAudit.Service (Program.AdlPermitLive.stamp s) q rt b rest →
+                Program.ActivateBounds.Valid b.risk.raw →
+                  s.stackSp.toNat + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.ip) ∧
+                      s.stackSp.toNat + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk) →
+                    have step :=
+                      Program.DefaultPendingValue.finish q (UInt64.ofNat rest.length) s.stackSp
+                        (Program.AdlPermitLive.stamp s);
+                    (Program.GovernProof.Success step ↔
+                        Program.AdlPermitWitnessed.Exact s q.first rest ∧ Program.DefaultPendingValue.Debt rt b rest) ∧
+                      ∀ (u : LeanSVM.SvmState),
+                        step = LeanSVM.SvmStep.ok () u →
+                          ∃ n,
+                            40 ≤ n ∧
+                              n ≤ 528 ∧
+                                ∃ t,
+                                  Program.GovernInput.Frame (Program.AdlPermitLive.stamp s) t (n - 40) ∧
+                                    Program.AdlPermitNet.Frame t u s.stackSp ∧
+                                      Program.OwnerImage.BytesAt u s.stackSp (Program.AdlPermitEligibility.value b) ∧
+                                        Program.OwnerImage.BytesAt u (Program.AdlPermitLive.ptr s)
+                                          (Venue.Wire.encode 8 slot.toNat)
+def Program.DefaultPendingAccounts.publicRows : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g d m st risk pid => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireWritable g LeanSVM.Err.missingRequiredSignature
+  Program.MarketReserves.record d pid 82 1977970369459896231
+  Program.MarketReserves.record m pid 83 11152851117305872091
+  Program.MarketReserves.record st pid 51 14025441104291921152
+  Program.MarketReserves.record risk pid 243 984732861639786114
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr risk) 242
+  Program.Owner.check (decide (__do_lift ≤ 1))
+  LeanSVM.requireWritable risk 2000
+def Program.DefaultPendingAccounts.privateRows : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ip l r pid => do
+  Program.MarketReserves.record ma pid 162 3504297836228252056
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr ma) 150
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen ma
+  Program.Owner.check (decide (162 + __do_lift.toUInt64 * 96 ≤ __do_lift_1))
+  Program.MarketReserves.record ip pid 157 4491133857386965351
+  Program.MarketReserves.record l pid 64 15488116799811365627
+  Program.MarketReserves.record r pid 124 12118465183655315845
+def Program.DefaultPendingAccounts.destination : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst sys => do
+  LeanSVM.requireNonDup dst 2040
+  let k ← LeanSVM.rawLoadU8 sys
+  LeanSVM.requireNonDup sys (if (k == 0 || k == 4 || k == 9) = true then 2040 else 2007)
+  Program.PrefundFee.system sys
+def Program.DefaultPendingAccounts.allocate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g d m dst sys pid ix => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 6878241782302664036
+  LeanSVM.storeU32 buf 153 1702060387
+  Program.Owner.seed buf 0 (buf + 145) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr d) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (ix + 8) 8
+  Program.MarketReserves.allocate g dst sys pid pid 198 buf 4
+def Program.DefaultPendingAccounts.state : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m st pid =>
+  have a := LeanSVM.AccountView.dataPtr st;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 111550525633389
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (a + 9) 1
+  Program.AdlPermitAccounts.derive st pid buf 3 (buf + 56)
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let status ← LeanSVM.loadU8 a 50
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7 && decide (status ≥ 2)) 6007
+def Program.DefaultPendingAccounts.snapshot : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m risk pid =>
+  have a := LeanSVM.AccountView.dataPtr risk;
+  do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7020675722778995058
+  LeanSVM.storeU8 buf 72 112
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (a + 9) 1
+  Program.AdlPermitAccounts.derive risk pid buf 4 (buf + 80)
+  LeanSVM.requireKeyEq (a + 11) (LeanSVM.AccountView.keyPtr d) 2001
+  LeanSVM.requireKeyEq (a + 43) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU32 a 75
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6004
+def Program.DefaultPendingAccounts.parents : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m st risk ma ip l r pid => do
+  Program.ProducerEnroll.domain d pid
+  Program.JournalOpen.market d m pid
+  Program.DefaultPendingAccounts.state m st pid
+  Program.DefaultPendingAccounts.snapshot d m risk pid
+  Program.AdlPermitAccounts.margin d ma pid
+  Program.AdlPermitAccounts.isolated m ma ip pid
+  Program.AdlPermitAccounts.layout d m l pid
+  Program.AdlPermitAccounts.execution d m ip r pid
+@[irreducible] def Program.DefaultPending.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor n => Program.DefaultPending.extra._unary ⟨cursor, n⟩
+def Program.DefaultPending.live : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st risk clock => do
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.loadU8 risk 242
+  LeanSVM.SolanaM.require (__do_lift == 0) 6020
+  let __do_lift ← LeanSVM.loadU64 clock
+  let __do_lift_1 ← LeanSVM.loadU64 clock 32
+  Program.TradeSnapshot.verify st risk __do_lift __do_lift_1
+def Program.DefaultPending.eligibility : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun pid first n st risk ip l r delta clock => do
+  Program.DefaultPending.live st risk clock
+  Program.AdlPermitWitness.checkLeg ip
+  Program.DefaultPendingWitness.membership pid first n ip l r
+  Program.AdlPermitWitness.deficit delta ip risk
+def Program.DefaultPending.next : UInt8 → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun status prior => if (status == 0) = true then prior + 1 else prior
+def Program.DefaultPending.policy : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk ix => do
+  let epoch ← LeanSVM.loadU64 risk 222
+  let revision ← LeanSVM.loadU64 risk 214
+  LeanSVM.SolanaM.require (epoch != 18446744073709551615 && revision != 18446744073709551615) 6010
+  let status ← LeanSVM.loadU8 risk 213
+  let __do_lift ← LeanSVM.loadU64 ix 8
+  LeanSVM.SolanaM.require (decide (status ≤ 1) && Program.DefaultPending.next status epoch == __do_lift) 6034
+  let __do_lift ← LeanSVM.loadU64 risk 230
+  LeanSVM.SolanaM.require (__do_lift != 18446744073709551615) 6010
+def Program.DefaultPending.mark : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk delta => do
+  let __do_lift ← LeanSVM.loadU64 risk 135
+  Program.Wide.product (delta + 16) __do_lift 1000000
+def Program.DefaultPending.firstCase : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun d m risk ip dst ix bump => do
+  Program.Create.init dst 1915599720001628318 bump
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.memcpy (a + 10) (LeanSVM.AccountView.keyPtr d) 32
+  LeanSVM.memcpy (a + 42) (LeanSVM.AccountView.dataPtr m + 42) 4
+  LeanSVM.memcpy (a + 46) (ix + 8) 8
+  let __do_lift ← LeanSVM.loadU8 risk 213
+  let __do_lift_1 ← LeanSVM.loadU64 risk 214
+  LeanSVM.storeU64 a 54 (Program.DefaultPending.next __do_lift __do_lift_1)
+  LeanSVM.memcpy (a + 62) (LeanSVM.AccountView.keyPtr ip) 32
+def Program.DefaultPending.lastCase : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk ip r dst delta clock =>
+  have a := LeanSVM.AccountView.dataPtr dst;
+  have i := LeanSVM.AccountView.dataPtr ip;
+  do
+  LeanSVM.memcpy (a + 94) (i + 129) 8
+  LeanSVM.memcpy (a + 102) (r + 108) 8
+  LeanSVM.memcpy (a + 110) (risk + 111) 8
+  LeanSVM.memcpy (a + 118) (risk + 197) 8
+  LeanSVM.memcpy (a + 126) clock 8
+  LeanSVM.memcpy (a + 134) (delta + 16) 16
+  LeanSVM.memcpy (a + 150) (risk + 181) 16
+  LeanSVM.memcpy (a + 166) (i + 57) 8
+  LeanSVM.memcpy (a + 174) (i + 45) 8
+  LeanSVM.memcpy (a + 182) delta 16
+def Program.DefaultPending.write : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun d m risk ip r dst ix delta clock bump => do
+  Program.DefaultPending.firstCase d m risk ip dst ix bump
+  Program.DefaultPending.lastCase risk ip r dst delta clock
+def Program.DefaultPending.update : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk ix => do
+  let status ← LeanSVM.loadU8 risk 213
+  let revision ← LeanSVM.loadU64 risk 214
+  let sequence ← LeanSVM.loadU64 risk 230
+  LeanSVM.storeU8 risk 213 1
+  LeanSVM.storeU64 risk 214 (Program.DefaultPending.next status revision)
+  let __do_lift ← LeanSVM.loadU64 ix 8
+  LeanSVM.storeU64 risk 222 __do_lift
+  LeanSVM.storeU64 risk 230 (sequence + 1)
+  LeanSVM.storeU8 risk 242 1
+def Program.DefaultPending.event : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk dst => do
+  let buf ← LeanSVM.stackAlloc 168
+  have a : LeanSVM.Ptr := buf + 16
+  have e : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.storeU64 buf 0 a
+  LeanSVM.storeU64 buf 8 149
+  LeanSVM.storeU64 a 0 3168564896887867330
+  LeanSVM.storeU8 a 8 7
+  LeanSVM.memcpy (a + 9) (e + 10) 36
+  LeanSVM.memcpy (a + 45) (LeanSVM.AccountView.keyPtr dst) 32
+  LeanSVM.memcpy (a + 77) (e + 62) 32
+  LeanSVM.memcpy (a + 109) (e + 46) 16
+  LeanSVM.memcpy (a + 125) (risk + 230) 8
+  LeanSVM.memcpy (a + 133) (e + 182) 16
+  LeanSVM.sysLogData buf 1
+def Program.DefaultPending.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid ix n =>
+  have g := LeanSVM.Input.firstAccount input;
+  do
+  let d ← g.nextCursor
+  let m ← LeanSVM.AccountView.nextCursor d
+  let st ← LeanSVM.AccountView.nextCursor m
+  let risk ← LeanSVM.AccountView.nextCursor st
+  let ma ← LeanSVM.AccountView.nextCursor risk
+  let ip ← LeanSVM.AccountView.nextCursor ma
+  let l ← LeanSVM.AccountView.nextCursor ip
+  let r ← LeanSVM.AccountView.nextCursor l
+  let dst ← LeanSVM.AccountView.nextCursor r
+  let sys ← LeanSVM.AccountView.nextCursor dst
+  let first ← LeanSVM.AccountView.nextCursor sys
+  Program.DefaultPendingAccounts.publicRows g d m st risk pid
+  Program.DefaultPendingAccounts.privateRows ma ip l r pid
+  Program.DefaultPendingAccounts.destination dst sys
+  let bump ← Program.DefaultPendingAccounts.allocate g d m dst sys pid ix
+  Program.DefaultPendingAccounts.parents d m st risk ma ip l r pid
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultPending.extra first n
+  let delta ← LeanSVM.stackAlloc 32
+  let clock ← LeanSVM.stackAlloc 40
+  have h : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr risk
+  Program.DefaultPending.eligibility pid first n (LeanSVM.AccountView.dataPtr st) h (LeanSVM.AccountView.dataPtr ip)
+      (LeanSVM.AccountView.dataPtr l) (LeanSVM.AccountView.dataPtr r) delta clock
+  Program.DefaultPending.policy h ix
+  Program.DefaultPending.mark h delta
+  Program.DefaultPending.write d m h ip (LeanSVM.AccountView.dataPtr r) dst ix delta clock bump
+  Program.DefaultPending.update h ix
+  Program.DefaultPending.event h dst
+def Program.DefaultPending.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (tag == 5192675201240156619) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 11)) LeanSVM.Err.notEnoughAccountKeys
+  LeanSVM.SolanaM.require (decide (len ≥ 16)) LeanSVM.Err.invalidInstructionData
+  Program.DefaultPending.parse input (after + 8 + len) (after + 8) (count - 11)
+structure Program.DefaultPendingRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.DefaultPendingRule.Bundle.g : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.d : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.m : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.st : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.risk : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.ma : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.ip : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.l : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.r : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.dst : Program.OrderRule.Row
+  Program.DefaultPendingRule.Bundle.sys : Program.OrderRule.Row
+constructor:
+  Program.DefaultPendingRule.Bundle.mk (g d m st risk ma ip l r dst sys : Program.OrderRule.Row) :
+    Program.DefaultPendingRule.Bundle
+def Program.DefaultPendingRule.rows : Program.DefaultPendingRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => b.g :: b.d :: b.m :: b.st :: b.risk :: b.ma :: b.ip :: b.l :: b.r :: b.dst :: b.sys :: rest
+def Program.DefaultPendingRule.selector : Venue.Wire.Bytes :=
+[203, 73, 230, 99, 149, 22, 16, 72]
+@[reducible] def Program.DefaultPendingRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 16 ≤ List.length msg ∧ List.take 8 msg = Program.DefaultPendingRule.selector
+@[reducible] def Program.DefaultPendingRule.distinct : Program.DefaultPendingRule.Bundle → Prop :=
+fun b => (List.map (fun x => x.raw.account.key) (Program.DefaultPendingRule.rows b [])).Nodup
+@[reducible] def Program.DefaultPendingRule.publicRows : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  b.g.raw.signer = true ∧
+    b.g.raw.account.writable = true ∧
+      Program.MarketReservesRule.typed rt b.d 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+        Program.MarketReservesRule.typed rt b.m 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧
+          Program.MarketReservesRule.typed rt b.st 51 (Venue.Wire.encode 8 14025441104291921152) ∧
+            Program.MarketReservesRule.typed rt b.risk 243 (Venue.Wire.encode 8 984732861639786114) ∧
+              Venue.CashWire.byte b.risk.raw 242 ≤ 1 ∧ b.risk.raw.account.writable = true
+@[reducible] def Program.DefaultPendingRule.privateRows : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.typed rt b.ma 162 (Venue.Wire.encode 8 3504297836228252056) ∧
+    162 + Venue.Wire.read b.ma.raw.data 150 4 * 96 ≤ List.length b.ma.raw.data ∧
+      Program.MarketReservesRule.typed rt b.ip 157 (Venue.Wire.encode 8 4491133857386965351) ∧
+        Program.MarketReservesRule.typed rt b.l 64 (Venue.Wire.encode 8 15488116799811365627) ∧
+          Program.MarketReservesRule.typed rt b.r 124 (Venue.Wire.encode 8 12118465183655315845)
+@[reducible] def Program.DefaultPendingRule.header : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  Program.DefaultPendingRule.publicRows rt b ∧
+    Program.DefaultPendingRule.privateRows rt b ∧ b.sys.raw.account.key = 0 ∧ b.sys.raw.executable = true
+def Program.DefaultPendingRule.did : Program.DefaultPendingRule.Bundle → List UInt8 :=
+fun b => Venue.Governance.field b.d.raw 10 2
+def Program.DefaultPendingRule.mid : Program.DefaultPendingRule.Bundle → List UInt8 :=
+fun b => Venue.Governance.field b.m.raw 42 4
+def Program.DefaultPendingRule.address : Program.OrderRule.Row → Venue.Wire.Bytes :=
+fun r => Venue.Governance.asBytes r.raw.account.key
+def Program.DefaultPendingRule.seeds : Program.DefaultPendingRule.Bundle → Venue.Wire.Bytes → List (List UInt8) :=
+fun b msg =>
+  [Venue.Creation.seed "default_case", Program.DefaultPendingRule.address b.d, Program.DefaultPendingRule.mid b,
+    List.take 8 (List.drop 8 msg)]
+@[reducible] def Program.DefaultPendingRule.pda : Program.StartRule.Runtime →
+  Program.OrderRule.Row → List Venue.Wire.Bytes → Prop :=
+fun rt r ls => rt.env.derive (ls ++ [[Venue.CashWire.byte r.raw 9]]) = some r.raw.account.key
+@[reducible] def Program.DefaultPendingRule.linked : Program.OrderRule.Row → Program.OrderRule.Row → Nat → Prop :=
+fun a b off => Venue.CashWire.key a.raw off = b.raw.account.key
+@[reducible] def Program.DefaultPendingRule.current : Program.OrderRule.Row → Prop :=
+fun r => Venue.CashWire.byte r.raw 8 = 7
+@[reducible] def Program.DefaultPendingRule.listing : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  (Program.DefaultPendingRule.pda rt b.d [Venue.Creation.seed "domain", Program.DefaultPendingRule.did b] ∧
+      Program.DefaultPendingRule.current b.d) ∧
+    (Program.DefaultPendingRule.pda rt b.m [Venue.Creation.seed "market", Program.DefaultPendingRule.mid b] ∧
+        Program.DefaultPendingRule.linked b.m b.d 10 ∧ Program.DefaultPendingRule.current b.m) ∧
+      Program.DefaultPendingRule.pda rt b.st [Venue.Creation.seed "mstate", Program.DefaultPendingRule.mid b] ∧
+        Program.DefaultPendingRule.linked b.st b.m 10 ∧
+          Program.DefaultPendingRule.current b.st ∧ Venue.CashWire.byte b.st.raw 50 ≥ 2
+@[reducible] def Program.DefaultPendingRule.snapshot : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  Program.DefaultPendingRule.pda rt b.risk
+      [Venue.Creation.seed "risk_snap", Program.DefaultPendingRule.did b, Program.DefaultPendingRule.mid b] ∧
+    Program.DefaultPendingRule.linked b.risk b.d 11 ∧
+      Program.DefaultPendingRule.linked b.risk b.m 43 ∧
+        Program.DefaultPendingRule.current b.risk ∧
+          Venue.Governance.field b.risk.raw 75 4 = Program.DefaultPendingRule.mid b
+@[reducible] def Program.DefaultPendingRule.source : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  (rt.env.derive (Program.StartRule.marginSeeds b.ma.raw) = some b.ma.raw.account.key ∧
+      Program.DefaultPendingRule.linked b.ma b.d 10 ∧
+        Program.DefaultPendingRule.current b.ma ∧
+          Venue.CashWire.byte b.ma.raw 78 = 0 ∧
+            Venue.CashWire.byte b.ma.raw 82 = 0 ∧ Venue.Wire.read b.ma.raw.data 80 2 = 0) ∧
+    Program.DefaultPendingRule.pda rt b.ip
+        [Venue.Creation.seed "iso", Program.DefaultPendingRule.address b.ma, Program.DefaultPendingRule.mid b,
+          Venue.Governance.field b.ip.raw 42 2] ∧
+      Program.DefaultPendingRule.linked b.ip b.ma 10 ∧
+        Program.DefaultPendingRule.current b.ip ∧
+          Venue.CashWire.byte b.ip.raw 44 = 0 ∧ Venue.Governance.field b.ip.raw 53 4 = Program.DefaultPendingRule.mid b
+@[reducible] def Program.DefaultPendingRule.index : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  (Program.DefaultPendingRule.pda rt b.l [Venue.Creation.seed "risk_layout", Program.DefaultPendingRule.mid b] ∧
+      Program.DefaultPendingRule.linked b.l b.d 10 ∧
+        Program.DefaultPendingRule.current b.l ∧
+          Venue.Governance.field b.l.raw 42 4 = Program.DefaultPendingRule.mid b) ∧
+    Program.DefaultPendingRule.pda rt b.r [Venue.Creation.seed "exec", Program.DefaultPendingRule.address b.ip] ∧
+      Program.DefaultPendingRule.linked b.r b.d 42 ∧
+        Program.DefaultPendingRule.linked b.r b.ip 10 ∧
+          Program.DefaultPendingRule.current b.r ∧
+            Venue.CashWire.byte b.r.raw 74 = 0 ∧ Venue.Governance.field b.r.raw 75 4 = Program.DefaultPendingRule.mid b
+@[reducible] def Program.DefaultPendingRule.parents : Program.StartRule.Runtime →
+  Program.DefaultPendingRule.Bundle → Prop :=
+fun rt b =>
+  Program.DefaultPendingRule.listing rt b ∧
+    Program.DefaultPendingRule.snapshot rt b ∧
+      Program.DefaultPendingRule.source rt b ∧ Program.DefaultPendingRule.index rt b
+@[reducible] def Program.DefaultPendingRule.eligible : Program.StartRule.Runtime →
+  UInt64 →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Program.OrderRule.Row → Prop :=
+fun rt slot st risk ip l r rest =>
+  Program.TradeDecision.outcome st risk slot.toNat rt.now = none ∧
+    Venue.Portfolio.validLeg (Venue.Release.leg ip) = true ∧
+      Program.TickMemberFunds.test (Venue.CashWire.word ip 45) (Venue.CashWire.word ip 149) = true ∧
+        Program.AdlPermitExposure.aligned r l ∧
+          Program.DefaultPendingWitnessed.prior rt ip l r rest = true ∧ Program.AdlPermitExposure.equity ip risk < 0
+@[reducible] def Program.DefaultPendingRule.proposed : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.DefaultPendingRule.Bundle → UInt8 → Prop :=
+fun rt msg b k =>
+  rt.find (Program.DefaultPendingRule.seeds b msg) = some (b.dst.raw.account.key, k) ∧
+    Program.MarketReservesRule.vacant b.dst ∧ Program.MarketReservesRule.price rt b.dst 198 ≤ b.g.funds.toNat
+def Program.DefaultPendingRule.advance : Venue.CashWire.Raw → Nat → Nat :=
+fun risk i => (Venue.CashWire.word risk i).toNat + if Venue.CashWire.byte risk 213 = 0 then 1 else 0
+@[reducible] def Program.DefaultPendingRule.preview : Venue.Wire.Bytes → Venue.CashWire.Raw → Prop :=
+fun msg risk =>
+  (Venue.CashWire.word risk 222).toNat + 1 < 2 ^ 64 ∧
+    (Venue.CashWire.word risk 214).toNat + 1 < 2 ^ 64 ∧
+      Venue.CashWire.byte risk 213 ≤ 1 ∧
+        Program.DefaultPendingRule.advance risk 222 = Venue.Wire.read msg 8 8 ∧
+          (Venue.CashWire.word risk 230).toNat + 1 < 2 ^ 64
+@[reducible] def Program.DefaultPendingRule.approved : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → Program.DefaultPendingRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun rt slot msg b rest =>
+  Program.DefaultPendingRule.parents rt b ∧
+    Venue.CashWire.byte b.risk.raw 242 = 0 ∧
+      (List.map (fun x => x.raw.account.key) (Program.DefaultPendingRule.rows b rest)).Nodup ∧
+        Program.DefaultPendingRule.eligible rt slot b.st.raw b.risk.raw b.ip.raw b.l.raw b.r.raw rest ∧
+          Program.DefaultPendingRule.preview msg b.risk.raw
+def Program.DefaultPendingRule.incident : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun risk =>
+  Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 222) ++
+    Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 214)
+def Program.DefaultPendingRule.amount : Program.DefaultPendingRule.Bundle → Venue.Wire.Bytes :=
+fun b => Venue.Wire.encode 16 (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat
+def Program.DefaultPendingRule.mark : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun risk => Venue.Wire.encode 16 (Venue.RiskWire.signed risk.data 135 16 * Venue.Portfolio.quantum).toNat
+def Program.DefaultPendingRule.evidence : UInt64 → Program.DefaultPendingRule.Bundle → UInt8 → Venue.Wire.Bytes :=
+fun slot b k =>
+  Venue.Wire.encode 8 1915599720001628318 ++ [7, k] ++ Program.DefaultPendingRule.address b.d ++
+                            Program.DefaultPendingRule.mid b ++
+                          Program.DefaultPendingRule.incident b.risk.raw ++
+                        Program.DefaultPendingRule.address b.ip ++
+                      Venue.Governance.field b.ip.raw 129 8 ++
+                    Venue.Governance.field b.r.raw 108 8 ++
+                  Venue.Governance.field b.risk.raw 111 8 ++
+                Venue.Governance.field b.risk.raw 197 8 ++
+              Venue.Wire.encode 8 slot.toNat ++
+            Program.DefaultPendingRule.mark b.risk.raw ++
+          Venue.Governance.field b.risk.raw 181 16 ++
+        Venue.Governance.field b.ip.raw 57 8 ++
+      Venue.Governance.field b.ip.raw 45 8 ++
+    Program.DefaultPendingRule.amount b
+def Program.DefaultPendingRule.sequence : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun risk => Venue.Wire.encode 8 ((Venue.CashWire.word risk 230).toNat + 1)
+def Program.DefaultPendingRule.event : Program.DefaultPendingRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 3168564896887867330 ++ [7] ++ Program.DefaultPendingRule.address b.d ++
+              Program.DefaultPendingRule.mid b ++
+            Program.DefaultPendingRule.address b.dst ++
+          Program.DefaultPendingRule.address b.ip ++
+        Program.DefaultPendingRule.incident b.risk.raw ++
+      Program.DefaultPendingRule.sequence b.risk.raw ++
+    Program.DefaultPendingRule.amount b
+def Program.DefaultPendingRule.updated : Venue.CashWire.Raw → List UInt8 :=
+fun risk =>
+  List.take 213 risk.data ++ [1] ++ Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 214) ++
+            Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 222) ++
+          Program.DefaultPendingRule.sequence risk ++
+        Venue.Governance.field risk 238 4 ++
+      [1] ++
+    List.drop 243 risk.data
+def Program.DefaultPendingRule.recorded : Program.OrderRule.Row → Program.OrderRule.Row :=
+fun risk =>
+  {
+    raw :=
+      have __src := risk.raw;
+      { account := __src.account, signer := __src.signer, executable := __src.executable,
+        data := Program.DefaultPendingRule.updated risk.raw },
+    funds := risk.funds }
+def Program.DefaultPendingRule.output : Program.StartRule.Runtime →
+  UInt64 → Program.DefaultPendingRule.Bundle → UInt8 → Program.DefaultPendingRule.Bundle :=
+fun rt slot b k =>
+  {
+    g :=
+      have __src := b.g;
+      { raw := __src.raw, funds := UInt64.ofNat (b.g.funds.toNat - Program.MarketReservesRule.price rt b.dst 198) },
+    d := b.d, m := b.m, st := b.st, risk := Program.DefaultPendingRule.recorded b.risk, ma := b.ma, ip := b.ip,
+    l := b.l, r := b.r,
+    dst :=
+      Program.MarketReservesRule.created rt b.dst rt.env.program 198 (Program.DefaultPendingRule.evidence slot b k),
+    sys := b.sys }
+def Program.DefaultPendingRule.attempt : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × Venue.Wire.Bytes) :=
+fun rt slot msg input =>
+  match input with
+  | g :: d :: m :: st :: risk :: ma :: ip :: l :: r :: dst :: sys :: rest =>
+    have b :=
+      { g := g, d := d, m := m, st := st, risk := risk, ma := ma, ip := ip, l := l, r := r, dst := dst, sys := sys };
+    do
+    guard
+        (Program.DefaultPendingRule.selected msg ∧
+          Program.DefaultPendingRule.distinct b ∧ Program.DefaultPendingRule.header rt b)
+    let __x ← rt.find (Program.DefaultPendingRule.seeds b msg)
+    match __x with
+      | (fst, k) => do
+        guard (Program.DefaultPendingRule.proposed rt msg b k)
+        guard (Program.DefaultPendingRule.approved rt slot msg b rest)
+        pure
+            (Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt slot b k) rest,
+              Program.DefaultPendingRule.event b)
+  | x => none
+def Program.DefaultPendingRule.settle : Program.StartRule.Runtime →
+  List Program.OrderRule.Row → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt input out =>
+  match input with
+  | payer :: tail =>
+    match out with
+    | after :: tail => do
+      guard (after.funds = payer.funds ∨ after.funds = 0 ∨ 128 * rt.rate ≤ after.funds.toNat)
+      pure out
+    | x => none
+  | x => none
+@[reducible] def Program.DefaultPendingWire.tag : Venue.Wire.Bytes :=
+Program.DefaultPendingRule.selector
+@[reducible] def Program.DefaultPendingWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.DefaultPendingWire.tag
+@Program.DefaultPendingWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.DefaultPending.entry p s =
+      if Program.DefaultPendingWire.Selector s p xs len then
+        if 11 ≤ xs.length then
+          if 16 ≤ len then
+            Program.DefaultPending.parse p (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs)
+              (UInt64.ofNat xs.length - 11) s
+          else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.DefaultPendingWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.DefaultPendingWire.Slots.g : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.d : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.m : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.st : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.risk : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.ma : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.ip : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.l : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.r : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.dst : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.sys : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.first : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.pid : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.ix : LeanSVM.Ptr
+  Program.DefaultPendingWire.Slots.len : LeanSVM.Ptr
+constructor:
+  Program.DefaultPendingWire.Slots.mk (g d m st risk ma ip l r dst sys first pid ix len : LeanSVM.Ptr) :
+    Program.DefaultPendingWire.Slots
+def Program.DefaultPendingWire.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.DefaultPendingWire.Slots :=
+fun p xs len =>
+  { g := LeanSVM.Verify.accPtr p xs 0, d := LeanSVM.Verify.accPtr p xs 1, m := LeanSVM.Verify.accPtr p xs 2,
+    st := LeanSVM.Verify.accPtr p xs 3, risk := LeanSVM.Verify.accPtr p xs 4, ma := LeanSVM.Verify.accPtr p xs 5,
+    ip := LeanSVM.Verify.accPtr p xs 6, l := LeanSVM.Verify.accPtr p xs 7, r := LeanSVM.Verify.accPtr p xs 8,
+    dst := LeanSVM.Verify.accPtr p xs 9, sys := LeanSVM.Verify.accPtr p xs 10, first := LeanSVM.Verify.accPtr p xs 11,
+    pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs, len := len }
+@[reducible] def Program.DefaultPendingWire.headers : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.DefaultPendingAccounts.publicRows q.g q.d q.m q.st q.risk q.pid
+  Program.DefaultPendingAccounts.privateRows q.ma q.ip q.l q.r q.pid
+  Program.DefaultPendingAccounts.destination q.dst q.sys
+@[reducible] def Program.DefaultPendingWire.allocate : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM UInt8 :=
+fun q => Program.DefaultPendingAccounts.allocate q.g q.d q.m q.dst q.sys q.pid q.ix
+@[reducible] def Program.DefaultPendingWire.accounts : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.DefaultPendingAccounts.parents q.d q.m q.st q.risk q.ma q.ip q.l q.r q.pid
+@[reducible] def Program.DefaultPendingWire.verify : Program.DefaultPendingWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n delta clock =>
+  Program.DefaultPending.eligibility q.pid q.first n (LeanSVM.AccountView.dataPtr q.st)
+    (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.l)
+    (LeanSVM.AccountView.dataPtr q.r) delta clock
+@[reducible] def Program.DefaultPendingWire.publish : Program.DefaultPendingWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun q delta clock k => do
+  Program.DefaultPending.mark (LeanSVM.AccountView.dataPtr q.risk) delta
+  Program.DefaultPending.write q.d q.m (LeanSVM.AccountView.dataPtr q.risk) q.ip (LeanSVM.AccountView.dataPtr q.r) q.dst
+      q.ix delta clock k
+  Program.DefaultPending.update (LeanSVM.AccountView.dataPtr q.risk) q.ix
+  Program.DefaultPending.event (LeanSVM.AccountView.dataPtr q.risk) q.dst
+def Program.DefaultPendingWire.body : Program.DefaultPendingWire.Slots → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun q n k => do
+  Program.DefaultPendingWire.accounts q
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultPending.extra q.first n
+  let delta ← LeanSVM.stackAlloc 32
+  let clock ← LeanSVM.stackAlloc 40
+  Program.DefaultPendingWire.verify q n delta clock
+  Program.DefaultPending.policy (LeanSVM.AccountView.dataPtr q.risk) q.ix
+  Program.DefaultPendingWire.publish q delta clock k
+def Program.DefaultPendingWire.route : Program.DefaultPendingWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.DefaultPendingWire.headers q
+  let k ← Program.DefaultPendingWire.allocate q
+  Program.DefaultPendingWire.body q n k
+@Program.DefaultPendingWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    11 ≤ xs.length →
+      Program.DefaultPending.parse p (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs)
+          (UInt64.ofNat xs.length - 11) s =
+        Program.DefaultPendingWire.route (Program.DefaultPendingWire.slots p xs len) (UInt64.ofNat xs.length - 11) s
+structure Program.DefaultPendingFields.Data (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.DefaultPendingFields.Data.g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) b.g.raw.account.key
+  Program.DefaultPendingFields.Data.d : Program.JournalOpenSpace.Parent s q.d b.d
+  Program.DefaultPendingFields.Data.m : Program.JournalOpenSpace.Parent s q.m b.m
+  Program.DefaultPendingFields.Data.st : Program.JournalOpenSpace.Parent s q.st b.st
+  Program.DefaultPendingFields.Data.risk : Program.JournalOpenSpace.Parent s q.risk b.risk
+  Program.DefaultPendingFields.Data.ma : Program.JournalOpenSpace.Parent s q.ma b.ma
+  Program.DefaultPendingFields.Data.ip : Program.JournalOpenSpace.Parent s q.ip b.ip
+  Program.DefaultPendingFields.Data.l : Program.JournalOpenSpace.Parent s q.l b.l
+  Program.DefaultPendingFields.Data.r : Program.JournalOpenSpace.Parent s q.r b.r
+constructor:
+  Program.DefaultPendingFields.Data.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {b : Program.DefaultPendingRule.Bundle}
+    (g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) b.g.raw.account.key)
+    (d : Program.JournalOpenSpace.Parent s q.d b.d) (m : Program.JournalOpenSpace.Parent s q.m b.m)
+    (st : Program.JournalOpenSpace.Parent s q.st b.st) (risk : Program.JournalOpenSpace.Parent s q.risk b.risk)
+    (ma : Program.JournalOpenSpace.Parent s q.ma b.ma) (ip : Program.JournalOpenSpace.Parent s q.ip b.ip)
+    (l : Program.JournalOpenSpace.Parent s q.l b.l) (r : Program.JournalOpenSpace.Parent s q.r b.r) :
+    Program.DefaultPendingFields.Data s q b
+@Program.DefaultPendingFields.Data.later : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {used : Nat},
+  Program.DefaultPendingFields.Data s q b → Program.GovernInput.Frame s t used → Program.DefaultPendingFields.Data t q b
+structure Program.DefaultPendingFields.Width (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.DefaultPendingFields.Width.d : 82 ≤ List.length b.d.raw.data
+  Program.DefaultPendingFields.Width.m : 83 ≤ List.length b.m.raw.data
+  Program.DefaultPendingFields.Width.st : 51 ≤ List.length b.st.raw.data
+  Program.DefaultPendingFields.Width.risk : 243 ≤ List.length b.risk.raw.data
+  Program.DefaultPendingFields.Width.ma : 162 ≤ List.length b.ma.raw.data
+  Program.DefaultPendingFields.Width.ip : 157 ≤ List.length b.ip.raw.data
+  Program.DefaultPendingFields.Width.l : 64 ≤ List.length b.l.raw.data
+  Program.DefaultPendingFields.Width.r : 124 ≤ List.length b.r.raw.data
+constructor:
+  Program.DefaultPendingFields.Width.mk {b : Program.DefaultPendingRule.Bundle} (d : 82 ≤ List.length b.d.raw.data)
+    (m : 83 ≤ List.length b.m.raw.data) (st : 51 ≤ List.length b.st.raw.data) (risk : 243 ≤ List.length b.risk.raw.data)
+    (ma : 162 ≤ List.length b.ma.raw.data) (ip : 157 ≤ List.length b.ip.raw.data) (l : 64 ≤ List.length b.l.raw.data)
+    (r : 124 ≤ List.length b.r.raw.data) : Program.DefaultPendingFields.Width b
+def Program.DefaultPendingFields.ptrs : Program.DefaultPendingWire.Slots → Program.AdlPermitWire.Slots :=
+fun q =>
+  { g := q.g, d := q.d, m := q.m, st := q.st, role := q.risk, risk := q.risk, e := q.risk, ma := q.ma, ip := q.ip,
+    l := q.l, r := q.r, dst := q.dst, sys := q.sys, first := q.first, pid := q.pid, ix := q.ix, len := q.len }
+def Program.DefaultPendingFields.raw : Program.DefaultPendingRule.Bundle → Program.AdlPermitRule.Bundle :=
+fun b =>
+  { g := b.g, d := b.d, m := b.m, st := b.st, role := b.risk, risk := b.risk, e := b.risk, ma := b.ma, ip := b.ip,
+    l := b.l, r := b.r, dst := b.dst, sys := b.sys }
+@Program.DefaultPendingFields.Data.common : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Data s q b →
+    Program.AdlPermitFields.Data s (Program.DefaultPendingFields.ptrs q) (Program.DefaultPendingFields.raw b)
+@Program.DefaultPendingFields.Width.common : ∀ {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Width b → Program.AdlPermitFields.Width (Program.DefaultPendingFields.raw b)
+@Program.DefaultPendingFields.width : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingRule.header rt b → Program.DefaultPendingFields.Width b
+def Program.DefaultPendingFields.stateFields : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.st + 10) (LeanSVM.AccountView.keyPtr q.m) 2001
+  let status ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.st) 50
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.st) 8
+  LeanSVM.SolanaM.require (__do_lift == 7 && decide (status ≥ 2)) 6007
+@[reducible] def Program.DefaultPendingFields.stateRel : Program.DefaultPendingRule.Bundle → Prop :=
+fun b =>
+  Program.DefaultPendingRule.linked b.st b.m 10 ∧
+    Program.DefaultPendingRule.current b.st ∧ Venue.CashWire.byte b.st.raw 50 ≥ 2
+@Program.DefaultPendingFields.stateTest : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultPendingFields.stateFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.DefaultPendingFields.stateRel b ∧ t = s
+def Program.DefaultPendingFields.snapshotFields : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.risk + 11) (LeanSVM.AccountView.keyPtr q.d) 2001
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.risk + 43) (LeanSVM.AccountView.keyPtr q.m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.risk) 8
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.risk) 75
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6004
+@[reducible] def Program.DefaultPendingFields.snapshotRel : Program.DefaultPendingRule.Bundle → Prop :=
+fun b =>
+  Program.DefaultPendingRule.linked b.risk b.d 11 ∧
+    Program.DefaultPendingRule.linked b.risk b.m 43 ∧
+      Program.DefaultPendingRule.current b.risk ∧
+        Venue.Governance.field b.risk.raw 75 4 = Program.DefaultPendingRule.mid b
+@Program.DefaultPendingFields.snapshotTest : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultPendingFields.snapshotFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.DefaultPendingFields.snapshotRel b ∧ t = s
+@[reducible] def Program.DefaultPendingAddress.state : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.DefaultPendingAccounts.state q.m q.st q.pid
+@Program.DefaultPendingAddress.stateSpec : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      88 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.DefaultPendingAddress.state q s) 88
+          (Program.AdlPermitSeeds.stateLookup s (Program.DefaultPendingFields.ptrs q) = some b.st.raw.account.key ∧
+            Program.DefaultPendingFields.stateRel b)
+@[reducible] def Program.DefaultPendingAddress.snapshot : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.DefaultPendingAccounts.snapshot q.d q.m q.risk q.pid
+@Program.DefaultPendingAddress.snapshotSpec : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      112 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.DefaultPendingAddress.snapshot q s) 112
+          (Program.AdlPermitSeeds.snapshotLookup s (Program.DefaultPendingFields.ptrs q) = some b.risk.raw.account.key ∧
+            Program.DefaultPendingFields.snapshotRel b)
+def Program.DefaultPendingParents.run : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.DefaultPendingAccounts.parents q.d q.m q.st q.risk q.ma q.ip q.l q.r q.pid
+structure Program.DefaultPendingParents.Responses (i0 : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingParents.Responses.domainKey : Program.GovernLookup.domainResult i0 q.d q.pid =
+      rt.env.derive
+        ([Venue.Creation.seed "domain", Program.DefaultPendingRule.did b] ++ [[Venue.CashWire.byte b.d.raw 9]])
+  Program.DefaultPendingParents.Responses.marketKey : ∀ (i1 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.GovernLookup.marketResult i1 q.m q.pid =
+          rt.env.derive
+            ([Venue.Creation.seed "market", Program.DefaultPendingRule.mid b] ++ [[Venue.CashWire.byte b.m.raw 9]])
+  Program.DefaultPendingParents.Responses.stateKey : ∀ (i1 i2 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.AdlPermitSeeds.stateLookup i2 (Program.DefaultPendingFields.ptrs q) =
+            rt.env.derive
+              ([Venue.Creation.seed "mstate", Program.DefaultPendingRule.mid b] ++ [[Venue.CashWire.byte b.st.raw 9]])
+  Program.DefaultPendingParents.Responses.snapshotKey : ∀ (i1 i2 i3 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.AdlPermitSeeds.snapshotLookup i3 (Program.DefaultPendingFields.ptrs q) =
+              rt.env.derive
+                ([Venue.Creation.seed "risk_snap", Program.DefaultPendingRule.did b,
+                    Program.DefaultPendingRule.mid b] ++
+                  [[Venue.CashWire.byte b.risk.raw 9]])
+  Program.DefaultPendingParents.Responses.marginKey : ∀ (i1 i2 i3 i4 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.AdlPermitSeeds.marginLookup i4 (Program.DefaultPendingFields.ptrs q) =
+                rt.env.derive (Program.StartRule.marginSeeds b.ma.raw)
+  Program.DefaultPendingParents.Responses.isolatedKey : ∀ (i1 i2 i3 i4 i5 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                Program.AdlPermitSeeds.isolatedLookup i5 (Program.DefaultPendingFields.ptrs q) =
+                  rt.env.derive
+                    ([Venue.Creation.seed "iso", Program.DefaultPendingRule.address b.ma,
+                        Program.DefaultPendingRule.mid b, Venue.Governance.field b.ip.raw 42 2] ++
+                      [[Venue.CashWire.byte b.ip.raw 9]])
+  Program.DefaultPendingParents.Responses.layoutKey : ∀ (i1 i2 i3 i4 i5 i6 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                Program.AdlPermitAddress.isolated (Program.DefaultPendingFields.ptrs q) i5 = LeanSVM.SvmStep.ok () i6 →
+                  Program.AdlPermitSeeds.layoutLookup i6 (Program.DefaultPendingFields.ptrs q) =
+                    rt.env.derive
+                      ([Venue.Creation.seed "risk_layout", Program.DefaultPendingRule.mid b] ++
+                        [[Venue.CashWire.byte b.l.raw 9]])
+  Program.DefaultPendingParents.Responses.executionKey : ∀ (i1 i2 i3 i4 i5 i6 i7 : LeanSVM.SvmState),
+      Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                Program.AdlPermitAddress.isolated (Program.DefaultPendingFields.ptrs q) i5 = LeanSVM.SvmStep.ok () i6 →
+                  Program.AdlPermitAddress.layout (Program.DefaultPendingFields.ptrs q) i6 = LeanSVM.SvmStep.ok () i7 →
+                    Program.AdlPermitSeeds.executionLookup i7 (Program.DefaultPendingFields.ptrs q) =
+                      rt.env.derive
+                        ([Venue.Creation.seed "exec", Program.DefaultPendingRule.address b.ip] ++
+                          [[Venue.CashWire.byte b.r.raw 9]])
+constructor:
+  Program.DefaultPendingParents.Responses.mk {i0 : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.DefaultPendingRule.Bundle}
+    (domainKey :
+      Program.GovernLookup.domainResult i0 q.d q.pid =
+        rt.env.derive
+          ([Venue.Creation.seed "domain", Program.DefaultPendingRule.did b] ++ [[Venue.CashWire.byte b.d.raw 9]]))
+    (marketKey :
+      ∀ (i1 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.GovernLookup.marketResult i1 q.m q.pid =
+            rt.env.derive
+              ([Venue.Creation.seed "market", Program.DefaultPendingRule.mid b] ++ [[Venue.CashWire.byte b.m.raw 9]]))
+    (stateKey :
+      ∀ (i1 i2 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.AdlPermitSeeds.stateLookup i2 (Program.DefaultPendingFields.ptrs q) =
+              rt.env.derive
+                ([Venue.Creation.seed "mstate", Program.DefaultPendingRule.mid b] ++
+                  [[Venue.CashWire.byte b.st.raw 9]]))
+    (snapshotKey :
+      ∀ (i1 i2 i3 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.AdlPermitSeeds.snapshotLookup i3 (Program.DefaultPendingFields.ptrs q) =
+                rt.env.derive
+                  ([Venue.Creation.seed "risk_snap", Program.DefaultPendingRule.did b,
+                      Program.DefaultPendingRule.mid b] ++
+                    [[Venue.CashWire.byte b.risk.raw 9]]))
+    (marginKey :
+      ∀ (i1 i2 i3 i4 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.AdlPermitSeeds.marginLookup i4 (Program.DefaultPendingFields.ptrs q) =
+                  rt.env.derive (Program.StartRule.marginSeeds b.ma.raw))
+    (isolatedKey :
+      ∀ (i1 i2 i3 i4 i5 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                  Program.AdlPermitSeeds.isolatedLookup i5 (Program.DefaultPendingFields.ptrs q) =
+                    rt.env.derive
+                      ([Venue.Creation.seed "iso", Program.DefaultPendingRule.address b.ma,
+                          Program.DefaultPendingRule.mid b, Venue.Governance.field b.ip.raw 42 2] ++
+                        [[Venue.CashWire.byte b.ip.raw 9]]))
+    (layoutKey :
+      ∀ (i1 i2 i3 i4 i5 i6 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                  Program.AdlPermitAddress.isolated (Program.DefaultPendingFields.ptrs q) i5 =
+                      LeanSVM.SvmStep.ok () i6 →
+                    Program.AdlPermitSeeds.layoutLookup i6 (Program.DefaultPendingFields.ptrs q) =
+                      rt.env.derive
+                        ([Venue.Creation.seed "risk_layout", Program.DefaultPendingRule.mid b] ++
+                          [[Venue.CashWire.byte b.l.raw 9]]))
+    (executionKey :
+      ∀ (i1 i2 i3 i4 i5 i6 i7 : LeanSVM.SvmState),
+        Program.ProducerEnroll.domain q.d q.pid i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.JournalOpen.market q.d q.m q.pid i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.DefaultPendingAddress.state q i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.DefaultPendingAddress.snapshot q i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.AdlPermitAddress.margin (Program.DefaultPendingFields.ptrs q) i4 = LeanSVM.SvmStep.ok () i5 →
+                  Program.AdlPermitAddress.isolated (Program.DefaultPendingFields.ptrs q) i5 =
+                      LeanSVM.SvmStep.ok () i6 →
+                    Program.AdlPermitAddress.layout (Program.DefaultPendingFields.ptrs q) i6 =
+                        LeanSVM.SvmStep.ok () i7 →
+                      Program.AdlPermitSeeds.executionLookup i7 (Program.DefaultPendingFields.ptrs q) =
+                        rt.env.derive
+                          ([Venue.Creation.seed "exec", Program.DefaultPendingRule.address b.ip] ++
+                            [[Venue.CashWire.byte b.r.raw 9]])) :
+    Program.DefaultPendingParents.Responses i0 q rt b
+@Program.DefaultPendingParents.checked : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      Program.DefaultPendingParents.Responses s q rt b →
+        784 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.DefaultPendingParents.run q s) 784
+            (Program.DefaultPendingRule.parents rt b)
+@[reducible] def Program.DefaultPendingLive.Active : Program.StartRule.Runtime →
+  UInt64 → Program.DefaultPendingRule.Bundle → Prop :=
+fun rt slot b =>
+  Venue.CashWire.byte b.risk.raw 242 = 0 ∧ Program.TradeDecision.outcome b.st.raw b.risk.raw slot.toNat rt.now = none
+def Program.DefaultPendingLive.live : Program.DefaultPendingWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q clk => Program.DefaultPending.live (LeanSVM.AccountView.dataPtr q.st) (LeanSVM.AccountView.dataPtr q.risk) clk
+@Program.DefaultPendingLive.checked : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {slot : UInt64},
+  Program.AdlPermitLive.Clock s rt slot →
+    40 < s.stackSp.toNat →
+      Program.DefaultPendingFields.Data s q b →
+        Program.DefaultPendingFields.Width b →
+          (Program.DefaultPendingLive.live q (Program.AdlPermitLive.ptr s) (Program.AdlPermitLive.start s) =
+              LeanSVM.SvmStep.ok () t ↔
+            Program.DefaultPendingLive.Active rt slot b ∧ t = Program.AdlPermitLive.stamp s)
+@Program.DefaultPendingLive.bounds : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {slot : UInt64}
+  {state risk : Venue.CashWire.Raw},
+  Program.TradeDecision.outcome state risk slot.toNat rt.now = none →
+    Program.AdlPermitLive.Clock s rt slot → Program.ActivateBounds.Valid risk
+@Program.DefaultPendingExtra.unchanged : ∀ {s t : LeanSVM.SvmState} {a n : LeanSVM.Ptr},
+  Program.DefaultPending.extra a n s = LeanSVM.SvmStep.ok () t → t = s
+def Program.DefaultPendingExtra.parse : Program.DefaultPendingWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultPending.extra q.first n
+@Program.DefaultPendingExtra.parsed : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {n : LeanSVM.Ptr}, Program.DefaultPendingExtra.parse q n s = LeanSVM.SvmStep.ok () t → t = s
+@Program.DefaultPendingExtra.exactOne : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr},
+  s.mem a = LeanSVM.ABI.nonDupMarker → Program.DefaultPending.extra a 1 s = LeanSVM.SvmStep.ok () s
+@Program.DefaultPendingExtra.complete : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {rest : List Program.OrderRule.Row},
+  rest.length ≤ 1 →
+    Program.AdlPermitWitnessed.Exact s q.first rest →
+      Program.DefaultPendingExtra.parse q (UInt64.ofNat rest.length) s = LeanSVM.SvmStep.ok () s
+@Program.DefaultPendingExtra.small : ∀ {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {ip l r : Venue.CashWire.Raw}, Program.DefaultPendingWitnessed.prior rt ip l r rest = true → rest.length ≤ 1
+Program.DefaultPendingPolicy.room : ∀ (v : LeanSVM.Ptr), v ≠ 18446744073709551615 ↔ UInt64.toNat v + 1 < 2 ^ 64
+Program.DefaultPendingPolicy.next : ∀ (risk : Venue.CashWire.Raw) (i : Nat),
+  (Venue.CashWire.word risk i).toNat + 1 < 2 ^ 64 →
+    UInt64.toNat (Program.DefaultPending.next (Venue.CashWire.byte risk 213) (Venue.CashWire.word risk i)) =
+      Program.DefaultPendingRule.advance risk i
+@Program.DefaultPendingPolicy.checked : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {msg : Venue.Wire.Bytes},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      Program.OwnerImage.BytesAt s q.ix msg →
+        16 ≤ List.length msg →
+          (Program.DefaultPending.policy (LeanSVM.AccountView.dataPtr q.risk) q.ix s = LeanSVM.SvmStep.ok () t ↔
+            Program.DefaultPendingRule.preview msg b.risk.raw ∧ t = s)
+@Program.DefaultPendingPolicy.epoch : ∀ {b : Program.DefaultPendingRule.Bundle} {msg : Venue.Wire.Bytes},
+  Program.DefaultPendingRule.preview msg b.risk.raw →
+    16 ≤ List.length msg →
+      List.take 8 (List.drop 8 msg) = Venue.Wire.encode 8 (Program.DefaultPendingRule.advance b.risk.raw 222)
+def Program.DefaultPendingEligibility.verify : Program.DefaultPendingWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  let d ← LeanSVM.stackAlloc 32
+  let clk ← LeanSVM.stackAlloc 40
+  Program.DefaultPendingWire.verify q n d clk
+  Program.DefaultPending.policy (LeanSVM.AccountView.dataPtr q.risk) q.ix
+@[reducible] def Program.DefaultPendingEligibility.Service : LeanSVM.SvmState →
+  Program.DefaultPendingWire.Slots →
+    Program.StartRule.Runtime → Program.DefaultPendingRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt b rest =>
+  Program.DefaultPendingLive.live q (Program.AdlPermitLive.ptr (Program.AdlPermitEligibility.start s))
+        (Program.AdlPermitLive.start (Program.AdlPermitEligibility.start s)) =
+      LeanSVM.SvmStep.ok () (Program.AdlPermitLive.stamp (Program.AdlPermitEligibility.start s)) →
+    Program.DefaultPendingAudit.Service (Program.AdlPermitLive.stamp (Program.AdlPermitEligibility.start s))
+      (Program.DefaultPendingFields.ptrs q) rt (Program.DefaultPendingFields.raw b) rest
+@[reducible] def Program.DefaultPendingEligibility.Valid : LeanSVM.SvmState →
+  Program.DefaultPendingWire.Slots →
+    Program.StartRule.Runtime →
+      UInt64 → Venue.Wire.Bytes → Program.DefaultPendingRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt slot msg b rest =>
+  Venue.CashWire.byte b.risk.raw 242 = 0 ∧
+    Program.AdlPermitWitnessed.Exact s q.first rest ∧
+      Program.DefaultPendingRule.eligible rt slot b.st.raw b.risk.raw b.ip.raw b.l.raw b.r.raw rest ∧
+        Program.DefaultPendingRule.preview msg b.risk.raw
+Program.DefaultPendingEligibility.parts : ∀ (q : Program.DefaultPendingWire.Slots) (n : LeanSVM.Ptr)
+  (s : LeanSVM.SvmState),
+  Program.DefaultPendingEligibility.verify q n s =
+    (Program.DefaultPendingLive.live q (Program.AdlPermitLive.ptr (Program.AdlPermitEligibility.start s)) >>= fun __r =>
+        do
+        Program.DefaultPendingValue.finish (Program.DefaultPendingFields.ptrs q) n
+            (Program.AdlPermitEligibility.delta s)
+        Program.DefaultPending.policy (LeanSVM.AccountView.dataPtr q.risk) q.ix)
+      (Program.AdlPermitLive.start (Program.AdlPermitEligibility.start s))
+structure Program.DefaultPendingEligibility.Result (s t : LeanSVM.SvmState) (slot : UInt64)
+  (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingEligibility.Result.frame : ∃ n, 72 ≤ n ∧ n ≤ 560 ∧ Program.GovernInput.Frame s t n
+  Program.DefaultPendingEligibility.Result.debt : Program.OwnerImage.BytesAt t (Program.AdlPermitEligibility.delta s)
+      (Program.DefaultPendingRule.amount b)
+  Program.DefaultPendingEligibility.Result.observed : Program.OwnerImage.BytesAt t
+      (Program.AdlPermitEligibility.delta s - 40) (Venue.Wire.encode 8 slot.toNat)
+constructor:
+  Program.DefaultPendingEligibility.Result.mk {s t : LeanSVM.SvmState} {slot : UInt64}
+    {b : Program.DefaultPendingRule.Bundle} (frame : ∃ n, 72 ≤ n ∧ n ≤ 560 ∧ Program.GovernInput.Frame s t n)
+    (debt : Program.OwnerImage.BytesAt t (Program.AdlPermitEligibility.delta s) (Program.DefaultPendingRule.amount b))
+    (observed :
+      Program.OwnerImage.BytesAt t (Program.AdlPermitEligibility.delta s - 40) (Venue.Wire.encode 8 slot.toNat)) :
+    Program.DefaultPendingEligibility.Result s t slot b
+@Program.DefaultPendingEligibility.checked : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start s) rt slot →
+    560 ≤ s.stackSp.toNat →
+      Program.DefaultPendingFields.Data s q b →
+        Program.DefaultPendingFields.Width b →
+          Program.OwnerImage.BytesAt s q.ix msg →
+            16 ≤ List.length msg →
+              s.stackSp.toNat ≤ UInt64.toNat q.ix →
+                Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest →
+                  rest.length < 2 ^ 64 →
+                    Program.DefaultPendingEligibility.Service s q rt b rest →
+                      have step := Program.DefaultPendingEligibility.verify q (UInt64.ofNat rest.length) s;
+                      (Program.GovernProof.Success step ↔
+                          Program.DefaultPendingEligibility.Valid s q rt slot msg b rest) ∧
+                        ∀ (u : LeanSVM.SvmState),
+                          step = LeanSVM.SvmStep.ok () u → Program.DefaultPendingEligibility.Result s u slot b
+@[reducible] def Program.DefaultPendingPlan.admitCase : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → Program.DefaultPendingRule.Bundle → List Program.OrderRule.Row → UInt8 → Prop :=
+fun rt slot msg b rest k =>
+  Program.DefaultPendingRule.selected msg ∧
+    Program.DefaultPendingRule.distinct b ∧
+      Program.DefaultPendingRule.header rt b ∧
+        Program.DefaultPendingRule.proposed rt msg b k ∧ Program.DefaultPendingRule.approved rt slot msg b rest
+@Program.DefaultPendingPlan.attempted : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg ev : Venue.Wire.Bytes} {out rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultPendingRule.attempt rt slot msg (Program.DefaultPendingRule.rows b rest) = some (out, ev) ↔
+    ∃ k,
+      Program.DefaultPendingPlan.admitCase rt slot msg b rest k ∧
+        out = Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt slot b k) rest ∧
+          ev = Program.DefaultPendingRule.event b
+@Program.DefaultPendingPlan.size : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {k : UInt8} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultPendingPlan.admitCase rt slot msg b rest k →
+    List.length (Program.DefaultPendingRule.evidence slot b k) = 198 ∧
+      List.length (Program.DefaultPendingRule.event b) = 149 ∧
+        (Program.DefaultPendingRule.updated b.risk.raw).length = List.length b.risk.raw.data
+@Program.DefaultPendingPlan.funded : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {k : UInt8} {slot : UInt64},
+  Program.DefaultPendingRule.proposed rt msg b k →
+    326 * rt.rate < 2 ^ 64 →
+      have after := Program.DefaultPendingRule.output rt slot b k;
+      after.g.funds.toNat + after.dst.funds.toNat = b.g.funds.toNat + b.dst.funds.toNat ∧
+        after.dst.funds.toNat = max b.dst.funds.toNat (326 * rt.rate) ∧
+          after.dst.raw.data = Program.DefaultPendingRule.evidence slot b k ∧
+            after.dst.raw.account.program = rt.env.program ∧ after.dst.raw.account.key = b.dst.raw.account.key
+@Program.DefaultPendingPlan.deficit : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultPendingRule.approved rt slot msg b rest →
+    (∃ now, rt.now = now.toBitVec.toInt) →
+      0 < (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat ∧
+        (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat < 2 ^ 127 ∧
+          Program.DefaultPendingRule.preview msg b.risk.raw
+@Program.DefaultPendingPlan.rollback : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : UInt8} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.MarketReservesRule.price rt b.dst 198 ≤ b.g.funds.toNat →
+    have after := Program.DefaultPendingRule.output rt slot b k;
+    Program.DefaultPendingRule.settle rt (Program.DefaultPendingRule.rows b rest)
+          (Program.DefaultPendingRule.rows after rest) =
+        none ↔
+      0 < Program.MarketReservesRule.price rt b.dst 198 ∧
+        Program.MarketReservesRule.price rt b.dst 198 < b.g.funds.toNat ∧
+          b.g.funds.toNat - Program.MarketReservesRule.price rt b.dst 198 < 128 * rt.rate
+structure Program.DefaultPendingBody.Service (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (slot : UInt64) (b : Program.DefaultPendingRule.Bundle)
+  (rest : List Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.DefaultPendingBody.Service.room : 1512 ≤ s.stackSp.toNat
+  Program.DefaultPendingBody.Service.derives : Program.DefaultPendingParents.Responses s q rt b
+  Program.DefaultPendingBody.Service.clock : ∀ (t : LeanSVM.SvmState),
+      Program.DefaultPendingWire.accounts q s = LeanSVM.SvmStep.ok () t →
+        Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start t) rt slot
+  Program.DefaultPendingBody.Service.page : ∀ (t : LeanSVM.SvmState),
+      Program.DefaultPendingWire.accounts q s = LeanSVM.SvmStep.ok () t →
+        Program.DefaultPendingEligibility.Service t q rt b rest
+constructor:
+  Program.DefaultPendingBody.Service.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {slot : UInt64} {b : Program.DefaultPendingRule.Bundle}
+    {rest : List Program.OrderRule.Row} (room : 1512 ≤ s.stackSp.toNat)
+    (derives : Program.DefaultPendingParents.Responses s q rt b)
+    (clock :
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultPendingWire.accounts q s = LeanSVM.SvmStep.ok () t →
+          Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start t) rt slot)
+    (page :
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultPendingWire.accounts q s = LeanSVM.SvmStep.ok () t →
+          Program.DefaultPendingEligibility.Service t q rt b rest) :
+    Program.DefaultPendingBody.Service s q rt slot b rest
+structure Program.DefaultPendingBody.Input (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (slot : UInt64) (msg : Venue.Wire.Bytes) (b : Program.DefaultPendingRule.Bundle)
+  (rest : List Program.OrderRule.Row) : Prop
+number of parameters: 7
+fields:
+  Program.DefaultPendingBody.Input.service : Program.DefaultPendingBody.Service s q rt slot b rest
+  Program.DefaultPendingBody.Input.im : Program.DefaultPendingFields.Data s q b
+  Program.DefaultPendingBody.Input.width : Program.DefaultPendingFields.Width b
+  Program.DefaultPendingBody.Input.ix : Program.OwnerImage.BytesAt s q.ix msg
+  Program.DefaultPendingBody.Input.len : 16 ≤ List.length msg
+  Program.DefaultPendingBody.Input.high : s.stackSp.toNat ≤ UInt64.toNat q.ix
+  Program.DefaultPendingBody.Input.acc : Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest
+  Program.DefaultPendingBody.Input.small : rest.length < 2 ^ 64
+  Program.DefaultPendingBody.Input.exactRows : rest.length ≤ 1 →
+      (Program.AdlPermitWitnessed.Exact s q.first rest ↔
+        (List.map (fun x => x.raw.account.key) (Program.DefaultPendingRule.rows b rest)).Nodup)
+constructor:
+  Program.DefaultPendingBody.Input.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {slot : UInt64} {msg : Venue.Wire.Bytes} {b : Program.DefaultPendingRule.Bundle}
+    {rest : List Program.OrderRule.Row} (service : Program.DefaultPendingBody.Service s q rt slot b rest)
+    (im : Program.DefaultPendingFields.Data s q b) (width : Program.DefaultPendingFields.Width b)
+    (ix : Program.OwnerImage.BytesAt s q.ix msg) (len : 16 ≤ List.length msg)
+    (high : s.stackSp.toNat ≤ UInt64.toNat q.ix) (acc : Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest)
+    (small : rest.length < 2 ^ 64)
+    (exactRows :
+      rest.length ≤ 1 →
+        (Program.AdlPermitWitnessed.Exact s q.first rest ↔
+          (List.map (fun x => x.raw.account.key) (Program.DefaultPendingRule.rows b rest)).Nodup)) :
+    Program.DefaultPendingBody.Input s q rt slot msg b rest
+structure Program.DefaultPendingBody.Verified (s t : LeanSVM.SvmState) (d : LeanSVM.Ptr) (slot : UInt64)
+  (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.DefaultPendingBody.Verified.frame : ∃ n, Program.GovernInput.Frame s t n
+  Program.DefaultPendingBody.Verified.room : 168 ≤ t.stackSp.toNat
+  Program.DefaultPendingBody.Verified.high : t.stackSp.toNat + 40 ≤ UInt64.toNat d
+  Program.DefaultPendingBody.Verified.low : UInt64.toNat d + 32 ≤ s.stackSp.toNat
+  Program.DefaultPendingBody.Verified.debt : Program.OwnerImage.BytesAt t d (Program.DefaultPendingRule.amount b)
+  Program.DefaultPendingBody.Verified.observed : Program.OwnerImage.BytesAt t (d - 40) (Venue.Wire.encode 8 slot.toNat)
+  Program.DefaultPendingBody.Verified.bounds : Program.ActivateBounds.Valid b.risk.raw
+constructor:
+  Program.DefaultPendingBody.Verified.mk {s t : LeanSVM.SvmState} {d : LeanSVM.Ptr} {slot : UInt64}
+    {b : Program.DefaultPendingRule.Bundle} (frame : ∃ n, Program.GovernInput.Frame s t n)
+    (room : 168 ≤ t.stackSp.toNat) (high : t.stackSp.toNat + 40 ≤ UInt64.toNat d)
+    (low : UInt64.toNat d + 32 ≤ s.stackSp.toNat)
+    (debt : Program.OwnerImage.BytesAt t d (Program.DefaultPendingRule.amount b))
+    (observed : Program.OwnerImage.BytesAt t (d - 40) (Venue.Wire.encode 8 slot.toNat))
+    (bounds : Program.ActivateBounds.Valid b.risk.raw) : Program.DefaultPendingBody.Verified s t d slot b
+def Program.DefaultPendingBody.check : Program.DefaultPendingWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun q n => do
+  Program.DefaultPendingWire.accounts q
+  Program.DefaultPendingExtra.parse q n
+  let d ← LeanSVM.stackAlloc 32
+  let clk ← LeanSVM.stackAlloc 40
+  Program.DefaultPendingWire.verify q n d clk
+  Program.DefaultPending.policy (LeanSVM.AccountView.dataPtr q.risk) q.ix
+  pure (d, clk)
+Program.DefaultPendingBody.parts : ∀ (q : Program.DefaultPendingWire.Slots) (n : LeanSVM.Ptr) (k : UInt8),
+  Program.DefaultPendingWire.body q n k = do
+    let y ← Program.DefaultPendingBody.check q n
+    Program.DefaultPendingWire.publish q y.fst y.snd k
+@Program.DefaultPendingBody.grouped : ∀ {t : LeanSVM.SvmState} (s : LeanSVM.SvmState)
+  (q : Program.DefaultPendingWire.Slots) (n d c : LeanSVM.Ptr),
+  Program.DefaultPendingBody.check q n s = LeanSVM.SvmStep.ok (d, c) t ↔
+    ∃ u,
+      Program.DefaultPendingWire.accounts q s = LeanSVM.SvmStep.ok () u ∧
+        Program.DefaultPendingExtra.parse q n u = LeanSVM.SvmStep.ok () u ∧
+          d = Program.AdlPermitEligibility.delta u ∧
+            c = d - 40 ∧ Program.DefaultPendingEligibility.verify q n u = LeanSVM.SvmStep.ok () t
+@Program.DefaultPendingBody.checked : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultPendingBody.Input s q rt slot msg b rest →
+    have step := Program.DefaultPendingBody.check q (UInt64.ofNat rest.length) s;
+    ((∃ y t, step = LeanSVM.SvmStep.ok y t) ↔ Program.DefaultPendingRule.approved rt slot msg b rest) ∧
+      ∀ (y : LeanSVM.Ptr × LeanSVM.Ptr) (t : LeanSVM.SvmState),
+        step = LeanSVM.SvmStep.ok y t → y.snd = y.fst - 40 ∧ Program.DefaultPendingBody.Verified s t y.fst slot b
+structure Program.DefaultPendingHeader.Images (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingHeader.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.DefaultPendingHeader.Images.program : Program.Address.Stored s q.pid rt.env.program
+  Program.DefaultPendingHeader.Images.g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds
+  Program.DefaultPendingHeader.Images.d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds
+  Program.DefaultPendingHeader.Images.m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds
+  Program.DefaultPendingHeader.Images.st : Program.BankSlot.Slot s q.st b.st.raw b.st.funds
+  Program.DefaultPendingHeader.Images.risk : Program.BankSlot.Slot s q.risk b.risk.raw b.risk.funds
+  Program.DefaultPendingHeader.Images.ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds
+  Program.DefaultPendingHeader.Images.ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds
+  Program.DefaultPendingHeader.Images.l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds
+  Program.DefaultPendingHeader.Images.r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds
+  Program.DefaultPendingHeader.Images.dst : Program.BankSlot.Slot s q.dst b.dst.raw b.dst.funds
+  Program.DefaultPendingHeader.Images.sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds
+constructor:
+  Program.DefaultPendingHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.DefaultPendingRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (program : Program.Address.Stored s q.pid rt.env.program)
+    (g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds) (d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds)
+    (m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds) (st : Program.BankSlot.Slot s q.st b.st.raw b.st.funds)
+    (risk : Program.BankSlot.Slot s q.risk b.risk.raw b.risk.funds)
+    (ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds) (ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds)
+    (l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds) (r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds)
+    (dst : Program.BankSlot.Slot s q.dst b.dst.raw b.dst.funds)
+    (sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds) : Program.DefaultPendingHeader.Images s q rt b
+@[reducible] def Program.DefaultPendingHeader.Original : LeanSVM.SvmState → Program.DefaultPendingWire.Slots → Prop :=
+fun s q =>
+  s.mem q.d = LeanSVM.ABI.nonDupMarker ∧
+    s.mem q.m = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.st = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.risk = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.ma = LeanSVM.ABI.nonDupMarker ∧
+            s.mem q.ip = LeanSVM.ABI.nonDupMarker ∧
+              s.mem q.l = LeanSVM.ABI.nonDupMarker ∧
+                s.mem q.r = LeanSVM.ABI.nonDupMarker ∧
+                  s.mem q.dst = LeanSVM.ABI.nonDupMarker ∧ s.mem q.sys = LeanSVM.ABI.nonDupMarker
+@Program.DefaultPendingHeader.count : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {p : LeanSVM.Ptr},
+  Program.BankSlot.Slot s p b.ma.raw b.ma.funds →
+    162 ≤ List.length b.ma.raw.data →
+      (Program.AdlPermitHeader.vector p s = LeanSVM.SvmStep.ok () t ↔
+        162 + Venue.Wire.read b.ma.raw.data 150 4 * 96 ≤ List.length b.ma.raw.data ∧ t = s)
+@Program.DefaultPendingHeader.publicPart : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingHeader.Images s q rt b →
+    (Program.DefaultPendingAccounts.publicRows q.g q.d q.m q.st q.risk q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.DefaultPendingRule.publicRows rt b ∧ t = s)
+@Program.DefaultPendingHeader.privatePart : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingHeader.Images s q rt b →
+    (Program.DefaultPendingAccounts.privateRows q.ma q.ip q.l q.r q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.DefaultPendingRule.privateRows rt b ∧ t = s)
+def Program.DefaultPendingInput.Originals : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 11 → (Program.BankTable.descriptor xs i).isDup = false
+@[reducible] def Program.DefaultPendingInput.Separate : List Program.OrderRule.Row → Prop :=
+fun input =>
+  Program.MarketReservesInput.Fresh input 1 ∧
+    Program.MarketReservesInput.Fresh input 2 ∧
+      Program.MarketReservesInput.Fresh input 3 ∧
+        Program.MarketReservesInput.Fresh input 4 ∧
+          Program.MarketReservesInput.Fresh input 5 ∧
+            Program.MarketReservesInput.Fresh input 6 ∧
+              Program.MarketReservesInput.Fresh input 7 ∧
+                Program.MarketReservesInput.Fresh input 8 ∧
+                  Program.MarketReservesInput.Fresh input 9 ∧ Program.MarketReservesInput.Fresh input 10
+Program.DefaultPendingInput.separation : ∀ (b : Program.DefaultPendingRule.Bundle) (tail : List Program.OrderRule.Row),
+  Program.DefaultPendingInput.Separate (Program.DefaultPendingRule.rows b tail) ↔ Program.DefaultPendingRule.distinct b
+@Program.DefaultPendingInput.many : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) → 11 ≤ xs.length
+@Program.DefaultPendingInput.marked : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    ∀ {i : Nat},
+      i < 11 →
+        (s.mem (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker ↔
+          (Program.BankTable.descriptor xs i).isDup = false)
+@Program.DefaultPendingInput.canonical : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    (Program.DefaultPendingHeader.Original s (Program.DefaultPendingWire.slots p xs len) ↔
+      Program.DefaultPendingRule.distinct b)
+@Program.DefaultPendingInput.splitSlots : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingHeader.Original s (Program.DefaultPendingWire.slots p xs len) →
+      Program.DefaultPendingInput.Originals xs
+@Program.DefaultPendingInput.images : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingHeader.Original s (Program.DefaultPendingWire.slots p xs len) →
+      Program.DefaultPendingHeader.Images s (Program.DefaultPendingWire.slots p xs len) rt b
+@Program.DefaultPendingCheck.destination : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots},
+  Program.DefaultPendingAccounts.destination q.dst q.sys s = LeanSVM.SvmStep.ok () t ↔
+    s.mem q.dst = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.sys = LeanSVM.ABI.nonDupMarker ∧ Program.PrefundFee.system q.sys s = LeanSVM.SvmStep.ok () t
+@Program.DefaultPendingCheck.original : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots},
+  Program.DefaultPendingWire.headers q s = LeanSVM.SvmStep.ok () t → Program.DefaultPendingHeader.Original s q
+@Program.DefaultPendingCheck.checked : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    (Program.DefaultPendingWire.headers (Program.DefaultPendingWire.slots p xs len) s = LeanSVM.SvmStep.ok () t ↔
+      Program.DefaultPendingRule.distinct b ∧ Program.DefaultPendingRule.header rt b ∧ t = s)
+def Program.DefaultPendingAllocation.args : LeanSVM.SvmState → Program.DefaultPendingWire.Slots → LeanSVM.SvmState :=
+fun s q =>
+  have buf := Program.BankSetupSearch.base s;
+  have a :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have b := a.writeU64 (buf + 145) 6878241782302664036;
+  have hi := b.writeU32 (buf + 153) 1702060387;
+  have c := Program.OwnerScratch.pair hi buf 0 (buf + 145) 12;
+  have d := Program.OwnerScratch.pair c buf 16 (LeanSVM.AccountView.keyPtr q.d) 32;
+  have v := Program.OwnerScratch.pair d buf 32 (LeanSVM.AccountView.dataPtr q.m + 42) 4;
+  Program.OwnerScratch.pair v buf 48 (q.ix + 8) 8
+@Program.DefaultPendingAllocation.scratch : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (q : Program.DefaultPendingWire.Slots),
+      Program.BankSetupSearch.Scratch s (Program.DefaultPendingAllocation.args s q)
+Program.DefaultPendingAllocation.issue : ∀ (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots),
+  Program.DefaultPendingWire.allocate q s =
+    Program.MarketReserves.allocate q.g q.dst q.sys q.pid q.pid 198 (Program.BankSetupSearch.base s) 4
+      (Program.DefaultPendingAllocation.args s q)
+@[reducible] def Program.DefaultPendingAllocation.System : LeanSVM.SvmState →
+  Program.DefaultPendingWire.Slots →
+    Program.StartRule.Runtime → Venue.Wire.Bytes → Program.DefaultPendingRule.Bundle → Prop :=
+fun s q rt msg b =>
+  Program.MarketReservesFind.Service s (Program.DefaultPendingAllocation.args s q) q.g q.dst q.sys q.pid q.pid 198 4 rt
+    b.g b.dst b.sys rt.env.program (Program.DefaultPendingRule.seeds b msg)
+@[reducible] def Program.DefaultPendingAllocation.Staged : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.DefaultPendingWire.Slots → Program.StartRule.Runtime → Program.DefaultPendingRule.Bundle → Prop :=
+fun s t q rt b => Program.MarketReservesPay.Allocated s t q.g q.dst q.pid 198 rt b.g b.dst rt.env.program
+@Program.DefaultPendingAllocation.permit : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8},
+  Program.DefaultPendingHeader.Images s q rt b →
+    (Program.MarketReservesFind.Permit s q.g 198 rt b.dst (Program.DefaultPendingRule.seeds b msg) k ↔
+      Program.DefaultPendingRule.proposed rt msg b k)
+@Program.DefaultPendingAllocation.valid : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingRule.header rt b → Program.MarketReservesPay.Valid b.g b.sys
+@Program.DefaultPendingAllocation.applied : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingRule.header rt b →
+      Program.DefaultPendingAllocation.System s q rt msg b →
+        Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t →
+          Program.DefaultPendingRule.proposed rt msg b k ∧ Program.DefaultPendingAllocation.Staged s t q rt b
+@Program.DefaultPendingAllocation.possible : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingRule.header rt b →
+      Program.DefaultPendingAllocation.System s q rt msg b →
+        Program.DefaultPendingRule.proposed rt msg b k →
+          ∃ t, Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t
+@Program.DefaultPendingAllocation.funded : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingRule.header rt b →
+      Program.DefaultPendingAllocation.System s q rt msg b →
+        Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t →
+          have due := Program.MarketReservesRule.price rt b.dst 198;
+          Program.CreateBank.funds t q.g = b.g.funds.toNat - due ∧
+            Program.CreateBank.funds t q.dst = due + b.dst.funds.toNat ∧
+              Program.CreateBank.funds t q.g + Program.CreateBank.funds t q.dst = b.g.funds.toNat + b.dst.funds.toNat
+structure Program.DefaultPendingSpace.Layout (q : Program.DefaultPendingWire.Slots)
+  (b : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.DefaultPendingSpace.Layout.payer : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) = UInt64.toNat q.g + 8
+  Program.DefaultPendingSpace.Layout.coin : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.g + 72
+  Program.DefaultPendingSpace.Layout.d : Program.JournalOpenSpace.Between q.g q.d q.dst b.d
+  Program.DefaultPendingSpace.Layout.m : Program.JournalOpenSpace.Between q.g q.m q.dst b.m
+  Program.DefaultPendingSpace.Layout.st : Program.JournalOpenSpace.Between q.g q.st q.dst b.st
+  Program.DefaultPendingSpace.Layout.risk : Program.JournalOpenSpace.Between q.g q.risk q.dst b.risk
+  Program.DefaultPendingSpace.Layout.ma : Program.JournalOpenSpace.Between q.g q.ma q.dst b.ma
+  Program.DefaultPendingSpace.Layout.ip : Program.JournalOpenSpace.Between q.g q.ip q.dst b.ip
+  Program.DefaultPendingSpace.Layout.l : Program.JournalOpenSpace.Between q.g q.l q.dst b.l
+  Program.DefaultPendingSpace.Layout.r : Program.JournalOpenSpace.Between q.g q.r q.dst b.r
+  Program.DefaultPendingSpace.Layout.riskBeforeKey : UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk) +
+        List.length b.risk.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst)
+  Program.DefaultPendingSpace.Layout.left : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst)
+  Program.DefaultPendingSpace.Layout.key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.ownerPtr q.dst)
+  Program.DefaultPendingSpace.Layout.owner : UInt64.toNat (LeanSVM.AccountView.ownerPtr q.dst) = UInt64.toNat q.dst + 40
+  Program.DefaultPendingSpace.Layout.balance : UInt64.toNat (q.dst + LeanSVM.ABI.accLamportsOffset) =
+      UInt64.toNat q.dst + 72
+  Program.DefaultPendingSpace.Layout.size : UInt64.toNat (q.dst + LeanSVM.ABI.accDataLenOffset) =
+      UInt64.toNat q.dst + 80
+  Program.DefaultPendingSpace.Layout.target : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) = UInt64.toNat q.dst + 88
+  Program.DefaultPendingSpace.Layout.last : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) + 10240 ≤ UInt64.toNat q.ix
+  Program.DefaultPendingSpace.Layout.page : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) + 10240 ≤
+      UInt64.toNat q.first
+constructor:
+  Program.DefaultPendingSpace.Layout.mk {q : Program.DefaultPendingWire.Slots} {b : Program.DefaultPendingRule.Bundle}
+    (payer : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) = UInt64.toNat q.g + 8)
+    (coin : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.g + 72)
+    (d : Program.JournalOpenSpace.Between q.g q.d q.dst b.d) (m : Program.JournalOpenSpace.Between q.g q.m q.dst b.m)
+    (st : Program.JournalOpenSpace.Between q.g q.st q.dst b.st)
+    (risk : Program.JournalOpenSpace.Between q.g q.risk q.dst b.risk)
+    (ma : Program.JournalOpenSpace.Between q.g q.ma q.dst b.ma)
+    (ip : Program.JournalOpenSpace.Between q.g q.ip q.dst b.ip) (l : Program.JournalOpenSpace.Between q.g q.l q.dst b.l)
+    (r : Program.JournalOpenSpace.Between q.g q.r q.dst b.r)
+    (riskBeforeKey :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk) + List.length b.risk.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst))
+    (left : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst))
+    (key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.dst) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.ownerPtr q.dst))
+    (owner : UInt64.toNat (LeanSVM.AccountView.ownerPtr q.dst) = UInt64.toNat q.dst + 40)
+    (balance : UInt64.toNat (q.dst + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.dst + 72)
+    (size : UInt64.toNat (q.dst + LeanSVM.ABI.accDataLenOffset) = UInt64.toNat q.dst + 80)
+    (target : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) = UInt64.toNat q.dst + 88)
+    (last : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) + 10240 ≤ UInt64.toNat q.ix)
+    (page : UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) + 10240 ≤ UInt64.toNat q.first) :
+    Program.DefaultPendingSpace.Layout q b
+@Program.DefaultPendingSpace.layout : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.distinct b →
+      Program.DefaultPendingSpace.Layout (Program.DefaultPendingWire.slots p xs len) b
+@Program.DefaultPendingSpace.parent : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {p : LeanSVM.Ptr} {r : Program.OrderRule.Row},
+  s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+    Program.BankSlot.Slot s p r.raw r.funds →
+      Program.JournalOpenSpace.Between q.g p q.dst r →
+        Program.BankSetupMap.Call s t q.g q.dst 198 → Program.JournalOpenSpace.Parent t p r
+@Program.DefaultPendingSpace.prepared : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingSpace.Layout q b →
+      Program.DefaultPendingAllocation.Staged s t q rt b → Program.DefaultPendingFields.Data t q b
+@Program.DefaultPendingSpace.kept : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingSpace.Layout q b →
+    Program.BankSetupMap.Call s t q.g q.dst 198 →
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) + 198 ≤ UInt64.toNat j → t.mem j = s.mem j
+def Program.DefaultPendingFirst.preamble : Program.DefaultPendingRule.Bundle → UInt8 → Venue.Wire.Bytes :=
+fun b k =>
+  Venue.Wire.encode 8 1915599720001628318 ++ [7, k] ++ Program.DefaultPendingRule.address b.d ++
+        Program.DefaultPendingRule.mid b ++
+      Program.DefaultPendingRule.incident b.risk.raw ++
+    Program.DefaultPendingRule.address b.ip
+@Program.DefaultPendingFirst.first : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {msg : Venue.Wire.Bytes},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      Program.DefaultPendingSpace.Layout q b →
+        Program.OwnerImage.BytesAt s q.ix msg →
+          16 ≤ List.length msg →
+            Program.DefaultPendingRule.preview msg b.risk.raw →
+              ∀ (k : UInt8),
+                ∃ t,
+                  Program.DefaultPending.firstCase q.d q.m (LeanSVM.AccountView.dataPtr q.risk) q.ip q.dst q.ix k s =
+                      LeanSVM.SvmStep.ok () t ∧
+                    Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.dst) 94
+                      (Program.DefaultPendingFirst.preamble b k)
+structure Program.DefaultPendingWrite.Extra (s : LeanSVM.SvmState) (d : LeanSVM.Ptr)
+  (b : Program.DefaultPendingRule.Bundle) (slot : UInt64) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingWrite.Extra.observed : Program.OwnerImage.BytesAt s (d - 40) (Venue.Wire.encode 8 slot.toNat)
+  Program.DefaultPendingWrite.Extra.debt : Program.OwnerImage.BytesAt s d (Program.DefaultPendingRule.amount b)
+  Program.DefaultPendingWrite.Extra.price : Program.OwnerImage.BytesAt s (d + 16)
+      (Program.DefaultPendingRule.mark b.risk.raw)
+constructor:
+  Program.DefaultPendingWrite.Extra.mk {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {b : Program.DefaultPendingRule.Bundle}
+    {slot : UInt64} (observed : Program.OwnerImage.BytesAt s (d - 40) (Venue.Wire.encode 8 slot.toNat))
+    (debt : Program.OwnerImage.BytesAt s d (Program.DefaultPendingRule.amount b))
+    (price : Program.OwnerImage.BytesAt s (d + 16) (Program.DefaultPendingRule.mark b.risk.raw)) :
+    Program.DefaultPendingWrite.Extra s d b slot
+@Program.DefaultPendingWrite.write : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {msg : Venue.Wire.Bytes} {slot : UInt64} {d : LeanSVM.Ptr},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      Program.DefaultPendingSpace.Layout q b →
+        Program.OwnerImage.BytesAt s q.ix msg →
+          16 ≤ List.length msg →
+            Program.DefaultPendingRule.preview msg b.risk.raw →
+              ∀ (k : UInt8),
+                Program.DefaultPendingWrite.Extra s d b slot →
+                  40 ≤ UInt64.toNat d →
+                    UInt64.toNat d + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst) →
+                      ∃ t,
+                        Program.DefaultPending.write q.d q.m (LeanSVM.AccountView.dataPtr q.risk) q.ip
+                              (LeanSVM.AccountView.dataPtr q.r) q.dst q.ix d (d - 40) k s =
+                            LeanSVM.SvmStep.ok () t ∧
+                          Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.dst) 198
+                            (Program.DefaultPendingRule.evidence slot b k)
+@Program.DefaultPendingMark.mark : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {slot : UInt64} {d : LeanSVM.Ptr},
+  Program.DefaultPendingFields.Data s q b →
+    Program.DefaultPendingFields.Width b →
+      Program.DefaultPendingBody.Verified s t d slot b →
+        ∃ u,
+          Program.DefaultPending.mark (LeanSVM.AccountView.dataPtr q.risk) d t = LeanSVM.SvmStep.ok () u ∧
+            (∃ n, Program.GovernInput.Frame s u n) ∧
+              u.stackSp = t.stackSp ∧ Program.DefaultPendingWrite.Extra u d b slot
+@Program.DefaultPendingRemaining.lifted : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {r : Program.OrderRule.Row},
+  Program.BankSlot.Slot s q.first r.raw r.funds →
+    Program.DefaultPendingSpace.Layout q b →
+      UInt64.toNat q.first + 88 < 2 ^ 64 →
+        Program.DefaultPendingAllocation.Staged s t q rt b → Program.AdlPermitPageData.Page t q.pid q.first rt r.raw
+@Program.DefaultPendingRemaining.above : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.Verify.accPtr p xs 11)
+@Program.DefaultPendingRemaining.ready : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.distinct b →
+      Program.DefaultPendingAllocation.Staged s t (Program.DefaultPendingWire.slots p xs len) rt b →
+        Program.AdlPermitWitnessed.Ready t (Program.DefaultPendingWire.slots p xs len).pid
+          (Program.DefaultPendingWire.slots p xs len).first rt rest
+@Program.DefaultPendingRemaining.disjoint : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.distinct b →
+      rest.length ≤ 1 →
+        (Program.AdlPermitWitnessed.Exact s (Program.DefaultPendingWire.slots p xs len).first rest ↔
+          (List.map (fun x => x.raw.account.key) (Program.DefaultPendingRule.rows b rest)).Nodup)
+@Program.DefaultPendingUpdate.same : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i : Nat} {ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p ys → List.length ys = i → Program.FundChunk.Chunk s s p i ys
+@Program.DefaultPendingUpdate.replace : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p a.data →
+    243 ≤ List.length a.data →
+      Program.FundChunk.Chunk s t p 243 ys →
+        Program.FundChunk.Chunk s t p (List.length a.data) (ys ++ List.drop 243 a.data)
+@Program.DefaultPendingUpdate.update : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {d : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    243 ≤ List.length a.data →
+      Program.OwnerImage.BytesAt s d msg →
+        16 ≤ List.length msg →
+          UInt64.toNat p + List.length a.data ≤ UInt64.toNat d →
+            Program.DefaultPendingRule.preview msg a →
+              ∃ t,
+                Program.DefaultPending.update p d s = LeanSVM.SvmStep.ok () t ∧
+                  Program.FundChunk.Chunk s t p (List.length a.data) (Program.DefaultPendingRule.updated a)
+@Program.DefaultPendingSlices.slice : ∀ {xs ys : Venue.Wire.Bytes} (a z : Venue.Wire.Bytes) {i n : Nat},
+  List.length a = i → List.length ys = n → xs = a ++ ys ++ z → List.take n (List.drop i xs) = ys
+@Program.DefaultPendingSlices.scope : ∀ {b : Program.DefaultPendingRule.Bundle} (slot : UInt64) (k : UInt8),
+  Program.DefaultPendingFields.Width b →
+    List.take 36 (List.drop 10 (Program.DefaultPendingRule.evidence slot b k)) =
+      Program.DefaultPendingRule.address b.d ++ Program.DefaultPendingRule.mid b
+@Program.DefaultPendingSlices.incidentPart : ∀ {b : Program.DefaultPendingRule.Bundle} (slot : UInt64) (k : UInt8),
+  Program.DefaultPendingFields.Width b →
+    List.take 16 (List.drop 46 (Program.DefaultPendingRule.evidence slot b k)) =
+      Program.DefaultPendingRule.incident b.risk.raw
+@Program.DefaultPendingSlices.account : ∀ {b : Program.DefaultPendingRule.Bundle} (slot : UInt64) (k : UInt8),
+  Program.DefaultPendingFields.Width b →
+    List.take 32 (List.drop 62 (Program.DefaultPendingRule.evidence slot b k)) = Program.DefaultPendingRule.address b.ip
+@Program.DefaultPendingSlices.loss : ∀ {b : Program.DefaultPendingRule.Bundle} (slot : UInt64) (k : UInt8),
+  Program.DefaultPendingFields.Width b →
+    List.take 16 (List.drop 182 (Program.DefaultPendingRule.evidence slot b k)) = Program.DefaultPendingRule.amount b
+@Program.DefaultPendingSlices.sequencePart : ∀ {a : Venue.CashWire.Raw},
+  243 ≤ List.length a.data →
+    List.take 8 (List.drop 230 (Program.DefaultPendingRule.updated a)) = Program.DefaultPendingRule.sequence a
+structure Program.DefaultPendingEvent.Sources (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (b : Program.DefaultPendingRule.Bundle) (slot : UInt64) (k : UInt8) : Prop
+number of parameters: 5
+fields:
+  Program.DefaultPendingEvent.Sources.evidenceData : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.dst)
+      (Program.DefaultPendingRule.evidence slot b k)
+  Program.DefaultPendingEvent.Sources.caseKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.dst)
+      (Program.DefaultPendingRule.address b.dst)
+  Program.DefaultPendingEvent.Sources.risk : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk)
+      (Program.DefaultPendingRule.updated b.risk.raw)
+constructor:
+  Program.DefaultPendingEvent.Sources.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {b : Program.DefaultPendingRule.Bundle} {slot : UInt64} {k : UInt8}
+    (evidenceData :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.dst) (Program.DefaultPendingRule.evidence slot b k))
+    (caseKey :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.dst) (Program.DefaultPendingRule.address b.dst))
+    (risk :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk)
+        (Program.DefaultPendingRule.updated b.risk.raw)) :
+    Program.DefaultPendingEvent.Sources s q b slot k
+def Program.DefaultPendingEvent.emit : Program.DefaultPendingWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  let buf ← Program.FundBuffer.header 168 149 3168564896887867330
+  have a : LeanSVM.Ptr := buf + 16
+  have e : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr q.dst
+  LeanSVM.memcpy (a + 9) (e + 10) 36
+  LeanSVM.memcpy (a + 45) (LeanSVM.AccountView.keyPtr q.dst) 32
+  LeanSVM.memcpy (a + 77) (e + 62) 32
+  LeanSVM.memcpy (a + 109) (e + 46) 16
+  LeanSVM.memcpy (a + 125) (LeanSVM.AccountView.dataPtr q.risk + 230) 8
+  LeanSVM.memcpy (a + 133) (e + 182) 16
+  LeanSVM.sysLogData buf 1
+Program.DefaultPendingEvent.parts : ∀ (q : Program.DefaultPendingWire.Slots),
+  Program.DefaultPending.event (LeanSVM.AccountView.dataPtr q.risk) q.dst = Program.DefaultPendingEvent.emit q
+@Program.DefaultPendingEvent.posted : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64} {k : UInt8},
+  Program.DefaultPendingPlan.admitCase rt slot msg b rest k →
+    Program.DefaultPendingEvent.Sources s q b slot k →
+      168 ≤ s.stackSp.toNat →
+        ∃ t,
+          Program.DefaultPending.event (LeanSVM.AccountView.dataPtr q.risk) q.dst s = LeanSVM.SvmStep.ok () t ∧
+            Program.GovernEmit.Emits s t (Program.DefaultPendingRule.event b)
+structure Program.DefaultPendingPublish.Input (t : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (b : Program.DefaultPendingRule.Bundle) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingPublish.Input.data : Program.DefaultPendingFields.Data t q b
+  Program.DefaultPendingPublish.Input.layout : Program.DefaultPendingSpace.Layout q b
+  Program.DefaultPendingPublish.Input.key : Program.Address.Stored t (LeanSVM.AccountView.keyPtr q.dst)
+      b.dst.raw.account.key
+  Program.DefaultPendingPublish.Input.low : t.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst)
+  Program.DefaultPendingPublish.Input.ix : Program.OwnerImage.BytesAt t q.ix msg
+  Program.DefaultPendingPublish.Input.high : t.stackSp.toNat ≤ UInt64.toNat q.ix
+constructor:
+  Program.DefaultPendingPublish.Input.mk {t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {b : Program.DefaultPendingRule.Bundle} {msg : Venue.Wire.Bytes} (data : Program.DefaultPendingFields.Data t q b)
+    (layout : Program.DefaultPendingSpace.Layout q b)
+    (key : Program.Address.Stored t (LeanSVM.AccountView.keyPtr q.dst) b.dst.raw.account.key)
+    (low : t.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.dst))
+    (ix : Program.OwnerImage.BytesAt t q.ix msg) (high : t.stackSp.toNat ≤ UInt64.toNat q.ix) :
+    Program.DefaultPendingPublish.Input t q b msg
+@Program.DefaultPendingPublish.prepared : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingSpace.Layout q b →
+      Program.DefaultPendingAllocation.Staged s t q rt b →
+        Program.OwnerImage.BytesAt s q.ix msg →
+          s.stackSp.toNat ≤ UInt64.toNat q.ix → Program.DefaultPendingPublish.Input t q b msg
+structure Program.DefaultPendingPublish.Effect (t z : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (b : Program.DefaultPendingRule.Bundle) (slot : UInt64) (k : UInt8) : Prop
+number of parameters: 6
+fields:
+  Program.DefaultPendingPublish.Effect.payload : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.dst)
+      (Program.DefaultPendingRule.evidence slot b k)
+  Program.DefaultPendingPublish.Effect.risk : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk)
+      (Program.DefaultPendingRule.updated b.risk.raw)
+  Program.DefaultPendingPublish.Effect.keep : ∀ (j : LeanSVM.Ptr),
+      t.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.dst) 198 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+            z.mem j = t.mem j
+  Program.DefaultPendingPublish.Effect.trace : Program.OwnerEvents.traceOf z =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged t [Program.DefaultPendingRule.event b])
+constructor:
+  Program.DefaultPendingPublish.Effect.mk {t z : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {b : Program.DefaultPendingRule.Bundle} {slot : UInt64} {k : UInt8}
+    (payload :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.dst) (Program.DefaultPendingRule.evidence slot b k))
+    (risk :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk) (Program.DefaultPendingRule.updated b.risk.raw))
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        t.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.dst) 198 j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+              z.mem j = t.mem j)
+    (trace :
+      Program.OwnerEvents.traceOf z =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged t [Program.DefaultPendingRule.event b])) :
+    Program.DefaultPendingPublish.Effect t z q b slot k
+@Program.DefaultPendingPublish.posted : ∀ {t u : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64} {k : UInt8} {d : LeanSVM.Ptr},
+  Program.DefaultPendingPublish.Input t q b msg →
+    Program.DefaultPendingBody.Verified t u d slot b →
+      Program.DefaultPendingPlan.admitCase rt slot msg b rest k →
+        ∃ z,
+          Program.DefaultPendingWire.publish q d (d - 40) k u = LeanSVM.SvmStep.ok () z ∧
+            Program.DefaultPendingPublish.Effect t z q b slot k
+structure Program.DefaultPendingStored.Written (s z : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.DefaultPendingRule.Bundle) (k : UInt8) : Prop
+number of parameters: 7
+fields:
+  Program.DefaultPendingStored.Written.debit : Program.CreateBank.funds z q.g =
+      b.g.funds.toNat - Program.MarketReservesRule.price rt b.dst 198
+  Program.DefaultPendingStored.Written.credit : Program.CreateBank.funds z q.dst =
+      Program.MarketReservesRule.price rt b.dst 198 + b.dst.funds.toNat
+  Program.DefaultPendingStored.Written.conserved : Program.CreateBank.funds z q.g + Program.CreateBank.funds z q.dst =
+      b.g.funds.toNat + b.dst.funds.toNat
+  Program.DefaultPendingStored.Written.owner : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.ownerPtr q.dst)
+      (Venue.Governance.asBytes rt.env.program)
+  Program.DefaultPendingStored.Written.size : z.readU64 (q.dst + LeanSVM.ABI.accDataLenOffset) = 198
+  Program.DefaultPendingStored.Written.payload : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.dst)
+      (Program.DefaultPendingRule.evidence s.slot b k)
+  Program.DefaultPendingStored.Written.risk : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk)
+      (Program.DefaultPendingRule.updated b.risk.raw)
+  Program.DefaultPendingStored.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.BankSetupMap.Outside q.g q.dst 198 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+            z.mem j = s.mem j
+  Program.DefaultPendingStored.Written.events : z.logs =
+      (Program.OwnerTriple.logged s [Program.DefaultPendingRule.event b]).logs
+constructor:
+  Program.DefaultPendingStored.Written.mk {s z : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.DefaultPendingRule.Bundle} {k : UInt8}
+    (debit : Program.CreateBank.funds z q.g = b.g.funds.toNat - Program.MarketReservesRule.price rt b.dst 198)
+    (credit : Program.CreateBank.funds z q.dst = Program.MarketReservesRule.price rt b.dst 198 + b.dst.funds.toNat)
+    (conserved :
+      Program.CreateBank.funds z q.g + Program.CreateBank.funds z q.dst = b.g.funds.toNat + b.dst.funds.toNat)
+    (owner :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.ownerPtr q.dst) (Venue.Governance.asBytes rt.env.program))
+    (size : z.readU64 (q.dst + LeanSVM.ABI.accDataLenOffset) = 198)
+    (payload :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.dst) (Program.DefaultPendingRule.evidence s.slot b k))
+    (risk :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk) (Program.DefaultPendingRule.updated b.risk.raw))
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.BankSetupMap.Outside q.g q.dst 198 j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+              z.mem j = s.mem j)
+    (events : z.logs = (Program.OwnerTriple.logged s [Program.DefaultPendingRule.event b]).logs) :
+    Program.DefaultPendingStored.Written s z q rt msg b k
+@Program.DefaultPendingStored.written : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8}
+  {z : LeanSVM.SvmState},
+  Program.DefaultPendingHeader.Images s q rt b →
+    Program.DefaultPendingSpace.Layout q b →
+      Program.DefaultPendingAllocation.System s q rt msg b →
+        Program.DefaultPendingRule.header rt b →
+          Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t →
+            Program.DefaultPendingPublish.Effect t z q b s.slot k →
+              Program.DefaultPendingStored.Written s z q rt msg b k
+structure Program.DefaultPendingBank.Service (s : LeanSVM.SvmState) (q : Program.DefaultPendingWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.DefaultPendingRule.Bundle)
+  (rest : List Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.DefaultPendingBank.Service.find : rt.find (Program.DefaultPendingRule.seeds b msg) =
+      Program.CreateFind.result (Program.BankSetupSearch.base s)
+        (Program.CreateSingle.search (Program.DefaultPendingAllocation.args s q) (Program.BankSetupSearch.base s) 4
+          q.pid)
+  Program.DefaultPendingBank.Service.payment : ∀ (k : UInt8),
+      rt.find (Program.DefaultPendingRule.seeds b msg) = some (b.dst.raw.account.key, k) →
+        ∀ (w : LeanSVM.SvmState),
+          Program.CreateSingle.search (Program.DefaultPendingAllocation.args s q) (Program.BankSetupSearch.base s) 4
+                q.pid =
+              LeanSVM.SvmStep.ok 0 w →
+            Program.MarketReservesPay.Bank s (Program.CreateFind.finish w (Program.BankSetupSearch.base s) 4) q.g q.dst
+              q.sys q.pid 198 (Program.BankSetupSearch.base s) rt b.g b.dst b.sys rt.env.program
+  Program.DefaultPendingBank.Service.after : ∀ (k : UInt8) (t : LeanSVM.SvmState),
+      Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t →
+        Program.DefaultPendingBody.Service t q rt s.slot b rest
+constructor:
+  Program.DefaultPendingBank.Service.mk {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.DefaultPendingRule.Bundle}
+    {rest : List Program.OrderRule.Row}
+    (find :
+      rt.find (Program.DefaultPendingRule.seeds b msg) =
+        Program.CreateFind.result (Program.BankSetupSearch.base s)
+          (Program.CreateSingle.search (Program.DefaultPendingAllocation.args s q) (Program.BankSetupSearch.base s) 4
+            q.pid))
+    (payment :
+      ∀ (k : UInt8),
+        rt.find (Program.DefaultPendingRule.seeds b msg) = some (b.dst.raw.account.key, k) →
+          ∀ (w : LeanSVM.SvmState),
+            Program.CreateSingle.search (Program.DefaultPendingAllocation.args s q) (Program.BankSetupSearch.base s) 4
+                  q.pid =
+                LeanSVM.SvmStep.ok 0 w →
+              Program.MarketReservesPay.Bank s (Program.CreateFind.finish w (Program.BankSetupSearch.base s) 4) q.g
+                q.dst q.sys q.pid 198 (Program.BankSetupSearch.base s) rt b.g b.dst b.sys rt.env.program)
+    (after :
+      ∀ (k : UInt8) (t : LeanSVM.SvmState),
+        Program.DefaultPendingWire.allocate q s = LeanSVM.SvmStep.ok k t →
+          Program.DefaultPendingBody.Service t q rt s.slot b rest) :
+    Program.DefaultPendingBank.Service s q rt msg b rest
+structure Program.DefaultPendingBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (all : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.DefaultPendingBank.Bank.input : Program.StartInput.Input s p len xs rt all
+  Program.DefaultPendingBank.Bank.rate : s.rent.lamportsPerByteYear.toNat = rt.rate
+  Program.DefaultPendingBank.Bank.service : ∀ (b : Program.DefaultPendingRule.Bundle)
+      (rest : List Program.OrderRule.Row),
+      all = Program.DefaultPendingRule.rows b rest →
+        Program.DefaultPendingRule.selected (Program.BankWire.message s p xs len) →
+          Program.DefaultPendingRule.distinct b →
+            Program.DefaultPendingRule.header rt b →
+              Program.DefaultPendingBank.Service s (Program.DefaultPendingWire.slots p xs len) rt
+                (Program.BankWire.message s p xs len) b rest
+constructor:
+  Program.DefaultPendingBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {all : List Program.OrderRule.Row}
+    (input : Program.StartInput.Input s p len xs rt all) (rate : s.rent.lamportsPerByteYear.toNat = rt.rate)
+    (service :
+      ∀ (b : Program.DefaultPendingRule.Bundle) (rest : List Program.OrderRule.Row),
+        all = Program.DefaultPendingRule.rows b rest →
+          Program.DefaultPendingRule.selected (Program.BankWire.message s p xs len) →
+            Program.DefaultPendingRule.distinct b →
+              Program.DefaultPendingRule.header rt b →
+                Program.DefaultPendingBank.Service s (Program.DefaultPendingWire.slots p xs len) rt
+                  (Program.BankWire.message s p xs len) b rest) :
+    Program.DefaultPendingBank.Bank s p len xs rt all
+@Program.DefaultPendingBank.system : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Service s q rt msg b rest →
+    Program.DefaultPendingHeader.Images s q rt b →
+      Program.DefaultPendingSpace.Layout q b →
+        160 ≤ s.stackSp.toNat → Program.DefaultPendingAllocation.System s q rt msg b
+@Program.DefaultPendingBank.inputs : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.distinct b →
+      Program.DefaultPendingRule.selected (Program.BankWire.message s p xs len) →
+        Program.DefaultPendingRule.header rt b →
+          Program.DefaultPendingAllocation.Staged s t (Program.DefaultPendingWire.slots p xs len) rt b →
+            Program.DefaultPendingBody.Service t (Program.DefaultPendingWire.slots p xs len) rt s.slot b rest →
+              Program.DefaultPendingBody.Input t (Program.DefaultPendingWire.slots p xs len) rt s.slot
+                  (Program.BankWire.message s p xs len) b rest ∧
+                Program.DefaultPendingPublish.Input t (Program.DefaultPendingWire.slots p xs len) b
+                  (Program.BankWire.message s p xs len)
+@Program.DefaultPendingBank.count : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    UInt64.ofNat xs.length - 11 = UInt64.ofNat rest.length
+@Program.DefaultPendingRoute.applied : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.selected (Program.BankWire.message s p xs len) →
+      Program.DefaultPendingWire.route (Program.DefaultPendingWire.slots p xs len) (UInt64.ofNat rest.length) s =
+          LeanSVM.SvmStep.ok () t →
+        ∃ k,
+          Program.DefaultPendingPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest k ∧
+            Program.DefaultPendingStored.Written s t (Program.DefaultPendingWire.slots p xs len) rt
+              (Program.BankWire.message s p xs len) b k
+@Program.DefaultPendingRoute.complete : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultPendingRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row} {k : UInt8},
+  Program.DefaultPendingBank.Bank s p len xs rt (Program.DefaultPendingRule.rows b rest) →
+    Program.DefaultPendingRule.selected (Program.BankWire.message s p xs len) →
+      Program.DefaultPendingRule.distinct b →
+        Program.DefaultPendingRule.header rt b →
+          Program.DefaultPendingRule.proposed rt (Program.BankWire.message s p xs len) b k →
+            Program.DefaultPendingRule.approved rt s.slot (Program.BankWire.message s p xs len) b rest →
+              Program.GovernProof.Success
+                (Program.DefaultPendingWire.route (Program.DefaultPendingWire.slots p xs len) (UInt64.ofNat rest.length)
+                  s)
+@Program.DefaultPendingSigned.shape : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {slot : UInt64}
+  {all out : List Program.OrderRule.Row} {ev : Venue.Wire.Bytes},
+  Program.DefaultPendingRule.attempt rt slot msg all = some (out, ev) →
+    ∃ b rest k,
+      all = Program.DefaultPendingRule.rows b rest ∧
+        Program.DefaultPendingPlan.admitCase rt slot msg b rest k ∧
+          out = Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt slot b k) rest ∧
+            ev = Program.DefaultPendingRule.event b
+@Program.DefaultPendingSigned.full : ∀ {all : List Program.OrderRule.Row},
+  11 ≤ all.length → ∃ b rest, all = Program.DefaultPendingRule.rows b rest
+@Program.DefaultPendingSigned.applied : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    Program.DefaultPending.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b rest k,
+        all = Program.DefaultPendingRule.rows b rest ∧
+          Program.DefaultPendingPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest k ∧
+            Program.DefaultPendingStored.Written s t (Program.DefaultPendingWire.slots p xs len) rt
+              (Program.BankWire.message s p xs len) b k
+@Program.DefaultPendingSigned.complete : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    (Program.GovernProof.Success (Program.DefaultPending.entry p s) ↔
+      ∃ out, Program.DefaultPendingRule.attempt rt s.slot (Program.BankWire.message s p xs len) all = some out)
+@Program.DefaultPendingSigned.refused : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    (Program.DefaultPendingRule.attempt rt s.slot (Program.BankWire.message s p xs len) all = none ↔
+      ∃ code st,
+        Program.DefaultPending.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.DefaultPending.entry p s) = s)
+def Program.DefaultPendingRent.commit : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × Venue.Wire.Bytes) :=
+fun rt slot msg all => do
+  let result ← Program.DefaultPendingRule.attempt rt slot msg all
+  let post ← Program.DefaultPendingRule.settle rt all result.fst
+  pure (post, result.snd)
+def Program.DefaultPendingRent.accepted : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Option LeanSVM.SvmState :=
+fun s p xs => Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.DefaultPending.entry p s)
+@Program.DefaultPendingRent.amount : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {k : UInt8},
+  Program.DefaultPendingStored.Written s t q rt msg b k →
+    (Program.DefaultPendingRule.output rt s.slot b k).g.funds.toNat = Program.CreateBank.funds t q.g ∧
+      (Program.DefaultPendingRule.output rt s.slot b k).dst.funds.toNat = Program.CreateBank.funds t q.dst ∧
+        326 * rt.rate < 2 ^ 64
+@Program.DefaultPendingRent.settled : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    Program.DefaultPending.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b rest k,
+        all = Program.DefaultPendingRule.rows b rest ∧
+          Program.DefaultPendingPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest k ∧
+            Program.DefaultPendingStored.Written s t (Program.DefaultPendingWire.slots p xs len) rt
+                (Program.BankWire.message s p xs len) b k ∧
+              Program.DefaultPendingRent.commit rt s.slot (Program.BankWire.message s p xs len) all =
+                if
+                    decide
+                        (Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) =
+                            Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0) ∨
+                          Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) = 0 ∨
+                            128 * s.rent.lamportsPerByteYear.toNat ≤
+                              Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0)) =
+                      true then
+                  some
+                    (Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt s.slot b k) rest,
+                      Program.DefaultPendingRule.event b)
+                else none
+@Program.DefaultPendingRent.complete : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    ((∃ t, Program.DefaultPendingRent.accepted s p xs = some t) ↔
+      ∃ out, Program.DefaultPendingRent.commit rt s.slot (Program.BankWire.message s p xs len) all = some out)
+@Program.DefaultPendingRent.rollback : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    (Program.DefaultPendingRent.commit rt s.slot (Program.BankWire.message s p xs len) all = none ↔
+      Program.DefaultPendingRent.accepted s p xs = none)
+@Program.DefaultPendingRent.receipt : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    Program.DefaultPendingRent.accepted s p xs = some t →
+      ∃ b rest k,
+        all = Program.DefaultPendingRule.rows b rest ∧
+          Program.DefaultPendingPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest k ∧
+            Program.DefaultPendingStored.Written s t (Program.DefaultPendingWire.slots p xs len) rt
+                (Program.BankWire.message s p xs len) b k ∧
+              Program.DefaultPendingRent.commit rt s.slot (Program.BankWire.message s p xs len) all =
+                some
+                  (Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt s.slot b k) rest,
+                    Program.DefaultPendingRule.event b)
+@Program.DefaultPendingBinding.extract : ∀ {data x y : Venue.Wire.Bytes} {i n : Nat},
+  List.drop i data = x ++ y → List.length x = n → List.take n (List.drop i data) = x ∧ List.drop (i + n) data = y
+structure Program.DefaultPendingBinding.Bound (a : Venue.CashWire.Raw) (slot : UInt64)
+  (b : Program.DefaultPendingRule.Bundle) (k : UInt8) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultPendingBinding.Bound.header : Venue.Governance.field a 0 10 =
+      Venue.Wire.encode 8 1915599720001628318 ++ [7, k]
+  Program.DefaultPendingBinding.Bound.domain : Venue.Governance.field a 10 32 = Program.DefaultPendingRule.address b.d
+  Program.DefaultPendingBinding.Bound.market : Venue.Governance.field a 42 4 = Program.DefaultPendingRule.mid b
+  Program.DefaultPendingBinding.Bound.epoch : Venue.Governance.field a 46 8 =
+      Venue.Wire.encode 8 (Program.DefaultPendingRule.advance b.risk.raw 222)
+  Program.DefaultPendingBinding.Bound.revision : Venue.Governance.field a 54 8 =
+      Venue.Wire.encode 8 (Program.DefaultPendingRule.advance b.risk.raw 214)
+  Program.DefaultPendingBinding.Bound.position : Venue.Governance.field a 62 32 =
+      Program.DefaultPendingRule.address b.ip
+  Program.DefaultPendingBinding.Bound.generation : Venue.Governance.field a 94 8 = Venue.Governance.field b.ip.raw 129 8
+  Program.DefaultPendingBinding.Bound.record : Venue.Governance.field a 102 8 = Venue.Governance.field b.r.raw 108 8
+  Program.DefaultPendingBinding.Bound.source : Venue.Governance.field a 110 8 = Venue.Governance.field b.risk.raw 111 8
+  Program.DefaultPendingBinding.Bound.fundingEpoch : Venue.Governance.field a 118 8 =
+      Venue.Governance.field b.risk.raw 197 8
+  Program.DefaultPendingBinding.Bound.observed : Venue.Governance.field a 126 8 = Venue.Wire.encode 8 slot.toNat
+  Program.DefaultPendingBinding.Bound.price : Venue.Governance.field a 134 16 =
+      Program.DefaultPendingRule.mark b.risk.raw
+  Program.DefaultPendingBinding.Bound.fundingIndex : Venue.Governance.field a 150 16 =
+      Venue.Governance.field b.risk.raw 181 16
+  Program.DefaultPendingBinding.Bound.quantity : Venue.Governance.field a 166 8 = Venue.Governance.field b.ip.raw 57 8
+  Program.DefaultPendingBinding.Bound.cash : Venue.Governance.field a 174 8 = Venue.Governance.field b.ip.raw 45 8
+  Program.DefaultPendingBinding.Bound.deficit : Venue.Governance.field a 182 16 = Program.DefaultPendingRule.amount b
+constructor:
+  Program.DefaultPendingBinding.Bound.mk {a : Venue.CashWire.Raw} {slot : UInt64}
+    {b : Program.DefaultPendingRule.Bundle} {k : UInt8}
+    (header : Venue.Governance.field a 0 10 = Venue.Wire.encode 8 1915599720001628318 ++ [7, k])
+    (domain : Venue.Governance.field a 10 32 = Program.DefaultPendingRule.address b.d)
+    (market : Venue.Governance.field a 42 4 = Program.DefaultPendingRule.mid b)
+    (epoch : Venue.Governance.field a 46 8 = Venue.Wire.encode 8 (Program.DefaultPendingRule.advance b.risk.raw 222))
+    (revision : Venue.Governance.field a 54 8 = Venue.Wire.encode 8 (Program.DefaultPendingRule.advance b.risk.raw 214))
+    (position : Venue.Governance.field a 62 32 = Program.DefaultPendingRule.address b.ip)
+    (generation : Venue.Governance.field a 94 8 = Venue.Governance.field b.ip.raw 129 8)
+    (record : Venue.Governance.field a 102 8 = Venue.Governance.field b.r.raw 108 8)
+    (source : Venue.Governance.field a 110 8 = Venue.Governance.field b.risk.raw 111 8)
+    (fundingEpoch : Venue.Governance.field a 118 8 = Venue.Governance.field b.risk.raw 197 8)
+    (observed : Venue.Governance.field a 126 8 = Venue.Wire.encode 8 slot.toNat)
+    (price : Venue.Governance.field a 134 16 = Program.DefaultPendingRule.mark b.risk.raw)
+    (fundingIndex : Venue.Governance.field a 150 16 = Venue.Governance.field b.risk.raw 181 16)
+    (quantity : Venue.Governance.field a 166 8 = Venue.Governance.field b.ip.raw 57 8)
+    (cash : Venue.Governance.field a 174 8 = Venue.Governance.field b.ip.raw 45 8)
+    (deficit : Venue.Governance.field a 182 16 = Program.DefaultPendingRule.amount b) :
+    Program.DefaultPendingBinding.Bound a slot b k
+@Program.DefaultPendingBinding.bound : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64} {k : UInt8},
+  Program.DefaultPendingPlan.admitCase rt slot msg b rest k →
+    Program.DefaultPendingBinding.Bound (Program.DefaultPendingRule.output rt slot b k).dst.raw slot b k
+structure Program.DefaultPendingBinding.Pending (a risk : Venue.CashWire.Raw) : Prop
+number of parameters: 2
+fields:
+  Program.DefaultPendingBinding.Pending.unchanged : List.take 213 a.data = List.take 213 risk.data
+  Program.DefaultPendingBinding.Pending.status : Venue.Governance.field a 213 1 = [1]
+  Program.DefaultPendingBinding.Pending.revision : Venue.Governance.field a 214 8 =
+      Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 214)
+  Program.DefaultPendingBinding.Pending.epoch : Venue.Governance.field a 222 8 =
+      Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 222)
+  Program.DefaultPendingBinding.Pending.sequence : Venue.Governance.field a 230 8 =
+      Venue.Wire.encode 8 ((Venue.CashWire.word risk 230).toNat + 1)
+  Program.DefaultPendingBinding.Pending.holds : Venue.Governance.field a 238 4 = Venue.Governance.field risk 238 4
+  Program.DefaultPendingBinding.Pending.isolated : Venue.CashWire.byte a 242 = 1
+  Program.DefaultPendingBinding.Pending.suffix : List.drop 243 a.data = List.drop 243 risk.data
+constructor:
+  Program.DefaultPendingBinding.Pending.mk {a risk : Venue.CashWire.Raw}
+    (unchanged : List.take 213 a.data = List.take 213 risk.data) (status : Venue.Governance.field a 213 1 = [1])
+    (revision : Venue.Governance.field a 214 8 = Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 214))
+    (epoch : Venue.Governance.field a 222 8 = Venue.Wire.encode 8 (Program.DefaultPendingRule.advance risk 222))
+    (sequence : Venue.Governance.field a 230 8 = Venue.Wire.encode 8 ((Venue.CashWire.word risk 230).toNat + 1))
+    (holds : Venue.Governance.field a 238 4 = Venue.Governance.field risk 238 4)
+    (isolated : Venue.CashWire.byte a 242 = 1) (suffix : List.drop 243 a.data = List.drop 243 risk.data) :
+    Program.DefaultPendingBinding.Pending a risk
+Program.DefaultPendingBinding.pending : ∀ (risk : Venue.CashWire.Raw),
+  243 ≤ List.length risk.data →
+    Program.DefaultPendingBinding.Pending
+      { account := risk.account, signer := risk.signer, executable := risk.executable,
+        data := Program.DefaultPendingRule.updated risk }
+      risk
+def Program.DefaultPendingRights.protectedRows : Program.DefaultPendingRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => b.d :: b.m :: b.st :: b.ma :: b.ip :: b.l :: b.r :: b.sys :: rest
+structure Program.DefaultPendingRights.Issued (rt : Program.StartRule.Runtime) (slot : UInt64) (msg : Venue.Wire.Bytes)
+  (b : Program.DefaultPendingRule.Bundle) (rest : List Program.OrderRule.Row) (k : UInt8)
+  (after : Program.DefaultPendingRule.Bundle) : Prop
+number of parameters: 7
+fields:
+  Program.DefaultPendingRights.Issued.payer : b.g.raw.signer = true ∧ b.g.raw.account.writable = true
+  Program.DefaultPendingRights.Issued.origin : Program.DefaultPendingRule.linked b.ip b.ma 10 ∧
+      Program.DefaultPendingRule.linked b.ma b.d 10 ∧ Program.DefaultPendingRule.linked b.risk b.m 43
+  Program.DefaultPendingRights.Issued.fresh : Venue.CashWire.byte b.risk.raw 242 = 0
+  Program.DefaultPendingRights.Issued.authorization : rt.find (Program.DefaultPendingRule.seeds b msg) =
+      some (after.dst.raw.account.key, k)
+  Program.DefaultPendingRights.Issued.observation : Program.TradeDecision.Valid b.st.raw b.risk.raw slot.toNat rt.now
+  Program.DefaultPendingRights.Issued.currentDeficit : 0 <
+        (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat ∧
+      (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat < 2 ^ 127
+  Program.DefaultPendingRights.Issued.fields : Program.DefaultPendingBinding.Bound after.dst.raw slot b k
+  Program.DefaultPendingRights.Issued.pending : Program.DefaultPendingBinding.Pending after.risk.raw b.risk.raw
+  Program.DefaultPendingRights.Issued.checked : Program.DefaultPendingRule.preview msg b.risk.raw
+  Program.DefaultPendingRights.Issued.width : List.length after.dst.raw.data = 198
+  Program.DefaultPendingRights.Issued.unchanged : Program.DefaultPendingRights.protectedRows after rest =
+      Program.DefaultPendingRights.protectedRows b rest
+  Program.DefaultPendingRights.Issued.riskFrame : after.risk.raw.account = b.risk.raw.account ∧
+      after.risk.funds = b.risk.funds
+  Program.DefaultPendingRights.Issued.identity : after.g.raw = b.g.raw ∧
+      after.dst.raw.account.key = b.dst.raw.account.key
+  Program.DefaultPendingRights.Issued.conserved : after.g.funds.toNat + after.dst.funds.toNat =
+      b.g.funds.toNat + b.dst.funds.toNat
+  Program.DefaultPendingRights.Issued.reserve : after.dst.funds.toNat = max b.dst.funds.toNat (326 * rt.rate)
+  Program.DefaultPendingRights.Issued.program : after.dst.raw.account.program = rt.env.program
+constructor:
+  Program.DefaultPendingRights.Issued.mk {rt : Program.StartRule.Runtime} {slot : UInt64} {msg : Venue.Wire.Bytes}
+    {b : Program.DefaultPendingRule.Bundle} {rest : List Program.OrderRule.Row} {k : UInt8}
+    {after : Program.DefaultPendingRule.Bundle} (payer : b.g.raw.signer = true ∧ b.g.raw.account.writable = true)
+    (origin :
+      Program.DefaultPendingRule.linked b.ip b.ma 10 ∧
+        Program.DefaultPendingRule.linked b.ma b.d 10 ∧ Program.DefaultPendingRule.linked b.risk b.m 43)
+    (fresh : Venue.CashWire.byte b.risk.raw 242 = 0)
+    (authorization : rt.find (Program.DefaultPendingRule.seeds b msg) = some (after.dst.raw.account.key, k))
+    (observation : Program.TradeDecision.Valid b.st.raw b.risk.raw slot.toNat rt.now)
+    (currentDeficit :
+      0 < (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat ∧
+        (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat < 2 ^ 127)
+    (fields : Program.DefaultPendingBinding.Bound after.dst.raw slot b k)
+    (pending : Program.DefaultPendingBinding.Pending after.risk.raw b.risk.raw)
+    (checked : Program.DefaultPendingRule.preview msg b.risk.raw) (width : List.length after.dst.raw.data = 198)
+    (unchanged :
+      Program.DefaultPendingRights.protectedRows after rest = Program.DefaultPendingRights.protectedRows b rest)
+    (riskFrame : after.risk.raw.account = b.risk.raw.account ∧ after.risk.funds = b.risk.funds)
+    (identity : after.g.raw = b.g.raw ∧ after.dst.raw.account.key = b.dst.raw.account.key)
+    (conserved : after.g.funds.toNat + after.dst.funds.toNat = b.g.funds.toNat + b.dst.funds.toNat)
+    (reserve : after.dst.funds.toNat = max b.dst.funds.toNat (326 * rt.rate))
+    (program : after.dst.raw.account.program = rt.env.program) :
+    Program.DefaultPendingRights.Issued rt slot msg b rest k after
+@Program.DefaultPendingRights.issued : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultPendingWire.Slots}
+  {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {k : UInt8},
+  Program.DefaultPendingPlan.admitCase rt s.slot msg b rest k →
+    Program.DefaultPendingStored.Written s t q rt msg b k →
+      Program.DefaultPendingRights.Issued rt s.slot msg b rest k (Program.DefaultPendingRule.output rt s.slot b k)
+@Program.DefaultPendingRights.revisions : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64} {k : UInt8}
+  {after : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingRights.Issued rt slot msg b rest k after →
+    Venue.CashWire.byte b.risk.raw 213 = 0 ∧
+        Program.DefaultPendingRule.advance b.risk.raw 222 = (Venue.CashWire.word b.risk.raw 222).toNat + 1 ∧
+          Program.DefaultPendingRule.advance b.risk.raw 214 = (Venue.CashWire.word b.risk.raw 214).toNat + 1 ∨
+      Venue.CashWire.byte b.risk.raw 213 = 1 ∧
+        Program.DefaultPendingRule.advance b.risk.raw 222 = (Venue.CashWire.word b.risk.raw 222).toNat ∧
+          Program.DefaultPendingRule.advance b.risk.raw 214 = (Venue.CashWire.word b.risk.raw 214).toNat
+@Program.DefaultPendingRights.once : ∀ {b : Program.DefaultPendingRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64} {k : UInt8}
+  {after next : Program.DefaultPendingRule.Bundle},
+  Program.DefaultPendingRights.Issued rt slot msg b rest k after →
+    next.risk = after.risk →
+      ∀ (rt' : Program.StartRule.Runtime) (slot' : UInt64) (msg' : Venue.Wire.Bytes)
+        (tail : List Program.OrderRule.Row),
+        Program.DefaultPendingRule.attempt rt' slot' msg' (Program.DefaultPendingRule.rows next tail) = none
+@Program.DefaultPendingRights.receipt : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultPendingBank.Bank s p len xs rt all →
+    Program.DefaultPendingRent.accepted s p xs = some t →
+      ∃ b rest k,
+        all = Program.DefaultPendingRule.rows b rest ∧
+          Program.DefaultPendingRent.commit rt s.slot (Program.BankWire.message s p xs len) all =
+              some
+                (Program.DefaultPendingRule.rows (Program.DefaultPendingRule.output rt s.slot b k) rest,
+                  Program.DefaultPendingRule.event b) ∧
+            Program.DefaultPendingPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest k ∧
+              Program.DefaultPendingStored.Written s t (Program.DefaultPendingWire.slots p xs len) rt
+                  (Program.BankWire.message s p xs len) b k ∧
+                Program.DefaultPendingRights.Issued rt s.slot (Program.BankWire.message s p xs len) b rest k
+                    (Program.DefaultPendingRule.output rt s.slot b k) ∧
+                  (Program.DefaultPendingRule.output rt s.slot b k).g.funds.toNat =
+                      Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) ∧
+                    (Program.DefaultPendingRule.output rt s.slot b k).dst.funds.toNat =
+                      Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 9)

@@ -688,3 +688,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F102 · Flat default insurance binary
 
 **Compiler limit, open.** The [30,440-byte image](flat_default.sha256) built at `bfc8ff5a` passed lowering, 166 optimization steps and ELF refinement. Its exact kernel check stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. Data-length read bounds also lack a certificate. The local bank comparisons and source-level insurance accounting leave these binary obligations open.
+
+## F103 · Isolated default evidence binary
+
+**Compiler limit, open.** The [31,000-byte evidence image](default_pending.sha256) passed the strict build and 169 optimization steps at `bfc8ff5a`. The first exact kernel run hit its 75-second CPU limit. With a 180-second limit, the single-worker check stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler found no data-length read-bounds certificate. The source and signed comparisons establish neither binary obligation.
