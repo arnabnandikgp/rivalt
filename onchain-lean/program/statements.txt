@@ -165237,3 +165237,899 @@ Program.CohortCloseEventMovement.lengthsChecked : ∀ (old dest : Venue.Wire.Byt
   (Program.CohortCloseEventMovementStart.total old dest).toNat = 89 ∨
     (Program.CohortCloseEventMovementStart.total old dest).toNat = 163 ∨
       (Program.CohortCloseEventMovementStart.total old dest).toNat = 237
+structure Program.CohortCloseSafety.Width (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.CohortCloseSafety.Width.m : 83 ≤ List.length b.m.raw.data
+  Program.CohortCloseSafety.Width.i : 92 ≤ List.length b.i.raw.data
+  Program.CohortCloseSafety.Width.v : List.length b.v.raw.data = 165
+  Program.CohortCloseSafety.Width.l : 76 ≤ List.length b.l.raw.data
+  Program.CohortCloseSafety.Width.w : List.length b.w.raw.data = 165
+  Program.CohortCloseSafety.Width.pool : 88 ≤ List.length b.pool.raw.data
+  Program.CohortCloseSafety.Width.j : 204 ≤ List.length b.j.raw.data
+  Program.CohortCloseSafety.Width.risk : 243 ≤ List.length b.risk.raw.data
+  Program.CohortCloseSafety.Width.ma : 162 ≤ List.length b.ma.raw.data
+  Program.CohortCloseSafety.Width.ip : 157 ≤ List.length b.ip.raw.data
+  Program.CohortCloseSafety.Width.ex : 124 ≤ List.length b.ex.raw.data
+constructor:
+  Program.CohortCloseSafety.Width.mk {b : Program.CohortCloseRule.Bundle} (m : 83 ≤ List.length b.m.raw.data)
+    (i : 92 ≤ List.length b.i.raw.data) (v : List.length b.v.raw.data = 165) (l : 76 ≤ List.length b.l.raw.data)
+    (w : List.length b.w.raw.data = 165) (pool : 88 ≤ List.length b.pool.raw.data) (j : 204 ≤ List.length b.j.raw.data)
+    (risk : 243 ≤ List.length b.risk.raw.data) (ma : 162 ≤ List.length b.ma.raw.data)
+    (ip : 157 ≤ List.length b.ip.raw.data) (ex : 124 ≤ List.length b.ex.raw.data) : Program.CohortCloseSafety.Width b
+@Program.CohortCloseSafety.widths : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseRule.header rt b → Program.CohortCloseSafety.Width b
+structure Program.CohortCloseSafety.Range (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseSafety.Range.cash : 0 ≤ cell.cash
+  Program.CohortCloseSafety.Range.limit : cell.cash < 2 ^ 127
+  Program.CohortCloseSafety.Range.claims : k.claims ≤
+      Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale
+  Program.CohortCloseSafety.Range.loss : k.loss ≤
+      Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale
+  Program.CohortCloseSafety.Range.draw : k.draw ≤ Program.FlatDefaultRule.funded b.cash
+  Program.CohortCloseSafety.Range.capIn : Program.FlatDefaultRule.funded b.cash ≤ Program.ReceiptFinalHistorical.cap
+  Program.CohortCloseSafety.Range.refund : k.refund ≤ k.draw * Program.ReceiptFinalHistorical.scale
+constructor:
+  Program.CohortCloseSafety.Range.mk {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell}
+    {k : Program.CohortClosePlan.Quote} (cash : 0 ≤ cell.cash) (limit : cell.cash < 2 ^ 127)
+    (claims : k.claims ≤ Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale)
+    (loss : k.loss ≤ Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale)
+    (draw : k.draw ≤ Program.FlatDefaultRule.funded b.cash)
+    (capIn : Program.FlatDefaultRule.funded b.cash ≤ Program.ReceiptFinalHistorical.cap)
+    (refund : k.refund ≤ k.draw * Program.ReceiptFinalHistorical.scale) : Program.CohortCloseSafety.Range b cell k
+@Program.CohortCloseSafety.bounds : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan},
+  Program.CohortCloseConsent.Ready rt slot msg b tail p →
+    Program.CohortCloseSafety.Range b p.cell (Program.CohortClosePlan.quote b msg p.cell)
+@Program.CohortCloseSafety.guaranteed : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan},
+  Program.CohortCloseConsent.Ready rt slot msg b tail p →
+    Program.ReceiptFinalHistorical.active (Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb).r
+        (Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb).g ∧
+      Program.CohortClosePlan.receiverOK b p.cell.q ∧
+        Program.CohortClosePlan.marker b ∧
+          Program.FlatDefaultRule.advances b.ex 108 ∧
+            Program.CohortCloseSettlement.backing b p.cell (Program.CohortClosePlan.quote b msg p.cell)
+Program.CohortCloseSafety.transfer : ∀ (x : Venue.Portfolio.Row) (q : Int),
+  (Program.CohortClosePlan.takeover x q).q = x.leg.q + q ∧
+    Rivalt.Risk.claim (Program.CohortClosePlan.takeover x q) x.price x.index = Rivalt.Risk.claim x.leg x.price x.index
+@Program.CohortCloseSafety.floor : ∀ {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell},
+  Program.CohortClosePlan.receiverOK b cell.q →
+    (Program.CohortClosePlan.initial (Program.CohortClosePlan.portfolio b) cell.q +
+              Program.ReceiptFinalHistorical.atoms b.c 94 +
+            Program.ReceiptFinalHistorical.atoms b.ip 137) *
+          Program.ReceiptFinalHistorical.scale ≤
+        Program.CohortClosePlan.collateral b ∧
+      (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q).q.natAbs +
+          Program.ReceiptFinalHistorical.atoms b.c 86 ≤
+        Program.ReceiptFinalHistorical.atoms b.c 78
+structure Program.CohortCloseBooks.Changes (b z : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseBooks.Changes.ledger : z.l =
+      Program.SweepFeesRule.withData b.l (Program.CohortCloseSettlement.ledger b cell k)
+  Program.CohortCloseBooks.Changes.pool : z.pool =
+      Program.SweepFeesRule.withData b.pool
+        (Venue.Wire.put
+          (Venue.Wire.put b.pool.raw.data 48 (Venue.Wire.encode 16 (Program.CohortCloseSettlement.liquid b cell k))) 80
+          (Program.FlatDefaultRule.advance b.pool 80))
+  Program.CohortCloseBooks.Changes.reserve : z.i = (Program.CohortCloseSettlement.drawn b k).i
+  Program.CohortCloseBooks.Changes.src : z.v = (Program.CohortCloseSettlement.drawn b k).v
+  Program.CohortCloseBooks.Changes.dst : z.w = (Program.CohortCloseSettlement.drawn b k).w
+  Program.CohortCloseBooks.Changes.journal : z.j = (Program.CohortCloseSettlement.drawn b k).j
+constructor:
+  Program.CohortCloseBooks.Changes.mk {b z : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell}
+    {k : Program.CohortClosePlan.Quote}
+    (ledger : z.l = Program.SweepFeesRule.withData b.l (Program.CohortCloseSettlement.ledger b cell k))
+    (pool :
+      z.pool =
+        Program.SweepFeesRule.withData b.pool
+          (Venue.Wire.put
+            (Venue.Wire.put b.pool.raw.data 48 (Venue.Wire.encode 16 (Program.CohortCloseSettlement.liquid b cell k)))
+            80 (Program.FlatDefaultRule.advance b.pool 80)))
+    (reserve : z.i = (Program.CohortCloseSettlement.drawn b k).i)
+    (src : z.v = (Program.CohortCloseSettlement.drawn b k).v) (dst : z.w = (Program.CohortCloseSettlement.drawn b k).w)
+    (journal : z.j = (Program.CohortCloseSettlement.drawn b k).j) : Program.CohortCloseBooks.Changes b z cell k
+Program.CohortCloseBooks.changed : ∀ (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr) (msg : Venue.Wire.Bytes)
+  (b : Program.CohortCloseRule.Bundle) (p : Program.CohortCloseDecision.Plan) (gen : Nat),
+  Program.CohortCloseBooks.Changes b (Program.CohortCloseDecision.result rt slot msg b p gen) p.cell
+    (Program.CohortClosePlan.quote b msg p.cell)
+structure Program.CohortCloseBooks.Ledger (b z : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseBooks.Ledger.debit : Program.ReceiptFinalHistorical.atoms z.l 44 + cell.whole.toNat =
+      Program.ReceiptFinalHistorical.atoms b.l 44
+  Program.CohortCloseBooks.Ledger.fees : Program.ReceiptFinalHistorical.atoms z.l 52 =
+      Program.ReceiptFinalHistorical.atoms b.l 52
+  Program.CohortCloseBooks.Ledger.credit : Program.FlatDefaultRule.settled z.cash =
+      Program.FlatDefaultRule.settled b.cash + cell.whole.toNat + k.draw
+  Program.CohortCloseBooks.Ledger.sequence : Program.ReceiptFinalHistorical.atoms z.l 68 =
+      Program.ReceiptFinalHistorical.atoms b.l 68 + 1
+  Program.CohortCloseBooks.Ledger.allocation : Program.FlatDefaultRule.allocated z.cash =
+      Program.FlatDefaultRule.allocated b.cash + k.draw
+  Program.CohortCloseBooks.Ledger.capped : Program.FlatDefaultRule.allocated z.cash ≤ Program.ReceiptFinalHistorical.cap
+constructor:
+  Program.CohortCloseBooks.Ledger.mk {b z : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell}
+    {k : Program.CohortClosePlan.Quote}
+    (debit :
+      Program.ReceiptFinalHistorical.atoms z.l 44 + cell.whole.toNat = Program.ReceiptFinalHistorical.atoms b.l 44)
+    (fees : Program.ReceiptFinalHistorical.atoms z.l 52 = Program.ReceiptFinalHistorical.atoms b.l 52)
+    (credit :
+      Program.FlatDefaultRule.settled z.cash = Program.FlatDefaultRule.settled b.cash + cell.whole.toNat + k.draw)
+    (sequence : Program.ReceiptFinalHistorical.atoms z.l 68 = Program.ReceiptFinalHistorical.atoms b.l 68 + 1)
+    (allocation : Program.FlatDefaultRule.allocated z.cash = Program.FlatDefaultRule.allocated b.cash + k.draw)
+    (capped : Program.FlatDefaultRule.allocated z.cash ≤ Program.ReceiptFinalHistorical.cap) :
+    Program.CohortCloseBooks.Ledger b z cell k
+Program.CohortCloseBooks.allocation : ∀ (a : Program.CohortCloseRule.Bundle),
+  Program.FlatDefaultRule.allocated a.cash =
+    Program.ReceiptFinalHistorical.atoms a.l 44 + Program.ReceiptFinalHistorical.atoms a.l 52 +
+      Program.FlatDefaultRule.settled a.cash
+@Program.CohortCloseBooks.moved : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {cell : Venue.Tick.Cell} {z : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseSettlement.backing b cell k →
+      Program.CohortCloseSettlement.room b cell k →
+        Program.CohortCloseBooks.Changes b z cell k → Program.CohortCloseBooks.Ledger b z cell k
+@Program.CohortCloseBooks.liquidity : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {cell : Venue.Tick.Cell} {z : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseSettlement.room b cell k →
+      Program.CohortCloseBooks.Changes b z cell k →
+        Program.FlatDefaultRule.available b.cash + cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale ≤
+            Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale →
+          Program.FlatDefaultRule.available z.cash = Program.CohortCloseSettlement.liquid b cell k ∧
+            Program.ReceiptFinalHistorical.atoms z.pool 80 = Program.ReceiptFinalHistorical.atoms b.pool 80 + 1
+structure Program.CohortCloseInsurance.Journal (b z : Program.CohortCloseRule.Bundle)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseInsurance.Journal.day : Program.FlatDefaultRule.period z.cash =
+      Program.FlatDefaultRule.epoch b.cash
+  Program.CohortCloseInsurance.Journal.sameLimit : Program.FlatDefaultRule.limit z.cash =
+      Program.FlatDefaultRule.limit b.cash
+  Program.CohortCloseInsurance.Journal.charged : Program.FlatDefaultRule.old z.cash =
+      Program.CohortCloseSettlement.gross b k
+  Program.CohortCloseInsurance.Journal.capped : Program.FlatDefaultRule.old z.cash ≤
+      Program.FlatDefaultRule.limit z.cash
+  Program.CohortCloseInsurance.Journal.prior : Program.FlatDefaultRule.prior z.cash =
+      Program.FlatDefaultRule.prior b.cash
+  Program.CohortCloseInsurance.Journal.paid : Program.ReceiptFinalHistorical.amount z.j 148 =
+      Program.ReceiptFinalHistorical.amount b.j 148 + k.draw
+  Program.CohortCloseInsurance.Journal.refund : Program.ReceiptFinalHistorical.amount z.j 164 =
+      Program.ReceiptFinalHistorical.amount b.j 164
+  Program.CohortCloseInsurance.Journal.applied : Program.ReceiptFinalHistorical.amount z.j 180 =
+      Program.ReceiptFinalHistorical.amount b.j 180
+  Program.CohortCloseInsurance.Journal.sequence : Program.ReceiptFinalHistorical.atoms z.j 196 =
+      Program.ReceiptFinalHistorical.atoms b.j 196 + 1
+constructor:
+  Program.CohortCloseInsurance.Journal.mk {b z : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+    (day : Program.FlatDefaultRule.period z.cash = Program.FlatDefaultRule.epoch b.cash)
+    (sameLimit : Program.FlatDefaultRule.limit z.cash = Program.FlatDefaultRule.limit b.cash)
+    (charged : Program.FlatDefaultRule.old z.cash = Program.CohortCloseSettlement.gross b k)
+    (capped : Program.FlatDefaultRule.old z.cash ≤ Program.FlatDefaultRule.limit z.cash)
+    (prior : Program.FlatDefaultRule.prior z.cash = Program.FlatDefaultRule.prior b.cash)
+    (paid : Program.ReceiptFinalHistorical.amount z.j 148 = Program.ReceiptFinalHistorical.amount b.j 148 + k.draw)
+    (refund : Program.ReceiptFinalHistorical.amount z.j 164 = Program.ReceiptFinalHistorical.amount b.j 164)
+    (applied : Program.ReceiptFinalHistorical.amount z.j 180 = Program.ReceiptFinalHistorical.amount b.j 180)
+    (sequence : Program.ReceiptFinalHistorical.atoms z.j 196 = Program.ReceiptFinalHistorical.atoms b.j 196 + 1) :
+    Program.CohortCloseInsurance.Journal b z k
+@Program.CohortCloseInsurance.paid : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {cell : Venue.Tick.Cell} {z : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseSettlement.budget b k →
+      Program.CohortCloseSettlement.drawOK b k →
+        Program.CohortCloseBooks.Changes b z cell k → k.draw ≠ 0 → Program.CohortCloseInsurance.Journal b z k
+structure Program.CohortCloseInsurance.Transfer (b z : Program.CohortCloseRule.Bundle)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseInsurance.Transfer.insurance : Program.FlatDefaultRule.funded z.cash + k.draw =
+      Program.FlatDefaultRule.funded b.cash
+  Program.CohortCloseInsurance.Transfer.src : Program.FlatDefaultRule.source z.cash + k.draw =
+      Program.FlatDefaultRule.source b.cash
+  Program.CohortCloseInsurance.Transfer.dst : Program.FlatDefaultRule.custody z.cash =
+      Program.FlatDefaultRule.custody b.cash + k.draw
+  Program.CohortCloseInsurance.Transfer.noDraw : k.draw = 0 → z.i = b.i ∧ z.v = b.v ∧ z.w = b.w ∧ z.j = b.j
+  Program.CohortCloseInsurance.Transfer.applied : k.draw ≠ 0 →
+      Program.CohortCloseInsurance.Journal b z k ∧
+        Program.ReceiptFinalHistorical.atoms z.i 84 = Program.ReceiptFinalHistorical.atoms b.i 84 + 1 ∧
+          Program.FlatDefaultRule.funded z.cash ≤ Program.FlatDefaultRule.source z.cash
+constructor:
+  Program.CohortCloseInsurance.Transfer.mk {b z : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+    (insurance : Program.FlatDefaultRule.funded z.cash + k.draw = Program.FlatDefaultRule.funded b.cash)
+    (src : Program.FlatDefaultRule.source z.cash + k.draw = Program.FlatDefaultRule.source b.cash)
+    (dst : Program.FlatDefaultRule.custody z.cash = Program.FlatDefaultRule.custody b.cash + k.draw)
+    (noDraw : k.draw = 0 → z.i = b.i ∧ z.v = b.v ∧ z.w = b.w ∧ z.j = b.j)
+    (applied :
+      k.draw ≠ 0 →
+        Program.CohortCloseInsurance.Journal b z k ∧
+          Program.ReceiptFinalHistorical.atoms z.i 84 = Program.ReceiptFinalHistorical.atoms b.i 84 + 1 ∧
+            Program.FlatDefaultRule.funded z.cash ≤ Program.FlatDefaultRule.source z.cash) :
+    Program.CohortCloseInsurance.Transfer b z k
+@Program.CohortCloseInsurance.transferred : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {cell : Venue.Tick.Cell} {z : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseSettlement.backing b cell k →
+      Program.CohortCloseSettlement.room b cell k →
+        Program.CohortCloseBooks.Changes b z cell k → Program.CohortCloseInsurance.Transfer b z k
+def Program.CohortCloseReceipt.prefixBytes : Program.CohortCloseRule.Bundle →
+  Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Tick.Cell → UInt8 → Venue.Wire.Bytes :=
+fun b msg slot cell rb =>
+  have x := Program.CohortClosePlan.portfolio b;
+  Venue.Wire.encode 8 14847788710649242698 ++ [7, rb] ++ b.key ++ List.take 60 (List.drop 8 msg) ++
+                          Program.AdlPermitRule.address b.ip ++
+                        Venue.Wire.encode 16 (Program.CohortClosePlan.width b * 1000000) ++
+                      Venue.Cross.enc 16 x.price ++
+                    Venue.Cross.enc 16 x.index ++
+                  Venue.Governance.field b.risk.raw 177 4 ++
+                Venue.Governance.field b.risk.raw 197 8 ++
+              Venue.Governance.field b.risk.raw 214 8 ++
+            Venue.Wire.encode 8 (UInt64.toNat slot) ++
+          Venue.Wire.encode 4 cell.count ++
+        Venue.Wire.encode 8 cell.generation ++
+      Venue.Cross.enc 16 cell.q ++
+    Venue.Cross.enc 16 cell.weight
+def Program.CohortCloseReceipt.suffixBytes : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b cell k =>
+  Venue.Cross.enc 16 cell.cash ++
+    (Venue.Cross.enc 8 cell.whole ++
+      (Venue.Governance.field b.pool.raw 48 16 ++
+        (Venue.Wire.encode 8 k.draw ++
+          (Venue.Wire.encode 16 k.claims ++
+            (Venue.Wire.encode 16 k.refund ++ (Venue.Cross.enc 16 k.equity ++ Venue.Wire.encode 16 k.loss))))))
+@Program.CohortCloseReceipt.length : ∀ {b : Program.CohortCloseRule.Bundle} {msg : Venue.Wire.Bytes}
+  {slot : LeanSVM.Ptr} {cell : Venue.Tick.Cell} {rb : UInt8},
+  Program.CohortCloseSafety.Width b →
+    84 ≤ List.length msg → List.length (Program.CohortCloseReceipt.prefixBytes b msg slot cell rb) = 258
+@Program.CohortCloseReceipt.split : ∀ {b : Program.CohortCloseRule.Bundle} {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr}
+  {cell : Venue.Tick.Cell} {rb : UInt8},
+  Program.CohortClosePlan.receiptBytes b msg slot cell rb =
+    Program.CohortCloseReceipt.prefixBytes b msg slot cell rb ++
+      Program.CohortCloseReceipt.suffixBytes b cell (Program.CohortClosePlan.quote b msg cell)
+@Program.CohortCloseReceipt.drop : ∀ {α : Type} {a x y : List α} {i n : Nat},
+  List.drop i a = x ++ y → x.length = n → List.take n (List.drop i a) = x ∧ List.drop (i + n) a = y
+structure Program.CohortCloseReceipt.Receipt (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (k : Program.CohortClosePlan.Quote) (r : Program.OrderRule.Row) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseReceipt.Receipt.cashAmount : Program.ReceiptFinalHistorical.cash r = cell.cash.toNat
+  Program.CohortCloseReceipt.Receipt.original : Program.ReceiptFinalHistorical.pool r =
+      Program.FlatDefaultRule.available b.cash
+  Program.CohortCloseReceipt.Receipt.covered : Program.ReceiptFinalHistorical.draw r = k.draw
+  Program.CohortCloseReceipt.Receipt.profits : Program.ReceiptFinalHistorical.claims r = k.claims
+  Program.CohortCloseReceipt.Receipt.held : Program.ReceiptFinalHistorical.earmarked r = k.refund
+  Program.CohortCloseReceipt.Receipt.insured : Program.ReceiptFinalHistorical.deficit r = k.loss
+constructor:
+  Program.CohortCloseReceipt.Receipt.mk {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell}
+    {k : Program.CohortClosePlan.Quote} {r : Program.OrderRule.Row}
+    (cashAmount : Program.ReceiptFinalHistorical.cash r = cell.cash.toNat)
+    (original : Program.ReceiptFinalHistorical.pool r = Program.FlatDefaultRule.available b.cash)
+    (covered : Program.ReceiptFinalHistorical.draw r = k.draw)
+    (profits : Program.ReceiptFinalHistorical.claims r = k.claims)
+    (held : Program.ReceiptFinalHistorical.earmarked r = k.refund)
+    (insured : Program.ReceiptFinalHistorical.deficit r = k.loss) : Program.CohortCloseReceipt.Receipt b cell k r
+@Program.CohortCloseReceipt.read : ∀ {b : Program.CohortCloseRule.Bundle} {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr}
+  {k : Program.CohortClosePlan.Quote} {cell : Venue.Tick.Cell} {rb : UInt8} {r : Program.OrderRule.Row},
+  Program.CohortCloseSafety.Width b →
+    84 ≤ List.length msg →
+      Program.CohortCloseSafety.Range b cell k →
+        r.raw.data =
+            Program.CohortCloseReceipt.prefixBytes b msg slot cell rb ++
+              Program.CohortCloseReceipt.suffixBytes b cell k →
+          Program.CohortCloseReceipt.Receipt b cell k r
+@Program.CohortCloseReceipt.saved : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan},
+  Program.CohortCloseConsent.Ready rt slot msg b tail p →
+    Program.CohortCloseReceipt.Receipt b p.cell (Program.CohortClosePlan.quote b msg p.cell)
+      (Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb).r
+@Program.CohortCloseReceipt.reserved : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan},
+  Program.CohortCloseConsent.Ready rt slot msg b tail p →
+    have k := Program.CohortClosePlan.quote b msg p.cell;
+    Program.CohortCloseSettlement.liquid b p.cell k + k.claims + k.refund =
+        Program.FlatDefaultRule.available b.cash + p.cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale ∧
+      Program.FlatDefaultRule.available b.cash + p.cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale ≤
+        Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale
+@Program.CohortCloseConserved.stored : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {p : Program.CohortCloseDecision.Plan} {gen : Nat},
+  (Program.CohortCloseDecision.result rt slot msg b p gen).r =
+      (Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb).r ∧
+    (Program.CohortCloseDecision.result rt slot msg b p gen).g =
+      (Program.CohortCloseDecision.start rt b msg slot p.cell p.rb p.gb).g
+structure Program.CohortCloseConserved.Conserved (b z : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseConserved.Conserved.moved : Program.CohortCloseBooks.Ledger b z cell k
+  Program.CohortCloseConserved.Conserved.charged : Program.CohortCloseInsurance.Transfer b z k
+  Program.CohortCloseConserved.Conserved.backing : Program.FlatDefaultRule.allocated z.cash ≤
+      Program.FlatDefaultRule.custody z.cash
+  Program.CohortCloseConserved.Conserved.assets : Program.FlatDefaultRule.source z.cash +
+        Program.FlatDefaultRule.custody z.cash =
+      Program.FlatDefaultRule.source b.cash + Program.FlatDefaultRule.custody b.cash
+  Program.CohortCloseConserved.Conserved.claims : Program.FlatDefaultRule.available z.cash + k.claims + k.refund =
+      Program.FlatDefaultRule.available b.cash + cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale
+  Program.CohortCloseConserved.Conserved.total : Program.FlatDefaultRule.available z.cash + k.claims + k.refund ≤
+      Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale
+  Program.CohortCloseConserved.Conserved.live : Program.ReceiptFinalHistorical.active z.r z.g
+  Program.CohortCloseConserved.Conserved.receipt : Program.CohortCloseReceipt.Receipt b cell k z.r
+  Program.CohortCloseConserved.Conserved.exposure : (Program.CohortClosePlan.takeover
+          (Program.CohortClosePlan.portfolio b) cell.q).q =
+      (Program.CohortClosePlan.portfolio b).leg.q + cell.q
+  Program.CohortCloseConserved.Conserved.neutral : Rivalt.Risk.claim
+        (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q)
+        (Program.CohortClosePlan.portfolio b).price (Program.CohortClosePlan.portfolio b).index =
+      Rivalt.Risk.claim (Program.CohortClosePlan.portfolio b).leg (Program.CohortClosePlan.portfolio b).price
+        (Program.CohortClosePlan.portfolio b).index
+  Program.CohortCloseConserved.Conserved.funded : (Program.CohortClosePlan.initial (Program.CohortClosePlan.portfolio b)
+              cell.q +
+            Program.ReceiptFinalHistorical.atoms b.c 94 +
+          Program.ReceiptFinalHistorical.atoms b.ip 137) *
+        Program.ReceiptFinalHistorical.scale ≤
+      Program.CohortClosePlan.collateral b
+  Program.CohortCloseConserved.Conserved.capacity : (Program.CohortClosePlan.takeover
+              (Program.CohortClosePlan.portfolio b) cell.q).q.natAbs +
+        Program.ReceiptFinalHistorical.atoms b.c 86 ≤
+      Program.ReceiptFinalHistorical.atoms b.c 78
+  Program.CohortCloseConserved.Conserved.journal : cell.cash -
+          (cell.cash + ↑k.draw * ↑Program.ReceiptFinalHistorical.scale) +
+        ↑k.draw * ↑Program.ReceiptFinalHistorical.scale =
+      0
+constructor:
+  Program.CohortCloseConserved.Conserved.mk {b z : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell}
+    {k : Program.CohortClosePlan.Quote} (moved : Program.CohortCloseBooks.Ledger b z cell k)
+    (charged : Program.CohortCloseInsurance.Transfer b z k)
+    (backing : Program.FlatDefaultRule.allocated z.cash ≤ Program.FlatDefaultRule.custody z.cash)
+    (assets :
+      Program.FlatDefaultRule.source z.cash + Program.FlatDefaultRule.custody z.cash =
+        Program.FlatDefaultRule.source b.cash + Program.FlatDefaultRule.custody b.cash)
+    (claims :
+      Program.FlatDefaultRule.available z.cash + k.claims + k.refund =
+        Program.FlatDefaultRule.available b.cash + cell.cash.toNat + k.draw * Program.ReceiptFinalHistorical.scale)
+    (total :
+      Program.FlatDefaultRule.available z.cash + k.claims + k.refund ≤
+        Program.ReceiptFinalHistorical.cap * Program.ReceiptFinalHistorical.scale)
+    (live : Program.ReceiptFinalHistorical.active z.r z.g) (receipt : Program.CohortCloseReceipt.Receipt b cell k z.r)
+    (exposure :
+      (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q).q =
+        (Program.CohortClosePlan.portfolio b).leg.q + cell.q)
+    (neutral :
+      Rivalt.Risk.claim (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q)
+          (Program.CohortClosePlan.portfolio b).price (Program.CohortClosePlan.portfolio b).index =
+        Rivalt.Risk.claim (Program.CohortClosePlan.portfolio b).leg (Program.CohortClosePlan.portfolio b).price
+          (Program.CohortClosePlan.portfolio b).index)
+    (funded :
+      (Program.CohortClosePlan.initial (Program.CohortClosePlan.portfolio b) cell.q +
+              Program.ReceiptFinalHistorical.atoms b.c 94 +
+            Program.ReceiptFinalHistorical.atoms b.ip 137) *
+          Program.ReceiptFinalHistorical.scale ≤
+        Program.CohortClosePlan.collateral b)
+    (capacity :
+      (Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q).q.natAbs +
+          Program.ReceiptFinalHistorical.atoms b.c 86 ≤
+        Program.ReceiptFinalHistorical.atoms b.c 78)
+    (journal :
+      cell.cash - (cell.cash + ↑k.draw * ↑Program.ReceiptFinalHistorical.scale) +
+          ↑k.draw * ↑Program.ReceiptFinalHistorical.scale =
+        0) :
+    Program.CohortCloseConserved.Conserved b z cell k
+@Program.CohortCloseConserved.conserved : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+  {msg : Venue.Wire.Bytes} {slot : LeanSVM.Ptr} {tail post : List Program.OrderRule.Row}
+  {p : Program.CohortCloseDecision.Plan} {gen : Nat},
+  Program.CohortCloseConsent.Commit rt slot msg b tail p post gen →
+    Program.CohortCloseConserved.Conserved b (Program.CohortCloseDecision.result rt slot msg b p gen) p.cell
+      (Program.CohortClosePlan.quote b msg p.cell)
+@Program.CohortCloseConserved.claims : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {cell : Venue.Tick.Cell} {z : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseConserved.Conserved b z cell k →
+    ∀ (xs : List (Int × Int)),
+      Program.CohortCloseBoundReceipt.Matches z.r xs →
+        (∀ (m : Int × Int),
+            m ∈ xs →
+              Program.CohortCloseBoundTerms.Breached (Program.ReceiptFinalHistorical.mark z.r)
+                (Program.ReceiptFinalHistorical.price z.r * ↑(Program.ReceiptFinalHistorical.maintenance z.r)) m) ∧
+          Program.CohortCloseBoundReceipt.positive z.r xs ≤ ↑k.claims ∧
+            Program.CohortCloseBoundReceipt.negative z.r xs ≤ ↑k.loss ∧
+              (Program.ReceiptFinalHistorical.exactDeficit z.r →
+                Program.CohortCloseBoundReceipt.negative z.r xs = ↑k.loss ∧
+                  Program.CohortCloseBoundReceipt.positive z.r xs = ↑k.claims)
+@Program.CohortCloseConserved.committed : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {slot : LeanSVM.Ptr} {rows out : List Program.OrderRule.Row} {ev : List Venue.Wire.Bytes},
+  Program.CohortCloseDecision.attempt rt slot msg rows = some (out, ev) →
+    ∃ b tail p post gen,
+      rows = b.list tail ∧
+        Program.CohortCloseConsent.Commit rt slot msg b tail p post gen ∧
+          out = (Program.CohortCloseDecision.result rt slot msg b p gen).list post ∧
+            ev = Program.CohortCloseDecision.events b msg p gen ∧
+              Program.CohortCloseConserved.Conserved b (Program.CohortCloseDecision.result rt slot msg b p gen) p.cell
+                (Program.CohortClosePlan.quote b msg p.cell)
+def Program.CohortCloseFinishStep.Room : Venue.Wire.Bytes → Nat → Prop :=
+fun d i => Venue.Wire.read d i 8 + 1 < 2 ^ 64
+def Program.CohortCloseFinishStep.update : Venue.Wire.Bytes → Nat → Nat → Venue.Wire.Bytes :=
+fun d i n => Venue.Wire.put d i (Venue.Wire.encode 8 (n + 1))
+@Program.CohortCloseFinishStep.guard : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {d a : Venue.Wire.Bytes}
+  {i j : Nat},
+  Program.FlatDefaultChain.Chain s t p a d j →
+    i + 8 ≤ List.length a →
+      j ≤ i → ((t.readU64 (p + UInt64.ofNat i) != 18446744073709551615) = true ↔ Program.CohortCloseFinishStep.Room a i)
+@Program.CohortCloseFinishStep.checked : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {d a : Venue.Wire.Bytes}
+  {i j : Nat},
+  Program.FlatDefaultChain.Chain s t p a d j →
+    i + 8 ≤ List.length a →
+      j ≤ i →
+        Program.CohortCloseFinishStep.Room a i →
+          ∃ u,
+            Program.Owner.bump p (UInt64.ofNat i) t = LeanSVM.SvmStep.ok () u ∧
+              Program.FlatDefaultChain.Chain s u p a (Program.CohortCloseFinishStep.update d i (Venue.Wire.read a i 8))
+                (i + 8)
+@Program.CohortCloseFinishStep.denied : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {d a : Venue.Wire.Bytes}
+  {i j : Nat},
+  Program.FlatDefaultChain.Chain s t p a d j →
+    i + 8 ≤ List.length a →
+      j ≤ i →
+        ¬Program.CohortCloseFinishStep.Room a i → Program.Owner.bump p (UInt64.ofNat i) t = LeanSVM.SvmStep.err 6010 t
+def Program.CohortCloseFinishStep.Apart : LeanSVM.Ptr → Nat → LeanSVM.Ptr → Nat → Prop :=
+fun p n q k => UInt64.toNat p + n ≤ UInt64.toNat q ∨ UInt64.toNat q + k ≤ UInt64.toNat p
+@Program.CohortCloseFinishStep.Apart.swap : ∀ {p q : LeanSVM.Ptr} {i j : Nat},
+  Program.CohortCloseFinishStep.Apart p i q j → Program.CohortCloseFinishStep.Apart q j p i
+@Program.CohortCloseFinishStep.retain : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {d a m : Venue.Wire.Bytes}
+  {j : Nat},
+  Program.FlatDefaultChain.Chain s t p a d j →
+    Program.OwnerImage.BytesAt s q m →
+      Program.CohortCloseFinishStep.Apart p (List.length a) q (List.length m) → Program.OwnerImage.BytesAt t q m
+def Program.CohortCloseFinishCounters.inc : Venue.Wire.Bytes → Nat → Venue.Wire.Bytes :=
+fun data i => Program.CohortCloseFinishStep.update data i (Venue.Wire.read data i 8)
+def Program.CohortCloseFinishCounters.record : Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun rec =>
+  Program.CohortCloseFinishStep.update (Program.CohortCloseFinishCounters.inc rec 108) 116 (Venue.Wire.read rec 116 8)
+def Program.CohortCloseFinishCounters.commit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma ex => do
+  Program.Owner.bump ma (UInt64.ofNat 101)
+  Program.Owner.bump ex (UInt64.ofNat 108)
+  Program.Owner.bump ex (UInt64.ofNat 116)
+def Program.CohortCloseFinishCounters.ready : Venue.Wire.Bytes → Venue.Wire.Bytes → Prop :=
+fun m rec =>
+  Program.CohortCloseFinishStep.Room m 101 ∧
+    Program.CohortCloseFinishStep.Room rec 108 ∧ Program.CohortCloseFinishStep.Room rec 116
+structure Program.CohortCloseFinishCounters.Saved (s t : LeanSVM.SvmState) (ma ex : LeanSVM.Ptr)
+  (m rec : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseFinishCounters.Saved.margin : Program.OwnerImage.BytesAt t ma
+      (Program.CohortCloseFinishCounters.inc m 101)
+  Program.CohortCloseFinishCounters.Saved.execution : Program.OwnerImage.BytesAt t ex
+      (Program.CohortCloseFinishCounters.record rec)
+  Program.CohortCloseFinishCounters.Saved.frame : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat ma (List.length m) j →
+        ¬LeanSVM.Verify.inSpanNat ex (List.length rec) j → t.mem j = s.mem j
+  Program.CohortCloseFinishCounters.Saved.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CohortCloseFinishCounters.Saved.stack : t.stackSp = s.stackSp
+constructor:
+  Program.CohortCloseFinishCounters.Saved.mk {s t : LeanSVM.SvmState} {ma ex : LeanSVM.Ptr} {m rec : Venue.Wire.Bytes}
+    (margin : Program.OwnerImage.BytesAt t ma (Program.CohortCloseFinishCounters.inc m 101))
+    (execution : Program.OwnerImage.BytesAt t ex (Program.CohortCloseFinishCounters.record rec))
+    (frame :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat ma (List.length m) j →
+          ¬LeanSVM.Verify.inSpanNat ex (List.length rec) j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (stack : t.stackSp = s.stackSp) :
+    Program.CohortCloseFinishCounters.Saved s t ma ex m rec
+@Program.CohortCloseFinishCounters.saved : ∀ {s : LeanSVM.SvmState} {ma ex : LeanSVM.Ptr} {m rec : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ma m →
+    Program.OwnerImage.BytesAt s ex rec →
+      Program.CohortCloseFinishStep.Apart ma (List.length m) ex (List.length rec) →
+        109 ≤ List.length m →
+          124 ≤ List.length rec →
+            Program.CohortCloseFinishCounters.ready m rec →
+              ∃ t,
+                Program.CohortCloseFinishCounters.commit ma ex s = LeanSVM.SvmStep.ok () t ∧
+                  Program.CohortCloseFinishCounters.Saved s t ma ex m rec
+@Program.CohortCloseFinishCounters.failed : ∀ {s : LeanSVM.SvmState} {ma ex : LeanSVM.Ptr} {m rec : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ma m →
+    Program.OwnerImage.BytesAt s ex rec →
+      Program.CohortCloseFinishStep.Apart ma (List.length m) ex (List.length rec) →
+        109 ≤ List.length m →
+          124 ≤ List.length rec →
+            ¬Program.CohortCloseFinishCounters.ready m rec →
+              ∃ t,
+                Program.CohortCloseFinishCounters.commit ma ex s = LeanSVM.SvmStep.err 6010 t ∧
+                  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ t.stackSp = s.stackSp
+def Program.CohortCloseFinishPosition.turns : LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun prior x => prior != 0 && (x == 0 || Program.PlacementDraft.short prior != Program.PlacementDraft.short x)
+def Program.CohortCloseFinishPosition.touch : LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ip change => if change = true then Program.Owner.bump ip (UInt64.ofNat 129) else pure ()
+def Program.CohortCloseFinishPosition.result : Venue.Wire.Bytes → Bool → Venue.Wire.Bytes :=
+fun pos change => if change = true then Program.CohortCloseFinishCounters.inc pos 129 else pos
+@Program.CohortCloseFinishPosition.split : ∀ {s : LeanSVM.SvmState} {ma ip ex prior : LeanSVM.Ptr},
+  Program.CohortCloseReceiver.finish ma ip ex prior s =
+    (Program.CohortCloseFinishPosition.touch ip
+          (Program.CohortCloseFinishPosition.turns prior (s.readU64 (ip + 57))) >>=
+        fun x => Program.CohortCloseFinishCounters.commit ma ex)
+      s
+@Program.CohortCloseFinishPosition.changed : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr} {pos : Venue.Wire.Bytes}
+  {change : Bool},
+  Program.OwnerImage.BytesAt s ip pos →
+    137 ≤ List.length pos →
+      change = false ∨ Program.CohortCloseFinishStep.Room pos 129 →
+        ∃ u,
+          Program.CohortCloseFinishPosition.touch ip change s = LeanSVM.SvmStep.ok () u ∧
+            Program.FlatDefaultChain.Chain s u ip pos (Program.CohortCloseFinishPosition.result pos change)
+              (if change = true then 137 else 0)
+@Program.CohortCloseFinishPosition.failed : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr} {pos : Venue.Wire.Bytes}
+  {change : Bool},
+  Program.OwnerImage.BytesAt s ip pos →
+    137 ≤ List.length pos →
+      ¬(change = false ∨ Program.CohortCloseFinishStep.Room pos 129) →
+        Program.CohortCloseFinishPosition.touch ip change s = LeanSVM.SvmStep.err 6010 s
+Program.CohortCloseFinishPosition.direction : ∀ (prior x : LeanSVM.Ptr),
+  Program.CohortCloseFinishPosition.turns prior x =
+    (prior.toBitVec.toInt != 0 && prior.toBitVec.toInt.sign != x.toBitVec.toInt.sign)
+structure Program.CohortCloseFinishStores.Input (s : LeanSVM.SvmState) (ma ip ex : LeanSVM.Ptr)
+  (m pos rec : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.CohortCloseFinishStores.Input.margin : Program.OwnerImage.BytesAt s ma m
+  Program.CohortCloseFinishStores.Input.position : Program.OwnerImage.BytesAt s ip pos
+  Program.CohortCloseFinishStores.Input.execution : Program.OwnerImage.BytesAt s ex rec
+  Program.CohortCloseFinishStores.Input.first : Program.CohortCloseFinishStep.Apart ip (List.length pos) ma
+      (List.length m)
+  Program.CohortCloseFinishStores.Input.second : Program.CohortCloseFinishStep.Apart ip (List.length pos) ex
+      (List.length rec)
+  Program.CohortCloseFinishStores.Input.third : Program.CohortCloseFinishStep.Apart ma (List.length m) ex
+      (List.length rec)
+  Program.CohortCloseFinishStores.Input.ml : 109 ≤ List.length m
+  Program.CohortCloseFinishStores.Input.pl : 137 ≤ List.length pos
+  Program.CohortCloseFinishStores.Input.xl : 124 ≤ List.length rec
+constructor:
+  Program.CohortCloseFinishStores.Input.mk {s : LeanSVM.SvmState} {ma ip ex : LeanSVM.Ptr}
+    {m pos rec : Venue.Wire.Bytes} (margin : Program.OwnerImage.BytesAt s ma m)
+    (position : Program.OwnerImage.BytesAt s ip pos) (execution : Program.OwnerImage.BytesAt s ex rec)
+    (first : Program.CohortCloseFinishStep.Apart ip (List.length pos) ma (List.length m))
+    (second : Program.CohortCloseFinishStep.Apart ip (List.length pos) ex (List.length rec))
+    (third : Program.CohortCloseFinishStep.Apart ma (List.length m) ex (List.length rec)) (ml : 109 ≤ List.length m)
+    (pl : 137 ≤ List.length pos) (xl : 124 ≤ List.length rec) :
+    Program.CohortCloseFinishStores.Input s ma ip ex m pos rec
+structure Program.CohortCloseFinishStores.Output (s t : LeanSVM.SvmState) (ma ip ex : LeanSVM.Ptr)
+  (m pos rec : Venue.Wire.Bytes) (change : Bool) : Prop
+number of parameters: 9
+fields:
+  Program.CohortCloseFinishStores.Output.margin : Program.OwnerImage.BytesAt t ma
+      (Program.CohortCloseFinishCounters.inc m 101)
+  Program.CohortCloseFinishStores.Output.position : Program.OwnerImage.BytesAt t ip
+      (Program.CohortCloseFinishPosition.result pos change)
+  Program.CohortCloseFinishStores.Output.execution : Program.OwnerImage.BytesAt t ex
+      (Program.CohortCloseFinishCounters.record rec)
+  Program.CohortCloseFinishStores.Output.frame : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat ma (List.length m) j →
+        ¬LeanSVM.Verify.inSpanNat ip (List.length pos) j →
+          ¬LeanSVM.Verify.inSpanNat ex (List.length rec) j → t.mem j = s.mem j
+  Program.CohortCloseFinishStores.Output.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CohortCloseFinishStores.Output.stack : t.stackSp = s.stackSp
+constructor:
+  Program.CohortCloseFinishStores.Output.mk {s t : LeanSVM.SvmState} {ma ip ex : LeanSVM.Ptr}
+    {m pos rec : Venue.Wire.Bytes} {change : Bool}
+    (margin : Program.OwnerImage.BytesAt t ma (Program.CohortCloseFinishCounters.inc m 101))
+    (position : Program.OwnerImage.BytesAt t ip (Program.CohortCloseFinishPosition.result pos change))
+    (execution : Program.OwnerImage.BytesAt t ex (Program.CohortCloseFinishCounters.record rec))
+    (frame :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat ma (List.length m) j →
+          ¬LeanSVM.Verify.inSpanNat ip (List.length pos) j →
+            ¬LeanSVM.Verify.inSpanNat ex (List.length rec) j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (stack : t.stackSp = s.stackSp) :
+    Program.CohortCloseFinishStores.Output s t ma ip ex m pos rec change
+def Program.CohortCloseFinishStores.Ready : Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes → Bool → Prop :=
+fun m pos rec change =>
+  Program.CohortCloseFinishCounters.ready m rec ∧ (change = false ∨ Program.CohortCloseFinishStep.Room pos 129)
+@Program.CohortCloseFinishStores.written : ∀ {s : LeanSVM.SvmState} {ma ip ex prior : LeanSVM.Ptr}
+  {m pos rec : Venue.Wire.Bytes} {change : Bool},
+  Program.CohortCloseFinishStores.Input s ma ip ex m pos rec →
+    Program.CohortCloseFinishPosition.turns prior (s.readU64 (ip + 57)) = change →
+      Program.CohortCloseFinishStores.Ready m pos rec change →
+        ∃ t,
+          Program.CohortCloseReceiver.finish ma ip ex prior s = LeanSVM.SvmStep.ok () t ∧
+            Program.CohortCloseFinishStores.Output s t ma ip ex m pos rec change
+@Program.CohortCloseFinishStores.denied : ∀ {s : LeanSVM.SvmState} {ma ip ex prior : LeanSVM.Ptr}
+  {m pos rec : Venue.Wire.Bytes} {change : Bool},
+  Program.CohortCloseFinishStores.Input s ma ip ex m pos rec →
+    Program.CohortCloseFinishPosition.turns prior (s.readU64 (ip + 57)) = change →
+      ¬Program.CohortCloseFinishStores.Ready m pos rec change →
+        ∃ t,
+          Program.CohortCloseReceiver.finish ma ip ex prior s = LeanSVM.SvmStep.err 6010 t ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ t.stackSp = s.stackSp
+@[reducible] def Program.CohortCloseWire.tag : Venue.Wire.Bytes :=
+Program.CohortCloseRule.selector
+@[reducible] def Program.CohortCloseWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.CohortCloseWire.tag
+@Program.CohortCloseWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.CohortClose.entry p s =
+      if Program.CohortCloseWire.Selector s p xs len then
+        if 23 ≤ xs.length then
+          if 68 ≤ len then
+            Program.CohortClose.parse p (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs) len
+              (UInt64.ofNat xs.length - 23) s
+          else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.CohortCloseWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.CohortCloseWire.Slots.payer : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.d : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.m : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.i : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.mint : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.a : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.v : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.l : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.x : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.w : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.pool : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.j : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.tok : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.st : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.risk : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.ly : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.ma : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.ip : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.ex : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.c : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.r : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.g : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.sys : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.first : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.n : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.pid : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.ix : LeanSVM.Ptr
+  Program.CohortCloseWire.Slots.len : LeanSVM.Ptr
+constructor:
+  Program.CohortCloseWire.Slots.mk
+    (payer d m i mint a v l x w pool j tok st risk ly ma ip ex c r g sys first n pid ix len : LeanSVM.Ptr) :
+    Program.CohortCloseWire.Slots
+def Program.CohortCloseWire.Slots.cash : Program.CohortCloseWire.Slots → Program.FlatDefaultWire.Slots :=
+fun q =>
+  { d := q.d, m := q.m, st := q.st, risk := q.risk, ma := q.ma, ip := q.ip, layout := q.ly, r := q.ex, i := q.i,
+    mint := q.mint, a := q.a, v := q.v, l := q.l, x := q.x, w := q.w, pool := q.pool, j := q.j, e := q.c, tok := q.tok,
+    pid := q.pid, ix := q.ix, len := q.len }
+def Program.CohortCloseWire.Slots.posts : Program.CohortCloseWire.Slots → Program.CohortCloseCreateRule.Slots :=
+fun q => { payer := q.payer, d := q.d, receipt := q.r, progress := q.g, sys := q.sys, pid := q.pid, ix := q.ix }
+def Program.CohortCloseWire.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.CohortCloseWire.Slots :=
+fun p len xs =>
+  { payer := LeanSVM.Verify.accPtr p xs 0, d := LeanSVM.Verify.accPtr p xs 1, m := LeanSVM.Verify.accPtr p xs 2,
+    i := LeanSVM.Verify.accPtr p xs 3, mint := LeanSVM.Verify.accPtr p xs 4, a := LeanSVM.Verify.accPtr p xs 5,
+    v := LeanSVM.Verify.accPtr p xs 6, l := LeanSVM.Verify.accPtr p xs 7, x := LeanSVM.Verify.accPtr p xs 8,
+    w := LeanSVM.Verify.accPtr p xs 9, pool := LeanSVM.Verify.accPtr p xs 10, j := LeanSVM.Verify.accPtr p xs 11,
+    tok := LeanSVM.Verify.accPtr p xs 12, st := LeanSVM.Verify.accPtr p xs 13, risk := LeanSVM.Verify.accPtr p xs 14,
+    ly := LeanSVM.Verify.accPtr p xs 15, ma := LeanSVM.Verify.accPtr p xs 16, ip := LeanSVM.Verify.accPtr p xs 17,
+    ex := LeanSVM.Verify.accPtr p xs 18, c := LeanSVM.Verify.accPtr p xs 19, r := LeanSVM.Verify.accPtr p xs 20,
+    g := LeanSVM.Verify.accPtr p xs 21, sys := LeanSVM.Verify.accPtr p xs 22, first := LeanSVM.Verify.accPtr p xs 23,
+    n := UInt64.ofNat xs.length - 23, pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs,
+    len := len }
+def Program.CohortCloseWire.init : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.CohortCloseAccounts.prepare q.payer q.d q.m q.i q.mint q.a q.v q.l q.x q.w q.pool q.j q.tok q.st q.risk q.ly
+    q.ma q.ip q.ex q.c q.r q.g q.sys q.pid q.ix q.len
+def Program.CohortCloseWire.run : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.CohortClose.resolve q.d q.m q.i q.mint q.a q.v q.l q.w q.pool q.j q.tok q.st q.risk q.ly q.ma q.ip q.ex q.c
+    q.r q.g q.first q.pid q.ix q.n
+def Program.CohortCloseWire.route : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.CohortCloseWire.init q
+  Program.CohortCloseWire.run q
+@Program.CohortCloseWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    23 ≤ xs.length →
+      Program.CohortClose.parse p (Program.OwnerPair.program p xs len) (Program.OwnerPair.message p xs) len
+          (UInt64.ofNat xs.length - 23) s =
+        Program.CohortCloseWire.route (Program.CohortCloseWire.slots p len xs) s
+@Program.CohortCloseWire.enter : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    (Program.CohortClose.entry p s = LeanSVM.SvmStep.ok () t ↔
+      Program.CohortCloseRule.selected (Program.BankWire.message s p xs len) ∧
+        23 ≤ xs.length ∧
+          ∃ u,
+            Program.CohortCloseWire.init (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok () u ∧
+              Program.CohortCloseWire.run (Program.CohortCloseWire.slots p len xs) u = LeanSVM.SvmStep.ok () t)
+def Program.CohortCloseFinishStage.payload : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun b cell =>
+  have leg := Program.CohortClosePlan.takeover (Program.CohortClosePlan.portfolio b) cell.q;
+  Venue.Cross.enc 8 leg.q ++ Venue.Cross.enc 16 leg.basis ++ Venue.Cross.enc 16 leg.checkpoint ++
+      Venue.Cross.enc 16 leg.trading ++
+    Venue.Cross.enc 16 leg.funding
+def Program.CohortCloseFinishStage.position : Program.CohortCloseRule.Bundle → Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun b cell => Venue.Wire.put b.ip.raw.data 57 (Program.CohortCloseFinishStage.payload b cell)
+def Program.CohortCloseFinishStage.execution : Program.CohortCloseRule.Bundle →
+  Venue.Tick.Cell → Nat → Venue.Wire.Bytes :=
+fun b cell gen => Venue.Wire.put b.ex.raw.data 81 (Program.CohortCloseLane.location b cell gen)
+Program.CohortCloseFinishStage.payloadSize : ∀ (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell),
+  List.length (Program.CohortCloseFinishStage.payload b cell) = 72
+Program.CohortCloseFinishStage.locationSize : ∀ (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell)
+  (gen : Nat), List.length (Program.CohortCloseLane.location b cell gen) = 27
+@Program.CohortCloseFinishStage.positionSize : ∀ {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    ∀ (cell : Venue.Tick.Cell), List.length (Program.CohortCloseFinishStage.position b cell) = List.length b.ip.raw.data
+@Program.CohortCloseFinishStage.executionSize : ∀ {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    ∀ (cell : Venue.Tick.Cell) (gen : Nat),
+      List.length (Program.CohortCloseFinishStage.execution b cell gen) = List.length b.ex.raw.data
+@Program.CohortCloseFinishStage.oldCount : ∀ {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    ∀ (cell : Venue.Tick.Cell),
+      Venue.Wire.read (Program.CohortCloseFinishStage.position b cell) 129 8 = Venue.Wire.read b.ip.raw.data 129 8
+@Program.CohortCloseFinishStage.priorCount : ∀ {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    ∀ (cell : Venue.Tick.Cell) (gen i : Nat),
+      108 ≤ i →
+        Venue.Wire.read (Program.CohortCloseFinishStage.execution b cell gen) i 8 = Venue.Wire.read b.ex.raw.data i 8
+@Program.CohortCloseFinishStage.quantity : ∀ {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseSafety.Width b →
+    ∀ (cell : Venue.Tick.Cell),
+      Venue.Wire.read (Program.CohortCloseFinishStage.position b cell) 57 8 =
+        (((Program.CohortClosePlan.portfolio b).leg.q + cell.q) % 256 ^ 8).toNat
+Program.CohortCloseFinishDirection.priorValue : ∀ (b : Program.CohortCloseRule.Bundle),
+  (Venue.CashWire.word b.ip.raw 57).toBitVec.toInt = (Program.CohortClosePlan.portfolio b).leg.q
+@Program.CohortCloseFinishDirection.newValue : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortClosePlan.receiverOK b cell.q →
+      Program.OwnerImage.BytesAt s ip (Program.CohortCloseFinishStage.position b cell) →
+        (s.readU64 (ip + 57)).toBitVec.toInt = (Program.CohortClosePlan.portfolio b).leg.q + cell.q
+@Program.CohortCloseFinishDirection.checked : ∀ {s : LeanSVM.SvmState} {ip : LeanSVM.Ptr}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortClosePlan.receiverOK b cell.q →
+      Program.OwnerImage.BytesAt s ip (Program.CohortCloseFinishStage.position b cell) →
+        Program.CohortCloseFinishPosition.turns (Venue.CashWire.word b.ip.raw 57) (s.readU64 (ip + 57)) =
+          Program.CohortCloseLane.flip b cell
+structure Program.CohortCloseFinishRule.Data (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell) (gen : Nat) : Prop
+number of parameters: 5
+fields:
+  Program.CohortCloseFinishRule.Data.margin : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ma)
+      b.ma.raw.data
+  Program.CohortCloseFinishRule.Data.position : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ip)
+      (Program.CohortCloseFinishStage.position b cell)
+  Program.CohortCloseFinishRule.Data.execution : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ex)
+      (Program.CohortCloseFinishStage.execution b cell gen)
+  Program.CohortCloseFinishRule.Data.first : Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ip)
+      (List.length b.ip.raw.data) (LeanSVM.AccountView.dataPtr q.ma) (List.length b.ma.raw.data)
+  Program.CohortCloseFinishRule.Data.second : Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ip)
+      (List.length b.ip.raw.data) (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data)
+  Program.CohortCloseFinishRule.Data.third : Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ma)
+      (List.length b.ma.raw.data) (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data)
+constructor:
+  Program.CohortCloseFinishRule.Data.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat}
+    (margin : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ma) b.ma.raw.data)
+    (position :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ip) (Program.CohortCloseFinishStage.position b cell))
+    (execution :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.ex)
+        (Program.CohortCloseFinishStage.execution b cell gen))
+    (first :
+      Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ip) (List.length b.ip.raw.data)
+        (LeanSVM.AccountView.dataPtr q.ma) (List.length b.ma.raw.data))
+    (second :
+      Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ip) (List.length b.ip.raw.data)
+        (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data))
+    (third :
+      Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.ma) (List.length b.ma.raw.data)
+        (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data)) :
+    Program.CohortCloseFinishRule.Data s q b cell gen
+structure Program.CohortCloseFinishRule.Written (s t : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (b : Program.CohortCloseRule.Bundle) (cell : Venue.Tick.Cell) (gen : Nat) : Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseFinishRule.Written.margin : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ma)
+      (Program.CohortCloseLane.receiverRows b cell gen).ma.raw.data
+  Program.CohortCloseFinishRule.Written.position : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ip)
+      (Program.CohortCloseLane.receiverRows b cell gen).ip.raw.data
+  Program.CohortCloseFinishRule.Written.execution : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ex)
+      (Program.CohortCloseLane.receiverRows b cell gen).ex.raw.data
+  Program.CohortCloseFinishRule.Written.frame : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ma) (List.length b.ma.raw.data) j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ip) (List.length b.ip.raw.data) j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data) j → t.mem j = s.mem j
+  Program.CohortCloseFinishRule.Written.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CohortCloseFinishRule.Written.stack : t.stackSp = s.stackSp
+constructor:
+  Program.CohortCloseFinishRule.Written.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat}
+    (margin :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ma)
+        (Program.CohortCloseLane.receiverRows b cell gen).ma.raw.data)
+    (position :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ip)
+        (Program.CohortCloseLane.receiverRows b cell gen).ip.raw.data)
+    (execution :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ex)
+        (Program.CohortCloseLane.receiverRows b cell gen).ex.raw.data)
+    (frame :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ma) (List.length b.ma.raw.data) j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ip) (List.length b.ip.raw.data) j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ex) (List.length b.ex.raw.data) j →
+              t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (stack : t.stackSp = s.stackSp) :
+    Program.CohortCloseFinishRule.Written s t q b cell gen
+@[reducible] def Program.CohortCloseFinishRule.run : Program.CohortCloseWire.Slots →
+  Program.CohortCloseRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b =>
+  Program.CohortCloseReceiver.finish (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip)
+    (LeanSVM.AccountView.dataPtr q.ex) (Venue.CashWire.word b.ip.raw 57)
+@Program.CohortCloseFinishRule.input : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseFinishRule.Data s q b cell gen →
+      Program.CohortCloseFinishStores.Input s (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip)
+        (LeanSVM.AccountView.dataPtr q.ex) b.ma.raw.data (Program.CohortCloseFinishStage.position b cell)
+        (Program.CohortCloseFinishStage.execution b cell gen)
+@Program.CohortCloseFinishRule.rule : ∀ {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseSafety.Width b →
+    Program.FlatDefaultRule.advances b.ex 108 →
+      (Program.CohortCloseFinishStores.Ready b.ma.raw.data (Program.CohortCloseFinishStage.position b cell)
+          (Program.CohortCloseFinishStage.execution b cell gen) (Program.CohortCloseLane.flip b cell) ↔
+        Program.CohortCloseSettlement.counters b cell)
+@Program.CohortCloseFinishRule.post : ∀ {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseSafety.Width b →
+    Program.CohortCloseFinishStores.Output s t (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip)
+        (LeanSVM.AccountView.dataPtr q.ex) b.ma.raw.data (Program.CohortCloseFinishStage.position b cell)
+        (Program.CohortCloseFinishStage.execution b cell gen) (Program.CohortCloseLane.flip b cell) →
+      Program.CohortCloseFinishRule.Written s t q b cell gen
+@Program.CohortCloseFinish.possible : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseFinishRule.Data s q b cell gen →
+    Program.CohortCloseSafety.Width b →
+      Program.FlatDefaultRule.advances b.ex 108 →
+        Program.CohortClosePlan.receiverOK b cell.q →
+          Program.CohortCloseSettlement.counters b cell →
+            ∃ t,
+              Program.CohortCloseFinishRule.run q b s = LeanSVM.SvmStep.ok () t ∧
+                Program.CohortCloseFinishRule.Written s t q b cell gen
+@Program.CohortCloseFinish.refused : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseFinishRule.Data s q b cell gen →
+    Program.CohortCloseSafety.Width b →
+      Program.FlatDefaultRule.advances b.ex 108 →
+        Program.CohortClosePlan.receiverOK b cell.q →
+          ¬Program.CohortCloseSettlement.counters b cell →
+            ∀ (initial : LeanSVM.SvmState),
+              ∃ t,
+                Program.CohortCloseFinishRule.run q b s = LeanSVM.SvmStep.err 6010 t ∧
+                  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                    t.stackSp = s.stackSp ∧
+                      Program.OwnerReceipt.visible initial (Program.CohortCloseFinishRule.run q b s) = initial
+@Program.CohortCloseFinish.accepted : ∀ {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseFinishRule.Data s q b cell gen →
+    Program.CohortCloseSafety.Width b →
+      Program.FlatDefaultRule.advances b.ex 108 →
+        Program.CohortClosePlan.receiverOK b cell.q →
+          Program.CohortCloseFinishRule.run q b s = LeanSVM.SvmStep.ok () t →
+            Program.CohortCloseSettlement.counters b cell ∧ Program.CohortCloseFinishRule.Written s t q b cell gen
+@Program.CohortCloseFinish.complete : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {cell : Venue.Tick.Cell} {gen : Nat},
+  Program.CohortCloseFinishRule.Data s q b cell gen →
+    Program.CohortCloseSafety.Width b →
+      Program.FlatDefaultRule.advances b.ex 108 →
+        Program.CohortClosePlan.receiverOK b cell.q →
+          ((∃ t, Program.CohortCloseFinishRule.run q b s = LeanSVM.SvmStep.ok () t) ↔
+            Program.CohortCloseSettlement.counters b cell)

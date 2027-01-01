@@ -1167,7 +1167,12 @@ private def reviewedModules7 : List Name :=
             `CohortCloseTrace,`CohortCloseConsent,`CohortCloseEventInput,
             `CohortCloseEventHistory,`CohortCloseEventChanges,`CohortCloseEventTakeover,
             `CohortCloseEventDetail,`CohortCloseEventArrival,`CohortCloseEventMovementStart,
-            `CohortCloseEventLayout,`CohortCloseEventMovement]
+            `CohortCloseEventLayout,`CohortCloseEventMovement,
+            `CohortCloseSafety,`CohortCloseBooks,`CohortCloseInsurance,
+            `CohortCloseReceipt,`CohortCloseConserved,`CohortCloseFinishStep,
+            `CohortCloseFinishCounters,`CohortCloseFinishPosition,`CohortCloseFinishStores,
+            `CohortCloseWire,`CohortCloseFinishStage,`CohortCloseFinishDirection,
+            `CohortCloseFinishRule,`CohortCloseFinish]
 
 run_cmd do
   let env ← getEnv
@@ -6772,4 +6777,32 @@ run_cmd do
       ``Program.CohortCloseEventLayout.width,``Program.CohortCloseEventLayout.parts,
       ``Program.CohortCloseEventMovement.sizeEq,``Program.CohortCloseEventMovement.logged,
       ``Program.CohortCloseEventMovement.lengthsChecked] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CohortCloseSafety.widths,``Program.CohortCloseSafety.bounds,
+      ``Program.CohortCloseSafety.guaranteed,``Program.CohortCloseSafety.transfer,
+      ``Program.CohortCloseSafety.floor,``Program.CohortCloseBooks.changed,
+      ``Program.CohortCloseBooks.allocation,``Program.CohortCloseBooks.moved,
+      ``Program.CohortCloseBooks.liquidity,``Program.CohortCloseInsurance.paid,
+      ``Program.CohortCloseInsurance.transferred,``Program.CohortCloseReceipt.length,
+      ``Program.CohortCloseReceipt.split,``Program.CohortCloseReceipt.drop,
+      ``Program.CohortCloseReceipt.read,``Program.CohortCloseReceipt.saved,
+      ``Program.CohortCloseReceipt.reserved,``Program.CohortCloseConserved.stored,
+      ``Program.CohortCloseConserved.conserved,``Program.CohortCloseConserved.claims,
+      ``Program.CohortCloseConserved.committed,``Program.CohortCloseFinishStep.guard,
+      ``Program.CohortCloseFinishStep.checked,``Program.CohortCloseFinishStep.denied,
+      ``Program.CohortCloseFinishStep.Apart.swap,``Program.CohortCloseFinishStep.retain,
+      ``Program.CohortCloseFinishCounters.saved,``Program.CohortCloseFinishCounters.failed,
+      ``Program.CohortCloseFinishPosition.split,``Program.CohortCloseFinishPosition.changed,
+      ``Program.CohortCloseFinishPosition.failed,``Program.CohortCloseFinishPosition.direction,
+      ``Program.CohortCloseFinishStores.written,``Program.CohortCloseFinishStores.denied,
+      ``Program.CohortCloseWire.decode,``Program.CohortCloseWire.parsed,
+      ``Program.CohortCloseWire.enter,``Program.CohortCloseFinishStage.payloadSize,
+      ``Program.CohortCloseFinishStage.locationSize,``Program.CohortCloseFinishStage.positionSize,
+      ``Program.CohortCloseFinishStage.executionSize,``Program.CohortCloseFinishStage.oldCount,
+      ``Program.CohortCloseFinishStage.priorCount,``Program.CohortCloseFinishStage.quantity,
+      ``Program.CohortCloseFinishDirection.priorValue,``Program.CohortCloseFinishDirection.newValue,
+      ``Program.CohortCloseFinishDirection.checked,``Program.CohortCloseFinishRule.input,
+      ``Program.CohortCloseFinishRule.rule,``Program.CohortCloseFinishRule.post,
+      ``Program.CohortCloseFinish.possible,``Program.CohortCloseFinish.refused,
+      ``Program.CohortCloseFinish.accepted,``Program.CohortCloseFinish.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

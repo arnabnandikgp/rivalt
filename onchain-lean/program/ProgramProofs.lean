@@ -317,3 +317,5 @@ import CohortCloseCreateRent
 import CohortCloseTrace
 import CohortCloseConsent
 import CohortCloseEventMovement
+import CohortCloseConserved
+import CohortCloseFinish
