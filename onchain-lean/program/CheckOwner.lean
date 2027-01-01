@@ -955,7 +955,13 @@ private def reviewedModules6 : List Name :=
             `CancelSealReach,`CancelSealSigned,`CancelSealSignal,
             `CancelSealWrites,`CancelSealBank,`CancelSealFull,
             `CancelChooseSlot,`CancelChooseAuth,`CancelChooseSigned,
-            `CancelChoosePacked]
+            `CancelChoosePacked,
+            `CancelDistinctKeeper,`CancelDistinctWindow,`CancelDistinctPage,
+            `CancelDistinctPrior,`CancelDistinctStart,`CancelDistinctRelease,
+            `CancelDistinctWire,`CancelDistinctDebit,`CancelDistinctFinish,
+            `CancelDistinctRecord,`CancelDistinctVisit,`CancelDistinctMove,
+            `CancelDistinctPost,`CancelDistinctEntry,`CancelDistinctSigned,
+            `CancelDistinctFinal]
 
 run_cmd do
   let env ← getEnv
@@ -5516,4 +5522,21 @@ run_cmd do
       ``Program.CancelChoosePacked.form,``Program.CancelChoosePacked.required,
       ``Program.CancelChoosePacked.decision,``Program.CancelChoosePacked.complete,
       ``Program.CancelChoosePacked.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelDistinctKeeper.kept,``Program.CancelDistinctWindow.localStep,
+      ``Program.CancelDistinctWindow.pick,``Program.CancelDistinctPage.read,
+      ``Program.CancelDistinctPage.passed,``Program.CancelDistinctPrior.priorWindow,
+      ``Program.CancelDistinctStart.carry,``Program.CancelDistinctStart.retained,
+      ``Program.CancelDistinctStart.started,``Program.CancelDistinctRelease.through,
+      ``Program.CancelDistinctWire.header,``Program.CancelDistinctWire.serialized,
+      ``Program.CancelDistinctDebit.renewed,``Program.CancelDistinctDebit.fixed,
+      ``Program.CancelDistinctFinish.complete,``Program.CancelDistinctFinish.idle,
+      ``Program.CancelDistinctFinish.live,``Program.CancelDistinctRecord.record,
+      ``Program.CancelDistinctRecord.apart,``Program.CancelDistinctVisit.visit,
+      ``Program.CancelDistinctMove.original,``Program.CancelDistinctPost.renewed,
+      ``Program.CancelDistinctEntry.original,``Program.CancelDistinctSigned.unique,
+      ``Program.CancelDistinctSigned.original,``Program.CancelDistinctSigned.decision,
+      ``Program.CancelDistinctSigned.complete,``Program.CancelDistinctFinal.original,
+      ``Program.CancelDistinctFinal.decision,``Program.CancelDistinctFinal.complete,
+      ``Program.CancelDistinctFinal.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

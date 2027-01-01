@@ -127136,3 +127136,388 @@ fun s p len height xs e rt supplyFn corrected =>
             Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
         ¬(Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
             Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true))
+@Program.CancelDistinctKeeper.kept : ∀ {s z bank : LeanSVM.SvmState} {ctx p len q amount : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {ip : Venue.CashWire.Raw},
+  Program.CancelAliasWindow.Window bank s q xs len ctx m →
+    336 ≤ s.stackSp.toNat →
+      Program.OwnerImage.BytesAt s p ip.data →
+        List.length ip.data = 157 →
+          17179869184 ≤ UInt64.toNat p →
+            Program.CancelKeeperWalk.isolated ctx p amount s = LeanSVM.SvmStep.ok () z →
+              ∃ k,
+                k ≤ 48 ∧
+                  Program.CollectView.Effect s z ctx (288 + k) ∧
+                    Program.CancelAliasMask.Original xs (z.readU64 (ctx + 32))
+def Program.CancelDistinctWindow.Passive : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs =>
+  ∀ (j : Nat),
+    7 ≤ j →
+      j < xs.length →
+        (Program.BankTable.descriptor xs j).isDup = false → (Program.BankTable.descriptor xs j).isExecutable = 0
+@Program.CancelDistinctWindow.localStep : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m n : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    UInt64.toNat ctx + 424 ≤ s.stackSp.toNat →
+      Program.PlacementMemberKeep.Local t u ctx n → Program.CancelAliasWindow.Window s u p xs len ctx (m + n)
+@Program.CancelDistinctWindow.pick : ∀ {s t u : LeanSVM.SvmState} {ctx p len q acc : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {k : Venue.CashAccounts.Key},
+  Program.CancelDistinctWindow.Passive xs →
+    Program.CancelAliasWindow.Window s t p xs len ctx m →
+      Program.AccountImage.KeyAt t q k →
+        Program.TickSelect.findPage ctx q t = LeanSVM.SvmStep.ok acc u →
+          Program.CancelAliasWindow.Window s u p xs len ctx m ∧
+            Program.CollectView.Effect t u ctx 0 ∧
+              ∃ j,
+                7 ≤ j ∧
+                  j < xs.length ∧
+                    acc = LeanSVM.Verify.accPtr p xs j ∧
+                      (Program.BankTable.descriptor xs j).isDup = false ∧
+                        Program.GovernInput.Image (Program.CollectTable.input u) acc (Program.BankTable.record s p xs j)
+@Program.CancelDistinctPage.read : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {r dst pagePtr : LeanSVM.Ptr},
+  UInt64.toNat ctx + 424 ≤ s.stackSp.toNat →
+    Program.CancelDistinctWindow.Passive xs →
+      Program.CancelAliasWindow.Window s t p xs len ctx m →
+        128 ≤ t.stackSp.toNat →
+          Program.Tick.page ctx r dst t = LeanSVM.SvmStep.ok pagePtr u →
+            Program.CancelAliasWindow.Window s u p xs len ctx (m + 128) ∧
+              Program.CollectView.Effect t u ctx 128 ∧
+                ∃ raw,
+                  List.length raw.data = 4393 ∧
+                    Program.OwnerImage.BytesAt u pagePtr raw.data ∧
+                      17179869184 ≤ UInt64.toNat pagePtr ∧
+                        ∃ j,
+                          7 ≤ j ∧
+                            j < xs.length ∧
+                              (Program.BankTable.descriptor xs j).isDup = false ∧
+                                pagePtr = LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j) ∧
+                                  raw = Program.BankTable.record s p xs j
+@Program.CancelDistinctPage.passed : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {r : LeanSVM.Ptr},
+  UInt64.toNat ctx + 424 ≤ s.stackSp.toNat →
+    Program.CancelDistinctWindow.Passive xs →
+      Program.CancelAliasWindow.Window s t p xs len ctx m →
+        240 ≤ t.stackSp.toNat →
+          Program.TickBefore.indexed ctx r t = LeanSVM.SvmStep.ok () u →
+            Program.CancelAliasWindow.Window s u p xs len ctx (m + 240)
+@Program.CancelDistinctPrior.priorWindow : ∀ {s z bank : LeanSVM.SvmState} {ctx p len a : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {ip : Venue.CashWire.Raw} {r l : LeanSVM.Ptr}
+  {rec layout : Venue.CashWire.Raw},
+  Program.CancelDistinctWindow.Passive xs →
+    UInt64.toNat ctx + 424 ≤ bank.stackSp.toNat →
+      Program.CancelAliasWindow.Window bank s p xs len ctx m →
+        Program.CancelPriorInput.Input s ctx r a l ip rec layout →
+          Program.CancelIsolatedPath.prior ctx r a l s = LeanSVM.SvmStep.ok () z →
+            ∃ n, n ≤ m + 384 ∧ Program.CancelAliasWindow.Window bank z p xs len ctx n
+@Program.CancelDistinctStart.carry : ∀ {s t z : LeanSVM.SvmState} {a : LeanSVM.Ptr} {m n : Nat} {bs : Venue.Wire.Bytes},
+  Program.GovernInput.Frame s t n →
+    Program.GovernInput.Frame s z m →
+      Program.OwnerImage.BytesAt t a bs → s.stackSp.toNat ≤ UInt64.toNat a → Program.OwnerImage.BytesAt z a bs
+@Program.CancelDistinctStart.retained : ∀ {s t u v z : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : Nat} {i height tail : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {packed : Bool},
+  Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+    Program.CancelEntryAccount.Selected s u v p xs e i →
+      Program.GovernInput.Frame s z n → Program.CancelFinishInput.Context s z p len tail xs packed i
+@Program.CancelDistinctStart.started : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i height tail : LeanSVM.Ptr} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+    Program.CancelEntryAccount.Selected s u v p xs e i →
+      808 ≤ v.stackSp.toNat →
+        ∃ n,
+          Program.CancelAliasWindow.Window s (Program.CancelPriorBank.state v u p len xs i) p xs len
+              (Program.PlacementContext.base v) n ∧
+            (Program.PlacementContext.base v).toNat + 424 ≤ s.stackSp.toNat
+@Program.CancelDistinctRelease.through : ∀ {s t u v z : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i height tail : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {corrected packed : Bool} {post : LeanSVM.SvmState},
+  Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+    Program.CancelEntryAccount.Selected s u v p xs e i →
+      Program.CancelDistinctWindow.Passive xs →
+        1672 ≤ v.stackSp.toNat →
+          Program.CancelPriorStart.before p (Program.PlacementContext.base v) xs i
+                (Program.CancelPriorBank.state v u p len xs i) =
+              LeanSVM.SvmStep.ok () z →
+            Program.CancelPriorStart.finish corrected packed p len tail i xs e s u (Program.PlacementContext.base v) z =
+                LeanSVM.SvmStep.ok () post →
+              ∃ w n,
+                Program.CancelAliasWindow.Window s w p xs len (Program.PlacementContext.base v) n ∧
+                  864 ≤ w.stackSp.toNat ∧
+                    Program.CancelPriorReceipt.Accepted (Program.CancelIsolatedBank.position s p xs i)
+                        (Program.CancelGateInput.rows s p xs).exec (Program.CancelGateInput.rows s p xs).layout ∧
+                      Program.CancelFinishBranch.release packed p len tail i xs e s (Program.PlacementContext.base v)
+                          w =
+                        LeanSVM.SvmStep.ok () post
+@Program.CancelDistinctWire.header : ∀ {s t w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {bs : Venue.Wire.Bytes} {idx j : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s w m →
+      idx < xs.length →
+        (Program.BankTable.descriptor xs idx).isDup = false →
+          Program.StoreImage.Updated w t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs idx)) bs →
+            List.length bs = (Program.BankTable.descriptor xs idx).dataLen.toNat →
+              ∀ (lt : j < xs.length), LeanSVM.Verify.ValidAccSlot t (LeanSVM.Verify.accPtr p xs j) xs[j]
+@Program.CancelDistinctWire.serialized : ∀ {s t w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {bs : Venue.Wire.Bytes} {idx : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s w m →
+      idx < xs.length →
+        (Program.BankTable.descriptor xs idx).isDup = false →
+          Program.StoreImage.Updated w t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs idx)) bs →
+            List.length bs = (Program.BankTable.descriptor xs idx).dataLen.toNat →
+              LeanSVM.Verify.ValidSerializedInput t p xs len
+@Program.CancelDistinctDebit.renewed : ∀ {s t w : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {bs : Venue.Wire.Bytes} {idx : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s w m →
+      idx < xs.length →
+        (Program.BankTable.descriptor xs idx).isDup = false →
+          Program.StoreImage.Updated w t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs idx)) bs →
+            List.length bs = (Program.BankTable.descriptor xs idx).dataLen.toNat →
+              Program.CancelAliasWindow.Window s w p xs len ctx m →
+                UInt64.toNat ctx + 424 ≤ 17179869184 →
+                  t.stackSp = w.stackSp →
+                    248 ≤ t.stackSp.toNat →
+                      Program.CancelAliasWindow.Window (Program.CollectTable.input t) t p xs len ctx
+                        (17179869184 - t.stackSp.toNat)
+@Program.CancelDistinctDebit.fixed : ∀ {s t w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {raw : Venue.CashWire.Raw} {bs : Venue.Wire.Bytes}
+  {idx j : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s w m →
+      idx < xs.length →
+        (Program.BankTable.descriptor xs idx).isDup = false →
+          Program.StoreImage.Updated w t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs idx)) bs →
+            List.length bs = (Program.BankTable.descriptor xs idx).dataLen.toNat →
+              j < idx →
+                Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) raw.data →
+                  (Program.BankTable.descriptor xs j).isDup = false →
+                    List.length raw.data = (Program.BankTable.descriptor xs j).dataLen.toNat →
+                      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) raw.data
+@Program.CancelDistinctFinish.complete : ∀ {s t bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window bank s p xs len ctx m →
+    UInt64.toNat ctx + 424 ≤ 17179869184 →
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat ctx ≤ UInt64.toNat j → UInt64.toNat j < UInt64.toNat ctx + 40 → t.mem j = s.mem j) →
+        Program.CancelRenewVisits.mask t ctx = true → Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctFinish.idle : ∀ {s t bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {ip : Venue.CashWire.Raw} {r l : LeanSVM.Ptr}
+  {rec : Venue.CashWire.Raw},
+  Program.CancelAliasWindow.Window bank s p xs len ctx m →
+    UInt64.toNat ctx + 424 ≤ 17179869184 →
+      17179869184 ≤ UInt64.toNat r →
+        Program.CancelRenewVisits.mask t ctx = true →
+          Program.CancelArrivalRoute.Record s ctx r rec →
+            s.readU8 (ctx + 240) ≠ 1 →
+              Program.OwnerImage.BytesAt s (ctx + 240) (Program.CancelMovementMember.idleBytes ip) →
+                112 ≤ s.stackSp.toNat →
+                  Program.CancelArrival.finish ctx r l s = LeanSVM.SvmStep.ok () t →
+                    Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctFinish.live : ∀ {s t bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {r l : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {cap : LeanSVM.Ptr} {b : Program.TickPath.Site},
+  Program.CancelAliasWindow.Window bank s p xs len ctx m →
+    UInt64.toNat ctx + 424 ≤ 17179869184 →
+      17179869184 ≤ UInt64.toNat r →
+        Program.CancelRenewVisits.mask t ctx = true →
+          Program.CancelArrivalRoute.Live s ctx r l cap rec b →
+            Program.CancelArrival.finish ctx r l s = LeanSVM.SvmStep.ok () t → Program.CancelIsolatedIndex.Original xs
+structure Program.CancelDistinctRecord.Fixed (bank : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (r : LeanSVM.Ptr) (rec : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.CancelDistinctRecord.Fixed.bytes : Program.OwnerImage.BytesAt bank r rec.data
+  Program.CancelDistinctRecord.Fixed.length : List.length rec.data = 124
+  Program.CancelDistinctRecord.Fixed.width : (Program.BankTable.descriptor xs 5).dataLen.toNat = 124
+  Program.CancelDistinctRecord.Fixed.orig : (Program.BankTable.descriptor xs 5).isDup = false
+  Program.CancelDistinctRecord.Fixed.address : r = LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 5)
+  Program.CancelDistinctRecord.Fixed.high : 17179869184 ≤ UInt64.toNat r
+constructor:
+  Program.CancelDistinctRecord.Fixed.mk {bank : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+    (bytes : Program.OwnerImage.BytesAt bank r rec.data) (length : List.length rec.data = 124)
+    (width : (Program.BankTable.descriptor xs 5).dataLen.toNat = 124)
+    (orig : (Program.BankTable.descriptor xs 5).isDup = false)
+    (address : r = LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 5)) (high : 17179869184 ≤ UInt64.toNat r) :
+    Program.CancelDistinctRecord.Fixed bank p xs r rec
+@Program.CancelDistinctRecord.record : ∀ {s bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw},
+  Program.CancelDistinctRecord.Fixed bank p xs r rec →
+    Program.CancelAliasWindow.Window bank s p xs len ctx m →
+      UInt64.toNat ctx + 424 ≤ 17179869184 → Program.CancelArrivalRoute.Record s ctx r rec
+@Program.CancelDistinctRecord.apart : ∀ {s bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw} {j : Nat},
+  Program.CancelDistinctRecord.Fixed bank p xs r rec →
+    Program.CancelAliasWindow.Window bank s p xs len ctx m →
+      7 ≤ j →
+        j < xs.length →
+          (Program.BankTable.descriptor xs j).isDup = false →
+            List.length (Program.BankTable.record bank p xs j).data = 4393 →
+              UInt64.toNat r + 124 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) ∧
+                UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) + 4393 < 2 ^ 64
+@Program.CancelDistinctVisit.visit : ∀ {s t u bank : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {ip : Venue.CashWire.Raw} {r l : LeanSVM.Ptr}
+  {rec layout : Venue.CashWire.Raw},
+  Program.CancelDistinctRecord.Fixed bank p xs r rec →
+    Program.CancelAliasWindow.Window bank s p xs len ctx m →
+      UInt64.toNat ctx + 424 ≤ bank.stackSp.toNat →
+        Program.CancelDistinctWindow.Passive xs →
+          536 ≤ s.stackSp.toNat →
+            Program.BankReleaseMark.Mark s (ctx + 240) (Program.PlacementSite.site ip layout)
+                (Program.PlacementSite.origin ip) →
+              Program.CancelMovementPlan.page ctx r s = LeanSVM.SvmStep.ok () u →
+                Program.CancelArrival.finish ctx r l u = LeanSVM.SvmStep.ok () t →
+                  Program.CancelRenewVisits.mask t ctx = true → Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctMove.original : ∀ {s t bank : LeanSVM.SvmState} {ctx p len a : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {ip : Venue.CashWire.Raw} {r l : LeanSVM.Ptr}
+  {rec layout : Venue.CashWire.Raw},
+  Program.CancelDistinctRecord.Fixed bank p xs r rec →
+    Program.CancelAliasWindow.Window bank s p xs len ctx m →
+      UInt64.toNat ctx + 424 ≤ bank.stackSp.toNat →
+        Program.CancelDistinctWindow.Passive xs →
+          632 ≤ s.stackSp.toNat →
+            Program.PlacementMemberSource.Source s ctx a ip →
+              s.readU64 (l + 46) = Venue.CashWire.word layout 46 →
+                Program.CancelArrival.run ctx r a l s = LeanSVM.SvmStep.ok () t →
+                  Program.CancelRenewVisits.mask t ctx = true → Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctPost.renewed : ∀ {s t w : LeanSVM.SvmState} {ctx p len q : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {i : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {y : LeanSVM.SvmState} {held next : LeanSVM.Ptr},
+  Program.CancelGateInput.Input s p xs len e →
+    Program.CancelAliasWindow.Window s w p xs len ctx m →
+      UInt64.toNat ctx + 424 ≤ 17179869184 →
+        Program.CancelDistinctWindow.Passive xs →
+          864 ≤ w.stackSp.toNat →
+            7 + UInt64.toNat i < xs.length →
+              (Program.BankTable.descriptor xs (7 + UInt64.toNat i)).isDup = false →
+                Program.PlacementMemberSource.Source w ctx
+                    (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i))
+                    (Program.CancelIsolatedBank.position s p xs i) →
+                  Program.CancelSlot.change
+                        (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i) + 53) held w =
+                      LeanSVM.SvmStep.ok () t →
+                    Program.CancelFinishCommit.update ctx q (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 5))
+                          (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i))
+                          (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 3)) next t =
+                        LeanSVM.SvmStep.ok next y →
+                      Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctEntry.original : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {height tail : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {corrected packed : Bool} {post : LeanSVM.SvmState},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        1784 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+            Program.CancelDistinctWindow.Passive xs →
+              Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+                Program.CancelIsolatedIndex.Original xs
+structure Program.CancelDistinctSigned.Runtime (s : LeanSVM.SvmState) (p len height : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (rt : Program.StartRule.Runtime)
+  (keys : Nat → Venue.CashAccounts.Key) (supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys) (corrected : Bool) : Prop
+number of parameters: 10
+fields:
+  Program.CancelDistinctSigned.Runtime.bank : Program.CancelGateRaw.Runtime s p xs len e
+  Program.CancelDistinctSigned.Runtime.time : Program.PlacementBankClock.Runtime s e
+  Program.CancelDistinctSigned.Runtime.room : 2408 ≤ s.stackSp.toNat
+  Program.CancelDistinctSigned.Runtime.order : Program.CancelChooseAuth.Service s p len height xs e rt
+  Program.CancelDistinctSigned.Runtime.suffix : ∀ (packed : Bool),
+      Program.CancelChooseAuth.Gate s p len height xs e rt packed →
+        Program.BankAlias.Canonical xs keys ∧ Program.CancelDistinctWindow.Passive xs
+  Program.CancelDistinctSigned.Runtime.lookup : ∀ (packed : Bool) (t u : LeanSVM.SvmState) (tail : LeanSVM.Ptr),
+      Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e ∧
+          (Program.CancelIsolatedIndex.Original xs →
+            Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed)
+constructor:
+  Program.CancelDistinctSigned.Runtime.mk {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {rt : Program.StartRule.Runtime}
+    {keys : Nat → Venue.CashAccounts.Key} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys} {corrected : Bool}
+    (bank : Program.CancelGateRaw.Runtime s p xs len e) (time : Program.PlacementBankClock.Runtime s e)
+    (room : 2408 ≤ s.stackSp.toNat) (order : Program.CancelChooseAuth.Service s p len height xs e rt)
+    (suffix :
+      ∀ (packed : Bool),
+        Program.CancelChooseAuth.Gate s p len height xs e rt packed →
+          Program.BankAlias.Canonical xs keys ∧ Program.CancelDistinctWindow.Passive xs)
+    (lookup :
+      ∀ (packed : Bool) (t u : LeanSVM.SvmState) (tail : LeanSVM.Ptr),
+        Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+          Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e ∧
+            (Program.CancelIsolatedIndex.Original xs →
+              Program.CancelChooseSlot.Services s u p len xs e supplyFn corrected packed)) :
+    Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected
+@Program.CancelDistinctSigned.unique : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Program.CancelIsolatedIndex.Original xs →
+      Program.CancelChooseSigned.Runtime s p len height xs e rt keys supplyFn corrected
+@Program.CancelDistinctSigned.original : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctSigned.decision : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      ((∃ post, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post) ↔
+        Program.CancelIsolatedIndex.Original xs ∧
+          Program.CancelChooseSigned.Allows s p len height xs e rt supplyFn corrected)
+@Program.CancelDistinctSigned.complete : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelIsolatedIndex.Original xs ∧
+          ∃ packed i ctx,
+            Program.CancelChooseAuth.Gate s p len height xs e rt packed ∧
+              Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+                Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected packed ∧
+                  Program.CancelSealFull.Receipt s post p len ctx i xs e packed
+                    (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected packed)
+@Program.CancelDistinctFinal.original : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelIsolatedIndex.Original xs
+@Program.CancelDistinctFinal.decision : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      ((∃ post, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post) ↔
+        Program.CancelIsolatedIndex.Original xs ∧
+          Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+            Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true)
+@Program.CancelDistinctFinal.complete : ∀ {s post : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelIsolatedIndex.Original xs ∧
+          Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+            ∃ i ctx,
+              Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+                Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected true ∧
+                  Program.CancelSealFull.Receipt s post p len ctx i xs e true
+                    (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected true)
+@Program.CancelDistinctFinal.refused : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {corrected : Bool} {rt : Program.StartRule.Runtime} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      ((∃ code v,
+          Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
+        ¬(Program.CancelIsolatedIndex.Original xs ∧
+            Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+              Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true))
