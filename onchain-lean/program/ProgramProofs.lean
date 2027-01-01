@@ -277,3 +277,4 @@ import CancelClockCross
 import CancelKeeperAdd
 import CancelEntryCross
 import CancelEntryAccount
+import CancelWalkSigned

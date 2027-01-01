@@ -926,7 +926,11 @@ private def reviewedModules6 : List Name :=
             `CancelKeeperWalk,`CancelIsolatedPath,`CancelEntry,
             `CancelEntrySlot,`CancelEntryBounds,`CancelEntryDispatch,
             `CancelEntryRoute,`CancelEntryParse,`CancelEntryReached,
-            `CancelEntryCross,`CancelEntryIsolated,`CancelEntryAccount]
+            `CancelEntryCross,`CancelEntryIsolated,`CancelEntryAccount,
+            `CancelWalkFrame,`CancelWalkFlags,`CancelWalkAdd,
+            `CancelWalkVisit,`CancelWalkPrefix,`CancelWalkGroups,
+            `CancelWalkDecision,`CancelWalkResult,`CancelWalkSetup,
+            `CancelWalkCheck,`CancelWalkBank,`CancelWalkSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5355,4 +5359,28 @@ run_cmd do
       ``Program.CancelEntryAccount.loaded,``Program.CancelEntryAccount.chosen,
       ``Program.CancelEntryAccount.enter,``Program.CancelEntryAccount.success,
       ``Program.CancelEntryAccount.absent] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelWalkFrame.Effect.follow,``Program.CancelWalkFrame.Effect.stable,
+      ``Program.CancelWalkFrame.retain,``Program.CancelWalkFrame.lookup,
+      ``Program.CancelWalkFrame.preserve,``Program.CancelWalkFlags.seen,
+      ``Program.CancelWalkFlags.mark,``Program.CancelWalkFlags.update,
+      ``Program.CancelWalkFlags.ordered,``Program.CancelWalkFlags.checked,
+      ``Program.CancelWalkAdd.fields,``Program.CancelWalkAdd.checked,
+      ``Program.CancelWalkVisit.route,``Program.CancelWalkVisit.checked,
+      ``Program.CancelWalkPrefix.shorter,``Program.CancelWalkPrefix.extend,
+      ``Program.CancelWalkPrefix.length,``Program.CancelWalkPrefix.append,
+      ``Program.CancelWalkPrefix.start,``Program.CancelWalkPrefix.step,
+      ``Program.CancelWalkGroups.four,``Program.CancelWalkGroups.idle,
+      ``Program.CancelWalkGroups.segment,``Program.CancelWalkGroups.batch,
+      ``Program.CancelWalkGroups.extend,``Program.CancelWalkGroups.checked,
+      ``Program.CancelWalkDecision.ordered,``Program.CancelWalkDecision.exactRows,
+      ``Program.CancelWalkDecision.exactMask,``Program.CancelWalkDecision.result,
+      ``Program.CancelWalkResult.result,``Program.CancelWalkResult.split,
+      ``Program.CancelWalkResult.portfolio,``Program.CancelWalkSetup.top,
+      ``Program.CancelWalkSetup.setup,``Program.CancelWalkCheck.iffSome,
+      ``Program.CancelWalkCheck.check,``Program.CancelWalkCheck.covered,
+      ``Program.CancelWalkBank.receiver,``Program.CancelWalkBank.table,
+      ``Program.CancelWalkBank.witness,``Program.CancelWalkBank.initial,
+      ``Program.CancelWalkSigned.check,``Program.CancelWalkSigned.complete,
+      ``Program.CancelWalkSigned.refused,``Program.CancelWalkSigned.keeperBreach] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
