@@ -950,7 +950,10 @@ private def reviewedModules6 : List Name :=
             `CancelRenewFixed,`CancelRenewInput,`CancelRenewPrefix,
             `CancelRenewPosted,`CancelRenewRows,`CancelRenewVisits,
             `CancelRenewSequence,`CancelRenewUpdate,`CancelRenewBridge,
-            `CancelRenewSigned]
+            `CancelRenewSigned,
+            `CancelSealOrder,`CancelSealPage,`CancelSealArrival,
+            `CancelSealReach,`CancelSealSigned,`CancelSealSignal,
+            `CancelSealWrites,`CancelSealBank,`CancelSealFull]
 
 run_cmd do
   let env ← getEnv
@@ -5489,4 +5492,17 @@ run_cmd do
       ``Program.CancelRenewBridge.receipt,``Program.CancelRenewSigned.postedInput,
       ``Program.CancelRenewSigned.advance,``Program.CancelRenewSigned.complete,
       ``Program.CancelRenewSigned.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelSealOrder.length,``Program.CancelSealOrder.stored,
+      ``Program.CancelSealPage.beforeTail,``Program.CancelSealPage.separated,
+      ``Program.CancelSealPage.postedBank,``Program.CancelSealPage.original,
+      ``Program.CancelSealArrival.kept,``Program.CancelSealArrival.preserved,
+      ``Program.CancelSealArrival.ready,``Program.CancelSealReach.started,
+      ``Program.CancelSealReach.ready,``Program.CancelSealSigned.decision,
+      ``Program.CancelSealSigned.receipt,``Program.CancelSealSigned.refused,
+      ``Program.CancelSealSignal.signal,``Program.CancelSealSignal.kept,
+      ``Program.CancelSealSignal.trace,``Program.CancelSealWrites.page,
+      ``Program.CancelSealWrites.membership,``Program.CancelSealBank.preserved,
+      ``Program.CancelSealBank.bank,``Program.CancelSealFull.quiet,
+      ``Program.CancelSealFull.complete,``Program.CancelSealFull.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
