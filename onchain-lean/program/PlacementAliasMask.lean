@@ -45,10 +45,11 @@ theorem legacy (ok : step s t p xs len = .ok mask v) :
     rw [scratch,ite_eq_right create]
     exact ⟨PlacementSeekMask.empty _,PlacementPackedCheck.first fr room⟩
 
-theorem position (ok : branch p len xs true clock t = .ok () u) :
+theorem routed (ok : branch p len xs true clock t = .ok () u) :
     ∃ (mask : Ptr) (v : SvmState) (i : Ptr) (w : SvmState), Original xs (mask ||| (1 <<< i)) ∧
       AtKey s p xs (key (rows s p xs).exec 10) i ∧
       Frame s v (scratch (BankWire.message s p xs len)) ∧
+      PlacementBankWitness.index p len xs v = .ok i v ∧
       address p len xs i v = .ok () w ∧ start s t p len clock xs mask i w = .ok () u := by
   obtain ⟨mask,v,op,next⟩ := (PlacementPackedEntry.split h ready fr clock).mp ok
   obtain ⟨marked,frame⟩ := legacy h ready fr room op
@@ -63,6 +64,14 @@ theorem position (ok : branch p len xs true clock t = .ok () u) :
   change PlacementPositionRoute.resume s t p len clock xs mask i (PlacementChosen.cursor p xs i) v = .ok () u at later
   rw [PlacementPositionRoute.normalized,bind_ok_iff,OwnerContext.one] at later
   obtain ⟨w,addr,rest⟩ := later
-  exact ⟨mask,v,i,w,PlacementSeekMask.add marked hit ready.2.1.2.2.2.1,hit,frame,addr,rest⟩
+  exact ⟨mask,v,i,w,PlacementSeekMask.add marked hit ready.2.1.2.2.2.1,hit,frame,search,addr,rest⟩
+
+theorem position (ok : branch p len xs true clock t = .ok () u) :
+    ∃ (mask : Ptr) (v : SvmState) (i : Ptr) (w : SvmState), Original xs (mask ||| (1 <<< i)) ∧
+      AtKey s p xs (key (rows s p xs).exec 10) i ∧
+      Frame s v (scratch (BankWire.message s p xs len)) ∧
+      address p len xs i v = .ok () w ∧ start s t p len clock xs mask i w = .ok () u := by
+  obtain ⟨mask,v,i,w,bits,hit,keep,_,path⟩ := routed h ready fr room ok
+  exact ⟨mask,v,i,w,bits,hit,keep,path⟩
 
 end Program.PlacementAliasMask

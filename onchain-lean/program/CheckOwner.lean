@@ -828,7 +828,12 @@ run_cmd do
             `PlacementSiblingRow,`PlacementSiblingFields,`PlacementSiblingImage,
             `PlacementSiblingPage,`PlacementSiblingOther,`PlacementSiblingResult,
             `PlacementAttemptRoute,`PlacementAttemptPosting,`PlacementAttemptOutcome,
-            `PlacementAliasSearch,`PlacementAliasMask].contains mod do continue
+            `PlacementAliasSearch,`PlacementAliasMask,
+            `PlacementAliasSlot,`PlacementAliasPage,`PlacementAliasWindow,
+            `PlacementAliasTick,`PlacementAliasVisit,`PlacementAliasPrepare,
+            `PlacementAliasReads,`PlacementAliasRequest,`PlacementAliasPricing,
+            `PlacementAliasExitTick,`PlacementAliasExit,`PlacementAliasExitSettle,
+            `PlacementAliasComplete,`PlacementPackedSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4801,5 +4806,26 @@ run_cmd do
       ``Program.PlacementAttemptOutcome.afterMovement,``Program.PlacementAliasSearch.position,
       ``Program.PlacementAliasSearch.seek,``Program.PlacementAliasSearch.creation,
       ``Program.PlacementAliasSearch.index,``Program.PlacementAliasMask.legacy,
-      ``Program.PlacementAliasMask.position] do
+      ``Program.PlacementAliasMask.position,
+      ``Program.PlacementAliasMask.routed,``Program.PlacementAliasSlot.image,
+      ``Program.PlacementAliasSlot.selected,``Program.PlacementAliasSlot.addressFrame,
+      ``Program.PlacementAliasPage.init,``Program.PlacementAliasPage.entered,
+      ``Program.PlacementAliasWindow.localStep,``Program.PlacementAliasWindow.advance,
+      ``Program.PlacementAliasWindow.marked,``Program.PlacementAliasWindow.pick,
+      ``Program.PlacementAliasTick.read,``Program.PlacementAliasTick.cellFrame,
+      ``Program.PlacementAliasVisit.passed,``Program.PlacementAliasPrepare.before,
+      ``Program.PlacementAliasPrepare.prepared,``Program.PlacementAliasReads.reads,
+      ``Program.PlacementAliasReads.entry,``Program.PlacementAliasRequest.pricing,
+      ``Program.PlacementAliasRequest.accepted,``Program.PlacementAliasPricing.bounds,
+      ``Program.PlacementAliasPricing.parts,``Program.PlacementAliasPricing.bank,
+      ``Program.PlacementAliasExitTick.fields,``Program.PlacementAliasExitTick.mutate,
+      ``Program.PlacementAliasExitTick.applyExit,``Program.PlacementAliasExitTick.offset,
+      ``Program.PlacementAliasExitTick.page,``Program.PlacementAliasExitTick.depart,
+      ``Program.PlacementAliasExit.address,``Program.PlacementAliasExit.movement,
+      ``Program.PlacementAliasExit.complete,``Program.PlacementAliasExitSettle.settled,
+      ``Program.PlacementAliasComplete.priced,``Program.PlacementAliasComplete.posted,
+      ``Program.PlacementAliasComplete.unique,``Program.PlacementPackedSigned.unique,
+      ``Program.PlacementPackedSigned.original,``Program.PlacementPackedSigned.decision,
+      ``Program.PlacementPackedSigned.complete,``Program.PlacementPackedSigned.refused,
+      ``Program.PlacementPackedSigned.duplicate] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
