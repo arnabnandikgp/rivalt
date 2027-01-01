@@ -166524,3 +166524,1219 @@ fun q b =>
         Program.CohortClosePlan.receiverOK b cell.q →
           ((∃ t, Program.CohortCloseFinishRule.run q b s = LeanSVM.SvmStep.ok () t) ↔
             Program.CohortCloseSettlement.counters b cell)
+def Program.CohortCloseMarkers.identify : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.CohortCloseAccounts.distinct q.payer q.d q.m q.i q.mint q.a q.v q.l q.x q.w q.pool q.j q.tok q.st q.risk q.ly
+    q.ma q.ip q.ex q.c q.r q.g q.sys
+structure Program.CohortCloseMarkers.Images (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseMarkers.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.CohortCloseMarkers.Images.program : Program.Address.Stored s q.pid rt.env.program
+  Program.CohortCloseMarkers.Images.payer : Program.BankSlot.Slot s q.payer b.payer.raw b.payer.funds
+  Program.CohortCloseMarkers.Images.d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds
+  Program.CohortCloseMarkers.Images.m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds
+  Program.CohortCloseMarkers.Images.i : Program.BankSlot.Slot s q.i b.i.raw b.i.funds
+  Program.CohortCloseMarkers.Images.mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds
+  Program.CohortCloseMarkers.Images.a : Program.BankSlot.Slot s q.a b.a.raw b.a.funds
+  Program.CohortCloseMarkers.Images.v : Program.BankSlot.Slot s q.v b.v.raw b.v.funds
+  Program.CohortCloseMarkers.Images.l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds
+  Program.CohortCloseMarkers.Images.x : Program.BankSlot.Slot s q.x b.x.raw b.x.funds
+  Program.CohortCloseMarkers.Images.w : Program.BankSlot.Slot s q.w b.w.raw b.w.funds
+  Program.CohortCloseMarkers.Images.pool : Program.BankSlot.Slot s q.pool b.pool.raw b.pool.funds
+  Program.CohortCloseMarkers.Images.j : Program.BankSlot.Slot s q.j b.j.raw b.j.funds
+  Program.CohortCloseMarkers.Images.tok : Program.BankSlot.Slot s q.tok b.tok.raw b.tok.funds
+  Program.CohortCloseMarkers.Images.st : Program.BankSlot.Slot s q.st b.st.raw b.st.funds
+  Program.CohortCloseMarkers.Images.risk : Program.BankSlot.Slot s q.risk b.risk.raw b.risk.funds
+  Program.CohortCloseMarkers.Images.ly : Program.BankSlot.Slot s q.ly b.ly.raw b.ly.funds
+  Program.CohortCloseMarkers.Images.ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds
+  Program.CohortCloseMarkers.Images.ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds
+  Program.CohortCloseMarkers.Images.ex : Program.BankSlot.Slot s q.ex b.ex.raw b.ex.funds
+  Program.CohortCloseMarkers.Images.c : Program.BankSlot.Slot s q.c b.c.raw b.c.funds
+  Program.CohortCloseMarkers.Images.r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds
+  Program.CohortCloseMarkers.Images.g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds
+  Program.CohortCloseMarkers.Images.sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds
+constructor:
+  Program.CohortCloseMarkers.Images.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (program : Program.Address.Stored s q.pid rt.env.program)
+    (payer : Program.BankSlot.Slot s q.payer b.payer.raw b.payer.funds)
+    (d : Program.BankSlot.Slot s q.d b.d.raw b.d.funds) (m : Program.BankSlot.Slot s q.m b.m.raw b.m.funds)
+    (i : Program.BankSlot.Slot s q.i b.i.raw b.i.funds) (mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds)
+    (a : Program.BankSlot.Slot s q.a b.a.raw b.a.funds) (v : Program.BankSlot.Slot s q.v b.v.raw b.v.funds)
+    (l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds) (x : Program.BankSlot.Slot s q.x b.x.raw b.x.funds)
+    (w : Program.BankSlot.Slot s q.w b.w.raw b.w.funds) (pool : Program.BankSlot.Slot s q.pool b.pool.raw b.pool.funds)
+    (j : Program.BankSlot.Slot s q.j b.j.raw b.j.funds) (tok : Program.BankSlot.Slot s q.tok b.tok.raw b.tok.funds)
+    (st : Program.BankSlot.Slot s q.st b.st.raw b.st.funds)
+    (risk : Program.BankSlot.Slot s q.risk b.risk.raw b.risk.funds)
+    (ly : Program.BankSlot.Slot s q.ly b.ly.raw b.ly.funds) (ma : Program.BankSlot.Slot s q.ma b.ma.raw b.ma.funds)
+    (ip : Program.BankSlot.Slot s q.ip b.ip.raw b.ip.funds) (ex : Program.BankSlot.Slot s q.ex b.ex.raw b.ex.funds)
+    (c : Program.BankSlot.Slot s q.c b.c.raw b.c.funds) (r : Program.BankSlot.Slot s q.r b.r.raw b.r.funds)
+    (g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds) (sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds) :
+    Program.CohortCloseMarkers.Images s q rt b
+@Program.CohortCloseMarkers.Images.flat : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b → Program.FlatDefaultInput.Images s q.cash rt b.cash
+def Program.CohortCloseMarkers.original : LeanSVM.SvmState → Program.CohortCloseWire.Slots → Prop :=
+fun s q =>
+  s.readU8 q.payer = LeanSVM.ABI.nonDupMarker ∧
+    s.readU8 q.d = LeanSVM.ABI.nonDupMarker ∧
+      s.readU8 q.m = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.i = LeanSVM.ABI.nonDupMarker ∧
+          s.readU8 q.mint = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 q.a = LeanSVM.ABI.nonDupMarker ∧
+              s.readU8 q.v = LeanSVM.ABI.nonDupMarker ∧
+                s.readU8 q.l = LeanSVM.ABI.nonDupMarker ∧
+                  s.readU8 q.x = LeanSVM.ABI.nonDupMarker ∧
+                    s.readU8 q.w = LeanSVM.ABI.nonDupMarker ∧
+                      s.readU8 q.pool = LeanSVM.ABI.nonDupMarker ∧
+                        s.readU8 q.j = LeanSVM.ABI.nonDupMarker ∧
+                          s.readU8 q.tok = LeanSVM.ABI.nonDupMarker ∧
+                            s.readU8 q.st = LeanSVM.ABI.nonDupMarker ∧
+                              s.readU8 q.risk = LeanSVM.ABI.nonDupMarker ∧
+                                s.readU8 q.ly = LeanSVM.ABI.nonDupMarker ∧
+                                  s.readU8 q.ma = LeanSVM.ABI.nonDupMarker ∧
+                                    s.readU8 q.ip = LeanSVM.ABI.nonDupMarker ∧
+                                      s.readU8 q.ex = LeanSVM.ABI.nonDupMarker ∧
+                                        s.readU8 q.c = LeanSVM.ABI.nonDupMarker ∧
+                                          s.readU8 q.r = LeanSVM.ABI.nonDupMarker ∧
+                                            s.readU8 q.g = LeanSVM.ABI.nonDupMarker ∧
+                                              s.readU8 q.sys = LeanSVM.ABI.nonDupMarker
+@Program.CohortCloseMarkers.Images.original : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b → Program.CohortCloseMarkers.original s q
+@Program.CohortCloseMarkers.readOnly : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.CohortCloseAccounts.readOnly p s = LeanSVM.SvmStep.ok () t ↔ s.readU8 p = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.CohortCloseMarkers.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.identify q s = LeanSVM.SvmStep.ok () t ↔
+    Program.CohortCloseMarkers.original s q ∧
+      s.readU8 (q.payer + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ∧
+        s.readU8 (q.payer + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ∧
+          Program.PrefundFee.system q.sys s = LeanSVM.SvmStep.ok () t
+@Program.CohortCloseMarkers.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b →
+    (Program.CohortCloseMarkers.identify q s = LeanSVM.SvmStep.ok () t ↔
+      Program.MarketReservesPay.Valid b.payer b.sys ∧ t = s)
+@Program.CohortCloseInput.comparisons : ∀ {rows : List Program.OrderRule.Row},
+  Program.CohortCloseRule.distinct rows = true ↔ Program.BankAlias.Distinct (Program.OrderInput.name rows) rows.length
+@Program.CohortCloseInput.prefixKey : ∀ {tail : List Program.OrderRule.Row} {b : Program.CohortCloseRule.Bundle}
+  (i : Nat), i < 23 → Program.OrderInput.name (b.list tail) i = Program.OrderInput.name (b.list []) i
+@Program.CohortCloseInput.count : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) → xs.length = 23 + tail.length
+@Program.CohortCloseInput.separate : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    (Program.CohortCloseRule.distinct (b.list []) = true ↔
+      ∀ (i : Nat), i < 23 → (Program.BankTable.descriptor xs i).isDup = false)
+@Program.CohortCloseInput.initial : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseMarkers.identify (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.CohortCloseRule.distinct (b.list []) = true
+@Program.CohortCloseInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    ∀ {i : Nat} {r : Program.OrderRule.Row},
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          (b.list tail)[i]? = some r →
+            Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+              List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.CohortCloseInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseRule.distinct (b.list []) = true →
+      Program.CohortCloseMarkers.Images s (Program.CohortCloseWire.slots p len xs) rt b
+@Program.CohortCloseHeader.markets : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b →
+    (Program.CohortCloseAccounts.markets q.st q.risk q.ly q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.MarketReservesRule.typed rt b.st 51 (Venue.Wire.encode 8 14025441104291921152) ∧
+        Program.MarketReservesRule.typed rt b.risk 243 (Venue.Wire.encode 8 984732861639786114) ∧
+          Venue.CashWire.byte b.risk.raw 242 ≤ 1 ∧
+            Program.MarketReservesRule.typed rt b.ly 64 (Venue.Wire.encode 8 15488116799811365627) ∧ t = s)
+@Program.CohortCloseHeader.receiver : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b →
+    (Program.CohortCloseAccounts.receiver q.ma q.ip q.ex q.c q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.MarketReservesRule.typed rt b.ma 162 (Venue.Wire.encode 8 3504297836228252056) ∧
+        162 + Venue.Wire.read b.ma.raw.data 150 4 * 96 ≤ List.length b.ma.raw.data ∧
+          Program.MarketReservesRule.typed rt b.ip 157 (Venue.Wire.encode 8 4491133857386965351) ∧
+            Program.MarketReservesRule.typed rt b.ex 124 (Venue.Wire.encode 8 12118465183655315845) ∧
+              Program.MarketReservesRule.typed rt b.c 127 (Venue.Wire.encode 8 1359555091626390989) ∧
+                b.ma.raw.account.writable = true ∧
+                  b.ip.raw.account.writable = true ∧ b.ex.raw.account.writable = true ∧ t = s)
+def Program.CohortCloseHeader.read : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.CohortCloseMarkers.identify q
+  Program.TopUpInsurance.records q.d q.m q.i q.pid
+  Program.TopUpInsurance.assets q.mint q.v q.w q.tok
+  Program.FlatDefaultAccounts.ledgers q.l q.pool q.j q.pid
+  Program.CohortCloseAccounts.markets q.st q.risk q.ly q.pid
+  Program.CohortCloseAccounts.receiver q.ma q.ip q.ex q.c q.pid
+@Program.CohortCloseHeader.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b →
+    (Program.CohortCloseHeader.read q s = LeanSVM.SvmStep.ok () t ↔ Program.CohortCloseRule.header rt b ∧ t = s)
+def Program.CohortCloseView.rowsOf : Program.CohortCloseRule.Bundle → Program.FlatDefaultRule.Bundle :=
+fun b =>
+  have __src := b.cash;
+  { d := __src.d, m := __src.m, st := __src.st, risk := __src.risk, ma := __src.ma, ip := __src.ip,
+    layout := __src.layout, r := __src.r, i := __src.i, mint := __src.mint, a := __src.a, v := __src.v, l := __src.l,
+    x := __src.x, w := __src.w, pool := __src.pool, j := __src.j, e := b.risk, tok := __src.tok }
+def Program.CohortCloseView.ptrs : Program.CohortCloseWire.Slots → Program.FlatDefaultWire.Slots :=
+fun q =>
+  have __src := q.cash;
+  { d := __src.d, m := __src.m, st := __src.st, risk := __src.risk, ma := __src.ma, ip := __src.ip,
+    layout := __src.layout, r := __src.r, i := __src.i, mint := __src.mint, a := __src.a, v := __src.v, l := __src.l,
+    x := __src.x, w := __src.w, pool := __src.pool, j := __src.j, e := q.risk, tok := __src.tok, pid := __src.pid,
+    ix := __src.ix, len := __src.len }
+@Program.CohortCloseView.width : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseRule.header rt b → Program.FlatDefaultData.Width (Program.CohortCloseView.rowsOf b)
+structure Program.CohortCloseView.View (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseView.View.data : Program.FlatDefaultData.Data s (Program.CohortCloseView.ptrs q) msg
+      (Program.CohortCloseView.rowsOf b)
+  Program.CohortCloseView.View.capacity : Program.JournalOpenSpace.Parent s q.c b.c
+constructor:
+  Program.CohortCloseView.View.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots} {msg : Venue.Wire.Bytes}
+    {b : Program.CohortCloseRule.Bundle}
+    (data : Program.FlatDefaultData.Data s (Program.CohortCloseView.ptrs q) msg (Program.CohortCloseView.rowsOf b))
+    (capacity : Program.JournalOpenSpace.Parent s q.c b.c) : Program.CohortCloseView.View s q msg b
+@Program.CohortCloseView.inputs : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseMarkers.Images s q rt b →
+    s.stackSp.toNat ≤ UInt64.toNat q.ix → Program.OwnerImage.BytesAt s q.ix msg → Program.CohortCloseView.View s q msg b
+@Program.CohortCloseView.View.later : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {n : Nat},
+  Program.CohortCloseView.View s q msg b → Program.GovernInput.Frame s t n → Program.CohortCloseView.View t q msg b
+@Program.CohortCloseParents.cashChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {q : Program.FlatDefaultWire.Slots} {b : Program.FlatDefaultRule.Bundle},
+  Program.FlatDefaultData.Data s q msg b →
+    Program.TopUpInsuranceRule.typed rt b.ins ∧ Program.TopUpInsuranceRule.assets b.ins →
+      Program.FlatDefaultData.Width b →
+        Program.FlatDefaultPrepare.CashService s q rt b →
+          520 ≤ s.stackSp.toNat →
+            Program.GovernCheck.Spec s (Program.FlatDefaultPrepare.cash q s) 520 (Program.FlatDefaultRule.reserves rt b)
+def Program.CohortCloseParents.run : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins
+  Program.FlatDefaultPrepare.cash (Program.CohortCloseView.ptrs q)
+  Program.FlatDefaultAddress.settlementCheck (Program.CohortCloseView.ptrs q)
+  Program.FlatDefaultAddress.journalCheck (Program.CohortCloseView.ptrs q)
+structure Program.CohortCloseParents.Service (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseParents.Service.domain : Program.TopUpInsuranceAddress.BaseService s
+      (Program.CohortCloseView.ptrs q).ins rt (Program.CohortCloseView.rowsOf b).ins
+  Program.CohortCloseParents.Service.reserves : ∀ (u : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+        Program.FlatDefaultPrepare.CashService u (Program.CohortCloseView.ptrs q) rt (Program.CohortCloseView.rowsOf b)
+  Program.CohortCloseParents.Service.settlement : ∀ (u v : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+        Program.FlatDefaultPrepare.cash (Program.CohortCloseView.ptrs q) u = LeanSVM.SvmStep.ok () v →
+          Program.FlatDefaultSeeds.settlementLookup v (Program.CohortCloseView.ptrs q) =
+            rt.env.derive
+              [Venue.Creation.seed "settle", b.market, Venue.Creation.zeros 2, [Venue.CashWire.byte b.pool.raw 9]]
+  Program.CohortCloseParents.Service.journal : ∀ (u v w : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+        Program.FlatDefaultPrepare.cash (Program.CohortCloseView.ptrs q) u = LeanSVM.SvmStep.ok () v →
+          Program.FlatDefaultAddress.settlementCheck (Program.CohortCloseView.ptrs q) v = LeanSVM.SvmStep.ok () w →
+            Program.FlatDefaultSeeds.journalLookup w (Program.CohortCloseView.ptrs q) =
+              rt.env.derive
+                [Venue.Creation.seed "ins_journal", Program.AdlPermitRule.address b.d, b.market, Venue.Creation.zeros 2,
+                  [Venue.CashWire.byte b.j.raw 9]]
+constructor:
+  Program.CohortCloseParents.Service.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+    (domain :
+      Program.TopUpInsuranceAddress.BaseService s (Program.CohortCloseView.ptrs q).ins rt
+        (Program.CohortCloseView.rowsOf b).ins)
+    (reserves :
+      ∀ (u : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+          Program.FlatDefaultPrepare.CashService u (Program.CohortCloseView.ptrs q) rt
+            (Program.CohortCloseView.rowsOf b))
+    (settlement :
+      ∀ (u v : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+          Program.FlatDefaultPrepare.cash (Program.CohortCloseView.ptrs q) u = LeanSVM.SvmStep.ok () v →
+            Program.FlatDefaultSeeds.settlementLookup v (Program.CohortCloseView.ptrs q) =
+              rt.env.derive
+                [Venue.Creation.seed "settle", b.market, Venue.Creation.zeros 2, [Venue.CashWire.byte b.pool.raw 9]])
+    (journal :
+      ∀ (u v w : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base (Program.CohortCloseView.ptrs q).ins s = LeanSVM.SvmStep.ok () u →
+          Program.FlatDefaultPrepare.cash (Program.CohortCloseView.ptrs q) u = LeanSVM.SvmStep.ok () v →
+            Program.FlatDefaultAddress.settlementCheck (Program.CohortCloseView.ptrs q) v = LeanSVM.SvmStep.ok () w →
+              Program.FlatDefaultSeeds.journalLookup w (Program.CohortCloseView.ptrs q) =
+                rt.env.derive
+                  [Venue.Creation.seed "ins_journal", Program.AdlPermitRule.address b.d, b.market,
+                    Venue.Creation.zeros 2, [Venue.CashWire.byte b.j.raw 9]]) :
+    Program.CohortCloseParents.Service s q rt b
+@Program.CohortCloseParents.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseParents.Service s q rt b →
+        928 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.CohortCloseParents.run q s) 928 (Program.CohortCloseRule.parents rt b)
+def Program.CohortCloseFields.marginFields : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.ma + 10) (LeanSVM.AccountView.keyPtr q.d) 2003
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ma) 8
+  let __do_lift_1 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ma) 79
+  let __do_lift_2 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ma) 78
+  let __do_lift_3 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ma) 82
+  let __do_lift_4 ← LeanSVM.loadU16 (LeanSVM.AccountView.dataPtr q.ma) 80
+  LeanSVM.SolanaM.require
+      (__do_lift == 7 && __do_lift_1 == 2 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0) 6006
+@[reducible] def Program.CohortCloseFields.marginRel : Program.AdlPermitRule.Bundle → Prop :=
+fun b =>
+  Program.AdlPermitRule.linked b.ma b.d 10 ∧
+    Program.AdlPermitRule.current b.ma ∧
+      Venue.CashWire.byte b.ma.raw 79 = 2 ∧
+        Venue.CashWire.byte b.ma.raw 78 = 0 ∧
+          Venue.CashWire.byte b.ma.raw 82 = 0 ∧ Venue.Wire.read b.ma.raw.data 80 2 = 0
+@Program.CohortCloseFields.marginTest : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.marginFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseFields.marginRel b ∧ t = s
+def Program.CohortCloseFields.stateFields : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.st + 10) (LeanSVM.AccountView.keyPtr q.m) 2003
+  let status ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.st) 50
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.st) 8
+  LeanSVM.SolanaM.require (__do_lift == 7 && (status == 2 || status == 3)) 6007
+@Program.CohortCloseFields.stateTest : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.stateFields q s = LeanSVM.SvmStep.ok () t ↔ Program.AdlPermitFields.stateRel b ∧ t = s
+def Program.CohortCloseFields.isolatedFields : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.ip + 10) (LeanSVM.AccountView.keyPtr q.ma) 2003
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ip) 8
+  let __do_lift_1 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.ip) 44
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.ip) 53
+  let __do_lift_3 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == __do_lift_3) 6005
+@Program.CohortCloseFields.isolatedTest : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.isolatedFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.AdlPermitFields.isolatedRel b ∧ t = s
+def Program.CohortCloseFields.layoutFields : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.l + 10) (LeanSVM.AccountView.keyPtr q.d) 2003
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.l) 8
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.l) 42
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6021
+@Program.CohortCloseFields.layoutTest : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.layoutFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.AdlPermitFields.layoutRel b ∧ t = s
+def Program.CohortCloseFields.executionFields : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.r + 42) (LeanSVM.AccountView.keyPtr q.d) 2003
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.r + 10) (LeanSVM.AccountView.keyPtr q.ip) 6023
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.r) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6023
+@[reducible] def Program.CohortCloseFields.executionRel : Program.AdlPermitRule.Bundle → Prop :=
+fun b =>
+  Program.AdlPermitRule.linked b.r b.d 42 ∧ Program.AdlPermitRule.linked b.r b.ip 10 ∧ Program.AdlPermitRule.current b.r
+@Program.CohortCloseFields.executionTest : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.executionFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseFields.executionRel b ∧ t = s
+def Program.CohortCloseFields.snapshotFields : Program.FlatDefaultWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.risk + 11) (LeanSVM.AccountView.keyPtr q.d) 2003
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.risk + 43) (LeanSVM.AccountView.keyPtr q.m) 2003
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.risk) 8
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.risk) 75
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6004
+@Program.CohortCloseFields.snapshotTest : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {q : Program.FlatDefaultWire.Slots} {b : Program.FlatDefaultRule.Bundle},
+  Program.FlatDefaultData.Data s q msg b →
+    Program.FlatDefaultData.Width b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseFields.snapshotFields q s = LeanSVM.SvmStep.ok () t ↔
+          Program.FlatDefaultFields.snapshotRel b ∧ t = s
+@[reducible] def Program.CohortCloseAddress.state : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.state q.m q.st q.pid
+@Program.CohortCloseAddress.stateSpec : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      88 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.state q s) 88
+          (Program.AdlPermitSeeds.stateLookup s q = some b.st.raw.account.key ∧ Program.AdlPermitFields.stateRel b)
+@[reducible] def Program.CohortCloseAddress.margin : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.margin q.d q.ma q.pid
+@Program.CohortCloseAddress.marginSpec : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      104 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.margin q s) 104
+          (Program.AdlPermitSeeds.marginLookup s q = some b.ma.raw.account.key ∧ Program.CohortCloseFields.marginRel b)
+@[reducible] def Program.CohortCloseAddress.isolated : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.isolated q.m q.ma q.ip q.pid
+@Program.CohortCloseAddress.isolatedSpec : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      120 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.isolated q s) 120
+          (Program.AdlPermitSeeds.isolatedLookup s q = some b.ip.raw.account.key ∧
+            Program.AdlPermitFields.isolatedRel b)
+@[reducible] def Program.CohortCloseAddress.layout : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.layout q.d q.m q.l q.pid
+@Program.CohortCloseAddress.layoutSpec : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      96 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.layout q s) 96
+          (Program.AdlPermitSeeds.layoutLookup s q = some b.l.raw.account.key ∧ Program.AdlPermitFields.layoutRel b)
+@[reducible] def Program.CohortCloseAddress.execution : Program.AdlPermitWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.execution q.d q.ip q.r q.pid
+@Program.CohortCloseAddress.executionSpec : ∀ {s : LeanSVM.SvmState} {q : Program.AdlPermitWire.Slots}
+  {b : Program.AdlPermitRule.Bundle},
+  Program.AdlPermitFields.Data s q b →
+    Program.AdlPermitFields.Width b →
+      88 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.execution q s) 88
+          (Program.AdlPermitSeeds.executionLookup s q = some b.r.raw.account.key ∧
+            Program.CohortCloseFields.executionRel b)
+@[reducible] def Program.CohortCloseAddress.snapshotCheck : Program.FlatDefaultWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.snapshot q.d q.m q.risk q.pid
+@Program.CohortCloseAddress.snapshotSpec : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {b : Program.FlatDefaultRule.Bundle} {q : Program.FlatDefaultWire.Slots},
+  Program.FlatDefaultData.Data s q msg b →
+    Program.FlatDefaultData.Width b →
+      112 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseAddress.snapshotCheck q s) 112
+          (Program.AdlPermitSeeds.snapshotLookup s q.adl = some b.risk.raw.account.key ∧
+            Program.FlatDefaultFields.snapshotRel b)
+def Program.CohortCloseCapacity.capacityArgs : LeanSVM.SvmState → Program.CohortCloseWire.Slots → LeanSVM.SvmState :=
+fun s q =>
+  have buf := s.stackSp - 112;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 64) 8101822293734547810;
+  have t := t.writeU64 (buf + 72) 1885430623;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 64) 12;
+  have t := Program.OwnerScratch.pair t buf 16 (LeanSVM.AccountView.keyPtr q.ma) 32;
+  have t := Program.OwnerScratch.pair t buf 32 (LeanSVM.AccountView.dataPtr q.m + 42) 4;
+  have t := Program.OwnerScratch.pair t buf 48 (LeanSVM.AccountView.dataPtr q.c + 9) 1;
+  t
+@[reducible] def Program.CohortCloseCapacity.capacityLookup : LeanSVM.SvmState →
+  Program.CohortCloseWire.Slots → Option Venue.CashAccounts.Key :=
+fun s q => Program.GovernCheck.target (Program.CohortCloseCapacity.capacityArgs s q) (s.stackSp - 112) 4 q.pid 80
+def Program.CohortCloseCapacity.capacityKey : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 8101822293734547810
+  LeanSVM.storeU64 buf 72 1885430623
+  Program.Owner.seed buf 0 (buf + 64) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr q.ma) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr q.m + 42) 4
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr q.c + 9) 1
+  Program.MakerAddress.verify q.c q.pid buf 4 80
+@Program.CohortCloseCapacity.capacityAddress : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {who : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.c) who →
+    112 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.CohortCloseCapacity.capacityKey q s) 112
+        (Program.CohortCloseCapacity.capacityLookup s q = some who)
+def Program.CohortCloseCapacity.inspect : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.c + 10) (LeanSVM.AccountView.keyPtr q.ma) 6005
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.c + 42) (LeanSVM.AccountView.keyPtr q.ip) 6005
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.c) 8
+  let __do_lift_1 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.c) 118
+  let __do_lift_2 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.c) 74
+  let __do_lift_3 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr q.m) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1 && __do_lift_2 == __do_lift_3) 6005
+@[reducible] def Program.CohortCloseCapacity.allowed : Program.CohortCloseRule.Bundle → Prop :=
+fun b =>
+  Program.AdlPermitRule.linked b.c b.ma 10 ∧
+    Program.AdlPermitRule.linked b.c b.ip 42 ∧
+      Program.AdlPermitRule.current b.c ∧
+        Venue.CashWire.byte b.c.raw 118 = 1 ∧ Venue.Governance.field b.c.raw 74 4 = b.market
+@Program.CohortCloseCapacity.fields : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      ∀ (t : LeanSVM.SvmState),
+        Program.CohortCloseCapacity.inspect q s = LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseCapacity.allowed b ∧ t = s
+@[reducible] def Program.CohortCloseCapacity.check : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.CohortCloseAccounts.capacity q.m q.ma q.ip q.c q.pid
+@Program.CohortCloseCapacity.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      112 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.CohortCloseCapacity.check q s) 112
+          (Program.CohortCloseCapacity.capacityLookup s q = some b.c.raw.account.key ∧
+            Program.CohortCloseCapacity.allowed b)
+def Program.CohortCloseReceiverKeys.run : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl
+  Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q)
+  Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl
+  Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl
+  Program.CohortCloseAddress.isolated (Program.CohortCloseView.ptrs q).adl
+  Program.CohortCloseAddress.execution (Program.CohortCloseView.ptrs q).adl
+  Program.CohortCloseCapacity.check q
+structure Program.CohortCloseReceiverKeys.Service (i0 : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseReceiverKeys.Service.state : Program.AdlPermitSeeds.stateLookup i0
+        (Program.CohortCloseView.ptrs q).adl =
+      rt.env.derive [Venue.Creation.seed "mstate", b.market, [Venue.CashWire.byte b.st.raw 9]]
+  Program.CohortCloseReceiverKeys.Service.snapshot : ∀ (i1 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.AdlPermitSeeds.snapshotLookup i1 (Program.CohortCloseView.ptrs q).adl =
+          rt.env.derive
+            [Venue.Creation.seed "risk_snap", Venue.Governance.field b.d.raw 10 2, b.market,
+              [Venue.CashWire.byte b.risk.raw 9]]
+  Program.CohortCloseReceiverKeys.Service.layout : ∀ (i1 i2 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.AdlPermitSeeds.layoutLookup i2 (Program.CohortCloseView.ptrs q).adl =
+            rt.env.derive [Venue.Creation.seed "risk_layout", b.market, [Venue.CashWire.byte b.ly.raw 9]]
+  Program.CohortCloseReceiverKeys.Service.margin : ∀ (i1 i2 i3 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.AdlPermitSeeds.marginLookup i3 (Program.CohortCloseView.ptrs q).adl =
+              rt.env.derive (Program.StartRule.marginSeeds b.ma.raw)
+  Program.CohortCloseReceiverKeys.Service.isolated : ∀ (i1 i2 i3 i4 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.AdlPermitSeeds.isolatedLookup i4 (Program.CohortCloseView.ptrs q).adl =
+                rt.env.derive
+                  [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, b.market,
+                    Venue.Governance.field b.ip.raw 42 2, [Venue.CashWire.byte b.ip.raw 9]]
+  Program.CohortCloseReceiverKeys.Service.execution : ∀ (i1 i2 i3 i4 i5 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.CohortCloseAddress.isolated (Program.CohortCloseView.ptrs q).adl i4 = LeanSVM.SvmStep.ok () i5 →
+                Program.AdlPermitSeeds.executionLookup i5 (Program.CohortCloseView.ptrs q).adl =
+                  rt.env.derive
+                    [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip, [Venue.CashWire.byte b.ex.raw 9]]
+  Program.CohortCloseReceiverKeys.Service.capacity : ∀ (i1 i2 i3 i4 i5 i6 : LeanSVM.SvmState),
+      Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+        Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+          Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+            Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+              Program.CohortCloseAddress.isolated (Program.CohortCloseView.ptrs q).adl i4 = LeanSVM.SvmStep.ok () i5 →
+                Program.CohortCloseAddress.execution (Program.CohortCloseView.ptrs q).adl i5 =
+                    LeanSVM.SvmStep.ok () i6 →
+                  Program.CohortCloseCapacity.capacityLookup i6 q =
+                    rt.env.derive
+                      [Venue.Creation.seed "backstop_cap", Program.AdlPermitRule.address b.ma, b.market,
+                        [Venue.CashWire.byte b.c.raw 9]]
+constructor:
+  Program.CohortCloseReceiverKeys.Service.mk {i0 : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle}
+    (state :
+      Program.AdlPermitSeeds.stateLookup i0 (Program.CohortCloseView.ptrs q).adl =
+        rt.env.derive [Venue.Creation.seed "mstate", b.market, [Venue.CashWire.byte b.st.raw 9]])
+    (snapshot :
+      ∀ (i1 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.AdlPermitSeeds.snapshotLookup i1 (Program.CohortCloseView.ptrs q).adl =
+            rt.env.derive
+              [Venue.Creation.seed "risk_snap", Venue.Governance.field b.d.raw 10 2, b.market,
+                [Venue.CashWire.byte b.risk.raw 9]])
+    (layout :
+      ∀ (i1 i2 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.AdlPermitSeeds.layoutLookup i2 (Program.CohortCloseView.ptrs q).adl =
+              rt.env.derive [Venue.Creation.seed "risk_layout", b.market, [Venue.CashWire.byte b.ly.raw 9]])
+    (margin :
+      ∀ (i1 i2 i3 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.AdlPermitSeeds.marginLookup i3 (Program.CohortCloseView.ptrs q).adl =
+                rt.env.derive (Program.StartRule.marginSeeds b.ma.raw))
+    (isolated :
+      ∀ (i1 i2 i3 i4 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.AdlPermitSeeds.isolatedLookup i4 (Program.CohortCloseView.ptrs q).adl =
+                  rt.env.derive
+                    [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, b.market,
+                      Venue.Governance.field b.ip.raw 42 2, [Venue.CashWire.byte b.ip.raw 9]])
+    (execution :
+      ∀ (i1 i2 i3 i4 i5 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.CohortCloseAddress.isolated (Program.CohortCloseView.ptrs q).adl i4 = LeanSVM.SvmStep.ok () i5 →
+                  Program.AdlPermitSeeds.executionLookup i5 (Program.CohortCloseView.ptrs q).adl =
+                    rt.env.derive
+                      [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip,
+                        [Venue.CashWire.byte b.ex.raw 9]])
+    (capacity :
+      ∀ (i1 i2 i3 i4 i5 i6 : LeanSVM.SvmState),
+        Program.CohortCloseAddress.state (Program.CohortCloseView.ptrs q).adl i0 = LeanSVM.SvmStep.ok () i1 →
+          Program.CohortCloseAddress.snapshotCheck (Program.CohortCloseView.ptrs q) i1 = LeanSVM.SvmStep.ok () i2 →
+            Program.CohortCloseAddress.layout (Program.CohortCloseView.ptrs q).adl i2 = LeanSVM.SvmStep.ok () i3 →
+              Program.CohortCloseAddress.margin (Program.CohortCloseView.ptrs q).adl i3 = LeanSVM.SvmStep.ok () i4 →
+                Program.CohortCloseAddress.isolated (Program.CohortCloseView.ptrs q).adl i4 = LeanSVM.SvmStep.ok () i5 →
+                  Program.CohortCloseAddress.execution (Program.CohortCloseView.ptrs q).adl i5 =
+                      LeanSVM.SvmStep.ok () i6 →
+                    Program.CohortCloseCapacity.capacityLookup i6 q =
+                      rt.env.derive
+                        [Venue.Creation.seed "backstop_cap", Program.AdlPermitRule.address b.ma, b.market,
+                          [Venue.CashWire.byte b.c.raw 9]]) :
+    Program.CohortCloseReceiverKeys.Service i0 q rt b
+@[reducible] def Program.CohortCloseReceiverKeys.Keyed : Program.StartRule.Runtime →
+  Program.CohortCloseRule.Bundle → Prop :=
+fun rt b =>
+  (Program.AdlPermitRule.pda rt b.st [Venue.Creation.seed "mstate", b.market] ∧
+      Program.AdlPermitFields.stateRel (Program.CohortCloseView.rowsOf b).adl) ∧
+    Program.FlatDefaultRule.snapshot rt b.cash ∧
+      (Program.AdlPermitRule.pda rt b.ly [Venue.Creation.seed "risk_layout", b.market] ∧
+          Program.AdlPermitFields.layoutRel (Program.CohortCloseView.rowsOf b).adl) ∧
+        (rt.env.derive (Program.StartRule.marginSeeds b.ma.raw) = some b.ma.raw.account.key ∧
+            Program.CohortCloseFields.marginRel (Program.CohortCloseView.rowsOf b).adl) ∧
+          (Program.AdlPermitRule.pda rt b.ip
+                [Venue.Creation.seed "iso", Program.AdlPermitRule.address b.ma, b.market,
+                  Venue.Governance.field b.ip.raw 42 2] ∧
+              Program.AdlPermitFields.isolatedRel (Program.CohortCloseView.rowsOf b).adl) ∧
+            (Program.AdlPermitRule.pda rt b.ex [Venue.Creation.seed "exec", Program.AdlPermitRule.address b.ip] ∧
+                Program.CohortCloseFields.executionRel (Program.CohortCloseView.rowsOf b).adl) ∧
+              Program.AdlPermitRule.pda rt b.c
+                  [Venue.Creation.seed "backstop_cap", Program.AdlPermitRule.address b.ma, b.market] ∧
+                Program.CohortCloseCapacity.allowed b
+@[reducible] def Program.CohortCloseReceiverKeys.Kind : Program.CohortCloseRule.Bundle → Prop :=
+fun b => Venue.CashWire.byte b.ex.raw 74 = 0 ∧ Venue.Governance.field b.ex.raw 75 4 = b.market
+@Program.CohortCloseReceiverKeys.eligible : ∀ {rt : Program.StartRule.Runtime} {b : Program.CohortCloseRule.Bundle},
+  Program.CohortCloseRule.receiver rt b ↔
+    Program.CohortCloseReceiverKeys.Keyed rt b ∧ Program.CohortCloseReceiverKeys.Kind b
+@Program.CohortCloseReceiverKeys.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseReceiverKeys.Service s q rt b →
+        720 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.CohortCloseReceiverKeys.run q s) 720
+            (Program.CohortCloseReceiverKeys.Keyed rt b)
+structure Program.CohortCloseSpace.Space (q : Program.CohortCloseWire.Slots) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.CohortCloseSpace.Space.low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat q.payer
+  Program.CohortCloseSpace.Space.posts : Program.CohortCloseCreateRule.Layout q.posts
+  Program.CohortCloseSpace.Space.endAt : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.ix
+  Program.CohortCloseSpace.Space.next : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.first
+  Program.CohortCloseSpace.Space.d : Program.JournalOpenSpace.Between q.payer q.d q.r b.d
+  Program.CohortCloseSpace.Space.m : Program.JournalOpenSpace.Between q.payer q.m q.r b.m
+  Program.CohortCloseSpace.Space.i : Program.JournalOpenSpace.Between q.payer q.i q.r b.i
+  Program.CohortCloseSpace.Space.mint : Program.JournalOpenSpace.Between q.payer q.mint q.r b.mint
+  Program.CohortCloseSpace.Space.a : Program.JournalOpenSpace.Between q.payer q.a q.r b.a
+  Program.CohortCloseSpace.Space.v : Program.JournalOpenSpace.Between q.payer q.v q.r b.v
+  Program.CohortCloseSpace.Space.l : Program.JournalOpenSpace.Between q.payer q.l q.r b.l
+  Program.CohortCloseSpace.Space.x : Program.JournalOpenSpace.Between q.payer q.x q.r b.x
+  Program.CohortCloseSpace.Space.w : Program.JournalOpenSpace.Between q.payer q.w q.r b.w
+  Program.CohortCloseSpace.Space.pool : Program.JournalOpenSpace.Between q.payer q.pool q.r b.pool
+  Program.CohortCloseSpace.Space.j : Program.JournalOpenSpace.Between q.payer q.j q.r b.j
+  Program.CohortCloseSpace.Space.tok : Program.JournalOpenSpace.Between q.payer q.tok q.r b.tok
+  Program.CohortCloseSpace.Space.st : Program.JournalOpenSpace.Between q.payer q.st q.r b.st
+  Program.CohortCloseSpace.Space.risk : Program.JournalOpenSpace.Between q.payer q.risk q.r b.risk
+  Program.CohortCloseSpace.Space.ly : Program.JournalOpenSpace.Between q.payer q.ly q.r b.ly
+  Program.CohortCloseSpace.Space.ma : Program.JournalOpenSpace.Between q.payer q.ma q.r b.ma
+  Program.CohortCloseSpace.Space.ip : Program.JournalOpenSpace.Between q.payer q.ip q.r b.ip
+  Program.CohortCloseSpace.Space.ex : Program.JournalOpenSpace.Between q.payer q.ex q.r b.ex
+  Program.CohortCloseSpace.Space.c : Program.JournalOpenSpace.Between q.payer q.c q.r b.c
+constructor:
+  Program.CohortCloseSpace.Space.mk {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+    (low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat q.payer) (posts : Program.CohortCloseCreateRule.Layout q.posts)
+    (endAt : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.ix)
+    (next : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.first)
+    (d : Program.JournalOpenSpace.Between q.payer q.d q.r b.d)
+    (m : Program.JournalOpenSpace.Between q.payer q.m q.r b.m)
+    (i : Program.JournalOpenSpace.Between q.payer q.i q.r b.i)
+    (mint : Program.JournalOpenSpace.Between q.payer q.mint q.r b.mint)
+    (a : Program.JournalOpenSpace.Between q.payer q.a q.r b.a)
+    (v : Program.JournalOpenSpace.Between q.payer q.v q.r b.v)
+    (l : Program.JournalOpenSpace.Between q.payer q.l q.r b.l)
+    (x : Program.JournalOpenSpace.Between q.payer q.x q.r b.x)
+    (w : Program.JournalOpenSpace.Between q.payer q.w q.r b.w)
+    (pool : Program.JournalOpenSpace.Between q.payer q.pool q.r b.pool)
+    (j : Program.JournalOpenSpace.Between q.payer q.j q.r b.j)
+    (tok : Program.JournalOpenSpace.Between q.payer q.tok q.r b.tok)
+    (st : Program.JournalOpenSpace.Between q.payer q.st q.r b.st)
+    (risk : Program.JournalOpenSpace.Between q.payer q.risk q.r b.risk)
+    (ly : Program.JournalOpenSpace.Between q.payer q.ly q.r b.ly)
+    (ma : Program.JournalOpenSpace.Between q.payer q.ma q.r b.ma)
+    (ip : Program.JournalOpenSpace.Between q.payer q.ip q.r b.ip)
+    (ex : Program.JournalOpenSpace.Between q.payer q.ex q.r b.ex)
+    (c : Program.JournalOpenSpace.Between q.payer q.c q.r b.c) : Program.CohortCloseSpace.Space q b
+@Program.CohortCloseSpace.bounds : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseRule.distinct (b.list []) = true →
+      Program.CohortCloseSpace.Space (Program.CohortCloseWire.slots p len xs) b
+@Program.CohortClosePreserve.beyond : ∀ {p : LeanSVM.Ptr} {b : Program.CohortCloseRule.Bundle}
+  {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseSpace.Space q b →
+    UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat p → Program.CohortCloseCreateRule.Apart q.posts p
+@Program.CohortClosePreserve.within : ∀ {p : LeanSVM.Ptr} {b : Program.CohortCloseRule.Bundle}
+  {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseSpace.Space q b →
+    UInt64.toNat (q.payer + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat p →
+      UInt64.toNat p < UInt64.toNat (LeanSVM.AccountView.ownerPtr q.r) → Program.CohortCloseCreateRule.Apart q.posts p
+@Program.CohortClosePreserve.parent : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8} {a : Program.OrderRule.Row},
+  Program.CohortCloseSpace.Space q b →
+    Program.CohortCloseCreateRule.Written s t q.posts rt b.posts rb gb →
+      Program.JournalOpenSpace.Parent s p a →
+        Program.JournalOpenSpace.Between q.payer p q.r a → Program.JournalOpenSpace.Parent t p a
+@Program.CohortClosePreserve.retained : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8},
+  Program.CohortCloseSpace.Space q b →
+    Program.CohortCloseCreateRule.Written s t q.posts rt b.posts rb gb →
+      Program.CohortCloseView.View s q msg b → Program.CohortCloseView.View t q msg b
+def Program.CohortClosePrepare.start : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.CohortCloseHeader.read q
+  Program.CohortCloseParents.run q
+  Program.CohortCloseCreateRule.issue q.posts
+def Program.CohortClosePrepare.endStep : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.CohortCloseReceiverKeys.run q
+  LeanSVM.SolanaM.require (decide (q.len ≥ 84)) LeanSVM.Err.invalidInstructionData
+Program.CohortClosePrepare.parts : ∀ (q : Program.CohortCloseWire.Slots),
+  Program.CohortCloseWire.init q = do
+    Program.CohortClosePrepare.start q
+    Program.CohortClosePrepare.endStep q
+structure Program.CohortClosePrepare.Bank (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.CohortClosePrepare.Bank.image : Program.CohortCloseMarkers.Images s q rt b
+  Program.CohortClosePrepare.Bank.view : Program.CohortCloseView.View s q msg b
+  Program.CohortClosePrepare.Bank.layout : Program.CohortCloseSpace.Space q b
+  Program.CohortClosePrepare.Bank.len : List.length msg = UInt64.toNat q.len
+  Program.CohortClosePrepare.Bank.room : 928 ≤ s.stackSp.toNat
+  Program.CohortClosePrepare.Bank.domain : Program.CohortCloseRule.header rt b →
+      Program.CohortCloseParents.Service s q rt b
+  Program.CohortClosePrepare.Bank.system : Program.CohortCloseRule.header rt b →
+      ∀ (u : LeanSVM.SvmState),
+        Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+          Program.CohortCloseCreateRule.Bank u q.posts rt msg b.posts
+  Program.CohortClosePrepare.Bank.keys : Program.CohortCloseRule.header rt b →
+      ∀ (u v : LeanSVM.SvmState),
+        Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+          Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () v →
+            Program.CohortCloseReceiverKeys.Service v q rt b ∧ 720 ≤ v.stackSp.toNat
+constructor:
+  Program.CohortClosePrepare.Bank.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle}
+    (image : Program.CohortCloseMarkers.Images s q rt b) (view : Program.CohortCloseView.View s q msg b)
+    (layout : Program.CohortCloseSpace.Space q b) (len : List.length msg = UInt64.toNat q.len)
+    (room : 928 ≤ s.stackSp.toNat)
+    (domain : Program.CohortCloseRule.header rt b → Program.CohortCloseParents.Service s q rt b)
+    (system :
+      Program.CohortCloseRule.header rt b →
+        ∀ (u : LeanSVM.SvmState),
+          Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+            Program.CohortCloseCreateRule.Bank u q.posts rt msg b.posts)
+    (keys :
+      Program.CohortCloseRule.header rt b →
+        ∀ (u v : LeanSVM.SvmState),
+          Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+            Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () v →
+              Program.CohortCloseReceiverKeys.Service v q rt b ∧ 720 ≤ v.stackSp.toNat) :
+    Program.CohortClosePrepare.Bank s q rt msg b
+structure Program.CohortClosePrepare.Opened (s t : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) (rb gb : UInt8) : Prop
+number of parameters: 8
+fields:
+  Program.CohortClosePrepare.Opened.header : Program.CohortCloseRule.header rt b
+  Program.CohortClosePrepare.Opened.parents : Program.CohortCloseRule.parents rt b
+  Program.CohortClosePrepare.Opened.creation : Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb
+  Program.CohortClosePrepare.Opened.paid : ∃ u,
+      Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u ∧
+        Program.GovernInput.Frame s u 928 ∧
+          Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () t ∧
+            Program.CohortCloseCreateRule.Written u t q.posts rt b.posts rb gb
+  Program.CohortClosePrepare.Opened.retained : Program.CohortCloseView.View t q msg b
+constructor:
+  Program.CohortClosePrepare.Opened.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8}
+    (header : Program.CohortCloseRule.header rt b) (parents : Program.CohortCloseRule.parents rt b)
+    (creation : Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb)
+    (paid :
+      ∃ u,
+        Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u ∧
+          Program.GovernInput.Frame s u 928 ∧
+            Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () t ∧
+              Program.CohortCloseCreateRule.Written u t q.posts rt b.posts rb gb)
+    (retained : Program.CohortCloseView.View t q msg b) : Program.CohortClosePrepare.Opened s t q rt msg b rb gb
+structure Program.CohortClosePrepare.Prepared (s t : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) (rb gb : UInt8) : Prop
+number of parameters: 8
+fields:
+  Program.CohortClosePrepare.Prepared.ready : ∃ v,
+      Program.CohortClosePrepare.Opened s v q rt msg b rb gb ∧ Program.GovernInput.Frame v t 720
+  Program.CohortClosePrepare.Prepared.receiver : Program.CohortCloseReceiverKeys.Keyed rt b
+  Program.CohortClosePrepare.Prepared.length : 84 ≤ List.length msg
+  Program.CohortClosePrepare.Prepared.retained : Program.CohortCloseView.View t q msg b
+constructor:
+  Program.CohortClosePrepare.Prepared.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8}
+    (ready : ∃ v, Program.CohortClosePrepare.Opened s v q rt msg b rb gb ∧ Program.GovernInput.Frame v t 720)
+    (receiver : Program.CohortCloseReceiverKeys.Keyed rt b) (length : 84 ≤ List.length msg)
+    (retained : Program.CohortCloseView.View t q msg b) : Program.CohortClosePrepare.Prepared s t q rt msg b rb gb
+@Program.CohortClosePrepare.paid : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortClosePrepare.Bank s q rt msg b →
+    Program.CohortClosePrepare.start q s = LeanSVM.SvmStep.ok () t →
+      ∃ rb gb, Program.CohortClosePrepare.Opened s t q rt msg b rb gb
+@Program.CohortClosePrepare.issued : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8},
+  Program.CohortClosePrepare.Bank s q rt msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseRule.parents rt b →
+        Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb →
+          ∃ t,
+            Program.CohortClosePrepare.start q s = LeanSVM.SvmStep.ok () t ∧
+              Program.CohortClosePrepare.Opened s t q rt msg b rb gb
+@Program.CohortClosePrepare.remaining : ∀ {s v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8},
+  Program.CohortClosePrepare.Bank s q rt msg b →
+    Program.CohortClosePrepare.Opened s v q rt msg b rb gb →
+      Program.GovernCheck.Spec v (Program.CohortClosePrepare.endStep q v) 720
+        (Program.CohortCloseReceiverKeys.Keyed rt b ∧ 84 ≤ List.length msg)
+@Program.CohortClosePrepare.accepted : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortClosePrepare.Bank s q rt msg b →
+    Program.CohortCloseWire.init q s = LeanSVM.SvmStep.ok () t →
+      ∃ rb gb, Program.CohortClosePrepare.Prepared s t q rt msg b rb gb
+@Program.CohortClosePrepare.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8},
+  Program.CohortClosePrepare.Bank s q rt msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseRule.parents rt b →
+        Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb →
+          Program.CohortCloseReceiverKeys.Keyed rt b →
+            84 ≤ List.length msg →
+              ∃ t,
+                Program.CohortCloseWire.init q s = LeanSVM.SvmStep.ok () t ∧
+                  Program.CohortClosePrepare.Prepared s t q rt msg b rb gb
+@Program.CohortCloseTail.untouched : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots} {rb gb : UInt8},
+  Program.CohortCloseSpace.Space q b →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.CohortClosePrepare.Prepared s t q rt msg b rb gb →
+        ∀ (j : LeanSVM.Ptr), UInt64.toNat q.first ≤ UInt64.toNat j → t.mem j = s.mem j
+structure Program.CohortCloseTail.Tail (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) : Prop
+number of parameters: 4
+fields:
+  Program.CohortCloseTail.Tail.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat (LeanSVM.Verify.accPtr p xs 23) ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.CohortCloseTail.Tail.low : t.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+constructor:
+  Program.CohortCloseTail.Tail.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec}
+    (keep : ∀ (j : LeanSVM.Ptr), UInt64.toNat (LeanSVM.Verify.accPtr p xs 23) ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (low : t.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) : Program.CohortCloseTail.Tail s t p xs
+@Program.CohortCloseTail.preserved : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8},
+  Program.CohortCloseSpace.Space (Program.CohortCloseWire.slots p len xs) b →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.CohortClosePrepare.Prepared s t (Program.CohortCloseWire.slots p len xs) rt msg b rb gb →
+        Program.CohortCloseTail.Tail s t p xs
+@Program.CohortCloseTail.marker : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {i : Nat},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs →
+      23 ≤ i →
+        i < xs.length →
+          (t.readU8 (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker ↔
+            (Program.BankTable.descriptor xs i).isDup = false)
+@Program.CohortCloseTail.next : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {i : Nat},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs →
+      23 ≤ i →
+        i < xs.length →
+          (Program.BankTable.descriptor xs i).isDup = false →
+            LeanSVM.AccountView.nextCursor (LeanSVM.Verify.accPtr p xs i) t =
+              LeanSVM.SvmStep.ok (LeanSVM.Verify.accPtr p xs (i + 1)) t
+@Program.CohortCloseAlias.unique : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.CohortCloseSource.unique p s = LeanSVM.SvmStep.ok () t ↔ s.readU8 p = LeanSVM.ABI.nonDupMarker ∧ t = s
+def Program.CohortCloseAlias.more : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun first n =>
+  if n > 1 then do
+    let second ← LeanSVM.AccountView.nextCursor first
+    Program.CohortCloseSource.unique second
+    if n > 2 then do
+        let __do_lift ← LeanSVM.AccountView.nextCursor second
+        Program.CohortCloseSource.unique __do_lift
+      else pure ()
+  else pure ()
+@Program.CohortCloseAlias.test : ∀ {s t : LeanSVM.SvmState} {p n : LeanSVM.Ptr},
+  Program.CohortCloseSource.aliases p n s = LeanSVM.SvmStep.ok () t ↔
+    (1 ≤ UInt64.toNat n ∧ UInt64.toNat n ≤ 3) ∧
+      s.readU8 p = LeanSVM.ABI.nonDupMarker ∧ Program.CohortCloseAlias.more p n s = LeanSVM.SvmStep.ok () t
+@Program.CohortCloseAlias.qty : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    UInt64.toNat (Program.CohortCloseWire.slots p len xs).n = tail.length
+@Program.CohortCloseAlias.second : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs →
+      2 ≤ tail.length →
+        (Program.BankTable.descriptor xs 23).isDup = false →
+          (Program.CohortCloseAlias.more (LeanSVM.Verify.accPtr p xs 23) 2 t = LeanSVM.SvmStep.ok () u ↔
+            (Program.BankTable.descriptor xs 24).isDup = false ∧ u = t)
+@Program.CohortCloseAlias.third : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs →
+      3 ≤ tail.length →
+        (Program.BankTable.descriptor xs 23).isDup = false →
+          (Program.CohortCloseAlias.more (LeanSVM.Verify.accPtr p xs 23) 3 t = LeanSVM.SvmStep.ok () u ↔
+            (Program.BankTable.descriptor xs 24).isDup = false ∧
+              (Program.BankTable.descriptor xs 25).isDup = false ∧ u = t)
+@Program.CohortCloseAlias.complete : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs →
+      Program.CohortCloseRule.distinct (b.list []) = true →
+        (Program.CohortCloseSource.aliases (Program.CohortCloseWire.slots p len xs).first
+              (Program.CohortCloseWire.slots p len xs).n t =
+            LeanSVM.SvmStep.ok () u ↔
+          1 ≤ tail.length ∧ tail.length ≤ 3 ∧ Program.CohortCloseRule.distinct (b.list tail) = true ∧ u = t)
+@Program.CohortCloseSelected.readByte : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (i : Nat), i < List.length msg → (s.readU8 (p + UInt64.ofNat i)).toNat = Venue.Wire.read msg i 1
+@[reducible] def Program.CohortCloseSelected.operation : Program.CohortCloseWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.CohortCloseSource.selected (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.ly)
+    (LeanSVM.AccountView.dataPtr q.ex) q.ix
+@Program.CohortCloseSelected.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {q : Program.CohortCloseWire.Slots},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      84 ≤ List.length msg →
+        (Program.CohortCloseSelected.operation q s = LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseRule.layout msg b ∧ t = s)
+@[reducible] def Program.CohortCloseLive.run : Program.CohortCloseWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q =>
+  Program.CohortCloseSource.live (LeanSVM.AccountView.dataPtr q.st) (LeanSVM.AccountView.dataPtr q.risk)
+    (LeanSVM.AccountView.dataPtr q.c)
+@Program.CohortCloseLive.notice : ∀ {b : Program.CohortCloseRule.Bundle} {rt : Program.StartRule.Runtime}
+  {now last : LeanSVM.Ptr},
+  now.toBitVec.toInt = rt.now →
+    UInt64.toNat last = Venue.Wire.read b.c.raw.data 110 8 →
+      ((decide (now < 9223372036854775808) && (last == 0 || Program.Fund.signedLess now last)) = true ↔
+        0 ≤ rt.now ∧ (Venue.Wire.read b.c.raw.data 110 8 = 0 ∨ rt.now < Venue.RiskWire.signed b.c.raw.data 110 8))
+@Program.CohortCloseLive.checked : ∀ {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {rt : Program.StartRule.Runtime} {slot x : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.AdlPermitLive.Clock s rt slot →
+        40 < s.stackSp.toNat →
+          (Program.CohortCloseLive.run q s = LeanSVM.SvmStep.ok x t ↔
+            Program.CohortCloseRule.permitted rt slot b ∧ x = slot ∧ t = Program.AdlPermitLive.stamp s)
+@Program.CohortCloseLive.complete : ∀ {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.AdlPermitLive.Clock s rt slot →
+        40 < s.stackSp.toNat →
+          ((∃ t, Program.CohortCloseLive.run q s = LeanSVM.SvmStep.ok slot t) ↔
+            Program.CohortCloseRule.permitted rt slot b)
+@Program.CohortCloseLive.accepted : ∀ {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+  {b : Program.CohortCloseRule.Bundle} {rt : Program.StartRule.Runtime} {slot x : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseView.View s q msg b →
+    Program.CohortCloseRule.header rt b →
+      Program.AdlPermitLive.Clock s rt slot →
+        40 < s.stackSp.toNat →
+          Program.CohortCloseLive.run q s = LeanSVM.SvmStep.ok x t →
+            x = slot ∧ Program.GovernInput.Frame s t 40 ∧ Program.CohortCloseRule.permitted rt slot b
+def Program.CohortCloseGate.verify : Program.CohortCloseWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q => do
+  Program.CohortCloseWire.init q
+  Program.CohortCloseSource.aliases q.first q.n
+  Program.CohortCloseSelected.operation q
+  Program.CohortCloseLive.run q
+structure Program.CohortCloseGate.Service (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (b : Program.CohortCloseRule.Bundle) (slot : LeanSVM.Ptr) :
+  Prop
+number of parameters: 6
+fields:
+  Program.CohortCloseGate.Service.depth : 928 ≤ s.stackSp.toNat
+  Program.CohortCloseGate.Service.domain : Program.CohortCloseRule.header rt b →
+      Program.CohortCloseParents.Service s q rt b
+  Program.CohortCloseGate.Service.system : Program.CohortCloseRule.header rt b →
+      ∀ (u : LeanSVM.SvmState),
+        Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+          Program.CohortCloseCreateRule.Bank u q.posts rt msg b.posts
+  Program.CohortCloseGate.Service.keys : Program.CohortCloseRule.header rt b →
+      ∀ (u v : LeanSVM.SvmState),
+        Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+          Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () v →
+            Program.CohortCloseReceiverKeys.Service v q rt b ∧ 720 ≤ v.stackSp.toNat
+  Program.CohortCloseGate.Service.clock : ∀ (v : LeanSVM.SvmState),
+      Program.CohortCloseWire.init q s = LeanSVM.SvmStep.ok () v →
+        Program.AdlPermitLive.Clock v rt slot ∧ 40 < v.stackSp.toNat
+constructor:
+  Program.CohortCloseGate.Service.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {b : Program.CohortCloseRule.Bundle} {slot : LeanSVM.Ptr}
+    (depth : 928 ≤ s.stackSp.toNat)
+    (domain : Program.CohortCloseRule.header rt b → Program.CohortCloseParents.Service s q rt b)
+    (system :
+      Program.CohortCloseRule.header rt b →
+        ∀ (u : LeanSVM.SvmState),
+          Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+            Program.CohortCloseCreateRule.Bank u q.posts rt msg b.posts)
+    (keys :
+      Program.CohortCloseRule.header rt b →
+        ∀ (u v : LeanSVM.SvmState),
+          Program.CohortCloseParents.run q s = LeanSVM.SvmStep.ok () u →
+            Program.CohortCloseCreateRule.issue q.posts u = LeanSVM.SvmStep.ok () v →
+              Program.CohortCloseReceiverKeys.Service v q rt b ∧ 720 ≤ v.stackSp.toNat)
+    (clock :
+      ∀ (v : LeanSVM.SvmState),
+        Program.CohortCloseWire.init q s = LeanSVM.SvmStep.ok () v →
+          Program.AdlPermitLive.Clock v rt slot ∧ 40 < v.stackSp.toNat) :
+    Program.CohortCloseGate.Service s q rt msg b slot
+structure Program.CohortCloseGate.Allowed (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr) (msg : Venue.Wire.Bytes)
+  (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row) (rb gb : UInt8) : Prop
+number of parameters: 7
+fields:
+  Program.CohortCloseGate.Allowed.initial : Program.CohortCloseDecision.initialState rt msg b
+  Program.CohortCloseGate.Allowed.permit : Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb
+  Program.CohortCloseGate.Allowed.keys : Program.CohortCloseReceiverKeys.Keyed rt b
+  Program.CohortCloseGate.Allowed.width : 84 ≤ List.length msg
+  Program.CohortCloseGate.Allowed.low : 1 ≤ tail.length
+  Program.CohortCloseGate.Allowed.high : tail.length ≤ 3
+  Program.CohortCloseGate.Allowed.distinct : Program.CohortCloseRule.distinct (b.list tail) = true
+  Program.CohortCloseGate.Allowed.layout : Program.CohortCloseRule.layout msg b
+  Program.CohortCloseGate.Allowed.permitted : Program.CohortCloseRule.permitted rt slot b
+constructor:
+  Program.CohortCloseGate.Allowed.mk {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+    {b : Program.CohortCloseRule.Bundle} {tail : List Program.OrderRule.Row} {rb gb : UInt8}
+    (initial : Program.CohortCloseDecision.initialState rt msg b)
+    (permit : Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb)
+    (keys : Program.CohortCloseReceiverKeys.Keyed rt b) (width : 84 ≤ List.length msg) (low : 1 ≤ tail.length)
+    (high : tail.length ≤ 3) (distinct : Program.CohortCloseRule.distinct (b.list tail) = true)
+    (layout : Program.CohortCloseRule.layout msg b) (permitted : Program.CohortCloseRule.permitted rt slot b) :
+    Program.CohortCloseGate.Allowed rt slot msg b tail rb gb
+@Program.CohortCloseGate.permitted : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {tail : List Program.OrderRule.Row} {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8} {slot : LeanSVM.Ptr},
+  Program.CohortCloseGate.Allowed rt slot msg b tail rb gb ∧ Program.CohortCloseReceiverKeys.Kind b ↔
+    Program.CohortCloseDecision.initialState rt msg b ∧
+      Program.CohortCloseCreateRule.Permit rt msg b.posts rb gb ∧
+        Program.CohortCloseDecision.afterRent rt slot msg b tail
+structure Program.CohortCloseGate.Stage (s t : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr)
+  (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row) (rb gb : UInt8) : Prop
+number of parameters: 11
+fields:
+  Program.CohortCloseGate.Stage.allowed : Program.CohortCloseGate.Allowed rt slot (Program.BankWire.message s p xs len)
+      b tail rb gb
+  Program.CohortCloseGate.Stage.setup : ∃ u,
+      Program.CohortClosePrepare.Prepared s u (Program.CohortCloseWire.slots p len xs) rt
+          (Program.BankWire.message s p xs len) b rb gb ∧
+        Program.GovernInput.Frame u t 40
+  Program.CohortCloseGate.Stage.stable : Program.CohortCloseTail.Tail s t p xs
+  Program.CohortCloseGate.Stage.data : Program.CohortCloseView.View t (Program.CohortCloseWire.slots p len xs)
+      (Program.BankWire.message s p xs len) b
+constructor:
+  Program.CohortCloseGate.Stage.mk {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr}
+    {b : Program.CohortCloseRule.Bundle} {tail : List Program.OrderRule.Row} {rb gb : UInt8}
+    (allowed : Program.CohortCloseGate.Allowed rt slot (Program.BankWire.message s p xs len) b tail rb gb)
+    (setup :
+      ∃ u,
+        Program.CohortClosePrepare.Prepared s u (Program.CohortCloseWire.slots p len xs) rt
+            (Program.BankWire.message s p xs len) b rb gb ∧
+          Program.GovernInput.Frame u t 40)
+    (stable : Program.CohortCloseTail.Tail s t p xs)
+    (data :
+      Program.CohortCloseView.View t (Program.CohortCloseWire.slots p len xs) (Program.BankWire.message s p xs len) b) :
+    Program.CohortCloseGate.Stage s t p len xs rt slot b tail rb gb
+@Program.CohortCloseGate.fixed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseWire.init (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.CohortCloseRule.distinct (b.list []) = true
+@Program.CohortCloseGate.bank : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {slot : LeanSVM.Ptr},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseGate.Service s (Program.CohortCloseWire.slots p len xs) rt (Program.BankWire.message s p xs len)
+        b slot →
+      Program.CohortCloseRule.distinct (b.list []) = true →
+        Program.CohortClosePrepare.Bank s (Program.CohortCloseWire.slots p len xs) rt
+          (Program.BankWire.message s p xs len) b
+@Program.CohortCloseGate.still : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseTail.Tail s t p xs → Program.GovernInput.Frame t u 40 → Program.CohortCloseTail.Tail s u p xs
+@Program.CohortCloseGate.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {slot x : LeanSVM.Ptr},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseGate.Service s (Program.CohortCloseWire.slots p len xs) rt (Program.BankWire.message s p xs len)
+        b slot →
+      Program.CohortCloseRule.selected (Program.BankWire.message s p xs len) →
+        Program.CohortCloseGate.verify (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok x t →
+          x = slot ∧ ∃ rb gb, Program.CohortCloseGate.Stage s t p len xs rt slot b tail rb gb
+@Program.CohortCloseGate.possible : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8} {slot : LeanSVM.Ptr},
+  Program.StartInput.Input s p len xs rt (b.list tail) →
+    Program.CohortCloseGate.Service s (Program.CohortCloseWire.slots p len xs) rt (Program.BankWire.message s p xs len)
+        b slot →
+      Program.CohortCloseGate.Allowed rt slot (Program.BankWire.message s p xs len) b tail rb gb →
+        ∃ t,
+          Program.CohortCloseGate.verify (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok slot t ∧
+            Program.CohortCloseGate.Stage s t p len xs rt slot b tail rb gb
+@Program.CohortClosePrefix.rowsOf : ∀ {rows : List Program.OrderRule.Row},
+  23 ≤ rows.length → ∃ b tail, rows = b.list tail ∧ Program.CohortCloseRule.parse rows = some (b, tail)
+def Program.CohortClosePrefix.remaining : Program.CohortCloseWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q slot => do
+  let index ← Program.CohortCloseSource.lookup q.pid q.first q.n (LeanSVM.AccountView.dataPtr q.m) q.ix
+  let __do_lift ← LeanSVM.Input.skipAccounts q.first index
+  let page ← LeanSVM.inputAddr (LeanSVM.AccountView.dataPtr __do_lift) 4393
+  Program.CohortCloseSource.frozen page q.ix (LeanSVM.AccountView.dataPtr q.ex)
+  Program.CohortCloseSource.history q.d q.m q.ip q.r q.g q.ix
+  Program.CohortCloseSource.capture (LeanSVM.AccountView.dataPtr q.r) page (LeanSVM.AccountView.dataPtr q.ly)
+      (LeanSVM.AccountView.dataPtr q.risk) slot
+  Program.CohortCloseTerms.commit (LeanSVM.AccountView.dataPtr q.r) (LeanSVM.AccountView.dataPtr q.g)
+      (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.pool)
+  let prior ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.ip) 57
+  let ctx ← LeanSVM.stackAlloc 432
+  Program.CohortClose.setup ctx q.pid q.first q.n index
+  let draft ← LeanSVM.stackAlloc 96
+  Program.CohortCloseReceiver.take (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.r)
+      (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.c) draft
+  Program.CohortCloseReceiver.edit ctx (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.ex)
+      (LeanSVM.AccountView.dataPtr q.ly) draft
+  Program.CohortCloseFunds.settle q.m q.i q.mint q.a q.v (LeanSVM.AccountView.dataPtr q.l) q.w q.j q.tok
+      (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.pool) page (LeanSVM.AccountView.dataPtr q.r)
+  Program.CohortCloseEmit.takeover q.r (LeanSVM.AccountView.dataPtr q.pool)
+  Program.CohortCloseReceiver.migrate ctx (LeanSVM.AccountView.dataPtr q.ly) (LeanSVM.AccountView.dataPtr q.ex)
+  Program.CohortCloseEmit.movement ctx (LeanSVM.AccountView.dataPtr q.ex)
+  Program.CohortCloseReceiver.finish (LeanSVM.AccountView.dataPtr q.ma) (LeanSVM.AccountView.dataPtr q.ip)
+      (LeanSVM.AccountView.dataPtr q.ex) prior
+Program.CohortClosePrefix.route : ∀ (q : Program.CohortCloseWire.Slots),
+  (do
+      Program.CohortCloseWire.init q
+      Program.CohortCloseWire.run q) =
+    Program.CohortCloseGate.verify q >>= Program.CohortClosePrefix.remaining q
+structure Program.CohortClosePrefix.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (slot : LeanSVM.Ptr)
+  (rows : List Program.OrderRule.Row) : Prop
+number of parameters: 7
+fields:
+  Program.CohortClosePrefix.Bank.wire : Program.StartInput.Input s p len xs rt rows
+  Program.CohortClosePrefix.Bank.runtime : ∀ (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row),
+      rows = b.list tail →
+        Program.CohortCloseRule.selected (Program.BankWire.message s p xs len) →
+          Program.CohortCloseRule.distinct (b.list []) = true →
+            Program.CohortCloseGate.Service s (Program.CohortCloseWire.slots p len xs) rt
+              (Program.BankWire.message s p xs len) b slot
+constructor:
+  Program.CohortClosePrefix.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {slot : LeanSVM.Ptr}
+    {rows : List Program.OrderRule.Row} (wire : Program.StartInput.Input s p len xs rt rows)
+    (runtime :
+      ∀ (b : Program.CohortCloseRule.Bundle) (tail : List Program.OrderRule.Row),
+        rows = b.list tail →
+          Program.CohortCloseRule.selected (Program.BankWire.message s p xs len) →
+            Program.CohortCloseRule.distinct (b.list []) = true →
+              Program.CohortCloseGate.Service s (Program.CohortCloseWire.slots p len xs) rt
+                (Program.BankWire.message s p xs len) b slot) :
+    Program.CohortClosePrefix.Bank s p len xs rt slot rows
+@Program.CohortClosePrefix.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+  {slot : LeanSVM.Ptr},
+  Program.CohortClosePrefix.Bank s p len xs rt slot rows →
+    Program.CohortClose.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b tail rb gb u,
+        rows = b.list tail ∧
+          Program.CohortCloseGate.verify (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok slot u ∧
+            Program.CohortCloseGate.Stage s u p len xs rt slot b tail rb gb ∧
+              Program.CohortClosePrefix.remaining (Program.CohortCloseWire.slots p len xs) slot u =
+                LeanSVM.SvmStep.ok () t
+@Program.CohortClosePrefix.possible : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows tail : List Program.OrderRule.Row}
+  {b : Program.CohortCloseRule.Bundle} {rb gb : UInt8} {slot : LeanSVM.Ptr},
+  Program.CohortClosePrefix.Bank s p len xs rt slot rows →
+    rows = b.list tail →
+      Program.CohortCloseGate.Allowed rt slot (Program.BankWire.message s p xs len) b tail rb gb →
+        ∃ u,
+          Program.CohortCloseGate.Stage s u p len xs rt slot b tail rb gb ∧
+            Program.CohortCloseGate.verify (Program.CohortCloseWire.slots p len xs) s = LeanSVM.SvmStep.ok slot u ∧
+              ∀ (t : LeanSVM.SvmState),
+                Program.CohortClosePrefix.remaining (Program.CohortCloseWire.slots p len xs) slot u =
+                    LeanSVM.SvmStep.ok () t →
+                  Program.CohortClose.entry p s = LeanSVM.SvmStep.ok () t

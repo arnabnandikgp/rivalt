@@ -320,3 +320,4 @@ import CohortCloseConsent
 import CohortCloseEventMovement
 import CohortCloseConserved
 import CohortCloseFinish
+import CohortClosePrefix

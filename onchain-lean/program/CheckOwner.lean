@@ -1176,7 +1176,13 @@ private def reviewedModules7 : List Name :=
             `CohortCloseReceipt,`CohortCloseConserved,`CohortCloseFinishStep,
             `CohortCloseFinishCounters,`CohortCloseFinishPosition,`CohortCloseFinishStores,
             `CohortCloseWire,`CohortCloseFinishStage,`CohortCloseFinishDirection,
-            `CohortCloseFinishRule,`CohortCloseFinish]
+            `CohortCloseFinishRule,`CohortCloseFinish,
+            `CohortCloseMarkers,`CohortCloseInput,`CohortCloseHeader,
+            `CohortCloseView,`CohortCloseParents,`CohortCloseFields,
+            `CohortCloseAddress,`CohortCloseCapacity,`CohortCloseReceiverKeys,
+            `CohortCloseSpace,`CohortClosePreserve,`CohortClosePrepare,
+            `CohortCloseTail,`CohortCloseAlias,`CohortCloseSelected,
+            `CohortCloseLive,`CohortCloseGate,`CohortClosePrefix]
 
 run_cmd do
   let env ← getEnv
@@ -6822,4 +6828,42 @@ run_cmd do
       ``Program.CohortCloseFinishRule.rule,``Program.CohortCloseFinishRule.post,
       ``Program.CohortCloseFinish.possible,``Program.CohortCloseFinish.refused,
       ``Program.CohortCloseFinish.accepted,``Program.CohortCloseFinish.complete] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CohortCloseMarkers.Images.flat,``Program.CohortCloseMarkers.Images.original,
+      ``Program.CohortCloseMarkers.readOnly,``Program.CohortCloseMarkers.markers,
+      ``Program.CohortCloseMarkers.checked,``Program.CohortCloseInput.comparisons,
+      ``Program.CohortCloseInput.prefixKey,``Program.CohortCloseInput.count,
+      ``Program.CohortCloseInput.separate,``Program.CohortCloseInput.initial,
+      ``Program.CohortCloseInput.slot,``Program.CohortCloseInput.images,
+      ``Program.CohortCloseHeader.markets,``Program.CohortCloseHeader.receiver,
+      ``Program.CohortCloseHeader.checked,``Program.CohortCloseView.width,
+      ``Program.CohortCloseView.inputs,``Program.CohortCloseView.View.later,
+      ``Program.CohortCloseParents.cashChecked,``Program.CohortCloseParents.checked,
+      ``Program.CohortCloseFields.marginTest,``Program.CohortCloseFields.stateTest,
+      ``Program.CohortCloseFields.isolatedTest,``Program.CohortCloseFields.layoutTest,
+      ``Program.CohortCloseFields.executionTest,``Program.CohortCloseFields.snapshotTest,
+      ``Program.CohortCloseAddress.stateSpec,``Program.CohortCloseAddress.marginSpec,
+      ``Program.CohortCloseAddress.isolatedSpec,``Program.CohortCloseAddress.layoutSpec,
+      ``Program.CohortCloseAddress.executionSpec,``Program.CohortCloseAddress.snapshotSpec,
+      ``Program.CohortCloseCapacity.capacityAddress,``Program.CohortCloseCapacity.fields,
+      ``Program.CohortCloseCapacity.checked,``Program.CohortCloseReceiverKeys.eligible,
+      ``Program.CohortCloseReceiverKeys.checked,``Program.CohortCloseSpace.bounds,
+      ``Program.CohortClosePreserve.beyond,``Program.CohortClosePreserve.within,
+      ``Program.CohortClosePreserve.parent,``Program.CohortClosePreserve.retained,
+      ``Program.CohortClosePrepare.parts,``Program.CohortClosePrepare.paid,
+      ``Program.CohortClosePrepare.issued,``Program.CohortClosePrepare.remaining,
+      ``Program.CohortClosePrepare.accepted,``Program.CohortClosePrepare.possible,
+      ``Program.CohortCloseTail.untouched,``Program.CohortCloseTail.preserved,
+      ``Program.CohortCloseTail.marker,``Program.CohortCloseTail.next,
+      ``Program.CohortCloseAlias.unique,``Program.CohortCloseAlias.test,
+      ``Program.CohortCloseAlias.qty,``Program.CohortCloseAlias.second,
+      ``Program.CohortCloseAlias.third,``Program.CohortCloseAlias.complete,
+      ``Program.CohortCloseSelected.readByte,``Program.CohortCloseSelected.checked,
+      ``Program.CohortCloseLive.notice,``Program.CohortCloseLive.checked,
+      ``Program.CohortCloseLive.complete,``Program.CohortCloseLive.accepted,
+      ``Program.CohortCloseGate.permitted,``Program.CohortCloseGate.fixed,
+      ``Program.CohortCloseGate.bank,``Program.CohortCloseGate.still,
+      ``Program.CohortCloseGate.accepted,``Program.CohortCloseGate.possible,
+      ``Program.CohortClosePrefix.rowsOf,``Program.CohortClosePrefix.route,
+      ``Program.CohortClosePrefix.accepted,``Program.CohortClosePrefix.possible] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
