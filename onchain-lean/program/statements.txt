@@ -131174,3 +131174,99 @@ Program.MarketReservesRights.once : ∀ (o : Program.MarketReservesRule.Bundle) 
                           Program.JournalOpenRights.Reserve rt
                             (Program.MarketReservesLink.journal (Program.MarketReservesRule.result rt b k) dst)
                             b.vault.raw.account.key b.mint.raw.account.key b.auth.raw.account.key)
+def Program.ResumeIsolated.context : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g => do
+  LeanSVM.requireSigner g
+  let protocol ← LeanSVM.AccountView.nextCursor g
+  let domain ← LeanSVM.AccountView.nextCursor protocol
+  let market ← LeanSVM.AccountView.nextCursor domain
+  let state ← LeanSVM.AccountView.nextCursor market
+  let risk ← LeanSVM.AccountView.nextCursor state
+  LeanSVM.requireNonDup risk 2040
+  LeanSVM.requireWritable risk 2000
+  LeanSVM.SolanaM.fail 6000
+def Program.ResumeIsolated.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  have g : LeanSVM.AccountView := LeanSVM.Input.firstAccount input
+  let after ← LeanSVM.Input.skipAccounts g n
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 40)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (tag == 3381138716803462395) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (n ≥ 16)) LeanSVM.Err.notEnoughAccountKeys
+  Program.ResumeIsolated.context g
+def Program.ResumeIsolatedRule.selector : List UInt8 :=
+[251, 244, 99, 183, 191, 55, 236, 46]
+def Program.ResumeIsolatedRule.roles : Bool → Bool → Bool → UInt64 :=
+fun signed original writable =>
+  if signed = true then if original = true then if writable = true then 6000 else 2000 else 2040
+  else LeanSVM.Err.missingRequiredSignature
+def Program.ResumeIsolatedRule.reason : List UInt8 → Nat → Bool → Bool → Bool → UInt64 :=
+fun ix count signed original writable =>
+  if 40 ≤ ix.length then
+    if List.take 8 ix = Program.ResumeIsolatedRule.selector then
+      if 16 ≤ count then Program.ResumeIsolatedRule.roles signed original writable else LeanSVM.Err.notEnoughAccountKeys
+    else LeanSVM.Err.invalidInstructionData
+  else LeanSVM.Err.invalidInstructionData
+Program.ResumeIsolatedRule.nonzero : ∀ (ix : List UInt8) (count : Nat) (signed original writable : Bool),
+  Program.ResumeIsolatedRule.reason ix count signed original writable ≠ LeanSVM.Err.success
+Program.ResumeIsolatedRule.profile : ∀ (ix : List UInt8) (count : Nat) (signed original writable : Bool),
+  Program.ResumeIsolatedRule.reason ix count signed original writable = 6000 ↔
+    40 ≤ ix.length ∧
+      List.take 8 ix = Program.ResumeIsolatedRule.selector ∧
+        16 ≤ count ∧ signed = true ∧ original = true ∧ writable = true
+@[reducible] def Program.ResumeIsolatedSigned.signed : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s g => s.mem (g + LeanSVM.ABI.accIsSignerOffset) != 0
+def Program.ResumeIsolatedSigned.original : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s r => s.mem r == LeanSVM.ABI.nonDupMarker
+def Program.ResumeIsolatedSigned.writable : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s r => s.mem (r + LeanSVM.ABI.accIsWritableOffset) != 0
+@Program.ResumeIsolatedSigned.context : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    16 ≤ xs.length →
+      Program.ResumeIsolated.context (LeanSVM.Verify.accPtr p xs 0) s =
+        LeanSVM.SvmStep.err
+          (Program.ResumeIsolatedRule.roles (Program.ResumeIsolatedSigned.signed s (LeanSVM.Verify.accPtr p xs 0))
+            (Program.ResumeIsolatedSigned.original s (LeanSVM.Verify.accPtr p xs 5))
+            (Program.ResumeIsolatedSigned.writable s (LeanSVM.Verify.accPtr p xs 5)))
+          s
+def Program.ResumeIsolatedSigned.code : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt64 :=
+fun s p xs len =>
+  Program.ResumeIsolatedRule.reason (Program.BankWire.message s p xs len) xs.length
+    (Program.ResumeIsolatedSigned.signed s (LeanSVM.Verify.accPtr p xs 0))
+    (Program.ResumeIsolatedSigned.original s (LeanSVM.Verify.accPtr p xs 5))
+    (Program.ResumeIsolatedSigned.writable s (LeanSVM.Verify.accPtr p xs 5))
+@Program.ResumeIsolatedSigned.receipt : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.err (Program.ResumeIsolatedSigned.code s p xs len) s
+@Program.ResumeIsolatedSigned.profile : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    ∀ (many : 16 ≤ xs.length),
+      xs[0].isDup = false →
+        (Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.err 6000 s ↔
+          40 ≤ UInt64.toNat len ∧
+            List.take 8 (Program.BankWire.message s p xs len) = Program.ResumeIsolatedRule.selector ∧
+              xs[0].isSigner ≠ 0 ∧ xs[5].isDup = false ∧ xs[5].isWritable ≠ 0)
+@Program.ResumeIsolatedSigned.unchanged : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    ∀ {fault : LeanSVM.Ptr},
+      Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.err fault t →
+        t = s ∧ ∀ (invariant : LeanSVM.SvmState → Prop), invariant s → invariant t
+@Program.ResumeIsolatedSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    ((∃ post, Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.ok () post) ↔ False)
+@Program.ResumeIsolatedSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    ∃ fault,
+      fault ≠ LeanSVM.Err.success ∧
+        Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.err fault s ∧
+          Program.OwnerEvents.observed (Program.ResumeIsolated.entry p s) = Program.OwnerEvents.traceOf s ∧
+            Program.OwnerReceipt.visible s (Program.ResumeIsolated.entry p s) = s

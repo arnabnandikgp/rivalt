@@ -973,7 +973,8 @@ private def reviewedModules7 : List Name :=
             `MarketReservesWrite,`MarketReservesFinish,`MarketReservesService,
             `MarketReservesEffect,`MarketReservesSigned,`MarketReservesStored,
             `MarketReservesRent,`MarketReservesEmpty,`MarketReservesLink,
-            `MarketReservesRights]
+            `MarketReservesRights,
+            `ResumeIsolated,`ResumeIsolatedRule,`ResumeIsolatedSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5618,4 +5619,9 @@ run_cmd do
       ``Program.MarketReservesRights.maxCredit,``Program.MarketReservesRights.destination,
       ``Program.MarketReservesRights.exactBalances,``Program.MarketReservesRights.conservation,
       ``Program.MarketReservesRights.once,``Program.MarketReservesRights.receipt] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.ResumeIsolatedRule.nonzero,``Program.ResumeIsolatedRule.profile,
+      ``Program.ResumeIsolatedSigned.context,``Program.ResumeIsolatedSigned.receipt,
+      ``Program.ResumeIsolatedSigned.profile,``Program.ResumeIsolatedSigned.unchanged,
+      ``Program.ResumeIsolatedSigned.complete,``Program.ResumeIsolatedSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+resume_isolated	fbf463b7bf37ec2e	0	82	82	894	10258	1981	53

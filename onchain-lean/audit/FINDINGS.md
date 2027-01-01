@@ -654,3 +654,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F094 · Market reserve binaries
 
 **Compiler limit, open.** At `bfc8ff5a`, the [pinned images](market_reserves.sha256) for reserve initialization and its depth-two caller were 14,304 and 3,136 bytes. Both exact-byte kernel checks stopped at `renderCursorCertModule` on stack separation or account-info buffers. Neither has a data-length read-bounds certificate. The 184 signed samples include both invocation depths. They do not certify either image.
+
+## F095 · Isolated reopening read bounds
+
+**Compiler limit, open.** For the 896-byte [unified refusal image](resume_isolated.sha256) built at `bfc8ff5a`, lowering, optimization, refinement, kernel outputs and exact ELF checks passed. The 70-instruction entry uses eight bytes of stack. The data-length read-bounds checker produced no certificate. A proof of refusal on valid serialized inputs leaves that binary obligation open.
