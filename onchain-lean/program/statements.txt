@@ -127953,3 +127953,334 @@ fun s post p len xs e supplyFn corrected =>
           if Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 then
             Program.CancelTogetherFinal.isolated s post p len xs e supplyFn corrected
           else Program.CancelTogetherCross.Receipt s post p len xs e corrected dir map
+def Program.FillAmount.fee : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun g => (g + 4999) / 5000
+def Program.FillAmount.net : Bool → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun buy g => if buy = true then g + Program.FillAmount.fee g else g - Program.FillAmount.fee g
+def Program.FillAmount.price : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun buy g budget limit =>
+  decide (Program.FillAmount.fee g ≤ budget) &&
+    if buy = true then decide (Program.FillAmount.net buy g ≤ limit) else decide (limit ≤ Program.FillAmount.net buy g)
+def Program.FillAmount.support : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun a b c x y z => (a == 0 || b == 0 || c == 0) && (a == 0) == (x == 0) && (b == 0) == (y == 0) && (c == 0) == (z == 0)
+def Program.FillAmount.within : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun q a b c => decide (a ≤ q) && decide (b ≤ q - a) && decide (c ≤ q - a - b)
+def Program.FillAmount.volume : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun q a b c => decide (0 < q) && decide (q ≤ 200000000) && Program.FillAmount.within q a b c && a + b + c == q
+def Program.FillAmount.gross : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun x y z => x + y + z
+def Program.FillAmount.accepts : Bool →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun buy q limit budget a b c x y z =>
+  Program.FillAmount.volume q a b c && Program.FillAmount.support a b c x y z &&
+      Program.FillAmount.within 1000000000000000 x y z &&
+    Program.FillAmount.price buy (Program.FillAmount.gross x y z) budget limit
+def Program.FillAmount.grossLimit : Bool → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun buy g limit => if buy = true then decide (g ≤ limit) else decide (limit ≤ g)
+def Program.FillCandidate.agrees : LeanSVM.Ptr →
+  UInt32 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Bool :=
+fun row id authority control shape depth menu lots live => do
+  let who ← LeanSVM.loadU32 row
+  let a ← LeanSVM.loadU64 row 4
+  let b ← LeanSVM.loadU64 row 12
+  let c ← LeanSVM.loadU64 row 20
+  let d ← LeanSVM.loadU64 row 28
+  have current : Bool := a == authority && b == control && c == shape && d == depth
+  pure (who == id && (lots == 0 || live) && (!menu && lots == 0 || current))
+def Program.FillCandidate.signed : LeanSVM.Ptr → Bool → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun row exact lots => do
+  let __do_lift ← LeanSVM.loadU64 row 36
+  pure (__do_lift == if exact = true then lots else 0)
+def Program.FillIntent.span : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ix len => do
+  LeanSVM.SolanaM.require (decide (116 ≤ len)) LeanSVM.Err.invalidInstructionData
+  let side ← LeanSVM.loadU8 ix 39
+  let n ← LeanSVM.loadU32 ix 112
+  LeanSVM.SolanaM.require (decide (side ≤ 1) && decide (116 + n.toUInt64 * 44 ≤ len)) LeanSVM.Err.invalidInstructionData
+  pure n.toUInt64
+def Program.FillIntent.candidates : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ix n explicit => do
+  let __do_lift ← LeanSVM.loadU64 ix 40
+  Program.RestingTerms.candidates (ix + 116) n __do_lift explicit
+def Program.FillIntent.priced : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun ix a b c x y z => do
+  let side ← LeanSVM.loadU8 ix 39
+  let q ← LeanSVM.loadU64 ix 40
+  let limit ← LeanSVM.loadU64 ix 48
+  let budget ← LeanSVM.loadU64 ix 56
+  pure (Program.FillAmount.accepts (side == 1) q limit budget a b c x y z)
+def Program.FillSplit.bound : LeanSVM.Ptr →
+  LeanSVM.Ptr → Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun ix n explicit a b c =>
+  if (n == 1) = true then do
+    let one ← Program.FillCandidate.signed (ix + 116) explicit a
+    pure (one && b == 0 && c == 0)
+  else
+    if (n == 2) = true then do
+      let one ← Program.FillCandidate.signed (ix + 116) explicit a
+      let two ← Program.FillCandidate.signed (ix + 160) explicit b
+      pure (one && two && c == 0)
+    else
+      if (n == 3) = true then do
+        let one ← Program.FillCandidate.signed (ix + 116) explicit a
+        let two ← Program.FillCandidate.signed (ix + 160) explicit b
+        let three ← Program.FillCandidate.signed (ix + 204) explicit c
+        pure (one && two && three)
+      else pure false
+def Program.FillCheck.test : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      Bool →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ix len signing market actor margin record risk gen slot now explicit a b c x y z => do
+  let n ← Program.FillIntent.span ix len
+  Program.RouteCheck.verify ix signing market actor margin record risk gen slot now
+  Program.FillIntent.candidates ix n explicit
+  let __do_lift ← Program.FillSplit.bound ix n explicit a b c
+  LeanSVM.SolanaM.require __do_lift 6026
+  let __do_lift ← Program.FillIntent.priced ix a b c x y z
+  LeanSVM.SolanaM.require __do_lift 6026
+def Program.FillIntentRows.count : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 112 4
+def Program.FillIntentRows.Shape : Venue.Wire.Bytes → Prop :=
+fun msg => 116 + Program.FillIntentRows.count msg * 44 ≤ List.length msg ∧ Program.PlaceShape.bit msg 39 ≤ 1
+Program.FillIntentRows.space : ∀ (k : UInt32), (116 + k.toUInt64 * 44).toNat = 116 + k.toNat * 44
+@Program.FillIntentRows.decoded : ∀ {s t : LeanSVM.SvmState} {p len n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (Program.FillIntent.span p len s = LeanSVM.SvmStep.ok n t ↔
+        Program.FillIntentRows.Shape msg ∧ UInt64.toNat n = Program.FillIntentRows.count msg ∧ t = s)
+@Program.FillIntentRows.checked : ∀ {s t : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {explicit : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      UInt64.toNat n = Program.FillIntentRows.count msg →
+        (Program.FillIntent.candidates p n explicit s = LeanSVM.SvmStep.ok () t ↔
+          Program.RestingRows.Valid msg 116 (Program.PlaceTerms.word msg 40) explicit
+              (Program.FillIntentRows.count msg) ∧
+            t = s)
+@Program.FillVolume.fits : ∀ {a b c q : LeanSVM.Ptr},
+  Program.FillAmount.within q a b c = true ↔ UInt64.toNat a + UInt64.toNat b + UInt64.toNat c ≤ UInt64.toNat q
+@Program.FillVolume.sum : ∀ {a b c : LeanSVM.Ptr},
+  UInt64.toNat a + UInt64.toNat b + UInt64.toNat c < 2 ^ 64 →
+    UInt64.toNat (Program.FillAmount.gross a b c) = UInt64.toNat a + UInt64.toNat b + UInt64.toNat c
+@Program.FillVolume.volumeIff : ∀ {a b c q : LeanSVM.Ptr},
+  Program.FillAmount.volume q a b c = true ↔
+    0 < UInt64.toNat q ∧ UInt64.toNat q ≤ 200000000 ∧ UInt64.toNat a + UInt64.toNat b + UInt64.toNat c = UInt64.toNat q
+@Program.FillVolume.paired : ∀ {a x : LeanSVM.Ptr},
+  ((a == 0) == (x == 0)) = true ↔ (UInt64.toNat a = 0 ↔ UInt64.toNat x = 0)
+@Program.FillVolume.supportIff : ∀ {a b c x y z : LeanSVM.Ptr},
+  Program.FillAmount.support a b c x y z = true ↔
+    (UInt64.toNat a = 0 ∨ UInt64.toNat b = 0 ∨ UInt64.toNat c = 0) ∧
+      (UInt64.toNat a = 0 ↔ UInt64.toNat x = 0) ∧
+        (UInt64.toNat b = 0 ↔ UInt64.toNat y = 0) ∧ (UInt64.toNat c = 0 ↔ UInt64.toNat z = 0)
+def Program.FillFee.charge : Nat → Nat :=
+fun g => (g + 4999) / 5000
+def Program.FillFee.proceeds : Bool → Nat → Nat :=
+fun buy g => if buy = true then g + Program.FillFee.charge g else g - Program.FillFee.charge g
+@Program.FillFee.exact : ∀ {g : LeanSVM.Ptr},
+  UInt64.toNat g ≤ 1000000000000000 → UInt64.toNat (Program.FillAmount.fee g) = Program.FillFee.charge (UInt64.toNat g)
+Program.FillFee.rounded : ∀ (n : Nat), n ≤ 5000 * Program.FillFee.charge n ∧ 5000 * Program.FillFee.charge n < n + 5000
+Program.FillFee.least : ∀ (n k : Nat), Program.FillFee.charge n ≤ k ↔ n ≤ 5000 * k
+Program.FillFee.scaled : ∀ (n : Nat),
+  Program.FillFee.charge n = (2 * (n * 1000000000000) + 10000 * 1000000000000 - 1) / (10000 * 1000000000000)
+@Program.FillFee.netValue : ∀ {g : LeanSVM.Ptr} {buy : Bool},
+  UInt64.toNat g ≤ 1000000000000000 →
+    UInt64.toNat (Program.FillAmount.net buy g) = Program.FillFee.proceeds buy (UInt64.toNat g)
+def Program.FillFee.permitted : Bool → Nat → Nat → Nat → Prop :=
+fun buy g budget limit =>
+  Program.FillFee.charge g ≤ budget ∧
+    if buy = true then Program.FillFee.proceeds buy g ≤ limit else limit ≤ Program.FillFee.proceeds buy g
+@Program.FillFee.priceIff : ∀ {limit budget g : LeanSVM.Ptr} {buy : Bool},
+  UInt64.toNat g ≤ 1000000000000000 →
+    (Program.FillAmount.price buy g budget limit = true ↔
+      Program.FillFee.permitted buy (UInt64.toNat g) (UInt64.toNat budget) (UInt64.toNat limit))
+@Program.FillFee.grossIff : ∀ {limit g : LeanSVM.Ptr} {buy : Bool},
+  Program.FillAmount.grossLimit buy g limit = true ↔
+    if buy = true then UInt64.toNat g ≤ UInt64.toNat limit else UInt64.toNat limit ≤ UInt64.toNat g
+def Program.FillLimit.Allowed : Bool → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Prop :=
+fun buy q limit budget a b c x y z =>
+  0 < q ∧
+    q ≤ 200000000 ∧
+      a + b + c = q ∧
+        (a = 0 ∨ b = 0 ∨ c = 0) ∧
+          (a = 0 ↔ x = 0) ∧
+            (b = 0 ↔ y = 0) ∧
+              (c = 0 ↔ z = 0) ∧ x + y + z ≤ 1000000000000000 ∧ Program.FillFee.permitted buy (x + y + z) budget limit
+@Program.FillLimit.checked : ∀ {a b c x y z q limit budget : LeanSVM.Ptr} {buy : Bool},
+  Program.FillAmount.accepts buy q limit budget a b c x y z = true ↔
+    Program.FillLimit.Allowed buy (UInt64.toNat q) (UInt64.toNat limit) (UInt64.toNat budget) (UInt64.toNat a)
+      (UInt64.toNat b) (UInt64.toNat c) (UInt64.toNat x) (UInt64.toNat y) (UInt64.toNat z)
+structure Program.FillLimit.Quoted (buy : Bool) (q limit budget a b c x y z : LeanSVM.Ptr) : Prop
+number of parameters: 10
+fields:
+  Program.FillLimit.Quoted.size : UInt64.toNat a + UInt64.toNat b + UInt64.toNat c = UInt64.toNat q
+  Program.FillLimit.Quoted.present : 0 < UInt64.toNat q ∧ 0 < UInt64.toNat (Program.FillAmount.gross x y z)
+  Program.FillLimit.Quoted.grossExact : UInt64.toNat (Program.FillAmount.gross x y z) =
+      UInt64.toNat x + UInt64.toNat y + UInt64.toNat z
+  Program.FillLimit.Quoted.feeExact : UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)) =
+      Program.FillFee.charge (UInt64.toNat x + UInt64.toNat y + UInt64.toNat z)
+  Program.FillLimit.Quoted.feePositive : 0 < UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z))
+  Program.FillLimit.Quoted.feeCap : UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)) ≤
+      UInt64.toNat budget
+  Program.FillLimit.Quoted.netExact : UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z)) =
+      Program.FillFee.proceeds buy (UInt64.toNat x + UInt64.toNat y + UInt64.toNat z)
+  Program.FillLimit.Quoted.signedLimit : if buy = true then
+      UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z)) ≤ UInt64.toNat limit
+    else UInt64.toNat limit ≤ UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z))
+constructor:
+  Program.FillLimit.Quoted.mk {buy : Bool} {q limit budget a b c x y z : LeanSVM.Ptr}
+    (size : UInt64.toNat a + UInt64.toNat b + UInt64.toNat c = UInt64.toNat q)
+    (present : 0 < UInt64.toNat q ∧ 0 < UInt64.toNat (Program.FillAmount.gross x y z))
+    (grossExact : UInt64.toNat (Program.FillAmount.gross x y z) = UInt64.toNat x + UInt64.toNat y + UInt64.toNat z)
+    (feeExact :
+      UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)) =
+        Program.FillFee.charge (UInt64.toNat x + UInt64.toNat y + UInt64.toNat z))
+    (feePositive : 0 < UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)))
+    (feeCap : UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)) ≤ UInt64.toNat budget)
+    (netExact :
+      UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z)) =
+        Program.FillFee.proceeds buy (UInt64.toNat x + UInt64.toNat y + UInt64.toNat z))
+    (signedLimit :
+      if buy = true then UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z)) ≤ UInt64.toNat limit
+      else UInt64.toNat limit ≤ UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z))) :
+    Program.FillLimit.Quoted buy q limit budget a b c x y z
+@Program.FillLimit.quote : ∀ {a b c x y z q limit budget : LeanSVM.Ptr} {buy : Bool},
+  Program.FillAmount.accepts buy q limit budget a b c x y z = true →
+    Program.FillLimit.Quoted buy q limit budget a b c x y z
+def Program.FillCandidateRead.Epochs : Venue.Wire.Bytes →
+  Nat → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg i a b c d =>
+  Venue.Wire.read msg (i + 4) 8 = UInt64.toNat a ∧
+    Venue.Wire.read msg (i + 12) 8 = UInt64.toNat b ∧
+      Venue.Wire.read msg (i + 20) 8 = UInt64.toNat c ∧ Venue.Wire.read msg (i + 28) 8 = UInt64.toNat d
+def Program.FillCandidateRead.Match : Venue.Wire.Bytes →
+  Nat → UInt32 → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.Ptr → Bool → Prop :=
+fun msg i id a b c d menu lots live =>
+  Venue.Wire.read msg i 4 = id.toNat ∧
+    (lots = 0 ∨ live = true) ∧ (menu = false ∧ lots = 0 ∨ Program.FillCandidateRead.Epochs msg i a b c d)
+@Program.FillCandidateRead.admitted : ∀ {s t : LeanSVM.SvmState} {p a b c d lots : LeanSVM.Ptr} {id : UInt32}
+  {msg : Venue.Wire.Bytes} {i : Nat} {menu live : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 44 ≤ List.length msg →
+      (Program.FillCandidate.agrees (Program.PackedBytes.atOffset p i) id a b c d menu lots live s =
+          LeanSVM.SvmStep.ok true t ↔
+        Program.FillCandidateRead.Match msg i id a b c d menu lots live ∧ t = s)
+@Program.FillCandidateRead.bound : ∀ {s t : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {i : Nat}
+  {exact : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    i + 44 ≤ List.length msg →
+      (Program.FillCandidate.signed (Program.PackedBytes.atOffset p i) exact lots s = LeanSVM.SvmStep.ok true t ↔
+        (Program.RestingRows.lots msg i = if exact = true then UInt64.toNat lots else 0) ∧ t = s)
+def Program.FillIntentPrice.AllowedAt : Venue.Wire.Bytes →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg a b c x y z =>
+  Program.FillLimit.Allowed (Program.PlaceShape.bit msg 39 == 1) (Venue.Wire.read msg 40 8) (Venue.Wire.read msg 48 8)
+    (Venue.Wire.read msg 56 8) (UInt64.toNat a) (UInt64.toNat b) (UInt64.toNat c) (UInt64.toNat x) (UInt64.toNat y)
+    (UInt64.toNat z)
+@Program.FillIntentPrice.pricedIff : ∀ {s t : LeanSVM.SvmState} {p a b c x y z : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      (Program.FillIntent.priced p a b c x y z s = LeanSVM.SvmStep.ok true t ↔
+        Program.FillIntentPrice.AllowedAt msg a b c x y z ∧ t = s)
+@Program.FillIntentPrice.noPrice : ∀ {s t : LeanSVM.SvmState} {p a b c x y z : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      (Program.FillIntent.priced p a b c x y z s = LeanSVM.SvmStep.ok false t ↔
+        ¬Program.FillIntentPrice.AllowedAt msg a b c x y z ∧ t = s)
+def Program.FillSplitRead.lots : Venue.Wire.Bytes → Nat → Bool → LeanSVM.Ptr → Prop :=
+fun msg i explicit q => Program.RestingRows.lots msg i = if explicit = true then UInt64.toNat q else 0
+def Program.FillSplitRead.matchesAt : Venue.Wire.Bytes → Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg explicit a b c =>
+  Program.FillIntentRows.count msg = 1 ∧ Program.FillSplitRead.lots msg 116 explicit a ∧ b = 0 ∧ c = 0 ∨
+    Program.FillIntentRows.count msg = 2 ∧
+        Program.FillSplitRead.lots msg 116 explicit a ∧ Program.FillSplitRead.lots msg 160 explicit b ∧ c = 0 ∨
+      Program.FillIntentRows.count msg = 3 ∧
+        Program.FillSplitRead.lots msg 116 explicit a ∧
+          Program.FillSplitRead.lots msg 160 explicit b ∧ Program.FillSplitRead.lots msg 204 explicit c
+@Program.FillSplitRead.field : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    ∀ (i : Nat),
+      i + 44 ≤ List.length msg →
+        ∀ (q : LeanSVM.Ptr) (explicit : Bool),
+          Program.FillCandidate.signed (Program.PackedBytes.atOffset p i) explicit q s =
+              LeanSVM.SvmStep.ok (s.readU64 (Program.PackedBytes.atOffset p i + 36) == if explicit = true then q else 0)
+                s ∧
+            ((s.readU64 (Program.PackedBytes.atOffset p i + 36) == if explicit = true then q else 0) = true ↔
+              Program.FillSplitRead.lots msg i explicit q)
+@Program.FillSplitRead.checked : ∀ {s t : LeanSVM.SvmState} {p n a b c : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {explicit : Bool},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      UInt64.toNat n = Program.FillIntentRows.count msg →
+        (Program.FillSplit.bound p n explicit a b c s = LeanSVM.SvmStep.ok true t ↔
+          Program.FillSplitRead.matchesAt msg explicit a b c ∧ t = s)
+def Program.FillCheckRule.Terms : Venue.Wire.Bytes →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashAccounts.Key →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg signing market ma record risk who gen slot now explicit a b c x y z =>
+  Program.FillIntentRows.Shape msg ∧
+    Program.RouteRule.Valid msg signing market ma record risk who gen (UInt64.toNat slot) now.toBitVec.toInt ∧
+      Program.RestingRows.Valid msg 116 (Program.PlaceTerms.word msg 40) explicit (Program.FillIntentRows.count msg) ∧
+        Program.FillSplitRead.matchesAt msg explicit a b c ∧ Program.FillIntentPrice.AllowedAt msg a b c x y z
+@Program.FillCheckRule.yes : ∀ {s t : LeanSVM.SvmState} {f : LeanSVM.SolanaM Bool} {g : LeanSVM.SolanaM Unit}
+  {P Q : Prop},
+  (∀ (u : LeanSVM.SvmState), f s = LeanSVM.SvmStep.ok true u ↔ P ∧ u = s) →
+    (g s = LeanSVM.SvmStep.ok () t ↔ Q ∧ t = s) →
+      ((f >>= fun __do_lift => do
+              LeanSVM.SolanaM.require __do_lift 6026
+              g)
+            s =
+          LeanSVM.SvmStep.ok () t ↔
+        (P ∧ Q) ∧ t = s)
+@Program.FillCheckRule.guard : ∀ {s t : LeanSVM.SvmState} {p a b c x y z : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      ((Program.FillIntent.priced p a b c x y z >>= fun __do_lift => LeanSVM.SolanaM.require __do_lift 6026) s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.FillIntentPrice.AllowedAt msg a b c x y z ∧ t = s)
+@Program.FillCheckRule.complete : ∀ {s t : LeanSVM.SvmState} {p len a b c x y z : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {explicit : Bool} {sa mb actor m r d gen slot now : LeanSVM.Ptr} {signing market ma record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      Program.RouteAccepted.Images s sa mb actor m r d signing market ma record risk who →
+        (Program.FillCheck.test p len sa mb actor m r d gen slot now explicit a b c x y z s = LeanSVM.SvmStep.ok () t ↔
+          Program.FillCheckRule.Terms msg signing market ma record risk who gen slot now explicit a b c x y z ∧ t = s)
+Program.FillExamples.sides : Program.FillAmount.fee 2500 = 1 ∧
+  Program.FillAmount.fee 5000 = 1 ∧
+    Program.FillAmount.fee 5001 = 2 ∧
+      Program.FillAmount.accepts true 2 5001 1 1 0 1 2500 0 2500 = true ∧
+        Program.FillAmount.accepts true 2 5000 1 1 0 1 2500 0 2500 = false ∧
+          Program.FillAmount.accepts false 2 4999 1 1 0 1 2500 0 2500 = true ∧
+            Program.FillAmount.accepts false 2 5000 1 1 0 1 2500 0 2500 = false ∧
+              Program.FillAmount.accepts true 2 5003 1 1 0 1 2500 0 2501 = false ∧
+                Program.FillAmount.accepts true 2 5003 2 1 0 1 2500 0 2501 = true
+Program.FillExamples.bounds : Program.FillAmount.accepts true 3 4 1 1 1 1 1 1 1 = false ∧
+  Program.FillAmount.accepts true 1 4 1 1 0 0 1 1 0 = false ∧
+    Program.FillAmount.accepts true 1 4 1 18446744073709551615 2 0 1 1 0 = false ∧
+      Program.FillAmount.accepts true 2 4 1 1 1 0 18446744073709551615 2 0 = false ∧
+        Program.FillAmount.accepts false 200000000 0 200000000000 200000000 0 0 1000000000000000 0 0 = true ∧
+          Program.FillAmount.accepts false 200000001 0 200000000000 200000001 0 0 1000000000000000 0 0 = false ∧
+            Program.FillAmount.grossLimit true 5000 4999 = false ∧ Program.FillAmount.grossLimit false 5000 5001 = false

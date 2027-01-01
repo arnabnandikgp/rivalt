@@ -966,7 +966,12 @@ private def reviewedModules6 : List Name :=
             `CancelOncePacked,
             `CancelTogetherBound,`CancelTogetherRule,`CancelTogetherBank,
             `CancelTogetherRead,`CancelTogetherCross,`CancelTogetherDecision,
-            `CancelTogetherFinal]
+            `CancelTogetherFinal,
+            `FillAmount,`FillCandidate,`FillIntent,
+            `FillSplit,`FillCheck,`FillIntentRows,
+            `FillVolume,`FillFee,`FillLimit,
+            `FillCandidateRead,`FillIntentPrice,`FillSplitRead,
+            `FillCheckRule,`FillExamples]
 
 run_cmd do
   let env ← getEnv
@@ -5557,4 +5562,19 @@ run_cmd do
       ``Program.CancelTogetherDecision.form,``Program.CancelTogetherDecision.decision,
       ``Program.CancelTogetherDecision.refused,``Program.CancelTogetherFinal.stale,
       ``Program.CancelTogetherFinal.complete] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.FillIntentRows.space,``Program.FillIntentRows.decoded,
+      ``Program.FillIntentRows.checked,``Program.FillVolume.fits,
+      ``Program.FillVolume.sum,``Program.FillVolume.volumeIff,
+      ``Program.FillVolume.paired,``Program.FillVolume.supportIff,
+      ``Program.FillFee.exact,``Program.FillFee.rounded,
+      ``Program.FillFee.least,``Program.FillFee.scaled,
+      ``Program.FillFee.netValue,``Program.FillFee.priceIff,
+      ``Program.FillFee.grossIff,``Program.FillLimit.checked,
+      ``Program.FillLimit.quote,``Program.FillCandidateRead.admitted,
+      ``Program.FillCandidateRead.bound,``Program.FillIntentPrice.pricedIff,
+      ``Program.FillIntentPrice.noPrice,``Program.FillSplitRead.field,
+      ``Program.FillSplitRead.checked,``Program.FillCheckRule.yes,
+      ``Program.FillCheckRule.guard,``Program.FillCheckRule.complete,
+      ``Program.FillExamples.sides,``Program.FillExamples.bounds] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
