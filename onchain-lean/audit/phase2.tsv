@@ -51,5 +51,5 @@ clearing	adjust_maker_capital	accepted	LaneCashSigned.complete	LaneCashSigned.re
 clearing	close_order_page	accepted	OrderSigned.complete	OrderSigned.refused	Order page retirement across the signed input	7c35734f	52840042196	-
 clearing	initialize_resting_order	accepted	StartSigned.complete	StartSigned.refused	Individual order initialization across the signed input	5c402186	52840042196	-
 clearing	initialize_order_page	accepted	PackedSigned.complete	PackedSigned.refused	Packed page initialization across the signed input	2b138463	52846671616	-
-clearing	place_packed_order	pending	PlacementPackedSigned.complete	PlacementPackedSigned.refused	Packed placement across the signed input	3f141ace	53074185365	-
+clearing	place_packed_order	accepted	PlacementPackedSigned.complete	PlacementPackedSigned.refused	Packed placement across the signed input	3f141ace	53074185365	-
 clearing	place_resting_order	pending	PlacementIndividualSigned.complete	PlacementIndividualSigned.refused	Individual placement across the signed input	94443bb2	-	-
