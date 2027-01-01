@@ -64,3 +64,4 @@ clearing	register_backstop	accepted	BackstopRegisterRent.accepted	BackstopRegist
 clearing	release_backstop	accepted	BackstopReleaseSigned.complete	BackstopReleaseSigned.refused	Backstop release	3e023e5e	53150644163	-
 clearing	top_up_insurance	accepted	TopUpInsuranceSigned.complete	TopUpInsuranceSigned.refused	Insurance funding	81170c49	53150644163	-
 clearing	sweep_fees	pending	SweepFeesSigned.complete	SweepFeesSigned.refused	Fee sweep and insurance share	a0da8030	-	-
+clearing	authorize_emergency_adl	pending	AdlPermitRent.complete	AdlPermitRent.rollback	Emergency ADL authorization	59eb6660	-	-
