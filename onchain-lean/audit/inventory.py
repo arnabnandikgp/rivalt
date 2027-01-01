@@ -154,6 +154,7 @@ def recovery_receipts(audit):
         ("prefund.tsv", "initialize_fee_counter"),
         ("journal_open.tsv", "initialize_insurance_journal"),
         ("market_reserves.tsv", "initialize_market_reserves"),
+        ("resume_isolated.tsv", "resume_isolated"),
     ):
         with (audit / file).open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
@@ -201,7 +202,10 @@ def progress(records, audit=AUDIT):
     def check_signed(key, row):
         require(key in records and row["selector"] == records[key]["selector"], f"Signed selector {key}")
         commits, refusals, compared = (int(row[k]) for k in ("commits", "refusals", "second_bank"))
-        require(commits > 0 and refusals > 0 and commits + refusals == compared,
+        # The private reopening selector has no successful transition in local-unified.
+        refusal_only = key == ("clearing", "resume_isolated") and records[key]["unified"] == "refuse"
+        outcomes = commits == 0 if refusal_only else commits > 0
+        require(outcomes and refusals > 0 and commits + refusals == compared,
                 f"Incomplete signed comparison {key}")
 
     for key, row in signed.items():

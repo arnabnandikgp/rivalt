@@ -12,7 +12,7 @@ from proofs import declarations
 
 RECOVERY_TABLES = (
     "budget_open.tsv", "journal_open.tsv", "prefund.tsv",
-    "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv",
+    "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv", "resume_isolated.tsv",
 )
 
 
@@ -100,8 +100,15 @@ class InventoryTests(unittest.TestCase):
             original = path.read_text()
             header, row = original.splitlines()
             fields = row.split("\t")
+            # Preserve the total when inverting the commit requirement so this
+            # tests the profile rule independently of the sum check.
+            wrong = 1 if name == "resume_isolated.tsv" else 0
+            unmatched = str(int(fields[4]) + 1)
             for sample, reason in [
                 ("", "Recovery receipt"),
+                ("\t".join([*fields[:2], str(wrong), str(int(fields[4]) - wrong), *fields[4:]]),
+                 "Incomplete signed comparison"),
+                ("\t".join([*fields[:4], unmatched, *fields[5:]]), "Incomplete signed comparison"),
                 (row + "\n" + row, "Recovery receipt"),
                 ("\t".join(["unknown", *fields[1:]]), "Recovery receipt"),
                 ("\t".join([fields[0], "bad", *fields[2:]]), "Signed selector"),
