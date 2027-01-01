@@ -22,6 +22,7 @@ RECOVERY_TABLES = (
     "default_pending.tsv",
     "default_recovery.tsv",
     "receipt_final.tsv",
+    "receipt_material.tsv",
 )
 
 

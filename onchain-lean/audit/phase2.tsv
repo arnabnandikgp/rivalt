@@ -71,3 +71,4 @@ clearing	insure_flat_default	accepted	FlatDefaultSigned.accepted	FlatDefaultSign
 clearing	record_default_pending	accepted	DefaultPendingRent.complete	DefaultPendingRent.rollback	Isolated default evidence	becc9cd5	53162348961	-
 clearing	enter_default_recovery	pending	DefaultRecoverySigned.complete	DefaultRecoverySigned.refused	Entering isolated recovery	fe72443d	-	-
 clearing	finalize_receipt	pending	ReceiptFinalSigned.accepted	ReceiptFinalSigned.refused	Finalizing a cohort receipt	896492f3	-	-
+clearing	materialize_receipt	pending	ReceiptMaterialSigned.accepted	ReceiptMaterialSigned.refused	Materializing a cohort member	2859aa8e	-	-
