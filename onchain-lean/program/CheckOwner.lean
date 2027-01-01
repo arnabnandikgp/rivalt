@@ -945,7 +945,12 @@ private def reviewedModules6 : List Name :=
             `CancelSoloRule,`CancelSoloLookup,`CancelSoloHealth,
             `CancelSoloDecision,`CancelSoloLaunch,`CancelSoloClock,
             `CancelSoloInput,`CancelSoloTrack,`CancelSoloBranch,
-            `CancelSoloSigned]
+            `CancelSoloSigned,
+            `CancelRenewKeys,`CancelRenewTable,`CancelRenewPage,
+            `CancelRenewFixed,`CancelRenewInput,`CancelRenewPrefix,
+            `CancelRenewPosted,`CancelRenewRows,`CancelRenewVisits,
+            `CancelRenewSequence,`CancelRenewUpdate,`CancelRenewBridge,
+            `CancelRenewSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5464,4 +5469,24 @@ run_cmd do
       ``Program.CancelSoloBranch.decision,``Program.CancelSoloBranch.receipt,
       ``Program.CancelSoloSigned.keeper,``Program.CancelSoloSigned.complete,
       ``Program.CancelSoloSigned.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelRenewKeys.names,``Program.CancelRenewKeys.tracked,
+      ``Program.CancelRenewKeys.known,``Program.CancelRenewKeys.table,
+      ``Program.CancelRenewTable.serialized,``Program.CancelRenewTable.words,
+      ``Program.CancelRenewTable.renewed,``Program.CancelRenewPage.selected,
+      ``Program.CancelRenewPage.room,``Program.CancelRenewPage.apart,
+      ``Program.CancelRenewPage.located,``Program.CancelRenewPage.window,
+      ``Program.CancelRenewFixed.aligned,``Program.CancelRenewFixed.postBank,
+      ``Program.CancelRenewFixed.unchanged,``Program.CancelRenewFixed.program,
+      ``Program.CancelRenewInput.derived,``Program.CancelRenewPrefix.pointers,
+      ``Program.CancelRenewPrefix.prefixFrame,``Program.CancelRenewPosted.result,
+      ``Program.CancelRenewRows.exactRows,``Program.CancelRenewRows.decision,
+      ``Program.CancelRenewVisits.consumed,``Program.CancelRenewVisits.beforeRecord,
+      ``Program.CancelRenewSequence.parent,``Program.CancelRenewSequence.result,
+      ``Program.CancelRenewSequence.receipt,``Program.CancelRenewUpdate.split,
+      ``Program.CancelRenewUpdate.receipt,``Program.CancelRenewUpdate.decision,
+      ``Program.CancelRenewBridge.margin,``Program.CancelRenewBridge.decision,
+      ``Program.CancelRenewBridge.receipt,``Program.CancelRenewSigned.postedInput,
+      ``Program.CancelRenewSigned.advance,``Program.CancelRenewSigned.complete,
+      ``Program.CancelRenewSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
