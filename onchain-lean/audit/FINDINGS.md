@@ -650,3 +650,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F093 · Budget revision and exit notice binaries
 
 **Compiler limit, open.** At `bfc8ff5a`, [BudgetChange](budget_change.sha256) and [BackstopExit](backstop_exit.sha256) produced 4,704 and 4,688 bytes respectively. Both passed lowering, optimization and program refinement. Both exact-byte kernel attempts stopped at the stack separation check in `renderCursorCertModule`. Neither has a certificate for data-length read bounds. The checked source decisions and matched signed transactions leave those requirements open.
+
+## F094 · Market reserve binaries
+
+**Compiler limit, open.** At `bfc8ff5a`, the [pinned images](market_reserves.sha256) for reserve initialization and its depth-two caller were 14,304 and 3,136 bytes. Both exact-byte kernel checks stopped at `renderCursorCertModule` on stack separation or account-info buffers. Neither has a data-length read-bounds certificate. The 184 signed samples include both invocation depths. They do not certify either image.

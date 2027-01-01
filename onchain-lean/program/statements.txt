@@ -129114,3 +129114,2063 @@ constructor:
               some (Program.BackstopExitRule.result rt f, Program.BackstopExitRule.payload rt f) ∧
             Program.BackstopExitNotice.Notice rt.now f.capacity.raw ∧
               Program.BackstopExitEffect.Written s t (Program.BackstopExitHeader.slots p len xs) rt f
+def Program.MarketReserves.record : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid size tag => do
+  let marker ← LeanSVM.rawLoadU8 p
+  LeanSVM.requireNonDup p (if (marker == 0) = true then 2040 else LeanSVM.Err.invalidAccountData)
+  let __do_lift ← LeanSVM.AccountView.lamports p
+  LeanSVM.SolanaM.require (__do_lift != 0) LeanSVM.Err.uninitializedAccount
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr p) pid LeanSVM.Err.illegalOwner
+  let n ← LeanSVM.AccountView.dataLen p
+  LeanSVM.SolanaM.require (decide (n ≥ 8)) LeanSVM.Err.accountDataTooSmall
+  Program.Owner.check (decide (n ≥ size))
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr p)
+  Program.Owner.check (__do_lift == tag)
+def Program.MarketReserves.tokenCheck : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun tok =>
+  have k := LeanSVM.AccountView.keyPtr tok;
+  do
+  let a ← LeanSVM.loadU64 k
+  let b ← LeanSVM.loadU64 k 8
+  let c ← LeanSVM.loadU64 k 16
+  let d ← LeanSVM.loadU64 k 24
+  LeanSVM.SolanaM.require
+      (a == LeanSVM.CPI.TOKEN_PROG_W0 && b == LeanSVM.CPI.TOKEN_PROG_W1 && c == LeanSVM.CPI.TOKEN_PROG_W2 &&
+        d == LeanSVM.CPI.TOKEN_PROG_W3)
+      2007
+  let __do_lift ← LeanSVM.AccountView.isExecutable tok
+  Program.Owner.check __do_lift
+def Program.MarketReserves.program : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let i ← LeanSVM.rawLoadU8 p
+  LeanSVM.requireNonDup p
+      (if (i == 0 || decide (i ≥ 6) && decide (i ≤ 9)) = true then 2040
+      else if (i == 10) = true then LeanSVM.Err.incorrectProgramId else 2007)
+def Program.MarketReserves.typed : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g cfg domain market pid => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireWritable g LeanSVM.Err.missingRequiredSignature
+  Program.MarketReserves.record cfg pid 42 2919256642952701741
+  Program.MarketReserves.record domain pid 82 1977970369459896231
+  Program.MarketReserves.record market pid 83 11152851117305872091
+def Program.MarketReserves.destinations : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun mint auth vault ins fees pool => do
+  let n ← LeanSVM.rawLoadU8 mint
+  LeanSVM.requireNonDup mint (if (n == 0) = true then 2040 else LeanSVM.Err.illegalOwner)
+  let __do_lift ← LeanSVM.rawLoadU8 auth
+  LeanSVM.SolanaM.require (__do_lift != 0) 2040
+  LeanSVM.requireNonDup vault 2040
+  LeanSVM.requireNonDup ins 2040
+  LeanSVM.requireNonDup fees 2040
+  LeanSVM.requireNonDup pool 2040
+def Program.MarketReserves.programs : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun mint token sys => do
+  Program.MarketReserves.program token
+  Program.MarketReserves.program sys
+  Program.MarketReserves.tokenCheck token
+  Program.PrefundFee.system sys
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr mint) (LeanSVM.AccountView.keyPtr token) LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen mint
+  Program.Owner.check (__do_lift == 82)
+def Program.MarketReserves.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g cfg domain market mint auth vault ins fees pool token sys pid => do
+  Program.MarketReserves.typed g cfg domain market pid
+  Program.MarketReserves.destinations mint auth vault ins fees pool
+  Program.MarketReserves.programs mint token sys
+def Program.MarketReserves.resolve : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p c d m mint => do
+  let i ← LeanSVM.rawLoadU8 p
+  pure
+      (if (i == 1) = true then c
+      else if (i == 2) = true then d else if (i == 3) = true then m else if (i == 4) = true then mint else p)
+def Program.MarketReserves.pay : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g dst sys owner space buf current =>
+  if (current == 0) = true then do
+    Program.ProducerEnroll.fresh dst sys
+    Program.Create.invoke g dst sys owner space buf
+  else Program.Prefund.invoke g dst sys owner space buf current
+def Program.MarketReserves.allocate : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g dst sys pid owner space buf count => do
+  let current ← LeanSVM.AccountView.lamports dst
+  let bump ← Program.MakerInit.derive dst pid buf count
+  Program.MarketReserves.pay g dst sys owner space buf current
+  pure bump
+def Program.MarketReserves.seeds : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m tag width extra size => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 tag
+  LeanSVM.storeU32 buf 153 116
+  Program.Owner.seed buf 0 (buf + 145) width
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 extra size
+  pure buf
+def Program.MarketReserves.vaultAccount : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market mint vault token sys pid => do
+  let buf ← Program.MarketReserves.seeds market 7815259889406799465 9 (LeanSVM.AccountView.keyPtr mint) 32
+  Program.MarketReserves.allocate g vault sys pid (LeanSVM.AccountView.keyPtr token) 165 buf 3
+def Program.MarketReserves.vaultOpen : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market mint auth vault token sys pid => do
+  let b ← Program.MarketReserves.vaultAccount g market mint vault token sys pid
+  LeanSVM.CPI.tokenInitializeAccount3 token vault mint (LeanSVM.AccountView.keyPtr auth)
+  pure b
+def Program.MarketReserves.insOpen : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market ins sys pid => do
+  let buf ← Program.MarketReserves.seeds market 7564905 3 0 0
+  Program.MarketReserves.allocate g ins sys pid pid 92 buf 2
+def Program.MarketReserves.lane : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market dst sys pid tag width space => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 tag
+  LeanSVM.storeU64 buf 80 0
+  Program.Owner.seed buf 0 (buf + 145) width
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr market + 42) 4
+  Program.Owner.seed buf 32 (buf + 80) 2
+  Program.MarketReserves.allocate g dst sys pid pid space buf 3
+def Program.MarketReserves.feeOpen : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market fees sys pid => Program.MarketReserves.lane g market fees sys pid 6645094 3 69
+def Program.MarketReserves.poolOpen : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun g market pool sys pid => Program.MarketReserves.lane g market pool sys pid 111516484658547 6 88
+def Program.MarketReserves.parents : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g cfg domain market mint pid => do
+  Program.FirmEnroll.protocol g cfg pid
+  Program.ProducerEnroll.domain domain pid
+  Program.FeeOpen.address market pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr market + 10) (LeanSVM.AccountView.keyPtr domain) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr market) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr domain + 12) (LeanSVM.AccountView.keyPtr mint) 6003
+def Program.MarketReserves.authority : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun market auth pid => do
+  let buf ← Program.MarketReserves.seeds market 7526769938316619369 8 0 0
+  Program.MakerInit.derive auth pid buf 2
+@[irreducible] def Program.MarketReserves.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor remaining => Program.MarketReserves.extra._unary ⟨cursor, remaining⟩
+def Program.MarketReserves.insurance : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun dst m v ib vb ab => do
+  Program.Create.init dst 16255473490341370504 ib
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.memcpy (out + 10) (LeanSVM.AccountView.keyPtr m) 32
+  LeanSVM.memcpy (out + 42) (LeanSVM.AccountView.keyPtr v) 32
+  LeanSVM.storeU8 out 74 vb
+  LeanSVM.storeU8 out 75 ab
+  LeanSVM.storeU64 out 84 1
+def Program.MarketReserves.feesWrite : LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun dst m b => do
+  Program.Create.init dst 15842894503685897191 b
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.memcpy (out + 10) (LeanSVM.AccountView.keyPtr m) 32
+  LeanSVM.storeU64 out 61 1
+def Program.MarketReserves.settlement : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun dst domain m b => do
+  Program.Create.init dst 5888284762315704346 b
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.memcpy (out + 10) (LeanSVM.AccountView.keyPtr domain) 32
+  LeanSVM.memcpy (out + 42) (LeanSVM.AccountView.dataPtr m + 42) 4
+def Program.MarketReserves.body : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g cfg domain market mint auth vault ins fees pool token sys pid n => do
+  let vb ← Program.MarketReserves.vaultOpen g market mint auth vault token sys pid
+  let ib ← Program.MarketReserves.insOpen g market ins sys pid
+  let fb ← Program.MarketReserves.feeOpen g market fees sys pid
+  let sb ← Program.MarketReserves.poolOpen g market pool sys pid
+  Program.MarketReserves.parents g cfg domain market mint pid
+  let ab ← Program.MarketReserves.authority market auth pid
+  if (n == 12) = true then do
+      Program.MarketReserves.insurance ins market vault ib vb ab
+      Program.MarketReserves.feesWrite fees market fb
+      Program.MarketReserves.settlement pool domain market sb
+    else do
+      LeanSVM.SolanaM.require (decide (n ≤ 255)) 6000
+      Program.MarketReserves.extra sys (UInt64.toUInt8 (n - 12)).toUInt64
+def Program.MarketReserves.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid n =>
+  have g := LeanSVM.Input.firstAccount input;
+  do
+  let cfg ← g.nextCursor
+  let domain ← LeanSVM.AccountView.nextCursor cfg
+  let market ← LeanSVM.AccountView.nextCursor domain
+  let mint ← LeanSVM.AccountView.nextCursor market
+  let auth ← LeanSVM.AccountView.nextCursor mint
+  let vault ← LeanSVM.AccountView.nextCursor auth
+  let ins ← LeanSVM.AccountView.nextCursor vault
+  let fees ← LeanSVM.AccountView.nextCursor ins
+  let pool ← LeanSVM.AccountView.nextCursor fees
+  let token ← LeanSVM.AccountView.nextCursor pool
+  let sys ← LeanSVM.AccountView.nextCursor token
+  Program.MarketReserves.headers g cfg domain market mint auth vault ins fees pool token sys pid
+  let resolved ← Program.MarketReserves.resolve auth cfg domain market mint
+  Program.MarketReserves.body g cfg domain market mint resolved vault ins fees pool token sys pid n
+def Program.MarketReserves.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) n
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (tag == 5228022068528094393) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (n ≥ 12)) LeanSVM.Err.notEnoughAccountKeys
+  Program.MarketReserves.parse input (after + 8 + len) n
+structure Program.MarketReservesRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.MarketReservesRule.Bundle.g : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.cfg : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.domain : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.market : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.mint : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.auth : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.vault : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.ins : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.fees : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.pool : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.token : Program.OrderRule.Row
+  Program.MarketReservesRule.Bundle.sys : Program.OrderRule.Row
+constructor:
+  Program.MarketReservesRule.Bundle.mk
+    (g cfg domain market mint auth vault ins fees pool token sys : Program.OrderRule.Row) :
+    Program.MarketReservesRule.Bundle
+def Program.MarketReservesRule.rows : Program.MarketReservesRule.Bundle → List Program.OrderRule.Row :=
+fun b => [b.g, b.cfg, b.domain, b.market, b.mint, b.auth, b.vault, b.ins, b.fees, b.pool, b.token, b.sys]
+structure Program.MarketReservesRule.Bumps : Type
+number of parameters: 0
+fields:
+  Program.MarketReservesRule.Bumps.vault : UInt8
+  Program.MarketReservesRule.Bumps.ins : UInt8
+  Program.MarketReservesRule.Bumps.fees : UInt8
+  Program.MarketReservesRule.Bumps.pool : UInt8
+  Program.MarketReservesRule.Bumps.auth : UInt8
+constructor:
+  Program.MarketReservesRule.Bumps.mk (vault ins fees pool auth : UInt8) : Program.MarketReservesRule.Bumps
+def Program.MarketReservesRule.selector : Venue.Wire.Bytes :=
+[185, 28, 133, 64, 95, 170, 141, 72]
+@[reducible] def Program.MarketReservesRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => List.take 8 msg = Program.MarketReservesRule.selector
+def Program.MarketReservesRule.mid : Program.MarketReservesRule.Bundle → List UInt8 :=
+fun b => Venue.Governance.field b.market.raw 42 4
+def Program.MarketReservesRule.vaultSeeds : Program.MarketReservesRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "ins_vault", Program.MarketReservesRule.mid b, Venue.Governance.asBytes b.mint.raw.account.key]
+def Program.MarketReservesRule.insSeeds : Program.MarketReservesRule.Bundle → List (List UInt8) :=
+fun b => [Venue.Creation.seed "ins", Program.MarketReservesRule.mid b]
+def Program.MarketReservesRule.authSeeds : Program.MarketReservesRule.Bundle → List (List UInt8) :=
+fun b => [Venue.Creation.seed "ins_auth", Program.MarketReservesRule.mid b]
+def Program.MarketReservesRule.feeSeeds : Program.MarketReservesRule.Bundle → List (List UInt8) :=
+fun b => [Venue.Creation.seed "fee", Program.MarketReservesRule.mid b, [0, 0]]
+def Program.MarketReservesRule.poolSeeds : Program.MarketReservesRule.Bundle → List (List UInt8) :=
+fun b => [Venue.Creation.seed "settle", Program.MarketReservesRule.mid b, [0, 0]]
+@[reducible] def Program.MarketReservesRule.typed : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Nat → Venue.Wire.Bytes → Prop :=
+fun rt r size tag =>
+  r.funds ≠ 0 ∧ r.raw.account.program = rt.env.program ∧ size ≤ List.length r.raw.data ∧ List.take 8 r.raw.data = tag
+def Program.MarketReservesRule.fixed : Program.MarketReservesRule.Bundle → List Program.OrderRule.Row :=
+fun b => [b.g, b.cfg, b.domain, b.market, b.mint, b.vault, b.ins, b.fees, b.pool, b.token, b.sys]
+@[reducible] def Program.MarketReservesRule.distinct : Program.MarketReservesRule.Bundle → Prop :=
+fun b =>
+  (List.map (fun x => x.raw.account.key) (Program.MarketReservesRule.fixed b)).Nodup ∧
+    ¬b.auth.raw.account.key ∈
+        [b.g.raw.account.key, b.vault.raw.account.key, b.ins.raw.account.key, b.fees.raw.account.key,
+          b.pool.raw.account.key, b.token.raw.account.key, b.sys.raw.account.key]
+@[reducible] def Program.MarketReservesRule.header : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Prop :=
+fun rt b =>
+  b.g.raw.signer = true ∧
+    b.g.raw.account.writable = true ∧
+      Program.MarketReservesRule.typed rt b.cfg 42 [45, 39, 101, 43, 115, 72, 131, 40] ∧
+        Program.MarketReservesRule.typed rt b.domain 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+          Program.MarketReservesRule.typed rt b.market 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧
+            b.token.raw.account.key = Program.CreateDomainToken.classic ∧
+              b.token.raw.executable = true ∧
+                b.sys.raw.account.key = 0 ∧
+                  b.sys.raw.executable = true ∧
+                    b.mint.raw.account.program = Program.CreateDomainToken.classic ∧ List.length b.mint.raw.data = 82
+@[reducible] def Program.MarketReservesRule.parents : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Prop :=
+fun rt b =>
+  rt.env.derive [Venue.Creation.seed "cfg", [Venue.CashWire.byte b.cfg.raw 9]] = some b.cfg.raw.account.key ∧
+    Venue.CashWire.key b.cfg.raw 10 = b.g.raw.account.key ∧
+      Venue.CashWire.byte b.cfg.raw 8 = 7 ∧
+        rt.env.derive
+              [Venue.Creation.seed "domain", Venue.Governance.field b.domain.raw 10 2,
+                [Venue.CashWire.byte b.domain.raw 9]] =
+            some b.domain.raw.account.key ∧
+          Venue.CashWire.byte b.domain.raw 8 = 7 ∧
+            rt.env.derive
+                  [Venue.Creation.seed "market", Program.MarketReservesRule.mid b,
+                    [Venue.CashWire.byte b.market.raw 9]] =
+                some b.market.raw.account.key ∧
+              Venue.CashWire.key b.market.raw 10 = b.domain.raw.account.key ∧
+                Venue.CashWire.byte b.market.raw 8 = 7 ∧ Venue.CashWire.key b.domain.raw 12 = b.mint.raw.account.key
+def Program.MarketReservesRule.price : Program.StartRule.Runtime → Program.OrderRule.Row → Nat → Nat :=
+fun rt r space => (space + 128) * rt.rate - r.funds.toNat
+def Program.MarketReservesRule.total : Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → Nat :=
+fun rt b =>
+  Program.MarketReservesRule.price rt b.vault 165 + Program.MarketReservesRule.price rt b.ins 92 +
+      Program.MarketReservesRule.price rt b.fees 69 +
+    Program.MarketReservesRule.price rt b.pool 88
+@[reducible] def Program.MarketReservesRule.vacant : Program.OrderRule.Row → Prop :=
+fun r => r.raw.account.writable = true ∧ r.raw.account.program = 0 ∧ r.raw.data = [] ∧ r.raw.executable = false
+@[reducible] def Program.MarketReservesRule.allowed : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.vacant b.vault ∧
+    Program.MarketReservesRule.vacant b.ins ∧
+      Program.MarketReservesRule.vacant b.fees ∧
+        Program.MarketReservesRule.vacant b.pool ∧ Program.MarketReservesRule.total rt b ≤ b.g.funds.toNat
+def Program.MarketReservesRule.bumps : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Option Program.MarketReservesRule.Bumps :=
+fun rt b => do
+  let v ← rt.find (Program.MarketReservesRule.vaultSeeds b)
+  let i ← rt.find (Program.MarketReservesRule.insSeeds b)
+  let f ← rt.find (Program.MarketReservesRule.feeSeeds b)
+  let p ← rt.find (Program.MarketReservesRule.poolSeeds b)
+  let a ← rt.find (Program.MarketReservesRule.authSeeds b)
+  guard
+      (v.fst = b.vault.raw.account.key ∧
+        i.fst = b.ins.raw.account.key ∧
+          f.fst = b.fees.raw.account.key ∧ p.fst = b.pool.raw.account.key ∧ a.fst = b.auth.raw.account.key)
+  pure { vault := v.snd, ins := i.snd, fees := f.snd, pool := p.snd, auth := a.snd }
+def Program.MarketReservesRule.vault : Program.MarketReservesRule.Bundle → Venue.Wire.Bytes :=
+fun b => Program.CreateDomainHost.physical b.mint.raw.account.key b.auth.raw.account.key
+def Program.MarketReservesRule.insurance : Program.MarketReservesRule.Bundle →
+  Program.MarketReservesRule.Bumps → Venue.Wire.Bytes :=
+fun b k =>
+  [136, 154, 147, 167, 3, 11, 151, 225, 7, k.ins] ++ Venue.Governance.asBytes b.market.raw.account.key ++
+          Venue.Governance.asBytes b.vault.raw.account.key ++
+        [k.vault, k.auth] ++
+      Venue.Creation.zeros 8 ++
+    Venue.Wire.encode 8 1
+def Program.MarketReservesRule.fees : Program.MarketReservesRule.Bundle →
+  Program.MarketReservesRule.Bumps → Venue.Wire.Bytes :=
+fun b k =>
+  [231, 187, 47, 162, 156, 68, 221, 219, 7, k.fees] ++ Venue.Governance.asBytes b.market.raw.account.key ++
+      Venue.Creation.zeros 19 ++
+    Venue.Wire.encode 8 1
+def Program.MarketReservesRule.settlement : Program.MarketReservesRule.Bundle →
+  Program.MarketReservesRule.Bumps → Venue.Wire.Bytes :=
+fun b k =>
+  [26, 72, 44, 58, 203, 99, 183, 81, 7, k.pool] ++ Venue.Governance.asBytes b.domain.raw.account.key ++
+      Program.MarketReservesRule.mid b ++
+    Venue.Creation.zeros 42
+def Program.MarketReservesRule.created : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Venue.CashAccounts.Key → Nat → Venue.Wire.Bytes → Program.OrderRule.Row :=
+fun rt row owner space payload =>
+  {
+    raw :=
+      have __src := row.raw;
+      {
+        account :=
+          have __src := row.raw.account;
+          { key := __src.key, program := owner, writable := __src.writable },
+        signer := __src.signer, executable := __src.executable, data := payload },
+    funds := UInt64.ofNat (row.funds.toNat + Program.MarketReservesRule.price rt row space) }
+def Program.MarketReservesRule.result : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Program.MarketReservesRule.Bumps → Program.MarketReservesRule.Bundle :=
+fun rt b k =>
+  {
+    g :=
+      have __src := b.g;
+      { raw := __src.raw, funds := UInt64.ofNat (b.g.funds.toNat - Program.MarketReservesRule.total rt b) },
+    cfg := b.cfg, domain := b.domain, market := b.market, mint := b.mint, auth := b.auth,
+    vault :=
+      Program.MarketReservesRule.created rt b.vault Program.CreateDomainToken.classic 165
+        (Program.MarketReservesRule.vault b),
+    ins := Program.MarketReservesRule.created rt b.ins rt.env.program 92 (Program.MarketReservesRule.insurance b k),
+    fees := Program.MarketReservesRule.created rt b.fees rt.env.program 69 (Program.MarketReservesRule.fees b k),
+    pool := Program.MarketReservesRule.created rt b.pool rt.env.program 88 (Program.MarketReservesRule.settlement b k),
+    token := b.token, sys := b.sys }
+def Program.MarketReservesRule.attempt : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt msg input =>
+  match input with
+  | [g, cfg, domain, market, mint, auth, vault, ins, fees, pool, token, sys] =>
+    have b :=
+      { g := g, cfg := cfg, domain := domain, market := market, mint := mint, auth := auth, vault := vault, ins := ins,
+        fees := fees, pool := pool, token := token, sys := sys };
+    do
+    guard
+        (Program.MarketReservesRule.selected msg ∧
+          Program.MarketReservesRule.distinct b ∧
+            Program.MarketReservesRule.header rt b ∧
+              Program.MarketReservesRule.allowed rt b ∧ Program.MarketReservesRule.parents rt b)
+    let k ← Program.MarketReservesRule.bumps rt b
+    pure (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k))
+  | x => none
+def Program.MarketReservesRule.commit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt msg input => do
+  let out ← Program.MarketReservesRule.attempt rt msg input
+  match input with
+    | payer :: tail =>
+      match out with
+      | after :: tail => do
+        guard (after.funds = payer.funds ∨ after.funds = 0 ∨ 128 * rt.rate ≤ after.funds.toNat)
+        pure out
+      | x => none
+    | x => none
+@[reducible] def Program.MarketReservesWire.tag : Venue.Wire.Bytes :=
+Program.MarketReservesRule.selector
+@[reducible] def Program.MarketReservesWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.MarketReservesWire.tag
+@Program.MarketReservesWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.MarketReserves.entry p s =
+      if Program.MarketReservesWire.Selector s p xs len then
+        if 12 ≤ xs.length then
+          Program.MarketReserves.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.MarketReservesWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.MarketReservesWire.Slots.g : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.cfg : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.domain : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.market : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.mint : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.auth : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.vault : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.ins : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.fees : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.pool : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.token : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.sys : LeanSVM.Ptr
+  Program.MarketReservesWire.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.MarketReservesWire.Slots.mk (g cfg domain market mint auth vault ins fees pool token sys pid : LeanSVM.Ptr) :
+    Program.MarketReservesWire.Slots
+def Program.MarketReservesWire.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MarketReservesWire.Slots :=
+fun p xs len =>
+  { g := LeanSVM.Verify.accPtr p xs 0, cfg := LeanSVM.Verify.accPtr p xs 1, domain := LeanSVM.Verify.accPtr p xs 2,
+    market := LeanSVM.Verify.accPtr p xs 3, mint := LeanSVM.Verify.accPtr p xs 4, auth := LeanSVM.Verify.accPtr p xs 5,
+    vault := LeanSVM.Verify.accPtr p xs 6, ins := LeanSVM.Verify.accPtr p xs 7, fees := LeanSVM.Verify.accPtr p xs 8,
+    pool := LeanSVM.Verify.accPtr p xs 9, token := LeanSVM.Verify.accPtr p xs 10, sys := LeanSVM.Verify.accPtr p xs 11,
+    pid := Program.OwnerPair.program p xs len }
+@[reducible] def Program.MarketReservesWire.check : Program.MarketReservesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.MarketReserves.headers q.g q.cfg q.domain q.market q.mint q.auth q.vault q.ins q.fees q.pool q.token q.sys
+    q.pid
+def Program.MarketReservesWire.resolve : LeanSVM.SvmState → Program.MarketReservesWire.Slots → LeanSVM.Ptr :=
+fun s q =>
+  have i := s.mem q.auth;
+  if (i == 1) = true then q.cfg
+  else
+    if (i == 2) = true then q.domain
+    else if (i == 3) = true then q.market else if (i == 4) = true then q.mint else q.auth
+@[reducible] def Program.MarketReservesWire.run : Program.MarketReservesWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n auth =>
+  Program.MarketReserves.body q.g q.cfg q.domain q.market q.mint auth q.vault q.ins q.fees q.pool q.token q.sys q.pid n
+def Program.MarketReservesWire.route : Program.MarketReservesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.MarketReservesWire.check q
+  let auth ← Program.MarketReserves.resolve q.auth q.cfg q.domain q.market q.mint
+  Program.MarketReservesWire.run q n auth
+@Program.MarketReservesWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    12 ≤ xs.length →
+      Program.MarketReserves.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) s =
+        Program.MarketReservesWire.route (Program.MarketReservesWire.slots p xs len) (UInt64.ofNat xs.length) s
+Program.MarketReservesWire.scan : ∀ (x n : LeanSVM.Ptr) (s t : LeanSVM.SvmState),
+  Program.MarketReserves.extra x n s ≠ LeanSVM.SvmStep.ok () t
+structure Program.MarketReservesHeader.Images (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesHeader.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.MarketReservesHeader.Images.program : Program.Address.Stored s q.pid rt.env.program
+  Program.MarketReservesHeader.Images.g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds
+  Program.MarketReservesHeader.Images.cfg : Program.BankSlot.Slot s q.cfg b.cfg.raw b.cfg.funds
+  Program.MarketReservesHeader.Images.domain : Program.BankSlot.Slot s q.domain b.domain.raw b.domain.funds
+  Program.MarketReservesHeader.Images.market : Program.BankSlot.Slot s q.market b.market.raw b.market.funds
+  Program.MarketReservesHeader.Images.mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds
+  Program.MarketReservesHeader.Images.vault : Program.BankSlot.Slot s q.vault b.vault.raw b.vault.funds
+  Program.MarketReservesHeader.Images.ins : Program.BankSlot.Slot s q.ins b.ins.raw b.ins.funds
+  Program.MarketReservesHeader.Images.fees : Program.BankSlot.Slot s q.fees b.fees.raw b.fees.funds
+  Program.MarketReservesHeader.Images.pool : Program.BankSlot.Slot s q.pool b.pool.raw b.pool.funds
+  Program.MarketReservesHeader.Images.token : Program.BankSlot.Slot s q.token b.token.raw b.token.funds
+  Program.MarketReservesHeader.Images.sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds
+  Program.MarketReservesHeader.Images.auth : Program.Address.Stored s
+      (LeanSVM.AccountView.keyPtr (Program.MarketReservesWire.resolve s q)) b.auth.raw.account.key
+  Program.MarketReservesHeader.Images.marker : s.mem q.auth ≠ 0
+constructor:
+  Program.MarketReservesHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (program : Program.Address.Stored s q.pid rt.env.program)
+    (g : Program.BankSlot.Slot s q.g b.g.raw b.g.funds) (cfg : Program.BankSlot.Slot s q.cfg b.cfg.raw b.cfg.funds)
+    (domain : Program.BankSlot.Slot s q.domain b.domain.raw b.domain.funds)
+    (market : Program.BankSlot.Slot s q.market b.market.raw b.market.funds)
+    (mint : Program.BankSlot.Slot s q.mint b.mint.raw b.mint.funds)
+    (vault : Program.BankSlot.Slot s q.vault b.vault.raw b.vault.funds)
+    (ins : Program.BankSlot.Slot s q.ins b.ins.raw b.ins.funds)
+    (fees : Program.BankSlot.Slot s q.fees b.fees.raw b.fees.funds)
+    (pool : Program.BankSlot.Slot s q.pool b.pool.raw b.pool.funds)
+    (token : Program.BankSlot.Slot s q.token b.token.raw b.token.funds)
+    (sys : Program.BankSlot.Slot s q.sys b.sys.raw b.sys.funds)
+    (auth :
+      Program.Address.Stored s (LeanSVM.AccountView.keyPtr (Program.MarketReservesWire.resolve s q))
+        b.auth.raw.account.key)
+    (marker : s.mem q.auth ≠ 0) : Program.MarketReservesHeader.Images s q rt b
+@[reducible] def Program.MarketReservesHeader.Original : LeanSVM.SvmState → Program.MarketReservesWire.Slots → Prop :=
+fun s q =>
+  s.mem q.cfg = LeanSVM.ABI.nonDupMarker ∧
+    s.mem q.domain = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.market = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.mint = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.auth ≠ 0 ∧
+            s.mem q.vault = LeanSVM.ABI.nonDupMarker ∧
+              s.mem q.ins = LeanSVM.ABI.nonDupMarker ∧
+                s.mem q.fees = LeanSVM.ABI.nonDupMarker ∧
+                  s.mem q.pool = LeanSVM.ABI.nonDupMarker ∧
+                    s.mem q.token = LeanSVM.ABI.nonDupMarker ∧ s.mem q.sys = LeanSVM.ABI.nonDupMarker
+@Program.MarketReservesHeader.marker : ∀ {s t : LeanSVM.SvmState} {p pid n tag : LeanSVM.Ptr},
+  Program.MarketReserves.record p pid n tag s = LeanSVM.SvmStep.ok () t → s.mem p = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.MarketReservesHeader.record : ∀ {s : LeanSVM.SvmState} {p pid n tag : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {r : Program.OrderRule.Row},
+  Program.MakerHeader.Image s p r.raw →
+    s.readU64 (p + LeanSVM.ABI.accLamportsOffset) = r.funds →
+      Program.Address.Stored s pid rt.env.program →
+        8 ≤ UInt64.toNat n →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MarketReserves.record p pid n tag s = LeanSVM.SvmStep.ok () t ↔
+              Program.MarketReservesRule.typed rt r (UInt64.toNat n) (Venue.Wire.encode 8 (UInt64.toNat tag)) ∧ t = s
+@Program.MarketReservesHeader.token : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {r : Program.OrderRule.Row},
+  Program.BankSlot.Slot s p r.raw r.funds →
+    (Program.MarketReserves.tokenCheck p s = LeanSVM.SvmStep.ok () t ↔
+      r.raw.account.key = Program.CreateDomainToken.classic ∧ r.raw.executable = true ∧ t = s)
+@Program.MarketReservesHeader.sys : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {r : Program.OrderRule.Row},
+  Program.BankSlot.Slot s p r.raw r.funds →
+    (Program.PrefundFee.system p s = LeanSVM.SvmStep.ok () t ↔ r.raw.account.key = 0 ∧ r.raw.executable = true ∧ t = s)
+@Program.MarketReservesHeader.typed : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.MarketReservesWire.Slots} {b : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesHeader.Images s q rt b →
+    (Program.MarketReserves.typed q.g q.cfg q.domain q.market q.pid s = LeanSVM.SvmStep.ok () t ↔
+      b.g.raw.signer = true ∧
+        b.g.raw.account.writable = true ∧
+          Program.MarketReservesRule.typed rt b.cfg 42 [45, 39, 101, 43, 115, 72, 131, 40] ∧
+            Program.MarketReservesRule.typed rt b.domain 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+              Program.MarketReservesRule.typed rt b.market 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧ t = s)
+@Program.MarketReservesCheck.program : ∀ {s t : LeanSVM.SvmState} (p : LeanSVM.Ptr),
+  Program.MarketReserves.program p s = LeanSVM.SvmStep.ok () t ↔ s.mem p = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.MarketReservesCheck.destinations : ∀ {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReserves.destinations q.mint q.auth q.vault q.ins q.fees q.pool s = LeanSVM.SvmStep.ok () t ↔
+    s.mem q.mint = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.auth ≠ 0 ∧
+        s.mem q.vault = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.ins = LeanSVM.ABI.nonDupMarker ∧
+            s.mem q.fees = LeanSVM.ABI.nonDupMarker ∧ s.mem q.pool = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.MarketReservesCheck.original : ∀ {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesWire.check q s = LeanSVM.SvmStep.ok () t → Program.MarketReservesHeader.Original s q
+@Program.MarketReservesCheck.programs : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.MarketReservesWire.Slots} {b : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesHeader.Images s q rt b →
+    (Program.MarketReserves.programs q.mint q.token q.sys s = LeanSVM.SvmStep.ok () t ↔
+      b.token.raw.account.key = Program.CreateDomainToken.classic ∧
+        b.token.raw.executable = true ∧
+          b.sys.raw.account.key = 0 ∧
+            b.sys.raw.executable = true ∧
+              b.mint.raw.account.program = Program.CreateDomainToken.classic ∧ List.length b.mint.raw.data = 82 ∧ t = s)
+structure Program.MarketReservesCheck.Linked (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesCheck.Linked.canonical : Program.MarketReservesHeader.Original s q ↔
+      Program.MarketReservesRule.distinct b
+  Program.MarketReservesCheck.Linked.input : Program.MarketReservesHeader.Original s q →
+      Program.MarketReservesHeader.Images s q rt b
+constructor:
+  Program.MarketReservesCheck.Linked.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (canonical : Program.MarketReservesHeader.Original s q ↔ Program.MarketReservesRule.distinct b)
+    (input : Program.MarketReservesHeader.Original s q → Program.MarketReservesHeader.Images s q rt b) :
+    Program.MarketReservesCheck.Linked s q rt b
+@Program.MarketReservesCheck.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {q : Program.MarketReservesWire.Slots} {b : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesCheck.Linked s q rt b →
+    (Program.MarketReservesWire.check q s = LeanSVM.SvmStep.ok () t ↔
+      Program.MarketReservesRule.distinct b ∧ Program.MarketReservesRule.header rt b ∧ t = s)
+@Program.MarketReservesCheck.routed : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {q : Program.MarketReservesWire.Slots} {b : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesCheck.Linked s q rt b →
+    (Program.MarketReservesWire.route q n s = LeanSVM.SvmStep.ok () t ↔
+      Program.MarketReservesRule.distinct b ∧
+        Program.MarketReservesRule.header rt b ∧
+          Program.MarketReservesWire.run q n (Program.MarketReservesWire.resolve s q) s = LeanSVM.SvmStep.ok () t)
+def Program.MarketReservesInput.Reference : List LeanSVM.Verify.SerializedAccSpec → List Program.OrderRule.Row → Prop :=
+fun xs all =>
+  (Program.BankTable.descriptor xs 5).isDup = true →
+    (Program.BankTable.descriptor xs 5).dupIdx.toNat < 5 ∧
+      Program.OrderInput.name all (Program.BankTable.descriptor xs 5).dupIdx.toNat = Program.OrderInput.name all 5
+@[reducible] def Program.MarketReservesInput.bundleRows : Program.MarketReservesRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => Program.MarketReservesRule.rows b ++ rest
+def Program.MarketReservesInput.Fresh : List Program.OrderRule.Row → Nat → Prop :=
+fun all i => ¬Program.OrderInput.name all i ∈ List.map (fun x => x.raw.account.key) (List.take i all)
+@Program.MarketReservesInput.fresh : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {all : List Program.OrderRule.Row}
+  {i : Nat},
+  Program.StartInput.Input s p len xs rt all →
+    i < xs.length → ((Program.BankTable.descriptor xs i).isDup = false ↔ Program.MarketReservesInput.Fresh all i)
+def Program.MarketReservesInput.Originals : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 12 → i ≠ 5 → (Program.BankTable.descriptor xs i).isDup = false
+def Program.MarketReservesInput.Separate : List Program.OrderRule.Row → Prop :=
+fun all =>
+  Program.MarketReservesInput.Fresh all 1 ∧
+    Program.MarketReservesInput.Fresh all 2 ∧
+      Program.MarketReservesInput.Fresh all 3 ∧
+        Program.MarketReservesInput.Fresh all 4 ∧
+          Program.OrderInput.name all 5 ≠ Program.OrderInput.name all 0 ∧
+            Program.MarketReservesInput.Fresh all 6 ∧
+              Program.MarketReservesInput.Fresh all 7 ∧
+                Program.MarketReservesInput.Fresh all 8 ∧
+                  Program.MarketReservesInput.Fresh all 9 ∧
+                    Program.MarketReservesInput.Fresh all 10 ∧ Program.MarketReservesInput.Fresh all 11
+Program.MarketReservesInput.separation : ∀ (b : Program.MarketReservesRule.Bundle) (tail : List Program.OrderRule.Row),
+  Program.MarketReservesInput.Separate (Program.MarketReservesInput.bundleRows b tail) ↔
+    Program.MarketReservesRule.distinct b
+@Program.MarketReservesInput.many : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) → 12 ≤ xs.length
+@Program.MarketReservesInput.marked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row} {i : Nat},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    i < 12 →
+      (s.mem (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker ↔
+        (Program.BankTable.descriptor xs i).isDup = false)
+@Program.MarketReservesInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row} {i : Nat} {r : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    i < 12 →
+      (Program.BankTable.descriptor xs i).isDup = false →
+        (Program.MarketReservesInput.bundleRows b rest)[i]? = some r →
+          Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+            List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.MarketReservesAlias.splitSlots : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    (Program.MarketReservesHeader.Original s (Program.MarketReservesWire.slots p xs len) ↔
+      Program.MarketReservesInput.Originals xs ∧ s.mem (LeanSVM.Verify.accPtr p xs 5) ≠ 0)
+@Program.MarketReservesAlias.authority : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.MarketReservesInput.bundleRows b rest) →
+      Program.MarketReservesInput.Originals xs →
+        (s.mem (LeanSVM.Verify.accPtr p xs 5) ≠ 0 ↔
+          Program.OrderInput.name (Program.MarketReservesInput.bundleRows b rest) 5 ≠
+            Program.OrderInput.name (Program.MarketReservesInput.bundleRows b rest) 0)
+@Program.MarketReservesAlias.original : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.MarketReservesInput.bundleRows b rest) →
+      (Program.MarketReservesHeader.Original s (Program.MarketReservesWire.slots p xs len) ↔
+        Program.MarketReservesRule.distinct b)
+@Program.MarketReservesSerialize.authority : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.MarketReservesInput.bundleRows b rest) →
+      Program.MarketReservesHeader.Original s (Program.MarketReservesWire.slots p xs len) →
+        Program.Address.Stored s
+          (LeanSVM.AccountView.keyPtr
+            (Program.MarketReservesWire.resolve s (Program.MarketReservesWire.slots p xs len)))
+          b.auth.raw.account.key
+@Program.MarketReservesSerialize.linked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesInput.Reference xs (Program.MarketReservesInput.bundleRows b rest) →
+      Program.MarketReservesCheck.Linked s (Program.MarketReservesWire.slots p xs len) rt b
+structure Program.MarketReservesSpace.Zone (d : LeanSVM.Ptr) : Prop
+number of parameters: 1
+fields:
+  Program.MarketReservesSpace.Zone.low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat d
+  Program.MarketReservesSpace.Zone.key : UInt64.toNat (LeanSVM.AccountView.keyPtr d) = UInt64.toNat d + 8
+  Program.MarketReservesSpace.Zone.owner : UInt64.toNat (LeanSVM.AccountView.ownerPtr d) = UInt64.toNat d + 40
+  Program.MarketReservesSpace.Zone.cash : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat d + 72
+  Program.MarketReservesSpace.Zone.size : UInt64.toNat (d + LeanSVM.ABI.accDataLenOffset) = UInt64.toNat d + 80
+  Program.MarketReservesSpace.Zone.data : UInt64.toNat (LeanSVM.AccountView.dataPtr d) = UInt64.toNat d + 88
+  Program.MarketReservesSpace.Zone.pad : UInt64.toNat d + 88 + 10240 ≤ 2 ^ 64
+constructor:
+  Program.MarketReservesSpace.Zone.mk {d : LeanSVM.Ptr} (low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat d)
+    (key : UInt64.toNat (LeanSVM.AccountView.keyPtr d) = UInt64.toNat d + 8)
+    (owner : UInt64.toNat (LeanSVM.AccountView.ownerPtr d) = UInt64.toNat d + 40)
+    (cash : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat d + 72)
+    (size : UInt64.toNat (d + LeanSVM.ABI.accDataLenOffset) = UInt64.toNat d + 80)
+    (data : UInt64.toNat (LeanSVM.AccountView.dataPtr d) = UInt64.toNat d + 88)
+    (pad : UInt64.toNat d + 88 + 10240 ≤ 2 ^ 64) : Program.MarketReservesSpace.Zone d
+structure Program.MarketReservesSpace.Layout (q : Program.MarketReservesWire.Slots)
+  (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.MarketReservesSpace.Layout.low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat q.g
+  Program.MarketReservesSpace.Layout.coin : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.g + 72
+  Program.MarketReservesSpace.Layout.cfg : Program.JournalOpenSpace.Between q.g q.cfg q.vault b.cfg
+  Program.MarketReservesSpace.Layout.dom : Program.JournalOpenSpace.Between q.g q.domain q.vault b.domain
+  Program.MarketReservesSpace.Layout.market : Program.JournalOpenSpace.Between q.g q.market q.vault b.market
+  Program.MarketReservesSpace.Layout.mint : Program.JournalOpenSpace.Between q.g q.mint q.vault b.mint
+  Program.MarketReservesSpace.Layout.vault : Program.MarketReservesSpace.Zone q.vault
+  Program.MarketReservesSpace.Layout.ins : Program.MarketReservesSpace.Zone q.ins
+  Program.MarketReservesSpace.Layout.fees : Program.MarketReservesSpace.Zone q.fees
+  Program.MarketReservesSpace.Layout.pool : Program.MarketReservesSpace.Zone q.pool
+  Program.MarketReservesSpace.Layout.gv : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.vault
+  Program.MarketReservesSpace.Layout.vi : UInt64.toNat q.vault + 88 + 10240 ≤ UInt64.toNat q.ins
+  Program.MarketReservesSpace.Layout.ifee : UInt64.toNat q.ins + 88 + 10240 ≤ UInt64.toNat q.fees
+  Program.MarketReservesSpace.Layout.fp : UInt64.toNat q.fees + 88 + 10240 ≤ UInt64.toNat q.pool
+constructor:
+  Program.MarketReservesSpace.Layout.mk {q : Program.MarketReservesWire.Slots} {b : Program.MarketReservesRule.Bundle}
+    (low : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat q.g)
+    (coin : UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat q.g + 72)
+    (cfg : Program.JournalOpenSpace.Between q.g q.cfg q.vault b.cfg)
+    (dom : Program.JournalOpenSpace.Between q.g q.domain q.vault b.domain)
+    (market : Program.JournalOpenSpace.Between q.g q.market q.vault b.market)
+    (mint : Program.JournalOpenSpace.Between q.g q.mint q.vault b.mint)
+    (vault : Program.MarketReservesSpace.Zone q.vault) (ins : Program.MarketReservesSpace.Zone q.ins)
+    (fees : Program.MarketReservesSpace.Zone q.fees) (pool : Program.MarketReservesSpace.Zone q.pool)
+    (gv : UInt64.toNat q.g + 88 + 10240 ≤ UInt64.toNat q.vault)
+    (vi : UInt64.toNat q.vault + 88 + 10240 ≤ UInt64.toNat q.ins)
+    (ifee : UInt64.toNat q.ins + 88 + 10240 ≤ UInt64.toNat q.fees)
+    (fp : UInt64.toNat q.fees + 88 + 10240 ≤ UInt64.toNat q.pool) : Program.MarketReservesSpace.Layout q b
+@Program.MarketReservesSpace.layout : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesInput.Originals xs →
+      Program.MarketReservesSpace.Layout (Program.MarketReservesWire.slots p xs len) b
+structure Program.MarketReservesPay.Bank (s v : LeanSVM.SvmState) (g d sys owner space buf : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (a r y : Program.OrderRule.Row) (id : Venue.CashAccounts.Key) : Prop
+number of parameters: 13
+fields:
+  Program.MarketReservesPay.Bank.linked : Program.CreateFresh.Linked v g d sys a.raw r.raw y.raw r.funds
+  Program.MarketReservesPay.Bank.rate : v.rent.lamportsPerByteYear.toNat = rt.rate
+  Program.MarketReservesPay.Bank.privilege : ∀ (w : LeanSVM.SvmState) (data amount : LeanSVM.Ptr),
+      Program.CreateInvoke.Prepared v w g d sys owner space data amount →
+        ∀ (t : LeanSVM.SvmState),
+          LeanSVM.sysInvokeSignedC data (data + 72) 2 (buf + 96) 1 w = LeanSVM.SvmStep.ok 0 t →
+            r.raw.account.writable = true
+  Program.MarketReservesPay.Bank.create : r.funds = 0 →
+      Program.MarketReservesRule.vacant r →
+        Program.CreateBank.Bank v g d sys owner space buf a.raw.account.key id (Program.CreateBank.funds s g)
+  Program.MarketReservesPay.Bank.frame : ∀ (t : LeanSVM.SvmState),
+      r.funds = 0 →
+        Program.Create.invoke g d sys owner space buf v = LeanSVM.SvmStep.ok () t →
+          Program.BankSetupMap.Call s t g d space
+  Program.MarketReservesPay.Bank.prefund : r.funds ≠ 0 →
+      Program.PrefundBank.Bank s v g d sys owner space buf r.funds a.raw.account.key id r.raw
+constructor:
+  Program.MarketReservesPay.Bank.mk {s v : LeanSVM.SvmState} {g d sys owner space buf : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key}
+    (linked : Program.CreateFresh.Linked v g d sys a.raw r.raw y.raw r.funds)
+    (rate : v.rent.lamportsPerByteYear.toNat = rt.rate)
+    (privilege :
+      ∀ (w : LeanSVM.SvmState) (data amount : LeanSVM.Ptr),
+        Program.CreateInvoke.Prepared v w g d sys owner space data amount →
+          ∀ (t : LeanSVM.SvmState),
+            LeanSVM.sysInvokeSignedC data (data + 72) 2 (buf + 96) 1 w = LeanSVM.SvmStep.ok 0 t →
+              r.raw.account.writable = true)
+    (create :
+      r.funds = 0 →
+        Program.MarketReservesRule.vacant r →
+          Program.CreateBank.Bank v g d sys owner space buf a.raw.account.key id (Program.CreateBank.funds s g))
+    (frame :
+      ∀ (t : LeanSVM.SvmState),
+        r.funds = 0 →
+          Program.Create.invoke g d sys owner space buf v = LeanSVM.SvmStep.ok () t →
+            Program.BankSetupMap.Call s t g d space)
+    (prefund : r.funds ≠ 0 → Program.PrefundBank.Bank s v g d sys owner space buf r.funds a.raw.account.key id r.raw) :
+    Program.MarketReservesPay.Bank s v g d sys owner space buf rt a r y id
+def Program.MarketReservesPay.Allocated : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            Program.StartRule.Runtime → Program.OrderRule.Row → Program.OrderRule.Row → Venue.CashAccounts.Key → Prop :=
+fun s t g d owner space rt a r id =>
+  Program.PrefundBank.Allocated t g d owner space a.raw.account.key id (Program.CreateBank.funds s g)
+      (Program.MarketReservesRule.price rt r (UInt64.toNat space)) r.funds.toNat ∧
+    Program.BankSetupMap.Call s t g d space
+@[reducible] def Program.MarketReservesPay.Valid : Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun a y => a.raw.signer = true ∧ a.raw.account.writable = true ∧ y.raw.account.key = 0 ∧ y.raw.executable = true
+@Program.MarketReservesPay.costEq : ∀ {s v : LeanSVM.SvmState} {g d sys owner space buf : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key},
+  Program.MarketReservesPay.Bank s v g d sys owner space buf rt a r y id →
+    Program.CreateBank.cost v space = (UInt64.toNat space + 128) * rt.rate
+@Program.MarketReservesPay.fresh : ∀ {s v : LeanSVM.SvmState} {g d sys owner space buf : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key},
+  Program.MarketReservesPay.Bank s v g d sys owner space buf rt a r y id →
+    Program.MarketReservesPay.Valid a y →
+      r.funds = 0 →
+        (Program.ProducerEnroll.fresh d sys v = LeanSVM.SvmStep.ok () v ∧ r.raw.account.writable = true ↔
+          Program.MarketReservesRule.vacant r)
+@Program.MarketReservesPay.applied : ∀ {s v t : LeanSVM.SvmState} {g d sys owner space buf : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key},
+  Program.MarketReservesPay.Bank s v g d sys owner space buf rt a r y id →
+    Program.MarketReservesPay.Valid a y →
+      Program.MarketReserves.pay g d sys owner space buf r.funds v = LeanSVM.SvmStep.ok () t →
+        (Program.MarketReservesRule.vacant r ∧
+            Program.MarketReservesRule.price rt r (UInt64.toNat space) ≤ Program.CreateBank.funds s g) ∧
+          Program.MarketReservesPay.Allocated s t g d owner space rt a r id
+@Program.MarketReservesPay.allowed : ∀ {s v : LeanSVM.SvmState} {g d sys owner space buf : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key},
+  Program.MarketReservesPay.Bank s v g d sys owner space buf rt a r y id →
+    Program.MarketReservesPay.Valid a y →
+      ((∃ t, Program.MarketReserves.pay g d sys owner space buf r.funds v = LeanSVM.SvmStep.ok () t) ↔
+        Program.MarketReservesRule.vacant r ∧
+          Program.MarketReservesRule.price rt r (UInt64.toNat space) ≤ Program.CreateBank.funds s g)
+structure Program.MarketReservesFind.Lookup (s args : LeanSVM.SvmState) (d pid count : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (r : Program.OrderRule.Row) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.MarketReservesFind.Lookup.scratch : Program.BankSetupSearch.Scratch s args
+  Program.MarketReservesFind.Lookup.small : count ≤ 5
+  Program.MarketReservesFind.Lookup.key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) r.raw.account.key
+  Program.MarketReservesFind.Lookup.derives : rt.find seeds =
+      Program.CreateFind.result (Program.BankSetupSearch.base s)
+        (Program.CreateSingle.search args (Program.BankSetupSearch.base s) count pid)
+constructor:
+  Program.MarketReservesFind.Lookup.mk {s args : LeanSVM.SvmState} {d pid count : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {r : Program.OrderRule.Row} {seeds : List Venue.Wire.Bytes}
+    (scratch : Program.BankSetupSearch.Scratch s args) (small : count ≤ 5)
+    (key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) r.raw.account.key)
+    (derives :
+      rt.find seeds =
+        Program.CreateFind.result (Program.BankSetupSearch.base s)
+          (Program.CreateSingle.search args (Program.BankSetupSearch.base s) count pid)) :
+    Program.MarketReservesFind.Lookup s args d pid count rt r seeds
+@Program.MarketReservesFind.derived : ∀ {s args t : LeanSVM.SvmState} {d pid count : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {r : Program.OrderRule.Row} {seeds : List Venue.Wire.Bytes} {k : UInt8},
+  Program.MarketReservesFind.Lookup s args d pid count rt r seeds →
+    (Program.MakerInit.derive d pid (Program.BankSetupSearch.base s) count args = LeanSVM.SvmStep.ok k t ↔
+      rt.find seeds = some (r.raw.account.key, k) ∧
+        ∃ u,
+          Program.CreateSingle.search args (Program.BankSetupSearch.base s) count pid = LeanSVM.SvmStep.ok 0 u ∧
+            t = Program.CreateFind.finish u (Program.BankSetupSearch.base s) count)
+@Program.MarketReservesFind.found : ∀ {s args : LeanSVM.SvmState} {d pid count : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {r : Program.OrderRule.Row} {seeds : List Venue.Wire.Bytes} {k : UInt8},
+  Program.MarketReservesFind.Lookup s args d pid count rt r seeds →
+    rt.find seeds = some (r.raw.account.key, k) →
+      ∃ t, Program.MakerInit.derive d pid (Program.BankSetupSearch.base s) count args = LeanSVM.SvmStep.ok k t
+structure Program.MarketReservesFind.Service (s args : LeanSVM.SvmState) (g d sys pid owner space count : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (a r y : Program.OrderRule.Row) (id : Venue.CashAccounts.Key)
+  (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 15
+fields:
+  Program.MarketReservesFind.Service.lookup : Program.MarketReservesFind.Lookup s args d pid count rt r seeds
+  Program.MarketReservesFind.Service.balance : args.readU64 (d + LeanSVM.ABI.accLamportsOffset) = r.funds
+  Program.MarketReservesFind.Service.payment : ∀ (k : UInt8),
+      rt.find seeds = some (r.raw.account.key, k) →
+        ∀ (w : LeanSVM.SvmState),
+          Program.CreateSingle.search args (Program.BankSetupSearch.base s) count pid = LeanSVM.SvmStep.ok 0 w →
+            Program.MarketReservesPay.Bank s (Program.CreateFind.finish w (Program.BankSetupSearch.base s) count) g d
+              sys owner space (Program.BankSetupSearch.base s) rt a r y id
+constructor:
+  Program.MarketReservesFind.Service.mk {s args : LeanSVM.SvmState} {g d sys pid owner space count : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key}
+    {seeds : List Venue.Wire.Bytes} (lookup : Program.MarketReservesFind.Lookup s args d pid count rt r seeds)
+    (balance : args.readU64 (d + LeanSVM.ABI.accLamportsOffset) = r.funds)
+    (payment :
+      ∀ (k : UInt8),
+        rt.find seeds = some (r.raw.account.key, k) →
+          ∀ (w : LeanSVM.SvmState),
+            Program.CreateSingle.search args (Program.BankSetupSearch.base s) count pid = LeanSVM.SvmStep.ok 0 w →
+              Program.MarketReservesPay.Bank s (Program.CreateFind.finish w (Program.BankSetupSearch.base s) count) g d
+                sys owner space (Program.BankSetupSearch.base s) rt a r y id) :
+    Program.MarketReservesFind.Service s args g d sys pid owner space count rt a r y id seeds
+@[reducible] def Program.MarketReservesFind.Permit : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → Program.StartRule.Runtime → Program.OrderRule.Row → List Venue.Wire.Bytes → UInt8 → Prop :=
+fun s g space rt r seeds k =>
+  rt.find seeds = some (r.raw.account.key, k) ∧
+    Program.MarketReservesRule.vacant r ∧
+      Program.MarketReservesRule.price rt r (UInt64.toNat space) ≤ Program.CreateBank.funds s g
+@Program.MarketReservesFind.allocated : ∀ {s args t : LeanSVM.SvmState} {g d sys pid owner space count : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key}
+  {seeds : List Venue.Wire.Bytes} {k : UInt8},
+  Program.MarketReservesFind.Service s args g d sys pid owner space count rt a r y id seeds →
+    (Program.MarketReserves.allocate g d sys pid owner space (Program.BankSetupSearch.base s) count args =
+        LeanSVM.SvmStep.ok k t ↔
+      ∃ v,
+        Program.MakerInit.derive d pid (Program.BankSetupSearch.base s) count args = LeanSVM.SvmStep.ok k v ∧
+          Program.MarketReserves.pay g d sys owner space (Program.BankSetupSearch.base s) r.funds v =
+            LeanSVM.SvmStep.ok () t)
+@Program.MarketReservesFind.applied : ∀ {s args t : LeanSVM.SvmState} {g d sys pid owner space count : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key}
+  {seeds : List Venue.Wire.Bytes} {k : UInt8},
+  Program.MarketReservesFind.Service s args g d sys pid owner space count rt a r y id seeds →
+    Program.MarketReservesPay.Valid a y →
+      Program.MarketReserves.allocate g d sys pid owner space (Program.BankSetupSearch.base s) count args =
+          LeanSVM.SvmStep.ok k t →
+        Program.MarketReservesFind.Permit s g space rt r seeds k ∧
+          Program.MarketReservesPay.Allocated s t g d owner space rt a r id
+@Program.MarketReservesFind.possible : ∀ {s args : LeanSVM.SvmState} {g d sys pid owner space count : LeanSVM.Ptr}
+  {rt : Program.StartRule.Runtime} {a r y : Program.OrderRule.Row} {id : Venue.CashAccounts.Key}
+  {seeds : List Venue.Wire.Bytes} {k : UInt8},
+  Program.MarketReservesFind.Service s args g d sys pid owner space count rt a r y id seeds →
+    Program.MarketReservesPay.Valid a y →
+      Program.MarketReservesFind.Permit s g space rt r seeds k →
+        ∃ t,
+          Program.MarketReserves.allocate g d sys pid owner space (Program.BankSetupSearch.base s) count args =
+            LeanSVM.SvmStep.ok k t
+inductive Program.MarketReservesStage.Kind : Type
+number of parameters: 0
+constructors:
+Program.MarketReservesStage.Kind.vault : Program.MarketReservesStage.Kind
+Program.MarketReservesStage.Kind.insurance : Program.MarketReservesStage.Kind
+Program.MarketReservesStage.Kind.fees : Program.MarketReservesStage.Kind
+Program.MarketReservesStage.Kind.pool : Program.MarketReservesStage.Kind
+def Program.MarketReservesStage.dst : Program.MarketReservesWire.Slots →
+  Program.MarketReservesStage.Kind → LeanSVM.Ptr :=
+fun q x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => q.vault
+  | Program.MarketReservesStage.Kind.insurance => q.ins
+  | Program.MarketReservesStage.Kind.fees => q.fees
+  | Program.MarketReservesStage.Kind.pool => q.pool
+def Program.MarketReservesStage.row : Program.MarketReservesRule.Bundle →
+  Program.MarketReservesStage.Kind → Program.OrderRule.Row :=
+fun b x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => b.vault
+  | Program.MarketReservesStage.Kind.insurance => b.ins
+  | Program.MarketReservesStage.Kind.fees => b.fees
+  | Program.MarketReservesStage.Kind.pool => b.pool
+def Program.MarketReservesStage.space : Program.MarketReservesStage.Kind → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => 165
+  | Program.MarketReservesStage.Kind.insurance => 92
+  | Program.MarketReservesStage.Kind.fees => 69
+  | Program.MarketReservesStage.Kind.pool => 88
+def Program.MarketReservesStage.owner : Program.MarketReservesWire.Slots →
+  Program.MarketReservesStage.Kind → LeanSVM.Ptr :=
+fun q x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => LeanSVM.AccountView.keyPtr q.token
+  | x => q.pid
+def Program.MarketReservesStage.id : Program.StartRule.Runtime →
+  Program.MarketReservesStage.Kind → Venue.CashAccounts.Key :=
+fun rt x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => Program.CreateDomainToken.classic
+  | x => rt.env.program
+def Program.MarketReservesStage.count : Program.MarketReservesStage.Kind → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.MarketReservesStage.Kind.insurance => 2
+  | x => 3
+def Program.MarketReservesStage.seeds : Program.MarketReservesRule.Bundle →
+  Program.MarketReservesStage.Kind → List Venue.Wire.Bytes :=
+fun b x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault => Program.MarketReservesRule.vaultSeeds b
+  | Program.MarketReservesStage.Kind.insurance => Program.MarketReservesRule.insSeeds b
+  | Program.MarketReservesStage.Kind.fees => Program.MarketReservesRule.feeSeeds b
+  | Program.MarketReservesStage.Kind.pool => Program.MarketReservesRule.poolSeeds b
+def Program.MarketReservesStage.opened : Program.MarketReservesWire.Slots →
+  Program.MarketReservesStage.Kind → LeanSVM.SolanaM UInt8 :=
+fun q x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault =>
+    Program.MarketReserves.vaultAccount q.g q.market q.mint q.vault q.token q.sys q.pid
+  | Program.MarketReservesStage.Kind.insurance => Program.MarketReserves.insOpen q.g q.market q.ins q.sys q.pid
+  | Program.MarketReservesStage.Kind.fees => Program.MarketReserves.feeOpen q.g q.market q.fees q.sys q.pid
+  | Program.MarketReservesStage.Kind.pool => Program.MarketReserves.poolOpen q.g q.market q.pool q.sys q.pid
+def Program.MarketReservesStage.buffer : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SvmState :=
+fun s market tag width more n lane =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := t.writeU64 (buf + 145) tag;
+  have v := if lane = true then u.writeU64 (buf + 80) 0 else u.writeU32 (buf + 153) 116;
+  have w := Program.OwnerScratch.pair v buf 0 (buf + 145) width;
+  have x := Program.OwnerScratch.pair w buf 16 (LeanSVM.AccountView.dataPtr market + 42) 4;
+  Program.OwnerScratch.pair x buf 32 more n
+def Program.MarketReservesStage.args : LeanSVM.SvmState →
+  Program.MarketReservesWire.Slots → Program.MarketReservesStage.Kind → LeanSVM.SvmState :=
+fun s q x =>
+  match x with
+  | Program.MarketReservesStage.Kind.vault =>
+    Program.MarketReservesStage.buffer s q.market 7815259889406799465 9 (LeanSVM.AccountView.keyPtr q.mint) 32 false
+  | Program.MarketReservesStage.Kind.insurance => Program.MarketReservesStage.buffer s q.market 7564905 3 0 0 false
+  | Program.MarketReservesStage.Kind.fees =>
+    Program.MarketReservesStage.buffer s q.market 6645094 3 (Program.BankSetupSearch.base s + 80) 2 true
+  | Program.MarketReservesStage.Kind.pool =>
+    Program.MarketReservesStage.buffer s q.market 111516484658547 6 (Program.BankSetupSearch.base s + 80) 2 true
+Program.MarketReservesStage.issue : ∀ (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (j : Program.MarketReservesStage.Kind),
+  Program.MarketReservesStage.opened q j s =
+    Program.MarketReserves.allocate q.g (Program.MarketReservesStage.dst q j) q.sys q.pid
+      (Program.MarketReservesStage.owner q j) (Program.MarketReservesStage.space j) (Program.BankSetupSearch.base s)
+      (Program.MarketReservesStage.count j) (Program.MarketReservesStage.args s q j)
+@[reducible] def Program.MarketReservesStage.Runtime : LeanSVM.SvmState →
+  Program.MarketReservesWire.Slots →
+    Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → Program.MarketReservesStage.Kind → Prop :=
+fun s q rt b j =>
+  Program.MarketReservesFind.Service s (Program.MarketReservesStage.args s q j) q.g
+    (Program.MarketReservesStage.dst q j) q.sys q.pid (Program.MarketReservesStage.owner q j)
+    (Program.MarketReservesStage.space j) (Program.MarketReservesStage.count j) rt b.g
+    (Program.MarketReservesStage.row b j) b.sys (Program.MarketReservesStage.id rt j)
+    (Program.MarketReservesStage.seeds b j)
+@[reducible] def Program.MarketReservesStage.Conditions : LeanSVM.SvmState →
+  Program.MarketReservesWire.Slots →
+    Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → Program.MarketReservesStage.Kind → UInt8 → Prop :=
+fun s q rt b j k =>
+  Program.MarketReservesFind.Permit s q.g (Program.MarketReservesStage.space j) rt (Program.MarketReservesStage.row b j)
+    (Program.MarketReservesStage.seeds b j) k
+@[reducible] def Program.MarketReservesStage.Result : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.MarketReservesWire.Slots →
+      Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → Program.MarketReservesStage.Kind → Prop :=
+fun s t q rt b j =>
+  Program.MarketReservesPay.Allocated s t q.g (Program.MarketReservesStage.dst q j)
+    (Program.MarketReservesStage.owner q j) (Program.MarketReservesStage.space j) rt b.g
+    (Program.MarketReservesStage.row b j) (Program.MarketReservesStage.id rt j)
+@Program.MarketReservesStage.paid : ∀ {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : UInt8}
+  {j : Program.MarketReservesStage.Kind},
+  Program.MarketReservesStage.Result s t q rt b j →
+    Program.MarketReservesStage.Conditions s q rt b j k →
+      Program.CreateBank.funds t q.g =
+          Program.CreateBank.funds s q.g -
+            Program.MarketReservesRule.price rt (Program.MarketReservesStage.row b j)
+              (UInt64.toNat (Program.MarketReservesStage.space j)) ∧
+        Program.CreateBank.funds t (Program.MarketReservesStage.dst q j) =
+          Program.MarketReservesRule.price rt (Program.MarketReservesStage.row b j)
+              (UInt64.toNat (Program.MarketReservesStage.space j)) +
+            (Program.MarketReservesStage.row b j).funds.toNat
+@Program.MarketReservesStage.applied : ∀ {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : UInt8}
+  {j : Program.MarketReservesStage.Kind},
+  Program.MarketReservesStage.Runtime s q rt b j →
+    Program.MarketReservesPay.Valid b.g b.sys →
+      Program.MarketReservesStage.opened q j s = LeanSVM.SvmStep.ok k t →
+        Program.MarketReservesStage.Conditions s q rt b j k ∧ Program.MarketReservesStage.Result s t q rt b j
+@Program.MarketReservesStage.possible : ∀ {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : UInt8}
+  {j : Program.MarketReservesStage.Kind},
+  Program.MarketReservesStage.Runtime s q rt b j →
+    Program.MarketReservesPay.Valid b.g b.sys →
+      Program.MarketReservesStage.Conditions s q rt b j k →
+        ∃ t, Program.MarketReservesStage.opened q j s = LeanSVM.SvmStep.ok k t
+@[reducible] def Program.MarketReservesPlan.Found : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Program.MarketReservesRule.Bumps → Prop :=
+fun rt b k =>
+  rt.find (Program.MarketReservesRule.vaultSeeds b) = some (b.vault.raw.account.key, k.vault) ∧
+    rt.find (Program.MarketReservesRule.insSeeds b) = some (b.ins.raw.account.key, k.ins) ∧
+      rt.find (Program.MarketReservesRule.feeSeeds b) = some (b.fees.raw.account.key, k.fees) ∧
+        rt.find (Program.MarketReservesRule.poolSeeds b) = some (b.pool.raw.account.key, k.pool) ∧
+          rt.find (Program.MarketReservesRule.authSeeds b) = some (b.auth.raw.account.key, k.auth)
+@Program.MarketReservesPlan.hit : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesRule.bumps rt b = some k ↔ Program.MarketReservesPlan.Found rt b k
+@[reducible] def Program.MarketReservesPlan.Admit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.MarketReservesRule.Bundle → Program.MarketReservesRule.Bumps → Prop :=
+fun rt msg b k =>
+  Program.MarketReservesRule.selected msg ∧
+    Program.MarketReservesRule.distinct b ∧
+      Program.MarketReservesRule.header rt b ∧
+        Program.MarketReservesRule.allowed rt b ∧
+          Program.MarketReservesRule.parents rt b ∧ Program.MarketReservesPlan.Found rt b k
+@Program.MarketReservesPlan.attempted : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {out : List Program.OrderRule.Row},
+  Program.MarketReservesRule.attempt rt msg (Program.MarketReservesRule.rows b) = some out ↔
+    ∃ k,
+      Program.MarketReservesPlan.Admit rt msg b k ∧
+        Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k) = out
+@[reducible] def Program.MarketReservesFunds.token : Program.MarketReservesWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q auth => LeanSVM.CPI.tokenInitializeAccount3 q.token q.vault q.mint (LeanSVM.AccountView.keyPtr auth)
+@[reducible] def Program.MarketReservesFunds.beginVault : Program.MarketReservesWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun q auth => Program.MarketReserves.vaultOpen q.g q.market q.mint auth q.vault q.token q.sys q.pid
+structure Program.MarketReservesFunds.Installed (s t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesFunds.Installed.bytes : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.vault)
+      (Program.MarketReservesRule.vault b)
+  Program.MarketReservesFunds.Installed.program : Program.Address.Stored t (LeanSVM.AccountView.ownerPtr q.vault)
+      Program.CreateDomainToken.classic
+  Program.MarketReservesFunds.Installed.width : t.readU64 (q.vault + LeanSVM.ABI.accDataLenOffset) = 165
+  Program.MarketReservesFunds.Installed.payer : Program.CreateBank.funds t q.g = Program.CreateBank.funds s q.g
+  Program.MarketReservesFunds.Installed.balance : Program.CreateBank.funds t q.vault =
+      Program.CreateBank.funds s q.vault
+  Program.MarketReservesFunds.Installed.keep : Program.BankSetupMap.Call s t q.g q.vault 165
+constructor:
+  Program.MarketReservesFunds.Installed.mk {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {b : Program.MarketReservesRule.Bundle}
+    (bytes : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.vault) (Program.MarketReservesRule.vault b))
+    (program : Program.Address.Stored t (LeanSVM.AccountView.ownerPtr q.vault) Program.CreateDomainToken.classic)
+    (width : t.readU64 (q.vault + LeanSVM.ABI.accDataLenOffset) = 165)
+    (payer : Program.CreateBank.funds t q.g = Program.CreateBank.funds s q.g)
+    (balance : Program.CreateBank.funds t q.vault = Program.CreateBank.funds s q.vault)
+    (keep : Program.BankSetupMap.Call s t q.g q.vault 165) : Program.MarketReservesFunds.Installed s t q b
+structure Program.MarketReservesFunds.Bank (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (auth : LeanSVM.Ptr) (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.MarketReservesFunds.Bank.vault : Program.MarketReservesStage.Runtime s q rt b
+      Program.MarketReservesStage.Kind.vault
+  Program.MarketReservesFunds.Bank.available : ∀ (vb : UInt8) (u : LeanSVM.SvmState),
+      Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.vault s = LeanSVM.SvmStep.ok vb u →
+        ∃ v, Program.MarketReservesFunds.token q auth u = LeanSVM.SvmStep.ok () v
+  Program.MarketReservesFunds.Bank.installed : ∀ (vb : UInt8) (u v : LeanSVM.SvmState),
+      Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.vault s = LeanSVM.SvmStep.ok vb u →
+        Program.MarketReservesFunds.token q auth u = LeanSVM.SvmStep.ok () v →
+          Program.MarketReservesFunds.Installed u v q b
+  Program.MarketReservesFunds.Bank.insurance : ∀ (vb : UInt8) (v : LeanSVM.SvmState),
+      Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+        Program.MarketReservesStage.Runtime v q rt b Program.MarketReservesStage.Kind.insurance
+  Program.MarketReservesFunds.Bank.fees : ∀ (vb : UInt8) (v : LeanSVM.SvmState) (ib : UInt8) (i : LeanSVM.SvmState),
+      Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+        Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.insurance v = LeanSVM.SvmStep.ok ib i →
+          Program.MarketReservesStage.Runtime i q rt b Program.MarketReservesStage.Kind.fees
+  Program.MarketReservesFunds.Bank.pool : ∀ (vb : UInt8) (v : LeanSVM.SvmState) (ib : UInt8) (i : LeanSVM.SvmState)
+      (fb : UInt8) (f : LeanSVM.SvmState),
+      Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+        Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.insurance v = LeanSVM.SvmStep.ok ib i →
+          Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.fees i = LeanSVM.SvmStep.ok fb f →
+            Program.MarketReservesStage.Runtime f q rt b Program.MarketReservesStage.Kind.pool
+constructor:
+  Program.MarketReservesFunds.Bank.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots} {auth : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (vault : Program.MarketReservesStage.Runtime s q rt b Program.MarketReservesStage.Kind.vault)
+    (available :
+      ∀ (vb : UInt8) (u : LeanSVM.SvmState),
+        Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.vault s = LeanSVM.SvmStep.ok vb u →
+          ∃ v, Program.MarketReservesFunds.token q auth u = LeanSVM.SvmStep.ok () v)
+    (installed :
+      ∀ (vb : UInt8) (u v : LeanSVM.SvmState),
+        Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.vault s = LeanSVM.SvmStep.ok vb u →
+          Program.MarketReservesFunds.token q auth u = LeanSVM.SvmStep.ok () v →
+            Program.MarketReservesFunds.Installed u v q b)
+    (insurance :
+      ∀ (vb : UInt8) (v : LeanSVM.SvmState),
+        Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+          Program.MarketReservesStage.Runtime v q rt b Program.MarketReservesStage.Kind.insurance)
+    (fees :
+      ∀ (vb : UInt8) (v : LeanSVM.SvmState) (ib : UInt8) (i : LeanSVM.SvmState),
+        Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+          Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.insurance v = LeanSVM.SvmStep.ok ib i →
+            Program.MarketReservesStage.Runtime i q rt b Program.MarketReservesStage.Kind.fees)
+    (pool :
+      ∀ (vb : UInt8) (v : LeanSVM.SvmState) (ib : UInt8) (i : LeanSVM.SvmState) (fb : UInt8) (f : LeanSVM.SvmState),
+        Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v →
+          Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.insurance v = LeanSVM.SvmStep.ok ib i →
+            Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.fees i = LeanSVM.SvmStep.ok fb f →
+              Program.MarketReservesStage.Runtime f q rt b Program.MarketReservesStage.Kind.pool) :
+    Program.MarketReservesFunds.Bank s q auth rt b
+structure Program.MarketReservesFunds.Trace (s v i f t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (auth : LeanSVM.Ptr) (vb ib fb pb : UInt8) : Prop
+number of parameters: 11
+fields:
+  Program.MarketReservesFunds.Trace.vault : Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v
+  Program.MarketReservesFunds.Trace.ins : Program.MarketReservesStage.opened q
+        Program.MarketReservesStage.Kind.insurance v =
+      LeanSVM.SvmStep.ok ib i
+  Program.MarketReservesFunds.Trace.fees : Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.fees
+        i =
+      LeanSVM.SvmStep.ok fb f
+  Program.MarketReservesFunds.Trace.pool : Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.pool
+        f =
+      LeanSVM.SvmStep.ok pb t
+constructor:
+  Program.MarketReservesFunds.Trace.mk {s v i f t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {auth : LeanSVM.Ptr} {vb ib fb pb : UInt8}
+    (vault : Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v)
+    (ins : Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.insurance v = LeanSVM.SvmStep.ok ib i)
+    (fees : Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.fees i = LeanSVM.SvmStep.ok fb f)
+    (pool : Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.pool f = LeanSVM.SvmStep.ok pb t) :
+    Program.MarketReservesFunds.Trace s v i f t q auth vb ib fb pb
+structure Program.MarketReservesFunds.Paid (s v i f t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 8
+fields:
+  Program.MarketReservesFunds.Paid.vault : ∃ u,
+      Program.MarketReservesStage.Result s u q rt b Program.MarketReservesStage.Kind.vault ∧
+        Program.MarketReservesFunds.Installed u v q b
+  Program.MarketReservesFunds.Paid.ins : Program.MarketReservesStage.Result v i q rt b
+      Program.MarketReservesStage.Kind.insurance
+  Program.MarketReservesFunds.Paid.fees : Program.MarketReservesStage.Result i f q rt b
+      Program.MarketReservesStage.Kind.fees
+  Program.MarketReservesFunds.Paid.pool : Program.MarketReservesStage.Result f t q rt b
+      Program.MarketReservesStage.Kind.pool
+  Program.MarketReservesFunds.Paid.debit : Program.CreateBank.funds t q.g =
+      Program.CreateBank.funds s q.g - Program.MarketReservesRule.total rt b
+constructor:
+  Program.MarketReservesFunds.Paid.mk {s v i f t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (vault :
+      ∃ u,
+        Program.MarketReservesStage.Result s u q rt b Program.MarketReservesStage.Kind.vault ∧
+          Program.MarketReservesFunds.Installed u v q b)
+    (ins : Program.MarketReservesStage.Result v i q rt b Program.MarketReservesStage.Kind.insurance)
+    (fees : Program.MarketReservesStage.Result i f q rt b Program.MarketReservesStage.Kind.fees)
+    (pool : Program.MarketReservesStage.Result f t q rt b Program.MarketReservesStage.Kind.pool)
+    (debit : Program.CreateBank.funds t q.g = Program.CreateBank.funds s q.g - Program.MarketReservesRule.total rt b) :
+    Program.MarketReservesFunds.Paid s v i f t q rt b
+@[reducible] def Program.MarketReservesFunds.Permitted : LeanSVM.SvmState →
+  Program.MarketReservesWire.Slots →
+    Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → UInt8 → UInt8 → UInt8 → UInt8 → Prop :=
+fun s q rt b vb ib fb pb =>
+  rt.find (Program.MarketReservesRule.vaultSeeds b) = some (b.vault.raw.account.key, vb) ∧
+    rt.find (Program.MarketReservesRule.insSeeds b) = some (b.ins.raw.account.key, ib) ∧
+      rt.find (Program.MarketReservesRule.feeSeeds b) = some (b.fees.raw.account.key, fb) ∧
+        rt.find (Program.MarketReservesRule.poolSeeds b) = some (b.pool.raw.account.key, pb) ∧
+          Program.MarketReservesRule.vacant b.vault ∧
+            Program.MarketReservesRule.vacant b.ins ∧
+              Program.MarketReservesRule.vacant b.fees ∧
+                Program.MarketReservesRule.vacant b.pool ∧
+                  Program.MarketReservesRule.total rt b ≤ Program.CreateBank.funds s q.g
+@Program.MarketReservesFunds.vault : ∀ {s v : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {auth : LeanSVM.Ptr} {vb : UInt8},
+  Program.MarketReservesFunds.beginVault q auth s = LeanSVM.SvmStep.ok vb v ↔
+    ∃ u,
+      Program.MarketReservesStage.opened q Program.MarketReservesStage.Kind.vault s = LeanSVM.SvmStep.ok vb u ∧
+        Program.MarketReservesFunds.token q auth u = LeanSVM.SvmStep.ok () v
+@Program.MarketReservesFunds.applied : ∀ {s t v i f : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {auth : LeanSVM.Ptr} {vb ib fb pb : UInt8},
+  Program.MarketReservesFunds.Bank s q auth rt b →
+    Program.MarketReservesPay.Valid b.g b.sys →
+      Program.MarketReservesFunds.Trace s v i f t q auth vb ib fb pb →
+        Program.MarketReservesFunds.Permitted s q rt b vb ib fb pb ∧ Program.MarketReservesFunds.Paid s v i f t q rt b
+@Program.MarketReservesFunds.possible : ∀ {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {auth : LeanSVM.Ptr} {vb ib fb pb : UInt8},
+  Program.MarketReservesFunds.Bank s q auth rt b →
+    Program.MarketReservesPay.Valid b.g b.sys →
+      Program.MarketReservesFunds.Permitted s q rt b vb ib fb pb →
+        ∃ v i f t, Program.MarketReservesFunds.Trace s v i f t q auth vb ib fb pb
+def Program.MarketReservesFrame.Window : LeanSVM.SvmState → LeanSVM.SvmState → Nat → Nat → Prop :=
+fun s t lo hi => ∀ (j : LeanSVM.Ptr), lo ≤ UInt64.toNat j → UInt64.toNat j < hi → t.mem j = s.mem j
+@Program.MarketReservesFrame.Window.join : ∀ {s t u : LeanSVM.SvmState} {lo hi : Nat},
+  Program.MarketReservesFrame.Window s t lo hi →
+    Program.MarketReservesFrame.Window t u lo hi → Program.MarketReservesFrame.Window s u lo hi
+@Program.MarketReservesFrame.Window.bytesAt : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {lo hi : Nat}
+  {bytes : Venue.Wire.Bytes},
+  Program.MarketReservesFrame.Window s t lo hi →
+    Program.OwnerImage.BytesAt s p bytes →
+      lo ≤ UInt64.toNat p → UInt64.toNat p + List.length bytes ≤ hi → Program.OwnerImage.BytesAt t p bytes
+@Program.MarketReservesFrame.Window.word : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {lo hi : Nat},
+  Program.MarketReservesFrame.Window s t lo hi →
+    lo ≤ UInt64.toNat p → UInt64.toNat p + 8 ≤ hi → hi ≤ 2 ^ 64 → t.readU64 p = s.readU64 p
+@Program.MarketReservesFrame.Window.call : ∀ {s t : LeanSVM.SvmState} {g d : LeanSVM.Ptr} {lo hi : Nat}
+  {space : LeanSVM.Ptr},
+  Program.BankSetupMap.Call s t g d space →
+    s.stackSp.toNat ≤ lo →
+      UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ lo →
+        hi ≤ UInt64.toNat (LeanSVM.AccountView.ownerPtr d) → Program.MarketReservesFrame.Window s t lo hi
+@Program.MarketReservesFrame.Window.chunk : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {lo hi n : Nat}
+  {payload : Venue.Wire.Bytes},
+  Program.FundChunk.Chunk s t p n payload →
+    hi ≤ UInt64.toNat p ∨ UInt64.toNat p + n ≤ lo → Program.MarketReservesFrame.Window s t lo hi
+@Program.MarketReservesFrame.Window.stack : ∀ {s t : LeanSVM.SvmState} {lo hi n : Nat},
+  Program.GovernInput.Frame s t n → s.stackSp.toNat ≤ lo → Program.MarketReservesFrame.Window s t lo hi
+structure Program.MarketReservesFrame.Record (s : LeanSVM.SvmState) (d : LeanSVM.Ptr) (key : Venue.CashAccounts.Key)
+  (n x : Nat) (bytes : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.MarketReservesFrame.Record.balance : Program.CreateBank.funds s d = x
+  Program.MarketReservesFrame.Record.owner : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.ownerPtr d)
+      (Venue.Governance.asBytes key)
+  Program.MarketReservesFrame.Record.size : s.readU64 (d + LeanSVM.ABI.accDataLenOffset) = UInt64.ofNat n
+  Program.MarketReservesFrame.Record.payload : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) bytes
+  Program.MarketReservesFrame.Record.length : List.length bytes = n
+constructor:
+  Program.MarketReservesFrame.Record.mk {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {key : Venue.CashAccounts.Key}
+    {n x : Nat} {bytes : Venue.Wire.Bytes} (balance : Program.CreateBank.funds s d = x)
+    (owner : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.ownerPtr d) (Venue.Governance.asBytes key))
+    (size : s.readU64 (d + LeanSVM.ABI.accDataLenOffset) = UInt64.ofNat n)
+    (payload : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) bytes) (length : List.length bytes = n) :
+    Program.MarketReservesFrame.Record s d key n x bytes
+@Program.MarketReservesFrame.Record.allocated : ∀ {t : LeanSVM.SvmState} {g d : LeanSVM.Ptr} {x : Nat}
+  {key : Venue.CashAccounts.Key} {pid size : LeanSVM.Ptr} {payer : Venue.CashAccounts.Key} {cash : Nat},
+  Program.CreateBank.Allocated t g d pid size payer key cash x →
+    Program.MarketReservesFrame.Record t d key (UInt64.toNat size) x (Venue.Creation.zeros (UInt64.toNat size))
+@Program.MarketReservesFrame.Record.shift : ∀ {s t : LeanSVM.SvmState} {d : LeanSVM.Ptr} {lo hi n x : Nat}
+  {key : Venue.CashAccounts.Key} {bytes : Venue.Wire.Bytes},
+  Program.MarketReservesFrame.Record s d key n x bytes →
+    Program.MarketReservesSpace.Zone d →
+      Program.MarketReservesFrame.Window s t lo hi →
+        lo ≤ UInt64.toNat d + 40 →
+          UInt64.toNat d + 88 + n ≤ hi → hi ≤ 2 ^ 64 → Program.MarketReservesFrame.Record t d key n x bytes
+@Program.MarketReservesFrame.Record.write : ∀ {s t : LeanSVM.SvmState} {d : LeanSVM.Ptr} {n x : Nat}
+  {key : Venue.CashAccounts.Key} {bytes payload : Venue.Wire.Bytes},
+  Program.MarketReservesFrame.Record s d key n x bytes →
+    Program.MarketReservesSpace.Zone d →
+      Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr d) n payload →
+        Program.MarketReservesFrame.Record t d key n x payload
+def Program.MarketReservesAccount.credit : Program.StartRule.Runtime → Program.OrderRule.Row → Nat → Nat :=
+fun rt r n => Program.MarketReservesRule.price rt r n + r.funds.toNat
+structure Program.MarketReservesAccount.Allocations (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesAccount.Allocations.vault : Program.MarketReservesFrame.Record s q.vault
+      Program.CreateDomainToken.classic 165 (Program.MarketReservesAccount.credit rt b.vault 165)
+      (Program.MarketReservesRule.vault b)
+  Program.MarketReservesAccount.Allocations.ins : Program.MarketReservesFrame.Record s q.ins rt.env.program 92
+      (Program.MarketReservesAccount.credit rt b.ins 92) (Venue.Creation.zeros 92)
+  Program.MarketReservesAccount.Allocations.fees : Program.MarketReservesFrame.Record s q.fees rt.env.program 69
+      (Program.MarketReservesAccount.credit rt b.fees 69) (Venue.Creation.zeros 69)
+  Program.MarketReservesAccount.Allocations.pool : Program.MarketReservesFrame.Record s q.pool rt.env.program 88
+      (Program.MarketReservesAccount.credit rt b.pool 88) (Venue.Creation.zeros 88)
+constructor:
+  Program.MarketReservesAccount.Allocations.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (vault :
+      Program.MarketReservesFrame.Record s q.vault Program.CreateDomainToken.classic 165
+        (Program.MarketReservesAccount.credit rt b.vault 165) (Program.MarketReservesRule.vault b))
+    (ins :
+      Program.MarketReservesFrame.Record s q.ins rt.env.program 92 (Program.MarketReservesAccount.credit rt b.ins 92)
+        (Venue.Creation.zeros 92))
+    (fees :
+      Program.MarketReservesFrame.Record s q.fees rt.env.program 69 (Program.MarketReservesAccount.credit rt b.fees 69)
+        (Venue.Creation.zeros 69))
+    (pool :
+      Program.MarketReservesFrame.Record s q.pool rt.env.program 88 (Program.MarketReservesAccount.credit rt b.pool 88)
+        (Venue.Creation.zeros 88)) :
+    Program.MarketReservesAccount.Allocations s q rt b
+structure Program.MarketReservesAccount.Inputs (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.MarketReservesAccount.Inputs.payer : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g)
+      b.g.raw.account.key
+  Program.MarketReservesAccount.Inputs.cfg : Program.JournalOpenSpace.Parent s q.cfg b.cfg
+  Program.MarketReservesAccount.Inputs.dom : Program.JournalOpenSpace.Parent s q.domain b.domain
+  Program.MarketReservesAccount.Inputs.market : Program.JournalOpenSpace.Parent s q.market b.market
+  Program.MarketReservesAccount.Inputs.mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint)
+      b.mint.raw.account.key
+  Program.MarketReservesAccount.Inputs.vault : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.vault)
+      b.vault.raw.account.key
+constructor:
+  Program.MarketReservesAccount.Inputs.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {b : Program.MarketReservesRule.Bundle}
+    (payer : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) b.g.raw.account.key)
+    (cfg : Program.JournalOpenSpace.Parent s q.cfg b.cfg) (dom : Program.JournalOpenSpace.Parent s q.domain b.domain)
+    (market : Program.JournalOpenSpace.Parent s q.market b.market)
+    (mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint) b.mint.raw.account.key)
+    (vault : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.vault) b.vault.raw.account.key) :
+    Program.MarketReservesAccount.Inputs s q b
+@Program.MarketReservesAccount.Inputs.later : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {q : Program.MarketReservesWire.Slots} {n : Nat},
+  Program.MarketReservesAccount.Inputs s q b →
+    Program.GovernInput.Frame s t n → Program.MarketReservesAccount.Inputs t q b
+@Program.MarketReservesAccount.stack : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesHeader.Images s q rt b →
+    Program.MarketReservesFunds.Paid s v i f t q rt b → t.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+@Program.MarketReservesAccount.before : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesSpace.Layout q b →
+    Program.MarketReservesHeader.Images s q rt b →
+      Program.MarketReservesFunds.Paid s v i f t q rt b →
+        Program.MarketReservesFrame.Window s t (UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) + 8)
+          (UInt64.toNat (LeanSVM.AccountView.ownerPtr q.vault))
+@Program.MarketReservesAccount.inputs : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesSpace.Layout q b →
+    Program.MarketReservesHeader.Images s q rt b →
+      Program.MarketReservesFunds.Paid s v i f t q rt b → Program.MarketReservesAccount.Inputs t q b
+@Program.MarketReservesAccount.allocations : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesSpace.Layout q b →
+    Program.MarketReservesHeader.Images s q rt b →
+      Program.MarketReservesFunds.Paid s v i f t q rt b → Program.MarketReservesAccount.Allocations t q rt b
+structure Program.MarketReservesParents.Responses (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesParents.Responses.cfg : Program.GovernLookup.protocolResult s q.cfg q.pid =
+      rt.env.derive (Program.JournalOpenRule.config b.cfg.raw)
+  Program.MarketReservesParents.Responses.dom : ∀ (t : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.cfg q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.domainResult t q.domain q.pid = rt.env.derive (Program.JournalOpenRule.domain b.domain.raw)
+  Program.MarketReservesParents.Responses.marketKey : ∀ (t u : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.cfg q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.ProducerEnroll.domain q.domain q.pid t = LeanSVM.SvmStep.ok () u →
+          Program.GovernLookup.marketResult u q.market q.pid =
+            rt.env.derive (Program.JournalOpenRule.market b.market.raw)
+constructor:
+  Program.MarketReservesParents.Responses.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (cfg : Program.GovernLookup.protocolResult s q.cfg q.pid = rt.env.derive (Program.JournalOpenRule.config b.cfg.raw))
+    (dom :
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.cfg q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.domainResult t q.domain q.pid =
+            rt.env.derive (Program.JournalOpenRule.domain b.domain.raw))
+    (marketKey :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.cfg q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.ProducerEnroll.domain q.domain q.pid t = LeanSVM.SvmStep.ok () u →
+            Program.GovernLookup.marketResult u q.market q.pid =
+              rt.env.derive (Program.JournalOpenRule.market b.market.raw)) :
+    Program.MarketReservesParents.Responses s q rt b
+def Program.MarketReservesParents.run : Program.MarketReservesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.MarketReserves.parents q.g q.cfg q.domain q.market q.mint q.pid
+def Program.MarketReservesParents.mint : Program.MarketReservesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.domain + 12) (LeanSVM.AccountView.keyPtr q.mint) 6003
+Program.MarketReservesParents.parts : ∀ (q : Program.MarketReservesWire.Slots),
+  Program.MarketReservesParents.run q = do
+    Program.FirmEnroll.protocol q.g q.cfg q.pid
+    Program.ProducerEnroll.domain q.domain q.pid
+    Program.JournalOpen.market q.domain q.market q.pid
+    Program.MarketReservesParents.mint q
+@Program.MarketReservesParents.checked : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesAccount.Inputs s q b →
+    Program.MarketReservesRule.header rt b →
+      Program.MarketReservesParents.Responses s q rt b →
+        248 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.MarketReservesParents.run q s) 248
+            (Program.MarketReservesRule.parents rt b)
+@[reducible] def Program.MarketReservesAuthority.Located : Program.MarketReservesWire.Slots → LeanSVM.Ptr → Prop :=
+fun q a =>
+  UInt64.toNat (q.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr a) ∧
+    UInt64.toNat (LeanSVM.AccountView.keyPtr a) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.ownerPtr q.vault)
+@Program.MarketReservesAuthority.located : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle},
+  Program.BankObserved.Input s p xs len →
+    12 ≤ xs.length →
+      Program.MarketReservesSpace.Layout (Program.MarketReservesWire.slots p xs len) b →
+        (Program.BankTable.descriptor xs 0).isDup = false →
+          Program.MarketReservesAuthority.Located (Program.MarketReservesWire.slots p xs len)
+            (Program.MarketReservesWire.resolve s (Program.MarketReservesWire.slots p xs len))
+def Program.MarketReservesAuthority.args : LeanSVM.SvmState → Program.MarketReservesWire.Slots → LeanSVM.SvmState :=
+fun s q => Program.MarketReservesStage.buffer s q.market 7526769938316619369 8 0 0 false
+@Program.MarketReservesAuthority.scratch : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (q : Program.MarketReservesWire.Slots),
+      Program.BankSetupSearch.Scratch s (Program.MarketReservesAuthority.args s q)
+@[reducible] def Program.MarketReservesAuthority.Response : LeanSVM.SvmState →
+  Program.MarketReservesWire.Slots → Program.StartRule.Runtime → Program.MarketReservesRule.Bundle → Prop :=
+fun s q rt b =>
+  rt.find (Program.MarketReservesRule.authSeeds b) =
+    Program.CreateFind.result (Program.BankSetupSearch.base s)
+      (Program.CreateSingle.search (Program.MarketReservesAuthority.args s q) (Program.BankSetupSearch.base s) 2 q.pid)
+@[reducible] def Program.MarketReservesAuthority.authority : Program.MarketReservesWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun q a => Program.MarketReserves.authority q.market a q.pid
+Program.MarketReservesAuthority.issue : ∀ (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (a : LeanSVM.Ptr),
+  Program.MarketReservesAuthority.authority q a s =
+    Program.MakerInit.derive a q.pid (Program.BankSetupSearch.base s) 2 (Program.MarketReservesAuthority.args s q)
+@Program.MarketReservesAuthority.applied : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {a : LeanSVM.Ptr} {ab : UInt8},
+  Program.MarketReservesFind.Lookup s (Program.MarketReservesAuthority.args s q) a q.pid 2 rt b.auth
+      (Program.MarketReservesRule.authSeeds b) →
+    Program.MarketReservesAuthority.authority q a s = LeanSVM.SvmStep.ok ab t →
+      rt.find (Program.MarketReservesRule.authSeeds b) = some (b.auth.raw.account.key, ab) ∧
+        Program.GovernInput.Frame s t 160
+@Program.MarketReservesAuthority.possible : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {a : LeanSVM.Ptr} {ab : UInt8},
+  Program.MarketReservesFind.Lookup s (Program.MarketReservesAuthority.args s q) a q.pid 2 rt b.auth
+      (Program.MarketReservesRule.authSeeds b) →
+    rt.find (Program.MarketReservesRule.authSeeds b) = some (b.auth.raw.account.key, ab) →
+      ∃ t, Program.MarketReservesAuthority.authority q a s = LeanSVM.SvmStep.ok ab t
+@Program.MarketReservesWrite.sequence : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i n : Nat}
+  {bs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p (List.replicate (i + n + 8) 0) →
+    Program.FundChunk.Chunk s t p i bs →
+      0 < n →
+        Program.FundChunk.Chunk s (t.writeU64 (p + UInt64.ofNat (i + n)) 1) p (i + n + 8)
+          (bs ++ Venue.Creation.zeros n ++ Venue.Wire.encode 8 1)
+@Program.MarketReservesWrite.fee : ∀ {s : LeanSVM.SvmState} {m y : LeanSVM.Ptr} (b : Program.MarketReservesRule.Bundle)
+  (k : Program.MarketReservesRule.Bumps),
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes b.market.raw.account.key) →
+    UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y) (Venue.Creation.zeros 69) →
+        ∃ t,
+          Program.MarketReserves.feesWrite y m k.fees s = LeanSVM.SvmStep.ok () t ∧
+            Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr y) 69 (Program.MarketReservesRule.fees b k)
+@Program.MarketReservesWrite.ins : ∀ {s : LeanSVM.SvmState} {m v y : LeanSVM.Ptr}
+  (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps),
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes b.market.raw.account.key) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr v) (Venue.Governance.asBytes b.vault.raw.account.key) →
+      UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) →
+        UInt64.toNat (LeanSVM.AccountView.keyPtr v) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) →
+          Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y) (Venue.Creation.zeros 92) →
+            ∃ t,
+              Program.MarketReserves.insurance y m v k.ins k.vault k.auth s = LeanSVM.SvmStep.ok () t ∧
+                Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr y) 92
+                  (Program.MarketReservesRule.insurance b k)
+@Program.MarketReservesWrite.pool : ∀ {s : LeanSVM.SvmState} {m d y : LeanSVM.Ptr}
+  (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps),
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr d) (Venue.Governance.asBytes b.domain.raw.account.key) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr m + 42) (Program.MarketReservesRule.mid b) →
+      (Program.MarketReservesRule.mid b).length = 4 →
+        UInt64.toNat (LeanSVM.AccountView.keyPtr d) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42) + 4 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr y) →
+            Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y) (Venue.Creation.zeros 88) →
+              ∃ t,
+                Program.MarketReserves.settlement y d m k.pool s = LeanSVM.SvmStep.ok () t ∧
+                  Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr y) 88
+                    (Program.MarketReservesRule.settlement b k)
+def Program.MarketReservesFinish.write : Program.MarketReservesWire.Slots →
+  Program.MarketReservesRule.Bumps → LeanSVM.SolanaM Unit :=
+fun q k => do
+  Program.MarketReserves.insurance q.ins q.market q.vault k.ins k.vault k.auth
+  Program.MarketReserves.feesWrite q.fees q.market k.fees
+  Program.MarketReserves.settlement q.pool q.domain q.market k.pool
+def Program.MarketReservesFinish.finish : Program.MarketReservesWire.Slots →
+  LeanSVM.Ptr → Program.MarketReservesRule.Bumps → LeanSVM.SolanaM Unit :=
+fun q n k =>
+  if (n == 12) = true then Program.MarketReservesFinish.write q k
+  else do
+    LeanSVM.SolanaM.require (decide (n ≤ 255)) 6000
+    Program.MarketReserves.extra q.sys (UInt64.toUInt8 (n - 12)).toUInt64
+@Program.MarketReservesFinish.gate : ∀ {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {k : Program.MarketReservesRule.Bumps} {n : LeanSVM.Ptr},
+  Program.MarketReservesFinish.finish q n k s = LeanSVM.SvmStep.ok () t ↔
+    n = 12 ∧ Program.MarketReservesFinish.write q k s = LeanSVM.SvmStep.ok () t
+structure Program.MarketReservesFinish.Saved (s t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps) : Prop
+number of parameters: 5
+fields:
+  Program.MarketReservesFinish.Saved.writes : ∃ u v,
+      Program.FundChunk.Chunk s u (LeanSVM.AccountView.dataPtr q.ins) 92 (Program.MarketReservesRule.insurance b k) ∧
+        Program.FundChunk.Chunk u v (LeanSVM.AccountView.dataPtr q.fees) 69 (Program.MarketReservesRule.fees b k) ∧
+          Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr q.pool) 88
+            (Program.MarketReservesRule.settlement b k)
+constructor:
+  Program.MarketReservesFinish.Saved.mk {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {b : Program.MarketReservesRule.Bundle} {k : Program.MarketReservesRule.Bumps}
+    (writes :
+      ∃ u v,
+        Program.FundChunk.Chunk s u (LeanSVM.AccountView.dataPtr q.ins) 92 (Program.MarketReservesRule.insurance b k) ∧
+          Program.FundChunk.Chunk u v (LeanSVM.AccountView.dataPtr q.fees) 69 (Program.MarketReservesRule.fees b k) ∧
+            Program.FundChunk.Chunk v t (LeanSVM.AccountView.dataPtr q.pool) 88
+              (Program.MarketReservesRule.settlement b k)) :
+    Program.MarketReservesFinish.Saved s t q b k
+@Program.MarketReservesFinish.later : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesAccount.Allocations s q rt b →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.MarketReservesSpace.Layout q b →
+        Program.GovernInput.Frame s t 408 → Program.MarketReservesAccount.Allocations t q rt b
+@Program.MarketReservesFinish.written : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesRule.header rt b →
+    Program.MarketReservesSpace.Layout q b →
+      Program.MarketReservesAccount.Inputs s q b →
+        Program.MarketReservesAccount.Allocations s q rt b →
+          ∀ (k : Program.MarketReservesRule.Bumps),
+            ∃ t,
+              Program.MarketReservesFinish.write q k s = LeanSVM.SvmStep.ok () t ∧
+                Program.MarketReservesFinish.Saved s t q b k
+structure Program.MarketReservesService.Service (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesService.Service.bank : Program.MarketReservesFunds.Bank s q
+      (Program.MarketReservesWire.resolve s q) rt b
+  Program.MarketReservesService.Service.rate : rt.rate = s.rent.lamportsPerByteYear.toNat
+  Program.MarketReservesService.Service.queries : ∀ (v i f t : LeanSVM.SvmState) (vb ib fb pb : UInt8),
+      Program.MarketReservesFunds.Trace s v i f t q (Program.MarketReservesWire.resolve s q) vb ib fb pb →
+        408 ≤ t.stackSp.toNat ∧
+          Program.MarketReservesParents.Responses t q rt b ∧
+            ∀ (u : LeanSVM.SvmState),
+              Program.MarketReservesParents.run q t = LeanSVM.SvmStep.ok () u →
+                Program.MarketReservesAuthority.Response u q rt b
+constructor:
+  Program.MarketReservesService.Service.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (bank : Program.MarketReservesFunds.Bank s q (Program.MarketReservesWire.resolve s q) rt b)
+    (rate : rt.rate = s.rent.lamportsPerByteYear.toNat)
+    (queries :
+      ∀ (v i f t : LeanSVM.SvmState) (vb ib fb pb : UInt8),
+        Program.MarketReservesFunds.Trace s v i f t q (Program.MarketReservesWire.resolve s q) vb ib fb pb →
+          408 ≤ t.stackSp.toNat ∧
+            Program.MarketReservesParents.Responses t q rt b ∧
+              ∀ (u : LeanSVM.SvmState),
+                Program.MarketReservesParents.run q t = LeanSVM.SvmStep.ok () u →
+                  Program.MarketReservesAuthority.Response u q rt b) :
+    Program.MarketReservesService.Service s q rt b
+structure Program.MarketReservesService.Ready (s : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.MarketReservesService.Ready.contract : Program.MarketReservesService.Service s q rt b
+  Program.MarketReservesService.Ready.images : Program.MarketReservesHeader.Images s q rt b
+  Program.MarketReservesService.Ready.layout : Program.MarketReservesSpace.Layout q b
+  Program.MarketReservesService.Ready.head : Program.MarketReservesRule.header rt b
+  Program.MarketReservesService.Ready.auth : Program.MarketReservesAuthority.Located q
+      (Program.MarketReservesWire.resolve s q)
+constructor:
+  Program.MarketReservesService.Ready.mk {s : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle}
+    (contract : Program.MarketReservesService.Service s q rt b) (images : Program.MarketReservesHeader.Images s q rt b)
+    (layout : Program.MarketReservesSpace.Layout q b) (head : Program.MarketReservesRule.header rt b)
+    (auth : Program.MarketReservesAuthority.Located q (Program.MarketReservesWire.resolve s q)) :
+    Program.MarketReservesService.Ready s q rt b
+@Program.MarketReservesService.payer : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesService.Ready s q rt b → Program.MarketReservesPay.Valid b.g b.sys
+@Program.MarketReservesService.balance : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots},
+  Program.MarketReservesService.Ready s q rt b → Program.CreateBank.funds s q.g = b.g.funds.toNat
+@Program.MarketReservesService.prepared : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState}
+  {vb ib fb pb : UInt8},
+  Program.MarketReservesService.Ready s q rt b →
+    Program.MarketReservesFunds.Trace s v i f t q (Program.MarketReservesWire.resolve s q) vb ib fb pb →
+      Program.MarketReservesFunds.Paid s v i f t q rt b →
+        Program.GovernCheck.Spec t (Program.MarketReservesParents.run q t) 248
+            (Program.MarketReservesRule.parents rt b) ∧
+          ∀ (u : LeanSVM.SvmState),
+            Program.MarketReservesParents.run q t = LeanSVM.SvmStep.ok () u →
+              Program.MarketReservesFind.Lookup u (Program.MarketReservesAuthority.args u q)
+                (Program.MarketReservesWire.resolve s q) q.pid 2 rt b.auth (Program.MarketReservesRule.authSeeds b)
+@Program.MarketReservesService.ready : ∀ {s t u v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesService.Ready s q rt b →
+    Program.MarketReservesFunds.Paid s v i f t q rt b →
+      Program.GovernInput.Frame t u 408 →
+        ∀ (k : Program.MarketReservesRule.Bumps),
+          ∃ w,
+            Program.MarketReservesFinish.write q k u = LeanSVM.SvmStep.ok () w ∧
+              Program.MarketReservesFinish.Saved u w q b k
+structure Program.MarketReservesEffect.Effect (s w : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps) : Prop
+number of parameters: 6
+fields:
+  Program.MarketReservesEffect.Effect.steps : ∃ v i f t u,
+      Program.MarketReservesFunds.Trace s v i f t q (Program.MarketReservesWire.resolve s q) k.vault k.ins k.fees
+          k.pool ∧
+        Program.MarketReservesFunds.Paid s v i f t q rt b ∧
+          Program.GovernInput.Frame t u 408 ∧ Program.MarketReservesFinish.Saved u w q b k
+constructor:
+  Program.MarketReservesEffect.Effect.mk {s w : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : Program.MarketReservesRule.Bumps}
+    (steps :
+      ∃ v i f t u,
+        Program.MarketReservesFunds.Trace s v i f t q (Program.MarketReservesWire.resolve s q) k.vault k.ins k.fees
+            k.pool ∧
+          Program.MarketReservesFunds.Paid s v i f t q rt b ∧
+            Program.GovernInput.Frame t u 408 ∧ Program.MarketReservesFinish.Saved u w q b k) :
+    Program.MarketReservesEffect.Effect s w q rt b k
+@Program.MarketReservesEffect.body : ∀ {s w : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+  {n a : LeanSVM.Ptr},
+  Program.MarketReservesWire.run q n a s = LeanSVM.SvmStep.ok () w ↔
+    ∃ k v i f t u z,
+      Program.MarketReservesFunds.Trace s v i f t q a k.vault k.ins k.fees k.pool ∧
+        Program.MarketReservesParents.run q t = LeanSVM.SvmStep.ok () u ∧
+          Program.MarketReservesAuthority.authority q a u = LeanSVM.SvmStep.ok k.auth z ∧
+            Program.MarketReservesFinish.finish q n k z = LeanSVM.SvmStep.ok () w
+@Program.MarketReservesEffect.conditions : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesService.Ready s q rt b →
+    (Program.MarketReservesFunds.Permitted s q rt b k.vault k.ins k.fees k.pool ∧
+        rt.find (Program.MarketReservesRule.authSeeds b) = some (b.auth.raw.account.key, k.auth) ↔
+      Program.MarketReservesRule.allowed rt b ∧ Program.MarketReservesPlan.Found rt b k)
+@Program.MarketReservesEffect.applied : ∀ {s w : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {n : LeanSVM.Ptr},
+  Program.MarketReservesService.Ready s q rt b →
+    Program.MarketReservesWire.run q n (Program.MarketReservesWire.resolve s q) s = LeanSVM.SvmStep.ok () w →
+      n = 12 ∧
+        ∃ k,
+          Program.MarketReservesRule.allowed rt b ∧
+            Program.MarketReservesRule.parents rt b ∧
+              Program.MarketReservesPlan.Found rt b k ∧ Program.MarketReservesEffect.Effect s w q rt b k
+@Program.MarketReservesEffect.possible : ∀ {s : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesService.Ready s q rt b →
+    Program.MarketReservesRule.allowed rt b →
+      Program.MarketReservesRule.parents rt b →
+        Program.MarketReservesPlan.Found rt b k →
+          Program.GovernProof.Success (Program.MarketReservesWire.run q 12 (Program.MarketReservesWire.resolve s q) s)
+structure Program.MarketReservesSigned.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (input : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.MarketReservesSigned.Bank.wire : Program.StartInput.Input s p len xs rt input
+  Program.MarketReservesSigned.Bank.auth : Program.MarketReservesInput.Reference xs input
+  Program.MarketReservesSigned.Bank.service : ∀ (b : Program.MarketReservesRule.Bundle)
+      (rest : List Program.OrderRule.Row),
+      input = Program.MarketReservesInput.bundleRows b rest →
+        Program.MarketReservesRule.selected (Program.BankWire.message s p xs len) →
+          Program.MarketReservesRule.distinct b →
+            Program.MarketReservesRule.header rt b →
+              Program.MarketReservesService.Service s (Program.MarketReservesWire.slots p xs len) rt b
+constructor:
+  Program.MarketReservesSigned.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row}
+    (wire : Program.StartInput.Input s p len xs rt input) (auth : Program.MarketReservesInput.Reference xs input)
+    (service :
+      ∀ (b : Program.MarketReservesRule.Bundle) (rest : List Program.OrderRule.Row),
+        input = Program.MarketReservesInput.bundleRows b rest →
+          Program.MarketReservesRule.selected (Program.BankWire.message s p xs len) →
+            Program.MarketReservesRule.distinct b →
+              Program.MarketReservesRule.header rt b →
+                Program.MarketReservesService.Service s (Program.MarketReservesWire.slots p xs len) rt b) :
+    Program.MarketReservesSigned.Bank s p len xs rt input
+@Program.MarketReservesSigned.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt (Program.MarketReservesInput.bundleRows b rest) →
+    Program.MarketReservesRule.selected (Program.BankWire.message s p xs len) →
+      Program.MarketReservesRule.distinct b →
+        Program.MarketReservesRule.header rt b →
+          Program.MarketReservesService.Ready s (Program.MarketReservesWire.slots p xs len) rt b
+@Program.MarketReservesSigned.shape : ∀ {rt : Program.StartRule.Runtime} {input out : List Program.OrderRule.Row}
+  {msg : Venue.Wire.Bytes},
+  Program.MarketReservesRule.attempt rt msg input = some out →
+    ∃ b k,
+      input = Program.MarketReservesRule.rows b ∧
+        Program.MarketReservesPlan.Admit rt msg b k ∧
+          Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k) = out
+@Program.MarketReservesSigned.unpack : ∀ {input : List Program.OrderRule.Row},
+  12 ≤ input.length → ∃ b rest, input = Program.MarketReservesInput.bundleRows b rest
+@Program.MarketReservesSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    Program.MarketReserves.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b k,
+        input = Program.MarketReservesRule.rows b ∧
+          Program.MarketReservesPlan.Admit rt (Program.BankWire.message s p xs len) b k ∧
+            Program.MarketReservesEffect.Effect s t (Program.MarketReservesWire.slots p xs len) rt b k
+@Program.MarketReservesSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    (Program.GovernProof.Success (Program.MarketReserves.entry p s) ↔
+      ∃ out, Program.MarketReservesRule.attempt rt (Program.BankWire.message s p xs len) input = some out)
+@Program.MarketReservesSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    (Program.MarketReservesRule.attempt rt (Program.BankWire.message s p xs len) input = none ↔
+      ∃ code st,
+        Program.MarketReserves.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.MarketReserves.entry p s) = s)
+structure Program.MarketReservesStored.Records (t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps) : Prop
+number of parameters: 5
+fields:
+  Program.MarketReservesStored.Records.vault : Program.MarketReservesFrame.Record t q.vault
+      Program.CreateDomainToken.classic 165 (Program.MarketReservesAccount.credit rt b.vault 165)
+      (Program.MarketReservesRule.vault b)
+  Program.MarketReservesStored.Records.ins : Program.MarketReservesFrame.Record t q.ins rt.env.program 92
+      (Program.MarketReservesAccount.credit rt b.ins 92) (Program.MarketReservesRule.insurance b k)
+  Program.MarketReservesStored.Records.fees : Program.MarketReservesFrame.Record t q.fees rt.env.program 69
+      (Program.MarketReservesAccount.credit rt b.fees 69) (Program.MarketReservesRule.fees b k)
+  Program.MarketReservesStored.Records.pool : Program.MarketReservesFrame.Record t q.pool rt.env.program 88
+      (Program.MarketReservesAccount.credit rt b.pool 88) (Program.MarketReservesRule.settlement b k)
+constructor:
+  Program.MarketReservesStored.Records.mk {t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : Program.MarketReservesRule.Bumps}
+    (vault :
+      Program.MarketReservesFrame.Record t q.vault Program.CreateDomainToken.classic 165
+        (Program.MarketReservesAccount.credit rt b.vault 165) (Program.MarketReservesRule.vault b))
+    (ins :
+      Program.MarketReservesFrame.Record t q.ins rt.env.program 92 (Program.MarketReservesAccount.credit rt b.ins 92)
+        (Program.MarketReservesRule.insurance b k))
+    (fees :
+      Program.MarketReservesFrame.Record t q.fees rt.env.program 69 (Program.MarketReservesAccount.credit rt b.fees 69)
+        (Program.MarketReservesRule.fees b k))
+    (pool :
+      Program.MarketReservesFrame.Record t q.pool rt.env.program 88 (Program.MarketReservesAccount.credit rt b.pool 88)
+        (Program.MarketReservesRule.settlement b k)) :
+    Program.MarketReservesStored.Records t q rt b k
+@Program.MarketReservesStored.records : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesAccount.Allocations s q rt b →
+    Program.MarketReservesSpace.Layout q b →
+      Program.MarketReservesFinish.Saved s t q b k → Program.MarketReservesStored.Records t q rt b k
+@[reducible] def Program.MarketReservesStored.Apart : Program.MarketReservesWire.Slots → LeanSVM.Ptr → Prop :=
+fun q j =>
+  Program.BankSetupMap.Outside q.g q.vault 165 j ∧
+    Program.BankSetupMap.Outside q.g q.ins 92 j ∧
+      Program.BankSetupMap.Outside q.g q.fees 69 j ∧ Program.BankSetupMap.Outside q.g q.pool 88 j
+structure Program.MarketReservesStored.Written (s t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps) : Prop
+number of parameters: 6
+fields:
+  Program.MarketReservesStored.Written.records : Program.MarketReservesStored.Records t q rt b k
+  Program.MarketReservesStored.Written.debit : Program.CreateBank.funds t q.g =
+      b.g.funds.toNat - Program.MarketReservesRule.total rt b
+  Program.MarketReservesStored.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.MarketReservesStored.Apart q j → t.mem j = s.mem j
+  Program.MarketReservesStored.Written.events : t.logs = s.logs
+constructor:
+  Program.MarketReservesStored.Written.mk {s t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.MarketReservesRule.Bundle} {k : Program.MarketReservesRule.Bumps}
+    (records : Program.MarketReservesStored.Records t q rt b k)
+    (debit : Program.CreateBank.funds t q.g = b.g.funds.toNat - Program.MarketReservesRule.total rt b)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.MarketReservesStored.Apart q j → t.mem j = s.mem j)
+    (events : t.logs = s.logs) : Program.MarketReservesStored.Written s t q rt b k
+@Program.MarketReservesStored.preserved : ∀ {s t v : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {i f : LeanSVM.SvmState},
+  Program.MarketReservesFunds.Paid s v i f t q rt b →
+    t.stackSp.toNat ≤ s.stackSp.toNat ∧
+      t.logs = s.logs ∧
+        ∀ (j : LeanSVM.Ptr),
+          s.stackSp.toNat ≤ UInt64.toNat j → Program.MarketReservesStored.Apart q j → t.mem j = s.mem j
+@Program.MarketReservesStored.written : ∀ {s w : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesService.Ready s q rt b →
+    Program.MarketReservesEffect.Effect s w q rt b k → Program.MarketReservesStored.Written s w q rt b k
+@Program.MarketReservesRent.afterDebit : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : Program.MarketReservesRule.Bumps},
+  (Program.MarketReservesRule.result rt b k).g.funds.toNat = b.g.funds.toNat - Program.MarketReservesRule.total rt b
+@Program.MarketReservesRent.returned : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : Program.MarketReservesRule.Bumps} {msg : Venue.Wire.Bytes},
+  Program.MarketReservesPlan.Admit rt msg b k →
+    Program.MarketReservesRule.commit rt msg (Program.MarketReservesRule.rows b) =
+      if
+          (Program.MarketReservesRule.result rt b k).g.funds.toNat = b.g.funds.toNat ∨
+            (Program.MarketReservesRule.result rt b k).g.funds.toNat = 0 ∨
+              128 * rt.rate ≤ (Program.MarketReservesRule.result rt b k).g.funds.toNat then
+        some (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k))
+      else none
+@Program.MarketReservesRent.decideRent : ∀ {paid prior rate f g r : Nat},
+  f = paid →
+    g = prior →
+      rate = r →
+        ∀ (out : List Program.OrderRule.Row),
+          (if paid = prior ∨ paid = 0 ∨ 128 * rate ≤ paid then some out else none) =
+            if decide (f = g ∨ f = 0 ∨ 128 * r ≤ f) = true then some out else none
+@Program.MarketReservesRent.decision : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : Program.MarketReservesRule.Bumps} {msg : Venue.Wire.Bytes} {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr},
+  Program.MarketReservesPlan.Admit rt msg b k →
+    Program.CreateBank.funds t a = b.g.funds.toNat - Program.MarketReservesRule.total rt b →
+      Program.CreateBank.funds s a = b.g.funds.toNat →
+        rt.rate = s.rent.lamportsPerByteYear.toNat →
+          Program.MarketReservesRule.commit rt msg (Program.MarketReservesRule.rows b) =
+            if
+                decide
+                    (Program.CreateBank.funds t a = Program.CreateBank.funds s a ∨
+                      Program.CreateBank.funds t a = 0 ∨
+                        128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds t a) =
+                  true then
+              some (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k))
+            else none
+@Program.MarketReservesRent.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    Program.MarketReserves.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b k,
+        input = Program.MarketReservesRule.rows b ∧
+          Program.MarketReservesPlan.Admit rt (Program.BankWire.message s p xs len) b k ∧
+            Program.MarketReservesStored.Written s t (Program.MarketReservesWire.slots p xs len) rt b k ∧
+              Program.MarketReservesRule.commit rt (Program.BankWire.message s p xs len) input =
+                if
+                    decide
+                        (Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) =
+                            Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0) ∨
+                          Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) = 0 ∨
+                            128 * s.rent.lamportsPerByteYear.toNat ≤
+                              Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0)) =
+                      true then
+                  some (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k))
+                else none
+@Program.MarketReservesRent.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    ((∃ t,
+        Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.MarketReserves.entry p s) = some t) ↔
+      ∃ out, Program.MarketReservesRule.commit rt (Program.BankWire.message s p xs len) input = some out)
+@Program.MarketReservesRent.rollback : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    (Program.MarketReservesRule.commit rt (Program.BankWire.message s p xs len) input = none ↔
+      Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.MarketReserves.entry p s) = none)
+@Program.MarketReservesRent.receipt : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.MarketReserves.entry p s) = some t →
+      ∃ b k,
+        input = Program.MarketReservesRule.rows b ∧
+          Program.MarketReservesRule.commit rt (Program.BankWire.message s p xs len) input =
+              some (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k)) ∧
+            Program.MarketReservesPlan.Admit rt (Program.BankWire.message s p xs len) b k ∧
+              Program.MarketReservesStored.Written s t (Program.MarketReservesWire.slots p xs len) rt b k
+structure Program.MarketReservesEmpty.Empty (o : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 1
+fields:
+  Program.MarketReservesEmpty.Empty.separate : [o.vault.raw.account.key, o.ins.raw.account.key, o.fees.raw.account.key,
+        o.pool.raw.account.key].Nodup
+  Program.MarketReservesEmpty.Empty.amount : Venue.CashWire.word o.vault.raw 64 = 0
+  Program.MarketReservesEmpty.Empty.funding : Venue.CashWire.word o.ins.raw 76 = 0
+  Program.MarketReservesEmpty.Empty.insuranceSeq : Venue.CashWire.word o.ins.raw 84 = 1
+  Program.MarketReservesEmpty.Empty.feeShard : Venue.Wire.read o.fees.raw.data 42 2 = 0
+  Program.MarketReservesEmpty.Empty.protocolAtoms : Venue.CashWire.word o.fees.raw 44 = 0
+  Program.MarketReservesEmpty.Empty.insuranceAtoms : Venue.CashWire.word o.fees.raw 52 = 0
+  Program.MarketReservesEmpty.Empty.carry : Venue.CashWire.byte o.fees.raw 60 = 0
+  Program.MarketReservesEmpty.Empty.feeSeq : Venue.CashWire.word o.fees.raw 61 = 1
+  Program.MarketReservesEmpty.Empty.poolShard : Venue.Wire.read o.pool.raw.data 46 2 = 0
+  Program.MarketReservesEmpty.Empty.available : Venue.Wire.read o.pool.raw.data 48 16 = 0
+  Program.MarketReservesEmpty.Empty.dust : Venue.Wire.read o.pool.raw.data 64 16 = 0
+  Program.MarketReservesEmpty.Empty.poolSeq : Venue.CashWire.word o.pool.raw 80 = 0
+constructor:
+  Program.MarketReservesEmpty.Empty.mk {o : Program.MarketReservesRule.Bundle}
+    (separate : [o.vault.raw.account.key, o.ins.raw.account.key, o.fees.raw.account.key, o.pool.raw.account.key].Nodup)
+    (amount : Venue.CashWire.word o.vault.raw 64 = 0) (funding : Venue.CashWire.word o.ins.raw 76 = 0)
+    (insuranceSeq : Venue.CashWire.word o.ins.raw 84 = 1) (feeShard : Venue.Wire.read o.fees.raw.data 42 2 = 0)
+    (protocolAtoms : Venue.CashWire.word o.fees.raw 44 = 0) (insuranceAtoms : Venue.CashWire.word o.fees.raw 52 = 0)
+    (carry : Venue.CashWire.byte o.fees.raw 60 = 0) (feeSeq : Venue.CashWire.word o.fees.raw 61 = 1)
+    (poolShard : Venue.Wire.read o.pool.raw.data 46 2 = 0) (available : Venue.Wire.read o.pool.raw.data 48 16 = 0)
+    (dust : Venue.Wire.read o.pool.raw.data 64 16 = 0) (poolSeq : Venue.CashWire.word o.pool.raw 80 = 0) :
+    Program.MarketReservesEmpty.Empty o
+@Program.MarketReservesEmpty.shards : ∀ {b : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesRule.distinct b →
+    [b.vault.raw.account.key, b.ins.raw.account.key, b.fees.raw.account.key, b.pool.raw.account.key].Nodup
+@Program.MarketReservesEmpty.empty : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.MarketReservesRule.distinct b →
+    Program.MarketReservesRule.header rt b →
+      ∀ (k : Program.MarketReservesRule.Bumps),
+        Program.MarketReservesEmpty.Empty (Program.MarketReservesRule.result rt b k)
+@Program.MarketReservesEmpty.unfunded : ∀ {o : Program.MarketReservesRule.Bundle},
+  Program.MarketReservesEmpty.Empty o →
+    ∀ (env : Venue.Governance.Env), ¬Program.ActivateInsurance.Ready env o.market.raw o.ins.raw
+@[reducible] def Program.MarketReservesLink.Consistent : Program.StartRule.Runtime →
+  Program.MarketReservesRule.Bundle → Prop :=
+fun rt b =>
+  ∀ (seeds : List (List UInt8)),
+    seeds = Program.MarketReservesRule.vaultSeeds b ∨ seeds = Program.MarketReservesRule.authSeeds b →
+      ∀ (name : Venue.CashAccounts.Key) (bump : UInt8),
+        rt.find seeds = some (name, bump) → rt.env.derive (seeds ++ [[bump]]) = some name
+def Program.MarketReservesLink.journal : Program.MarketReservesRule.Bundle →
+  Program.OrderRule.Row → Program.JournalOpenRule.Fixed :=
+fun o dst =>
+  { gov := o.g, cfg := o.cfg, dom := o.domain, market := o.market, insurance := o.ins, journal := dst, sys := o.sys }
+@Program.MarketReservesLink.readKey : ∀ {left : Venue.Wire.Bytes} {n : Nat},
+  List.length left = n →
+    ∀ (addr : Venue.CashAccounts.Key) (right : Venue.Wire.Bytes),
+      BitVec.ofNat 256 (Venue.Wire.read (left ++ Venue.Governance.asBytes addr ++ right) n 32) = addr
+Program.MarketReservesLink.recorded : ∀ (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps),
+  BitVec.ofNat 256 (Venue.Wire.read (Program.MarketReservesRule.insurance b k) 10 32) = b.market.raw.account.key ∧
+    BitVec.ofNat 256 (Venue.Wire.read (Program.MarketReservesRule.insurance b k) 42 32) = b.vault.raw.account.key
+Program.MarketReservesLink.bumps : ∀ (b : Program.MarketReservesRule.Bundle) (k : Program.MarketReservesRule.Bumps),
+  UInt8.ofNat (Venue.Wire.read (Program.MarketReservesRule.insurance b k) 74 1) = k.vault ∧
+    UInt8.ofNat (Venue.Wire.read (Program.MarketReservesRule.insurance b k) 75 1) = k.auth
+Program.MarketReservesLink.token : ∀ (b : Program.MarketReservesRule.Bundle),
+  BitVec.ofNat 256 (Venue.Wire.read (Program.MarketReservesRule.vault b) 0 32) = b.mint.raw.account.key ∧
+    BitVec.ofNat 256 (Venue.Wire.read (Program.MarketReservesRule.vault b) 32 32) = b.auth.raw.account.key
+@Program.MarketReservesLink.reserve : ∀ {b : Program.MarketReservesRule.Bundle} {rt : Program.StartRule.Runtime}
+  {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesRule.parents rt b →
+    Program.MarketReservesPlan.Found rt b k →
+      Program.MarketReservesLink.Consistent rt b →
+        ∀ (dst : Program.OrderRule.Row),
+          Program.JournalOpenRights.Reserve rt
+            (Program.MarketReservesLink.journal (Program.MarketReservesRule.result rt b k) dst) b.vault.raw.account.key
+            b.mint.raw.account.key b.auth.raw.account.key
+Program.MarketReservesRights.maxCredit : ∀ (rt : Program.StartRule.Runtime) (r : Program.OrderRule.Row) (n : Nat),
+  Program.MarketReservesAccount.credit rt r n = max ((n + 128) * rt.rate) r.funds.toNat
+@Program.MarketReservesRights.destination : ∀ {t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {r : Program.OrderRule.Row} {n : Nat},
+  Program.CreateBank.funds t p = Program.MarketReservesAccount.credit rt r n →
+    ∀ (id : Venue.CashAccounts.Key) (image : Venue.Wire.Bytes),
+      (Program.MarketReservesRule.created rt r id n image).funds.toNat = Program.CreateBank.funds t p
+structure Program.MarketReservesRights.Matches (t : LeanSVM.SvmState) (q : Program.MarketReservesWire.Slots)
+  (o : Program.MarketReservesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.MarketReservesRights.Matches.payer : o.g.funds.toNat = Program.CreateBank.funds t q.g
+  Program.MarketReservesRights.Matches.vault : o.vault.funds.toNat = Program.CreateBank.funds t q.vault
+  Program.MarketReservesRights.Matches.ins : o.ins.funds.toNat = Program.CreateBank.funds t q.ins
+  Program.MarketReservesRights.Matches.fees : o.fees.funds.toNat = Program.CreateBank.funds t q.fees
+  Program.MarketReservesRights.Matches.pool : o.pool.funds.toNat = Program.CreateBank.funds t q.pool
+constructor:
+  Program.MarketReservesRights.Matches.mk {t : LeanSVM.SvmState} {q : Program.MarketReservesWire.Slots}
+    {o : Program.MarketReservesRule.Bundle} (payer : o.g.funds.toNat = Program.CreateBank.funds t q.g)
+    (vault : o.vault.funds.toNat = Program.CreateBank.funds t q.vault)
+    (ins : o.ins.funds.toNat = Program.CreateBank.funds t q.ins)
+    (fees : o.fees.funds.toNat = Program.CreateBank.funds t q.fees)
+    (pool : o.pool.funds.toNat = Program.CreateBank.funds t q.pool) : Program.MarketReservesRights.Matches t q o
+@Program.MarketReservesRights.exactBalances : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps},
+  Program.MarketReservesStored.Written s t q rt b k →
+    Program.MarketReservesRights.Matches t q (Program.MarketReservesRule.result rt b k)
+def Program.MarketReservesRights.lamports : Program.MarketReservesRule.Bundle → Nat :=
+fun o => o.g.funds.toNat + o.vault.funds.toNat + o.ins.funds.toNat + o.fees.funds.toNat + o.pool.funds.toNat
+@Program.MarketReservesRights.conservation : ∀ {s t : LeanSVM.SvmState} {b : Program.MarketReservesRule.Bundle}
+  {rt : Program.StartRule.Runtime} {q : Program.MarketReservesWire.Slots} {k : Program.MarketReservesRule.Bumps}
+  {msg : Venue.Wire.Bytes},
+  Program.MarketReservesPlan.Admit rt msg b k →
+    Program.MarketReservesStored.Written s t q rt b k →
+      Program.MarketReservesRights.lamports (Program.MarketReservesRule.result rt b k) =
+        Program.MarketReservesRights.lamports b
+Program.MarketReservesRights.once : ∀ (o : Program.MarketReservesRule.Bundle) (after : Program.StartRule.Runtime)
+  (k : Program.MarketReservesRule.Bumps) (g : Program.OrderRule.Row) (next : Venue.Wire.Bytes)
+  (rt : Program.StartRule.Runtime),
+  Program.MarketReservesRule.attempt rt next
+      (Program.MarketReservesRule.rows
+        (have __src := Program.MarketReservesRule.result after o k;
+        { g := g, cfg := __src.cfg, domain := __src.domain, market := __src.market, mint := __src.mint,
+          auth := __src.auth, vault := __src.vault, ins := __src.ins, fees := __src.fees, pool := __src.pool,
+          token := __src.token, sys := __src.sys })) =
+    none
+@Program.MarketReservesRights.receipt : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {input : List Program.OrderRule.Row},
+  Program.MarketReservesSigned.Bank s p len xs rt input →
+    Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.MarketReserves.entry p s) = some t →
+      ∃ b k,
+        input = Program.MarketReservesRule.rows b ∧
+          Program.MarketReservesRule.commit rt (Program.BankWire.message s p xs len) input =
+              some (Program.MarketReservesRule.rows (Program.MarketReservesRule.result rt b k)) ∧
+            Program.MarketReservesPlan.Admit rt (Program.BankWire.message s p xs len) b k ∧
+              Program.MarketReservesStored.Written s t (Program.MarketReservesWire.slots p xs len) rt b k ∧
+                Program.MarketReservesEmpty.Empty (Program.MarketReservesRule.result rt b k) ∧
+                  Program.MarketReservesRights.Matches t (Program.MarketReservesWire.slots p xs len)
+                      (Program.MarketReservesRule.result rt b k) ∧
+                    Program.MarketReservesRights.lamports (Program.MarketReservesRule.result rt b k) =
+                        Program.MarketReservesRights.lamports b ∧
+                      (Program.MarketReservesLink.Consistent rt b →
+                        ∀ (dst : Program.OrderRule.Row),
+                          Program.JournalOpenRights.Reserve rt
+                            (Program.MarketReservesLink.journal (Program.MarketReservesRule.result rt b k) dst)
+                            b.vault.raw.account.key b.mint.raw.account.key b.auth.raw.account.key)
