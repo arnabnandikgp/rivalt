@@ -13,6 +13,7 @@ from proofs import declarations
 RECOVERY_TABLES = (
     "budget_open.tsv", "journal_open.tsv", "prefund.tsv",
     "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv", "resume_isolated.tsv",
+    "backstop_register.tsv",
 )
 
 

@@ -60,3 +60,4 @@ clearing	configure_exposure_budget	pending	BudgetChangeSigned.complete	BudgetCha
 clearing	request_backstop_exit	pending	BackstopExitSigned.complete	BackstopExitSigned.refused	Backstop exit notice	ba7b9158	-	-
 clearing	initialize_market_reserves	pending	MarketReservesRent.accepted	MarketReservesRent.rollback	Market reserve initialization	14925348	-	-
 clearing	resume_isolated	pending	ResumeIsolatedSigned.complete	ResumeIsolatedSigned.refused	Unified isolated reopening refusal	52aee604	-	-
+clearing	register_backstop	pending	BackstopRegisterRent.accepted	BackstopRegisterRent.rollback	Backstop registration	17c7adf2	-	-
