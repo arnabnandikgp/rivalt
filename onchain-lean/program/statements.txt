@@ -127792,3 +127792,1325 @@ Program.PrefundFeeReceipt.once : ∀ (rt : Program.StartRule.Runtime) (msg next 
                     Program.ActivateShards.Good env b.raw f ∧
                       Venue.CashWire.byte f 10 = Program.FeeOpenRule.shard (Program.BankWire.message s p xs len) ∧
                         Venue.CashWire.word f 43 = 0 ∧ Venue.CashWire.word f 51 = 0
+def Program.BudgetChange.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g c m b pid => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireNonDup c LeanSVM.Err.illegalOwner
+  Program.BudgetOpen.record c pid 42 2919256642952701741
+  let marker ← LeanSVM.rawLoadU8 m
+  LeanSVM.requireNonDup m (if (marker == 0) = true then LeanSVM.Err.illegalOwner else LeanSVM.Err.invalidAccountData)
+  Program.BudgetOpen.record m pid 83 11152851117305872091
+  LeanSVM.requireNonDup b 2040
+  Program.BudgetOpen.record b pid 76 5055579705208294952
+  LeanSVM.requireWritable b 2000
+def Program.BudgetChange.identity : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m b pid => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 7310034283827066981
+  LeanSVM.storeU32 buf 72 1885430623
+  LeanSVM.storeU16 buf 76 0
+  Program.Owner.seed buf 0 (buf + 64) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (buf + 76) 2
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr b + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 80)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr b) LeanSVM.Err.invalidSeeds
+def Program.BudgetChange.parents : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g c m b pid => do
+  Program.BudgetOpen.parents g c m pid
+  Program.BudgetChange.identity m b pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr b) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.BudgetChange.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt16 → LeanSVM.SolanaM Unit :=
+fun a cap rev seq stress => do
+  LeanSVM.storeU64 a 42 cap
+  LeanSVM.storeU16 a 50 stress
+  LeanSVM.storeU64 a 52 (rev + 1)
+  LeanSVM.storeU64 a 68 (seq + 1)
+def Program.BudgetChange.change : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a ix => do
+  let rev ← LeanSVM.loadU64 a 52
+  let held ← LeanSVM.loadU64 a 60
+  let seq ← LeanSVM.loadU64 a 68
+  let expected ← LeanSVM.loadU64 ix 8
+  let cap ← LeanSVM.loadU64 ix 16
+  let stress ← LeanSVM.loadU16 ix 24
+  LeanSVM.SolanaM.require (rev == expected && decide (cap ≥ held) && decide (stress ≤ 10000)) 6011
+  LeanSVM.SolanaM.require (rev != 18446744073709551615) 6010
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  Program.BudgetChange.save a cap rev seq stress
+@[irreducible] def Program.BudgetChange.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor remaining => Program.BudgetChange.extra._unary ⟨cursor, remaining⟩
+def Program.BudgetChange.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b ix len count => do
+  LeanSVM.SolanaM.require (decide (len ≥ 26)) LeanSVM.Err.invalidInstructionData
+  if (count == 4) = true then Program.BudgetChange.change (LeanSVM.AccountView.dataPtr b) ix
+    else do
+      LeanSVM.SolanaM.require (decide (count ≤ 255)) 6000
+      Program.BudgetChange.extra b (UInt64.toUInt8 (count - 4)).toUInt64
+def Program.BudgetChange.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse4 input
+  match __x with
+    | (g, c, m, b, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      LeanSVM.SolanaM.require (__do_lift == 16942717255261089515) LeanSVM.Err.invalidInstructionData
+      Program.BudgetChange.headers g c m b pid
+      Program.BudgetChange.parents g c m b pid
+      Program.BudgetChange.finish b ix.ptr ix.len n
+def Program.BudgetChangeRule.selector : Venue.Wire.Bytes :=
+[235, 238, 183, 201, 147, 159, 32, 235]
+@[reducible] def Program.BudgetChangeRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 8 ≤ List.length msg ∧ List.take 8 msg = Program.BudgetChangeRule.selector
+@[reducible] def Program.BudgetChangeRule.header : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt g c m b =>
+  g.raw.signer = true ∧
+    Program.BudgetOpenRule.record rt c 42 [45, 39, 101, 43, 115, 72, 131, 40] ∧
+      Program.BudgetOpenRule.record rt m 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧
+        Program.BudgetOpenRule.record rt b 76 [40, 78, 157, 206, 244, 6, 41, 70] ∧ b.raw.account.writable = true
+@[reducible] def Program.BudgetChangeRule.seeds : Program.OrderRule.Row →
+  Program.OrderRule.Row → List Venue.Wire.Bytes :=
+fun m b =>
+  [Venue.Creation.seed "exposure_cap", Venue.Governance.field m.raw 42 4, [0, 0], [Venue.CashWire.byte b.raw 9]]
+@[reducible] def Program.BudgetChangeRule.authorized : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt g c m b =>
+  ((rt.env.derive (Program.BudgetOpenRule.config c.raw) = some c.raw.account.key ∧ Program.BudgetOpenRule.tied c g) ∧
+      rt.env.derive (Program.BudgetOpenRule.market m.raw) = some m.raw.account.key ∧ Venue.CashWire.byte m.raw 8 = 7) ∧
+    rt.env.derive (Program.BudgetChangeRule.seeds m b) = some b.raw.account.key ∧ Program.BudgetOpenRule.tied b m
+@[reducible] def Program.BudgetChangeRule.revision : Venue.Wire.Bytes → Nat :=
+fun data => Venue.Wire.read data 52 8
+@[reducible] def Program.BudgetChangeRule.assigned : Venue.Wire.Bytes → Nat :=
+fun data => Venue.Wire.read data 60 8
+@[reducible] def Program.BudgetChangeRule.sequence : Venue.Wire.Bytes → Nat :=
+fun data => Venue.Wire.read data 68 8
+@[reducible] def Program.BudgetChangeRule.expected : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 8 8
+@[reducible] def Program.BudgetChangeRule.limit : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 16 8
+@[reducible] def Program.BudgetChangeRule.stress : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 24 2
+@[reducible] def Program.BudgetChangeRule.capacity : Venue.Wire.Bytes → Venue.Wire.Bytes → Prop :=
+fun data msg =>
+  Program.BudgetChangeRule.revision data = Program.BudgetChangeRule.expected msg ∧
+    Program.BudgetChangeRule.assigned data ≤ Program.BudgetChangeRule.limit msg ∧
+      Program.BudgetChangeRule.stress msg ≤ 10000
+@[reducible] def Program.BudgetChangeRule.advances : Venue.Wire.Bytes → Prop :=
+fun data => Program.BudgetChangeRule.revision data + 1 < 2 ^ 64 ∧ Program.BudgetChangeRule.sequence data + 1 < 2 ^ 64
+@[reducible] def Program.BudgetChangeRule.valid : Venue.Wire.Bytes → Venue.Wire.Bytes → Prop :=
+fun data msg => Program.BudgetChangeRule.capacity data msg ∧ Program.BudgetChangeRule.advances data
+def Program.BudgetChangeRule.updated : Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun data msg =>
+  have a := Venue.Wire.put data 42 (Venue.Wire.encode 8 (Program.BudgetChangeRule.limit msg));
+  have b := Venue.Wire.put a 50 (Venue.Wire.encode 2 (Program.BudgetChangeRule.stress msg));
+  have c := Venue.Wire.put b 52 (Venue.Wire.encode 8 (Program.BudgetChangeRule.revision data + 1));
+  Venue.Wire.put c 68 (Venue.Wire.encode 8 (Program.BudgetChangeRule.sequence data + 1))
+def Program.BudgetChangeRule.result : Program.OrderRule.Row →
+  Program.OrderRule.Row →
+    Program.OrderRule.Row → Program.OrderRule.Row → Venue.Wire.Bytes → List Program.OrderRule.Row :=
+fun g c m b msg =>
+  [g, c, m,
+    {
+      raw :=
+        have __src := b.raw;
+        { account := __src.account, signer := __src.signer, executable := __src.executable,
+          data := Program.BudgetChangeRule.updated b.raw.data msg },
+      funds := b.funds }]
+@[reducible] def Program.BudgetChangeRule.accept : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt msg g c m b =>
+  Program.BudgetChangeRule.selected msg ∧
+    Program.StartRule.distinct g c m b ∧
+      Program.BudgetChangeRule.header rt g c m b ∧
+        Program.BudgetChangeRule.authorized rt g c m b ∧
+          26 ≤ List.length msg ∧ Program.BudgetChangeRule.valid b.raw.data msg
+def Program.BudgetChangeRule.commit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt msg rows =>
+  match rows with
+  | [g, c, m, b] => do
+    guard (Program.BudgetChangeRule.accept rt msg g c m b)
+    pure (Program.BudgetChangeRule.result g c m b msg)
+  | x => none
+@Program.BudgetChangeRule.requested : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {g c m b : Program.OrderRule.Row} {out : List Program.OrderRule.Row},
+  Program.BudgetChangeRule.commit rt msg [g, c, m, b] = some out ↔
+    Program.BudgetChangeRule.accept rt msg g c m b ∧ Program.BudgetChangeRule.result g c m b msg = out
+@Program.BudgetChangeRule.shape : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row},
+  Program.BudgetChangeRule.commit rt msg rows = some out →
+    ∃ g c m b,
+      rows = [g, c, m, b] ∧
+        Program.BudgetChangeRule.accept rt msg g c m b ∧ Program.BudgetChangeRule.result g c m b msg = out
+structure Program.BudgetChangeHeader.Slots : Type
+number of parameters: 0
+fields:
+  Program.BudgetChangeHeader.Slots.g : LeanSVM.Ptr
+  Program.BudgetChangeHeader.Slots.c : LeanSVM.Ptr
+  Program.BudgetChangeHeader.Slots.m : LeanSVM.Ptr
+  Program.BudgetChangeHeader.Slots.b : LeanSVM.Ptr
+  Program.BudgetChangeHeader.Slots.pid : LeanSVM.Ptr
+  Program.BudgetChangeHeader.Slots.ix : LeanSVM.Ptr
+constructor:
+  Program.BudgetChangeHeader.Slots.mk (g c m b pid ix : LeanSVM.Ptr) : Program.BudgetChangeHeader.Slots
+def Program.BudgetChangeHeader.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.BudgetChangeHeader.Slots :=
+fun p len xs =>
+  { g := LeanSVM.Verify.accPtr p xs 0, c := LeanSVM.Verify.accPtr p xs 1, m := LeanSVM.Verify.accPtr p xs 2,
+    b := LeanSVM.Verify.accPtr p xs 3, pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs }
+def Program.BudgetChangeHeader.inspect : Program.BudgetChangeHeader.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BudgetChange.headers q.g q.c q.m q.b q.pid
+structure Program.BudgetChangeHeader.Images (s : LeanSVM.SvmState) (q : Program.BudgetChangeHeader.Slots)
+  (rt : Program.StartRule.Runtime) (g c m b : Program.OrderRule.Row) : Prop
+number of parameters: 7
+fields:
+  Program.BudgetChangeHeader.Images.gov : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) g.raw.account.key
+  Program.BudgetChangeHeader.Images.signer : s.readU8 (q.g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ g.raw.signer = true
+  Program.BudgetChangeHeader.Images.cfg : Program.MakerHeader.Image s q.c c.raw
+  Program.BudgetChangeHeader.Images.market : Program.MakerHeader.Image s q.m m.raw
+  Program.BudgetChangeHeader.Images.budget : Program.MakerHeader.Image s q.b b.raw
+  Program.BudgetChangeHeader.Images.writable : s.readU8 (q.b + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      b.raw.account.writable = true
+  Program.BudgetChangeHeader.Images.id : Program.Address.Stored s q.pid rt.env.program
+constructor:
+  Program.BudgetChangeHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.BudgetChangeHeader.Slots}
+    {rt : Program.StartRule.Runtime} {g c m b : Program.OrderRule.Row}
+    (gov : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) g.raw.account.key)
+    (signer : s.readU8 (q.g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ g.raw.signer = true)
+    (cfg : Program.MakerHeader.Image s q.c c.raw) (market : Program.MakerHeader.Image s q.m m.raw)
+    (budget : Program.MakerHeader.Image s q.b b.raw)
+    (writable : s.readU8 (q.b + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ b.raw.account.writable = true)
+    (id : Program.Address.Stored s q.pid rt.env.program) : Program.BudgetChangeHeader.Images s q rt g c m b
+@Program.BudgetChangeHeader.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {g c m b : Program.OrderRule.Row}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (g :: c :: m :: b :: rest) →
+    Program.StartRule.distinct g c m b →
+      Program.BudgetChangeHeader.Images s (Program.BudgetChangeHeader.slots p len xs) rt g c m b
+@Program.BudgetChangeHeader.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.BudgetChangeHeader.Slots},
+  Program.BudgetChangeHeader.inspect q s = LeanSVM.SvmStep.ok () t →
+    s.mem q.c = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.m = LeanSVM.ABI.nonDupMarker ∧ s.mem q.b = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.BudgetChangeHeader.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {g c m b : Program.OrderRule.Row} {q : Program.BudgetChangeHeader.Slots},
+  Program.BudgetChangeHeader.Images s q rt g c m b →
+    (Program.BudgetChangeHeader.inspect q s = LeanSVM.SvmStep.ok () t ↔
+      Program.BudgetChangeRule.header rt g c m b ∧ t = s)
+@Program.BudgetChangeHeader.check : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {g c m b : Program.OrderRule.Row}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (g :: c :: m :: b :: rest) →
+    (Program.BudgetChangeHeader.inspect (Program.BudgetChangeHeader.slots p len xs) s = LeanSVM.SvmStep.ok () t ↔
+      Program.StartRule.distinct g c m b ∧ Program.BudgetChangeRule.header rt g c m b ∧ t = s)
+def Program.BudgetChangeAuthority.run : Program.BudgetChangeHeader.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BudgetChange.parents q.g q.c q.m q.b q.pid
+structure Program.BudgetChangeAuthority.Responses (s : LeanSVM.SvmState) (q : Program.BudgetChangeHeader.Slots)
+  (rt : Program.StartRule.Runtime) (c m b : Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.BudgetChangeAuthority.Responses.cfg : Program.GovernLookup.protocolResult s q.c q.pid =
+      rt.env.derive (Program.BudgetOpenRule.config c.raw)
+  Program.BudgetChangeAuthority.Responses.market : ∀ (t : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.marketResult t q.m q.pid = rt.env.derive (Program.BudgetOpenRule.market m.raw)
+  Program.BudgetChangeAuthority.Responses.budget : ∀ (u : LeanSVM.SvmState),
+      Program.BudgetOpen.parents q.g q.c q.m q.pid s = LeanSVM.SvmStep.ok () u →
+        Program.ActivateLaneKey.result u q.m q.b q.pid true = rt.env.derive (Program.BudgetChangeRule.seeds m b)
+constructor:
+  Program.BudgetChangeAuthority.Responses.mk {s : LeanSVM.SvmState} {q : Program.BudgetChangeHeader.Slots}
+    {rt : Program.StartRule.Runtime} {c m b : Program.OrderRule.Row}
+    (cfg : Program.GovernLookup.protocolResult s q.c q.pid = rt.env.derive (Program.BudgetOpenRule.config c.raw))
+    (market :
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.marketResult t q.m q.pid = rt.env.derive (Program.BudgetOpenRule.market m.raw))
+    (budget :
+      ∀ (u : LeanSVM.SvmState),
+        Program.BudgetOpen.parents q.g q.c q.m q.pid s = LeanSVM.SvmStep.ok () u →
+          Program.ActivateLaneKey.result u q.m q.b q.pid true = rt.env.derive (Program.BudgetChangeRule.seeds m b)) :
+    Program.BudgetChangeAuthority.Responses s q rt c m b
+@Program.BudgetChangeAuthority.derived : ∀ {s : LeanSVM.SvmState} {b : Program.OrderRule.Row}
+  {q : Program.BudgetChangeHeader.Slots},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.b) b.raw.account.key →
+    112 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.BudgetChange.identity q.m q.b q.pid s) 112
+        (Program.ActivateLaneKey.result s q.m q.b q.pid true = some b.raw.account.key)
+@Program.BudgetChangeAuthority.parents : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {g c m b : Program.OrderRule.Row} {q : Program.BudgetChangeHeader.Slots},
+  Program.BudgetChangeHeader.Images s q rt g c m b →
+    Program.BudgetChangeRule.header rt g c m b →
+      272 ≤ s.stackSp.toNat →
+        Program.BudgetChangeAuthority.Responses s q rt c m b →
+          Program.GovernCheck.Spec s (Program.BudgetOpen.parents q.g q.c q.m q.pid s) 160
+            ((rt.env.derive (Program.BudgetOpenRule.config c.raw) = some c.raw.account.key ∧
+                Program.BudgetOpenRule.tied c g) ∧
+              rt.env.derive (Program.BudgetOpenRule.market m.raw) = some m.raw.account.key ∧
+                Venue.CashWire.byte m.raw 8 = 7)
+@Program.BudgetChangeAuthority.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {g c m b : Program.OrderRule.Row} {q : Program.BudgetChangeHeader.Slots},
+  Program.BudgetChangeHeader.Images s q rt g c m b →
+    Program.BudgetChangeRule.header rt g c m b →
+      272 ≤ s.stackSp.toNat →
+        Program.BudgetChangeAuthority.Responses s q rt c m b →
+          Program.GovernCheck.Spec s (Program.BudgetChangeAuthority.run q s) 272
+            (Program.BudgetChangeRule.authorized rt g c m b)
+def Program.BudgetChangeRoute.body : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  Program.BudgetChangeAuthority.run (Program.BudgetChangeHeader.slots p len xs)
+  Program.BudgetChange.finish (LeanSVM.Verify.accPtr p xs 3) (Program.OwnerPair.message p xs) len
+      (UInt64.ofNat xs.length)
+def Program.BudgetChangeRoute.call : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  Program.BudgetChangeHeader.inspect (Program.BudgetChangeHeader.slots p len xs)
+  Program.BudgetChangeRoute.body p len xs
+@Program.BudgetChangeRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 4 → Program.BudgetChange.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.BudgetChangeRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    4 ≤ xs.length →
+      Program.BudgetChange.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            LeanSVM.SolanaM.require (__do_lift == 16942717255261089515) LeanSVM.Err.invalidInstructionData
+            Program.BudgetChangeRoute.call p len xs)
+          s
+@Program.BudgetChangeRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      4 ≤ xs.length →
+        Program.BudgetChange.entry p s =
+          if Program.BudgetChangeRule.selected (Program.BankWire.message s p xs len) then
+            Program.BudgetChangeRoute.call p len xs s
+          else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@[reducible] def Program.BudgetChangeGate.save : LeanSVM.Ptr →
+  Venue.Wire.Bytes → Venue.Wire.Bytes → LeanSVM.SolanaM Unit :=
+fun p data msg =>
+  Program.BudgetChange.save p (UInt64.ofNat (Program.BudgetChangeRule.limit msg))
+    (UInt64.ofNat (Program.BudgetChangeRule.revision data)) (UInt64.ofNat (Program.BudgetChangeRule.sequence data))
+    (UInt16.ofNat (Program.BudgetChangeRule.stress msg))
+@Program.BudgetChangeGate.step : ∀ {s : LeanSVM.SvmState} {p ix : LeanSVM.Ptr} {msg data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p data →
+    Program.OwnerImage.BytesAt s ix msg →
+      26 ≤ List.length msg →
+        76 ≤ List.length data →
+          Program.BudgetChange.change p ix s =
+            if Program.BudgetChangeRule.capacity data msg then
+              if Program.BudgetChangeRule.advances data then Program.BudgetChangeGate.save p data msg s
+              else LeanSVM.SvmStep.err 6010 s
+            else LeanSVM.SvmStep.err 6011 s
+structure Program.BudgetChangeFields.Fields (data msg : Venue.Wire.Bytes) : Prop
+number of parameters: 2
+fields:
+  Program.BudgetChangeFields.Fields.size : List.length (Program.BudgetChangeRule.updated data msg) = List.length data
+  Program.BudgetChangeFields.Fields.maximum : Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 42 8 =
+      Program.BudgetChangeRule.limit msg
+  Program.BudgetChangeFields.Fields.stress : Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 50 2 =
+      Program.BudgetChangeRule.stress msg
+  Program.BudgetChangeFields.Fields.revision : Program.BudgetChangeRule.revision
+        (Program.BudgetChangeRule.updated data msg) =
+      Program.BudgetChangeRule.revision data + 1
+  Program.BudgetChangeFields.Fields.assigned : Program.BudgetChangeRule.assigned
+        (Program.BudgetChangeRule.updated data msg) =
+      Program.BudgetChangeRule.assigned data
+  Program.BudgetChangeFields.Fields.sequence : Program.BudgetChangeRule.sequence
+        (Program.BudgetChangeRule.updated data msg) =
+      Program.BudgetChangeRule.sequence data + 1
+constructor:
+  Program.BudgetChangeFields.Fields.mk {data msg : Venue.Wire.Bytes}
+    (size : List.length (Program.BudgetChangeRule.updated data msg) = List.length data)
+    (maximum : Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 42 8 = Program.BudgetChangeRule.limit msg)
+    (stress : Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 50 2 = Program.BudgetChangeRule.stress msg)
+    (revision :
+      Program.BudgetChangeRule.revision (Program.BudgetChangeRule.updated data msg) =
+        Program.BudgetChangeRule.revision data + 1)
+    (assigned :
+      Program.BudgetChangeRule.assigned (Program.BudgetChangeRule.updated data msg) =
+        Program.BudgetChangeRule.assigned data)
+    (sequence :
+      Program.BudgetChangeRule.sequence (Program.BudgetChangeRule.updated data msg) =
+        Program.BudgetChangeRule.sequence data + 1) :
+    Program.BudgetChangeFields.Fields data msg
+@Program.BudgetChangeFields.fields : ∀ {msg data : Venue.Wire.Bytes},
+  76 ≤ List.length data → Program.BudgetChangeRule.valid data msg → Program.BudgetChangeFields.Fields data msg
+@Program.BudgetChangeFields.exclusive : ∀ {msg data : Venue.Wire.Bytes},
+  76 ≤ List.length data →
+    Program.BudgetChangeRule.valid data msg →
+      ∀ (commitments : List Nat),
+        commitments.sum = Program.BudgetChangeRule.assigned data →
+          commitments.sum = Program.BudgetChangeRule.assigned (Program.BudgetChangeRule.updated data msg) ∧
+            commitments.sum ≤ Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 42 8 ∧
+              Venue.Wire.read (Program.BudgetChangeRule.updated data msg) 42 8 - commitments.sum =
+                Program.BudgetChangeRule.limit msg - Program.BudgetChangeRule.assigned data
+@[reducible] def Program.BudgetChangeStore.untouched : LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun p x =>
+  UInt64.toNat x < UInt64.toNat p + 42 ∨
+    UInt64.toNat p + 60 ≤ UInt64.toNat x ∧ UInt64.toNat x < UInt64.toNat p + 68 ∨ UInt64.toNat p + 76 ≤ UInt64.toNat x
+structure Program.BudgetChangeStore.Written (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (data msg : Venue.Wire.Bytes) :
+  Prop
+number of parameters: 5
+fields:
+  Program.BudgetChangeStore.Written.image : Program.OwnerImage.BytesAt t p (Program.BudgetChangeRule.updated data msg)
+  Program.BudgetChangeStore.Written.frame : ∀ (x : LeanSVM.Ptr),
+      Program.BudgetChangeStore.untouched p x → t.mem x = s.mem x
+  Program.BudgetChangeStore.Written.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.BudgetChangeStore.Written.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {data msg : Venue.Wire.Bytes}
+    (image : Program.OwnerImage.BytesAt t p (Program.BudgetChangeRule.updated data msg))
+    (frame : ∀ (x : LeanSVM.Ptr), Program.BudgetChangeStore.untouched p x → t.mem x = s.mem x)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.BudgetChangeStore.Written s t p data msg
+def Program.BudgetChangeStore.post : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.Wire.Bytes → Venue.Wire.Bytes → LeanSVM.SvmState :=
+fun s p data msg =>
+  have a := s.writeU64 (p + 42) (UInt64.ofNat (Program.BudgetChangeRule.limit msg));
+  have b := a.writeU16 (p + 50) (UInt16.ofNat (Program.BudgetChangeRule.stress msg));
+  have c := b.writeU64 (p + 52) (UInt64.ofNat (Program.BudgetChangeRule.revision data) + 1);
+  c.writeU64 (p + 68) (UInt64.ofNat (Program.BudgetChangeRule.sequence data) + 1)
+@Program.BudgetChangeStore.saved : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg data : Venue.Wire.Bytes},
+  Program.BudgetChangeGate.save p data msg s = LeanSVM.SvmStep.ok () (Program.BudgetChangeStore.post s p data msg)
+@Program.BudgetChangeStore.stored : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p data →
+    76 ≤ List.length data →
+      Program.BudgetChangeRule.valid data msg →
+        Program.BudgetChangeStore.Written s (Program.BudgetChangeStore.post s p data msg) p data msg
+Program.BudgetChangeFinish.scan : ∀ (x n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.BudgetChange.extra x n s = LeanSVM.SvmStep.err 2040 s ∨
+    Program.BudgetChange.extra x n s = LeanSVM.SvmStep.err 6000 s
+@Program.BudgetChangeFinish.decision : ∀ {s : LeanSVM.SvmState} {p len ix count : LeanSVM.Ptr}
+  {msg data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr p) data →
+    76 ≤ List.length data →
+      Program.OwnerImage.BytesAt s ix msg →
+        List.length msg = UInt64.toNat len →
+          Program.BudgetChange.finish p ix len count s =
+            if 26 ≤ List.length msg then
+              if count = 4 then
+                if Program.BudgetChangeRule.capacity data msg then
+                  if Program.BudgetChangeRule.advances data then
+                    LeanSVM.SvmStep.ok () (Program.BudgetChangeStore.post s (LeanSVM.AccountView.dataPtr p) data msg)
+                  else LeanSVM.SvmStep.err 6010 s
+                else LeanSVM.SvmStep.err 6011 s
+              else
+                if count ≤ 255 then Program.BudgetChange.extra p (UInt64.toUInt8 (count - 4)).toUInt64 s
+                else LeanSVM.SvmStep.err 6000 s
+            else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.BudgetChangeFinish.applied : ∀ {s t : LeanSVM.SvmState} {p len ix count : LeanSVM.Ptr}
+  {msg data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr p) data →
+    76 ≤ List.length data →
+      Program.OwnerImage.BytesAt s ix msg →
+        List.length msg = UInt64.toNat len →
+          (Program.BudgetChange.finish p ix len count s = LeanSVM.SvmStep.ok () t ↔
+            count = 4 ∧
+              26 ≤ List.length msg ∧
+                Program.BudgetChangeRule.valid data msg ∧
+                  t = Program.BudgetChangeStore.post s (LeanSVM.AccountView.dataPtr p) data msg)
+structure Program.BudgetChangeBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (rows : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.BudgetChangeBank.Bank.input : Program.StartInput.Input s p len xs rt rows
+  Program.BudgetChangeBank.Bank.room : 272 ≤ s.stackSp.toNat
+  Program.BudgetChangeBank.Bank.service : ∀ (g c m b : Program.OrderRule.Row) (tail : List Program.OrderRule.Row),
+      rows = g :: c :: m :: b :: tail →
+        Program.BudgetChangeRule.selected (Program.BankWire.message s p xs len) →
+          Program.StartRule.distinct g c m b →
+            Program.BudgetChangeRule.header rt g c m b →
+              Program.BudgetChangeAuthority.Responses s (Program.BudgetChangeHeader.slots p len xs) rt c m b
+constructor:
+  Program.BudgetChangeBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (input : Program.StartInput.Input s p len xs rt rows) (room : 272 ≤ s.stackSp.toNat)
+    (service :
+      ∀ (g c m b : Program.OrderRule.Row) (tail : List Program.OrderRule.Row),
+        rows = g :: c :: m :: b :: tail →
+          Program.BudgetChangeRule.selected (Program.BankWire.message s p xs len) →
+            Program.StartRule.distinct g c m b →
+              Program.BudgetChangeRule.header rt g c m b →
+                Program.BudgetChangeAuthority.Responses s (Program.BudgetChangeHeader.slots p len xs) rt c m b) :
+    Program.BudgetChangeBank.Bank s p len xs rt rows
+structure Program.BudgetChangeBank.Written (s t : LeanSVM.SvmState) (a : LeanSVM.Ptr) (data msg : Venue.Wire.Bytes) :
+  Prop
+number of parameters: 5
+fields:
+  Program.BudgetChangeBank.Written.image : Program.OwnerImage.BytesAt t a (Program.BudgetChangeRule.updated data msg)
+  Program.BudgetChangeBank.Written.fields : Program.BudgetChangeFields.Fields data msg
+  Program.BudgetChangeBank.Written.frame : ∀ (x : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat x → Program.BudgetChangeStore.untouched a x → t.mem x = s.mem x
+  Program.BudgetChangeBank.Written.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.BudgetChangeBank.Written.mk {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {data msg : Venue.Wire.Bytes}
+    (image : Program.OwnerImage.BytesAt t a (Program.BudgetChangeRule.updated data msg))
+    (fields : Program.BudgetChangeFields.Fields data msg)
+    (frame :
+      ∀ (x : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat x → Program.BudgetChangeStore.untouched a x → t.mem x = s.mem x)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.BudgetChangeBank.Written s t a data msg
+@Program.BudgetChangeBank.changed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {g c m b : Program.OrderRule.Row}
+  {rest : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt (g :: c :: m :: b :: rest) →
+    Program.BudgetChangeRule.selected (Program.BankWire.message s p xs len) →
+      Program.StartRule.distinct g c m b →
+        Program.BudgetChangeRule.header rt g c m b →
+          Program.BudgetChangeRoute.body p len xs s = LeanSVM.SvmStep.ok () t →
+            ∃ u,
+              Program.BudgetChangeAuthority.run (Program.BudgetChangeHeader.slots p len xs) s =
+                  LeanSVM.SvmStep.ok () u ∧
+                Program.BudgetChangeRule.authorized rt g c m b ∧
+                  UInt64.ofNat xs.length = 4 ∧
+                    26 ≤ List.length (Program.BankWire.message s p xs len) ∧
+                      Program.BudgetChangeRule.valid b.raw.data (Program.BankWire.message s p xs len) ∧
+                        t =
+                            Program.BudgetChangeStore.post u
+                              (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 3)) b.raw.data
+                              (Program.BankWire.message s p xs len) ∧
+                          Program.BudgetChangeBank.Written s t
+                            (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 3)) b.raw.data
+                            (Program.BankWire.message s p xs len)
+@Program.BudgetChangeBank.accepts : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {g c m b : Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt [g, c, m, b] →
+    Program.BudgetChangeRule.accept rt (Program.BankWire.message s p xs len) g c m b →
+      Program.GovernProof.Success (Program.BudgetChangeRoute.body p len xs s)
+@Program.BudgetChangeSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    Program.BudgetChange.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ g c m b,
+        rows = [g, c, m, b] ∧
+          Program.BudgetChangeRule.accept rt (Program.BankWire.message s p xs len) g c m b ∧
+            Program.BudgetChangeBank.Written s t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 3)) b.raw.data
+              (Program.BankWire.message s p xs len)
+@Program.BudgetChangeSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    (Program.GovernProof.Success (Program.BudgetChange.entry p s) ↔
+      ∃ out, Program.BudgetChangeRule.commit rt (Program.BankWire.message s p xs len) rows = some out)
+@Program.BudgetChangeSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    (Program.BudgetChangeRule.commit rt (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.BudgetChange.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.BudgetChange.entry p s) = s)
+def Program.BudgetChangeRead.row : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → Program.OrderRule.Row :=
+fun t p xs i =>
+  { raw := Program.BankTable.record t p xs i,
+    funds := t.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accLamportsOffset) }
+def Program.BudgetChangeRead.output : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Program.OrderRule.Row :=
+fun t p xs =>
+  [Program.BudgetChangeRead.row t p xs 0, Program.BudgetChangeRead.row t p xs 1, Program.BudgetChangeRead.row t p xs 2,
+    Program.BudgetChangeRead.row t p xs 3]
+@Program.BudgetChangeRead.readback : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {g c m b : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt [g, c, m, b] →
+    Program.StartRule.distinct g c m b →
+      Program.BudgetChangeBank.Written s t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 3)) b.raw.data msg →
+        Program.BudgetChangeRead.output t p xs = Program.BudgetChangeRule.result g c m b msg
+@Program.BudgetChangeJournal.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    Program.BudgetChange.entry p s = LeanSVM.SvmStep.ok () t →
+      Program.BudgetChangeRule.commit rt (Program.BankWire.message s p xs len) rows =
+          some (Program.BudgetChangeRead.output t p xs) ∧
+        List.map Program.OrderRule.Row.funds (Program.BudgetChangeRead.output t p xs) =
+            List.map Program.OrderRule.Row.funds rows ∧
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.BudgetChangeJournal.journal : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    match Program.BudgetChange.entry p s with
+    | LeanSVM.SvmStep.ok val t =>
+      Program.BudgetChangeRule.commit rt (Program.BankWire.message s p xs len) rows =
+        some (Program.BudgetChangeRead.output t p xs)
+    | LeanSVM.SvmStep.err code st =>
+      (Program.BudgetChangeRule.commit rt (Program.BankWire.message s p xs len) rows).getD rows = rows ∧
+        Program.OwnerReceipt.visible s (Program.BudgetChange.entry p s) = s
+@Program.BudgetChangeJournal.exclusive : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BudgetChangeBank.Bank s p len xs rt rows →
+    Program.BudgetChange.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ g c m b,
+        rows = [g, c, m, b] ∧
+          have data := (Program.BudgetChangeRead.row t p xs 3).raw.data;
+          have msg := Program.BankWire.message s p xs len;
+          Venue.Wire.read data 42 8 = Program.BudgetChangeRule.limit msg ∧
+            Venue.Wire.read data 50 2 = Program.BudgetChangeRule.stress msg ∧
+              Program.BudgetChangeRule.revision data = Program.BudgetChangeRule.revision b.raw.data + 1 ∧
+                Program.BudgetChangeRule.sequence data = Program.BudgetChangeRule.sequence b.raw.data + 1 ∧
+                  Program.BudgetChangeRule.assigned data = Program.BudgetChangeRule.assigned b.raw.data ∧
+                    ∀ (commitments : List Nat),
+                      commitments.sum = Program.BudgetChangeRule.assigned b.raw.data →
+                        commitments.sum = Program.BudgetChangeRule.assigned data ∧
+                          commitments.sum ≤ Venue.Wire.read data 42 8 ∧
+                            Venue.Wire.read data 42 8 - commitments.sum =
+                              Program.BudgetChangeRule.limit msg - Program.BudgetChangeRule.assigned b.raw.data
+def Program.BackstopExit.record : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid size tag => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr p) pid LeanSVM.Err.illegalOwner
+  let n ← LeanSVM.AccountView.dataLen p
+  LeanSVM.SolanaM.require (decide (n ≥ 8)) LeanSVM.Err.accountDataTooSmall
+  Program.Owner.check (decide (n ≥ size))
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr p)
+  Program.Owner.check (__do_lift == tag)
+def Program.BackstopExit.headers : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o m c pid => do
+  LeanSVM.requireSigner o
+  LeanSVM.requireNonDup m LeanSVM.Err.illegalOwner
+  Program.BackstopExit.record m pid 162 3504297836228252056
+  let slots ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 150
+  let __do_lift ← LeanSVM.AccountView.dataLen m
+  Program.Owner.check (decide (__do_lift ≥ 162 + 96 * slots.toUInt64))
+  LeanSVM.requireNonDup c 2040
+  Program.BackstopExit.record c pid 127 1359555091626390989
+  LeanSVM.requireWritable c 2000
+def Program.BackstopExit.address : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p parent pid lo hi len => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 64 lo
+  LeanSVM.storeU64 buf 72 hi
+  Program.Owner.seed buf 0 (buf + 64) len
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr parent) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr p + 74) 4
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr p + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 80)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr p) LeanSVM.Err.invalidSeeds
+def Program.BackstopExit.margin : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o m =>
+  have d := LeanSVM.AccountView.dataPtr m;
+  do
+  LeanSVM.requireKeyEq (d + 42) (LeanSVM.AccountView.keyPtr o) 2001
+  let __do_lift ← LeanSVM.loadU8 d 8
+  let __do_lift_1 ← LeanSVM.loadU8 d 79
+  let __do_lift_2 ← LeanSVM.loadU8 d 78
+  let __do_lift_3 ← LeanSVM.loadU8 d 82
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 2 && __do_lift_2 == 0 && __do_lift_3 == 0) 6006
+def Program.BackstopExit.active : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m c =>
+  have d := LeanSVM.AccountView.dataPtr c;
+  do
+  LeanSVM.requireKeyEq (d + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 d 8
+  let __do_lift_1 ← LeanSVM.loadU8 d 118
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6005
+def Program.BackstopExit.authorize : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o m c pid => do
+  Program.BackstopExit.address m o pid 121398986170733 0 6
+  Program.BackstopExit.margin o m
+  Program.BackstopExit.address c m pid 8101822293734547810 1885430623 12
+  Program.BackstopExit.active m c
+def Program.BackstopExit.emit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m d k => do
+  let p ← LeanSVM.stackAlloc 240
+  Program.Owner.seed p 0 (p + 16) 222
+  LeanSVM.storeU64 (p + 16) 0 14413714282707107885
+  LeanSVM.storeU8 (p + 16) 8 7
+  LeanSVM.memcpy (p + 16 + 9) (m + 10) 32
+  LeanSVM.memcpy (p + 16 + 41) (d + 74) 4
+  LeanSVM.memcpy (p + 16 + 45) k 32
+  LeanSVM.memcpy (p + 16 + 77) (d + 10) 64
+  LeanSVM.memcpy (p + 16 + 141) (m + 42) 32
+  LeanSVM.memcpy (p + 16 + 173) (d + 119) 8
+  LeanSVM.memcpy (p + 16 + 181) (d + 118) 1
+  LeanSVM.memcpy (p + 16 + 182) (d + 78) 40
+  LeanSVM.sysLogData p 1
+def Program.BackstopExit.write : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d deadline next => do
+  LeanSVM.storeU64 d 110 deadline
+  LeanSVM.storeU8 d 118 1
+  LeanSVM.storeU64 d 119 next
+def Program.BackstopExit.change : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m d k now => do
+  let prior ← LeanSVM.loadU64 d 110
+  let delay ← LeanSVM.loadU64 d 102
+  let seq ← LeanSVM.loadU64 d 119
+  LeanSVM.SolanaM.require
+      (prior == 0 && decide (now ≤ 9223372036854775807) && decide (delay > 0) &&
+        decide (delay ≤ 9223372036854775807 - now))
+      6038
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  Program.BackstopExit.write d (now + delay) (seq + 1)
+  Program.BackstopExit.emit m d k
+def Program.BackstopExit.request : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m c => do
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.loadU64 clock 32
+  Program.BackstopExit.change (LeanSVM.AccountView.dataPtr m) (LeanSVM.AccountView.dataPtr c)
+      (LeanSVM.AccountView.keyPtr c) __do_lift
+@[irreducible] def Program.BackstopExit.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor remaining => Program.BackstopExit.extra._unary ⟨cursor, remaining⟩
+def Program.BackstopExit.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse3 input
+  match __x with
+    | (o, m, c, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      LeanSVM.SolanaM.require (__do_lift == 1630861954613957961) LeanSVM.Err.invalidInstructionData
+      Program.BackstopExit.headers o m c pid
+      Program.BackstopExit.authorize o m c pid
+      if (count == 3) = true then Program.BackstopExit.request m c
+        else do
+          LeanSVM.SolanaM.require (decide (count ≤ 255)) 6000
+          Program.BackstopExit.extra c (count - 3).toUInt8.toUInt64
+structure Program.BackstopExitRule.Fixed : Type
+number of parameters: 0
+fields:
+  Program.BackstopExitRule.Fixed.owner : Program.OrderRule.Row
+  Program.BackstopExitRule.Fixed.margin : Program.OrderRule.Row
+  Program.BackstopExitRule.Fixed.capacity : Program.OrderRule.Row
+constructor:
+  Program.BackstopExitRule.Fixed.mk (owner margin capacity : Program.OrderRule.Row) : Program.BackstopExitRule.Fixed
+def Program.BackstopExitRule.Fixed.list : Program.BackstopExitRule.Fixed →
+  optParam (List Program.OrderRule.Row) [] → List Program.OrderRule.Row :=
+fun f tail => f.owner :: f.margin :: f.capacity :: tail
+def Program.BackstopExitRule.selector : Venue.Wire.Bytes :=
+[73, 213, 118, 154, 78, 252, 161, 22]
+@[reducible] def Program.BackstopExitRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 8 ≤ List.length msg ∧ List.take 8 msg = Program.BackstopExitRule.selector
+def Program.BackstopExitRule.distinct : Program.BackstopExitRule.Fixed → Bool :=
+fun f =>
+  (List.range 3).all fun i =>
+    (List.range i).all fun j => Program.OrderInput.name f.list j != Program.OrderInput.name f.list i
+@[reducible] def Program.BackstopExitRule.record : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Nat → Venue.Wire.Bytes → Prop :=
+fun rt a width disc =>
+  a.raw.account.program = rt.env.program ∧ width ≤ List.length a.raw.data ∧ List.take 8 a.raw.data = disc
+@[reducible] def Program.BackstopExitRule.header : Program.StartRule.Runtime → Program.BackstopExitRule.Fixed → Prop :=
+fun rt f =>
+  f.owner.raw.signer = true ∧
+    Program.BackstopExitRule.record rt f.margin 162 [152, 17, 142, 195, 80, 196, 161, 48] ∧
+      162 + 96 * Venue.Wire.read f.margin.raw.data 150 4 ≤ List.length f.margin.raw.data ∧
+        Program.BackstopExitRule.record rt f.capacity 127 [205, 245, 246, 16, 39, 28, 222, 18] ∧
+          f.capacity.raw.account.writable = true
+def Program.BackstopExitRule.seeds : Venue.Wire.Bytes →
+  Venue.CashAccounts.Key → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun tag parent a => [tag, Venue.Governance.asBytes parent, Venue.Governance.field a 74 4, [Venue.CashWire.byte a 9]]
+def Program.BackstopExitRule.root : Venue.Wire.Bytes :=
+[109, 97, 114, 103, 105, 110]
+def Program.BackstopExitRule.cap : Venue.Wire.Bytes :=
+[98, 97, 99, 107, 115, 116, 111, 112, 95, 99, 97, 112]
+@[reducible] def Program.BackstopExitRule.margin : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun o m =>
+  Venue.CashWire.key m 42 = o.account.key ∧
+    Venue.CashWire.byte m 8 = 7 ∧
+      Venue.CashWire.byte m 79 = 2 ∧ Venue.CashWire.byte m 78 = 0 ∧ Venue.CashWire.byte m 82 = 0
+@[reducible] def Program.BackstopExitRule.active : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun m c => Venue.CashWire.key c 10 = m.account.key ∧ Venue.CashWire.byte c 8 = 7 ∧ Venue.CashWire.byte c 118 = 1
+@[reducible] def Program.BackstopExitRule.authentic : Program.StartRule.Runtime →
+  Program.BackstopExitRule.Fixed → Prop :=
+fun rt f =>
+  rt.env.derive (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.owner.raw.account.key f.margin.raw) =
+      some f.margin.raw.account.key ∧
+    Program.BackstopExitRule.margin f.owner.raw f.margin.raw ∧
+      rt.env.derive
+            (Program.BackstopExitRule.seeds Program.BackstopExitRule.cap f.margin.raw.account.key f.capacity.raw) =
+          some f.capacity.raw.account.key ∧
+        Program.BackstopExitRule.active f.margin.raw f.capacity.raw
+@[reducible] def Program.BackstopExitRule.delay : Venue.CashWire.Raw → Int :=
+fun c => (Venue.CashWire.word c 102).toBitVec.toInt
+@[reducible] def Program.BackstopExitRule.deadline : Int → Venue.CashWire.Raw → Int :=
+fun now c => now + Program.BackstopExitRule.delay c
+@[reducible] def Program.BackstopExitRule.allowed : Int → Venue.CashWire.Raw → Prop :=
+fun now c =>
+  Venue.CashWire.word c 110 = 0 ∧
+    0 ≤ now ∧
+      0 < Program.BackstopExitRule.delay c ∧
+        Program.BackstopExitRule.deadline now c < 2 ^ 63 ∧ (Venue.CashWire.word c 119).toNat + 1 < 2 ^ 64
+def Program.BackstopExitRule.updated : Int → Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun now c =>
+  List.take 110 c.data ++ Venue.Wire.encode 8 (Program.BackstopExitRule.deadline now c).toNat ++ [1] ++
+      Venue.Wire.encode 8 ((Venue.CashWire.word c 119).toNat + 1) ++
+    List.drop 127 c.data
+def Program.BackstopExitRule.event : Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun m d k =>
+  Venue.Wire.encode 8 14413714282707107885 ++ [7] ++ Program.MakerInitRule.part m 10 32 ++
+                Program.MakerInitRule.part d 74 4 ++
+              k ++
+            Program.MakerInitRule.part d 10 64 ++
+          Program.MakerInitRule.part m 42 32 ++
+        Program.MakerInitRule.part d 119 8 ++
+      Program.MakerInitRule.part d 118 1 ++
+    Program.MakerInitRule.part d 78 40
+def Program.BackstopExitRule.payload : Program.StartRule.Runtime → Program.BackstopExitRule.Fixed → Venue.Wire.Bytes :=
+fun rt f =>
+  Program.BackstopExitRule.event f.margin.raw.data (Program.BackstopExitRule.updated rt.now f.capacity.raw)
+    (Venue.Governance.asBytes f.capacity.raw.account.key)
+def Program.BackstopExitRule.result : Program.StartRule.Runtime →
+  Program.BackstopExitRule.Fixed → List Program.OrderRule.Row :=
+fun rt f =>
+  [f.owner, f.margin,
+    have __src := f.capacity;
+    {
+      raw :=
+        have __src := f.capacity.raw;
+        { account := __src.account, signer := __src.signer, executable := __src.executable,
+          data := Program.BackstopExitRule.updated rt.now f.capacity.raw },
+      funds := __src.funds }]
+@[reducible] def Program.BackstopExitRule.approved : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.BackstopExitRule.Fixed → Prop :=
+fun rt msg f =>
+  Program.BackstopExitRule.selected msg ∧
+    Program.BackstopExitRule.distinct f = true ∧
+      Program.BackstopExitRule.header rt f ∧
+        Program.BackstopExitRule.authentic rt f ∧ Program.BackstopExitRule.allowed rt.now f.capacity.raw
+def Program.BackstopExitRule.attempt : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × Venue.Wire.Bytes) :=
+fun rt msg rows =>
+  match rows with
+  | [o, m, c] =>
+    have f := { owner := o, margin := m, capacity := c };
+    do
+    guard (Program.BackstopExitRule.approved rt msg f)
+    pure (Program.BackstopExitRule.result rt f, Program.BackstopExitRule.payload rt f)
+  | x => none
+@Program.BackstopExitRule.requested : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {out : List Program.OrderRule.Row} {f : Program.BackstopExitRule.Fixed} {ev : Venue.Wire.Bytes},
+  Program.BackstopExitRule.attempt rt msg f.list = some (out, ev) ↔
+    Program.BackstopExitRule.approved rt msg f ∧
+      out = Program.BackstopExitRule.result rt f ∧ ev = Program.BackstopExitRule.payload rt f
+@Program.BackstopExitRule.shape : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row} {ev : Venue.Wire.Bytes},
+  Program.BackstopExitRule.attempt rt msg rows = some (out, ev) →
+    ∃ f,
+      rows = f.list ∧
+        Program.BackstopExitRule.approved rt msg f ∧
+          out = Program.BackstopExitRule.result rt f ∧ ev = Program.BackstopExitRule.payload rt f
+def Program.BackstopExitTime.canAsk : LeanSVM.Ptr → Venue.CashWire.Raw → Bool :=
+fun now c =>
+  Venue.CashWire.word c 110 == 0 && decide (now ≤ 9223372036854775807) && decide (Venue.CashWire.word c 102 > 0) &&
+    decide (Venue.CashWire.word c 102 ≤ 9223372036854775807 - now)
+@Program.BackstopExitTime.eligible : ∀ {c : Venue.CashWire.Raw} {now : LeanSVM.Ptr},
+  Program.BackstopExitTime.canAsk now c = true ∧ (Venue.CashWire.word c 119 != 18446744073709551615) = true ↔
+    Program.BackstopExitRule.allowed now.toBitVec.toInt c
+@Program.BackstopExitTime.exactWords : ∀ {c : Venue.CashWire.Raw} {now : LeanSVM.Ptr},
+  Program.BackstopExitRule.allowed now.toBitVec.toInt c →
+    UInt64.toNat (now + Venue.CashWire.word c 102) = (Program.BackstopExitRule.deadline now.toBitVec.toInt c).toNat ∧
+      (Venue.CashWire.word c 119 + 1).toNat = (Venue.CashWire.word c 119).toNat + 1
+@Program.BackstopExitTime.future : ∀ {rt : Program.StartRule.Runtime} {c : Venue.CashWire.Raw},
+  Program.BackstopExitRule.allowed rt.now c →
+    rt.now < Program.BackstopExitRule.deadline rt.now c ∧
+      0 < Program.BackstopExitRule.deadline rt.now c ∧ Program.BackstopExitRule.deadline rt.now c < 2 ^ 63
+structure Program.BackstopExitHeader.Slots : Type
+number of parameters: 0
+fields:
+  Program.BackstopExitHeader.Slots.o : LeanSVM.Ptr
+  Program.BackstopExitHeader.Slots.m : LeanSVM.Ptr
+  Program.BackstopExitHeader.Slots.c : LeanSVM.Ptr
+  Program.BackstopExitHeader.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.BackstopExitHeader.Slots.mk (o m c pid : LeanSVM.Ptr) : Program.BackstopExitHeader.Slots
+def Program.BackstopExitHeader.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.BackstopExitHeader.Slots :=
+fun p len xs =>
+  { o := LeanSVM.Verify.accPtr p xs 0, m := LeanSVM.Verify.accPtr p xs 1, c := LeanSVM.Verify.accPtr p xs 2,
+    pid := Program.OwnerPair.program p xs len }
+def Program.BackstopExitHeader.check : Program.BackstopExitHeader.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BackstopExit.headers q.o q.m q.c q.pid
+@Program.BackstopExitHeader.stable : ∀ {s t : LeanSVM.SvmState} {p pid tag size : LeanSVM.Ptr},
+  Program.BackstopExit.record p pid size tag s = LeanSVM.SvmStep.ok () t → t = s
+@Program.BackstopExitHeader.valid : ∀ {s : LeanSVM.SvmState} {p pid tag size : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.MakerHeader.Image s p a →
+    Program.Address.Stored s pid k →
+      8 ≤ UInt64.toNat size →
+        ∀ (t : LeanSVM.SvmState),
+          Program.BackstopExit.record p pid size tag s = LeanSVM.SvmStep.ok () t ↔
+            Program.MakerHeader.Valid a k size tag ∧ t = s
+@Program.BackstopExitHeader.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitHeader.check q s = LeanSVM.SvmStep.ok () t →
+    s.mem q.m = LeanSVM.ABI.nonDupMarker ∧ s.mem q.c = LeanSVM.ABI.nonDupMarker ∧ t = s
+structure Program.BackstopExitHeader.Images (s : LeanSVM.SvmState) (q : Program.BackstopExitHeader.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopExitRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopExitHeader.Images.owner : Program.BankSlot.Slot s q.o f.owner.raw f.owner.funds
+  Program.BackstopExitHeader.Images.margin : Program.MakerHeader.Image s q.m f.margin.raw
+  Program.BackstopExitHeader.Images.capacity : Program.MakerHeader.Image s q.c f.capacity.raw
+  Program.BackstopExitHeader.Images.writable : s.mem (q.c + 2) ≠ 0 ↔ f.capacity.raw.account.writable = true
+  Program.BackstopExitHeader.Images.id : Program.Address.Stored s q.pid rt.env.program
+  Program.BackstopExitHeader.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+constructor:
+  Program.BackstopExitHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopExitRule.Fixed}
+    (owner : Program.BankSlot.Slot s q.o f.owner.raw f.owner.funds)
+    (margin : Program.MakerHeader.Image s q.m f.margin.raw) (capacity : Program.MakerHeader.Image s q.c f.capacity.raw)
+    (writable : s.mem (q.c + 2) ≠ 0 ↔ f.capacity.raw.account.writable = true)
+    (id : Program.Address.Stored s q.pid rt.env.program) (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) :
+    Program.BackstopExitHeader.Images s q rt f
+@Program.BackstopExitHeader.sizeCheck : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitHeader.Images s q rt f →
+    162 ≤ List.length f.margin.raw.data →
+      (s.readU64 (q.m + LeanSVM.ABI.accDataLenOffset) ≥
+          162 + 96 * (s.readU32 (LeanSVM.AccountView.dataPtr q.m + 150)).toUInt64 ↔
+        162 + 96 * Venue.Wire.read f.margin.raw.data 150 4 ≤ List.length f.margin.raw.data)
+@Program.BackstopExitHeader.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitHeader.Images s q rt f →
+    (Program.BackstopExitHeader.check q s = LeanSVM.SvmStep.ok () t ↔ Program.BackstopExitRule.header rt f ∧ t = s)
+def Program.BackstopExitInput.Original : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 3 → (Program.BankTable.descriptor xs i).isDup = false
+@Program.BackstopExitInput.many : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed}, Program.StartInput.Input s p len xs rt (f.list rest) → 3 ≤ xs.length
+@Program.BackstopExitInput.unique : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    (Program.BackstopExitInput.Original xs ↔ Program.BackstopExitRule.distinct f = true)
+@Program.BackstopExitInput.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopExitHeader.check (Program.BackstopExitHeader.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.BackstopExitInput.Original xs
+@Program.BackstopExitInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopExitInput.Original xs →
+      ∀ {i : Nat} {r : Program.OrderRule.Row},
+        i < 3 →
+          (f.list rest)[i]? = some r →
+            Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+              List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.BackstopExitInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopExitInput.Original xs →
+      Program.BackstopExitHeader.Images s (Program.BackstopExitHeader.slots p len xs) rt f
+@Program.BackstopExitInput.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    (Program.BackstopExitHeader.check (Program.BackstopExitHeader.slots p len xs) s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopExitRule.distinct f = true ∧ Program.BackstopExitRule.header rt f ∧ t = s)
+def Program.BackstopExitRoute.finish : Program.BackstopExitHeader.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q count =>
+  if (count == 3) = true then Program.BackstopExit.request q.m q.c
+  else do
+    LeanSVM.SolanaM.require (decide (count ≤ 255)) 6000
+    Program.BackstopExit.extra q.c (UInt64.toUInt8 (count - 3)).toUInt64
+def Program.BackstopExitRoute.call : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  have q := Program.BackstopExitHeader.slots p len xs;
+  do
+  Program.BackstopExitHeader.check q
+  Program.BackstopExit.authorize q.o q.m q.c q.pid
+  Program.BackstopExitRoute.finish q (UInt64.ofNat xs.length)
+@Program.BackstopExitRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 3 → Program.BackstopExit.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.BackstopExitRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    3 ≤ xs.length →
+      Program.BackstopExit.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            LeanSVM.SolanaM.require (__do_lift == 1630861954613957961) LeanSVM.Err.invalidInstructionData
+            Program.BackstopExitRoute.call p len xs)
+          s
+@Program.BackstopExitRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      3 ≤ xs.length →
+        Program.BackstopExit.entry p s =
+          if Program.BackstopExitRule.selected (Program.BankWire.message s p xs len) then
+            Program.BackstopExitRoute.call p len xs s
+          else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.BackstopExitExtra.none : ∀ {t : LeanSVM.SvmState} (p n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.BackstopExit.extra p n s ≠ LeanSVM.SvmStep.ok () t
+@Program.BackstopExitExtra.exactCount : ∀ {s t : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+  {n : LeanSVM.Ptr},
+  Program.BackstopExitRoute.finish q n s = LeanSVM.SvmStep.ok () t ↔
+    n = 3 ∧ Program.BackstopExit.request q.m q.c s = LeanSVM.SvmStep.ok () t
+def Program.BackstopExitAddress.args : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p parent lo hi len =>
+  have buf := s.stackSp - 112;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := (t.writeU64 (buf + 64) lo).writeU64 (buf + 72) hi;
+  have a := Program.OwnerScratch.pair u buf 0 (buf + 64) len;
+  have b := Program.OwnerScratch.pair a buf 16 (LeanSVM.AccountView.keyPtr parent) 32;
+  have c := Program.OwnerScratch.pair b buf 32 (LeanSVM.AccountView.dataPtr p + 74) 4;
+  Program.OwnerScratch.pair c buf 48 (LeanSVM.AccountView.dataPtr p + 9) 1
+def Program.BackstopExitAddress.lookup : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s p parent pid lo hi len =>
+  Program.GovernCheck.target (Program.BackstopExitAddress.args s p parent lo hi len) (s.stackSp - 112) 4 pid 80
+@Program.BackstopExitAddress.derived : ∀ {s : LeanSVM.SvmState} {p len pid parent lo hi : LeanSVM.Ptr}
+  {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr p) k →
+    112 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.BackstopExit.address p parent pid lo hi len s) 112
+        (Program.BackstopExitAddress.lookup s p parent pid lo hi len = some k)
+@Program.BackstopExitAddress.marginFields : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b : Venue.CashWire.Raw}
+  {parent : LeanSVM.Ptr},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr parent) b.account.key →
+    Program.MakerHeader.Image s p a →
+      162 ≤ List.length a.data →
+        ∀ (t : LeanSVM.SvmState),
+          Program.BackstopExit.margin parent p s = LeanSVM.SvmStep.ok () t ↔ Program.BackstopExitRule.margin b a ∧ t = s
+@Program.BackstopExitAddress.activeFields : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b : Venue.CashWire.Raw}
+  {parent : LeanSVM.Ptr},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr parent) b.account.key →
+    Program.MakerHeader.Image s p a →
+      127 ≤ List.length a.data →
+        ∀ (t : LeanSVM.SvmState),
+          Program.BackstopExit.active parent p s = LeanSVM.SvmStep.ok () t ↔ Program.BackstopExitRule.active b a ∧ t = s
+def Program.BackstopExitAuthority.auth : Program.BackstopExitHeader.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BackstopExit.authorize q.o q.m q.c q.pid
+structure Program.BackstopExitAuthority.Responses (s : LeanSVM.SvmState) (q : Program.BackstopExitHeader.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopExitRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopExitAuthority.Responses.margin : Program.BackstopExitAddress.lookup s q.m q.o q.pid 121398986170733 0
+        6 =
+      rt.env.derive (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.owner.raw.account.key f.margin.raw)
+  Program.BackstopExitAuthority.Responses.capacity : ∀ (t : LeanSVM.SvmState),
+      Program.BackstopExit.address q.m q.o q.pid 121398986170733 0 6 s = LeanSVM.SvmStep.ok () t →
+        Program.BackstopExit.margin q.o q.m t = LeanSVM.SvmStep.ok () t →
+          Program.BackstopExitAddress.lookup t q.c q.m q.pid 8101822293734547810 1885430623 12 =
+            rt.env.derive
+              (Program.BackstopExitRule.seeds Program.BackstopExitRule.cap f.margin.raw.account.key f.capacity.raw)
+constructor:
+  Program.BackstopExitAuthority.Responses.mk {s : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopExitRule.Fixed}
+    (margin :
+      Program.BackstopExitAddress.lookup s q.m q.o q.pid 121398986170733 0 6 =
+        rt.env.derive
+          (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.owner.raw.account.key f.margin.raw))
+    (capacity :
+      ∀ (t : LeanSVM.SvmState),
+        Program.BackstopExit.address q.m q.o q.pid 121398986170733 0 6 s = LeanSVM.SvmStep.ok () t →
+          Program.BackstopExit.margin q.o q.m t = LeanSVM.SvmStep.ok () t →
+            Program.BackstopExitAddress.lookup t q.c q.m q.pid 8101822293734547810 1885430623 12 =
+              rt.env.derive
+                (Program.BackstopExitRule.seeds Program.BackstopExitRule.cap f.margin.raw.account.key f.capacity.raw)) :
+    Program.BackstopExitAuthority.Responses s q rt f
+@Program.BackstopExitAuthority.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitHeader.Images s q rt f →
+    Program.BackstopExitRule.header rt f →
+      Program.BackstopExitAuthority.Responses s q rt f →
+        224 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.BackstopExitAuthority.auth q s) 224
+            (Program.BackstopExitRule.authentic rt f)
+@Program.BackstopExitEvent.logged : ∀ {s : LeanSVM.SvmState} {m d k : LeanSVM.Ptr} {ma ca addr : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s m ma →
+    162 ≤ List.length ma →
+      Program.FundBuffer.Source s d ca →
+        127 ≤ List.length ca →
+          Program.FundBuffer.Source s k addr →
+            List.length addr = 32 →
+              240 ≤ s.stackSp.toNat →
+                ∃ u,
+                  Program.BackstopExit.emit m d k s = LeanSVM.SvmStep.ok () u ∧
+                    Program.GovernEmit.Emits s u (Program.BackstopExitRule.event ma ca addr)
+def Program.BackstopExitWrite.fields : Int → Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun now c =>
+  Venue.Wire.encode 8 (Program.BackstopExitRule.deadline now c).toNat ++ [1] ++
+    Venue.Wire.encode 8 ((Venue.CashWire.word c 119).toNat + 1)
+@Program.BackstopExitWrite.written : ∀ {s : LeanSVM.SvmState} {c : Venue.CashWire.Raw} {now d : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s d c.data →
+    127 ≤ List.length c.data →
+      Program.BackstopExitRule.allowed now.toBitVec.toInt c →
+        ∃ t,
+          Program.BackstopExit.write d (now + Venue.CashWire.word c 102) (Venue.CashWire.word c 119 + 1) s =
+              LeanSVM.SvmStep.ok () t ∧
+            Program.FundChunk.Chunk s t (d + 110) 17 (Program.BackstopExitWrite.fields now.toBitVec.toInt c) ∧
+              Program.OwnerImage.BytesAt t d (Program.BackstopExitRule.updated now.toBitVec.toInt c)
+@Program.BackstopExitWrite.sameLength : ∀ {c : Venue.CashWire.Raw},
+  127 ≤ List.length c.data → ∀ (time : Int), List.length (Program.BackstopExitRule.updated time c) = List.length c.data
+@Program.BackstopExitWrite.guardIff : ∀ {s t : LeanSVM.SvmState} {c : Venue.CashWire.Raw} {now d : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s d c.data →
+    127 ≤ List.length c.data →
+      ∀ (m k : LeanSVM.Ptr),
+        Program.BackstopExit.change m d k now s = LeanSVM.SvmStep.ok () t ↔
+          Program.BackstopExitRule.allowed now.toBitVec.toInt c ∧
+            ∃ u,
+              Program.BackstopExit.write d (now + Venue.CashWire.word c 102) (Venue.CashWire.word c 119 + 1) s =
+                  LeanSVM.SvmStep.ok () u ∧
+                Program.BackstopExit.emit m d k u = LeanSVM.SvmStep.ok () t
+structure Program.BackstopExitSpace.Layout (q : Program.BackstopExitHeader.Slots) (f : Program.BackstopExitRule.Fixed) :
+  Prop
+number of parameters: 2
+fields:
+  Program.BackstopExitSpace.Layout.before : UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) +
+        List.length f.margin.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c)
+  Program.BackstopExitSpace.Layout.key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.c) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c)
+constructor:
+  Program.BackstopExitSpace.Layout.mk {q : Program.BackstopExitHeader.Slots} {f : Program.BackstopExitRule.Fixed}
+    (before :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) + List.length f.margin.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.c))
+    (key : UInt64.toNat (LeanSVM.AccountView.keyPtr q.c) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c)) :
+    Program.BackstopExitSpace.Layout q f
+@Program.BackstopExitSpace.layout : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopExitRule.distinct f = true →
+      Program.BackstopExitSpace.Layout (Program.BackstopExitHeader.slots p len xs) f
+structure Program.BackstopExitSpace.Sources (s : LeanSVM.SvmState) (q : Program.BackstopExitHeader.Slots)
+  (f : Program.BackstopExitRule.Fixed) : Prop
+number of parameters: 3
+fields:
+  Program.BackstopExitSpace.Sources.root : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m)
+      f.margin.raw.data
+  Program.BackstopExitSpace.Sources.cap : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.c)
+      f.capacity.raw.data
+  Program.BackstopExitSpace.Sources.key : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.c)
+      (Venue.Governance.asBytes f.capacity.raw.account.key)
+  Program.BackstopExitSpace.Sources.layout : Program.BackstopExitSpace.Layout q f
+  Program.BackstopExitSpace.Sources.wide : 162 ≤ List.length f.margin.raw.data
+  Program.BackstopExitSpace.Sources.fit : 127 ≤ List.length f.capacity.raw.data
+constructor:
+  Program.BackstopExitSpace.Sources.mk {s : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+    {f : Program.BackstopExitRule.Fixed}
+    (root : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) f.margin.raw.data)
+    (cap : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.c) f.capacity.raw.data)
+    (key :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.c)
+        (Venue.Governance.asBytes f.capacity.raw.account.key))
+    (layout : Program.BackstopExitSpace.Layout q f) (wide : 162 ≤ List.length f.margin.raw.data)
+    (fit : 127 ≤ List.length f.capacity.raw.data) : Program.BackstopExitSpace.Sources s q f
+@Program.BackstopExitSpace.sources : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitHeader.Images s q rt f →
+    Program.BackstopExitRule.header rt f →
+      Program.BackstopExitSpace.Layout q f → Program.GovernInput.Frame s t 264 → Program.BackstopExitSpace.Sources t q f
+@Program.BackstopExitSpace.logged : ∀ {s u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitSpace.Sources s q f →
+    240 ≤ s.stackSp.toNat →
+      Program.FundChunk.Chunk s u (LeanSVM.AccountView.dataPtr q.c + 110) 17
+          (Program.BackstopExitWrite.fields rt.now f.capacity.raw) →
+        Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr q.c)
+            (Program.BackstopExitRule.updated rt.now f.capacity.raw) →
+          ∃ t,
+            Program.BackstopExit.emit (LeanSVM.AccountView.dataPtr q.m) (LeanSVM.AccountView.dataPtr q.c)
+                  (LeanSVM.AccountView.keyPtr q.c) u =
+                LeanSVM.SvmStep.ok () t ∧
+              Program.GovernEmit.Emits u t (Program.BackstopExitRule.payload rt f)
+structure Program.BackstopExitEffect.Written (s t : LeanSVM.SvmState) (q : Program.BackstopExitHeader.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopExitRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopExitEffect.Written.data : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.c)
+      (Program.BackstopExitRule.updated rt.now f.capacity.raw)
+  Program.BackstopExitEffect.Written.margin : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.m)
+      f.margin.raw.data
+  Program.BackstopExitEffect.Written.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c + 110) 17 j → t.mem j = s.mem j
+  Program.BackstopExitEffect.Written.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.BackstopExitRule.payload rt f])
+constructor:
+  Program.BackstopExitEffect.Written.mk {s t : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopExitRule.Fixed}
+    (data :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.c)
+        (Program.BackstopExitRule.updated rt.now f.capacity.raw))
+    (margin : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.m) f.margin.raw.data)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c + 110) 17 j → t.mem j = s.mem j)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.BackstopExitRule.payload rt f])) :
+    Program.BackstopExitEffect.Written s t q rt f
+@Program.BackstopExitEffect.receipt : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.GovernInput.Frame s t 264 →
+    Program.BackstopExitSpace.Sources t q f →
+      Program.FundChunk.Chunk t u (LeanSVM.AccountView.dataPtr q.c + 110) 17
+          (Program.BackstopExitWrite.fields rt.now f.capacity.raw) →
+        Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr q.c)
+            (Program.BackstopExitRule.updated rt.now f.capacity.raw) →
+          Program.GovernEmit.Emits u v (Program.BackstopExitRule.payload rt f) →
+            Program.BackstopExitEffect.Written s v q rt f
+@Program.BackstopExitEffect.changed : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots} {now : LeanSVM.Ptr},
+  Program.GovernInput.Frame s t 264 →
+    Program.BackstopExitSpace.Sources t q f →
+      240 ≤ t.stackSp.toNat →
+        now.toBitVec.toInt = rt.now →
+          Program.BackstopExitRule.allowed rt.now f.capacity.raw →
+            ∃ v,
+              Program.BackstopExit.change (LeanSVM.AccountView.dataPtr q.m) (LeanSVM.AccountView.dataPtr q.c)
+                    (LeanSVM.AccountView.keyPtr q.c) now t =
+                  LeanSVM.SvmStep.ok () v ∧
+                Program.BackstopExitEffect.Written s v q rt f
+structure Program.BackstopExitEffect.Ready (s : LeanSVM.SvmState) (q : Program.BackstopExitHeader.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopExitRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopExitEffect.Ready.im : Program.BackstopExitHeader.Images s q rt f
+  Program.BackstopExitEffect.Ready.head : Program.BackstopExitRule.header rt f
+  Program.BackstopExitEffect.Ready.layout : Program.BackstopExitSpace.Layout q f
+  Program.BackstopExitEffect.Ready.room : 504 ≤ s.stackSp.toNat
+  Program.BackstopExitEffect.Ready.aligned : s.stackSp.toNat % 8 = 0
+  Program.BackstopExitEffect.Ready.clock : s.unixTimestamp.toBitVec.toInt = rt.now
+  Program.BackstopExitEffect.Ready.service : Program.BackstopExitAuthority.Responses s q rt f
+constructor:
+  Program.BackstopExitEffect.Ready.mk {s : LeanSVM.SvmState} {q : Program.BackstopExitHeader.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopExitRule.Fixed}
+    (im : Program.BackstopExitHeader.Images s q rt f) (head : Program.BackstopExitRule.header rt f)
+    (layout : Program.BackstopExitSpace.Layout q f) (room : 504 ≤ s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0)
+    (clock : s.unixTimestamp.toBitVec.toInt = rt.now) (service : Program.BackstopExitAuthority.Responses s q rt f) :
+    Program.BackstopExitEffect.Ready s q rt f
+@Program.BackstopExitEffect.request : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopExitRule.Fixed} {q : Program.BackstopExitHeader.Slots},
+  Program.BackstopExitEffect.Ready s q rt f →
+    Program.GovernInput.Frame s t 224 →
+      (Program.GovernProof.Success (Program.BackstopExit.request q.m q.c t) ↔
+          Program.BackstopExitRule.allowed rt.now f.capacity.raw) ∧
+        ∀ (v : LeanSVM.SvmState),
+          Program.BackstopExit.request q.m q.c t = LeanSVM.SvmStep.ok () v →
+            Program.BackstopExitEffect.Written s v q rt f
+structure Program.BackstopExitSigned.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (rows : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.BackstopExitSigned.Bank.input : Program.StartInput.Input s p len xs rt rows
+  Program.BackstopExitSigned.Bank.room : 504 ≤ s.stackSp.toNat
+  Program.BackstopExitSigned.Bank.aligned : s.stackSp.toNat % 8 = 0
+  Program.BackstopExitSigned.Bank.clock : s.unixTimestamp.toBitVec.toInt = rt.now
+  Program.BackstopExitSigned.Bank.service : ∀ (f : Program.BackstopExitRule.Fixed) (tail : List Program.OrderRule.Row),
+      rows = f.list tail →
+        Program.BackstopExitRule.selected (Program.BankWire.message s p xs len) →
+          Program.BackstopExitRule.distinct f = true →
+            Program.BackstopExitRule.header rt f →
+              Program.BackstopExitAuthority.Responses s (Program.BackstopExitHeader.slots p len xs) rt f
+constructor:
+  Program.BackstopExitSigned.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (input : Program.StartInput.Input s p len xs rt rows) (room : 504 ≤ s.stackSp.toNat)
+    (aligned : s.stackSp.toNat % 8 = 0) (clock : s.unixTimestamp.toBitVec.toInt = rt.now)
+    (service :
+      ∀ (f : Program.BackstopExitRule.Fixed) (tail : List Program.OrderRule.Row),
+        rows = f.list tail →
+          Program.BackstopExitRule.selected (Program.BankWire.message s p xs len) →
+            Program.BackstopExitRule.distinct f = true →
+              Program.BackstopExitRule.header rt f →
+                Program.BackstopExitAuthority.Responses s (Program.BackstopExitHeader.slots p len xs) rt f) :
+    Program.BackstopExitSigned.Bank s p len xs rt rows
+@Program.BackstopExitSigned.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopExitRule.Fixed},
+  Program.BackstopExitSigned.Bank s p len xs rt (f.list rest) →
+    Program.BackstopExitRule.selected (Program.BankWire.message s p xs len) →
+      Program.BackstopExitRule.distinct f = true →
+        Program.BackstopExitRule.header rt f →
+          Program.BackstopExitEffect.Ready s (Program.BackstopExitHeader.slots p len xs) rt f
+@Program.BackstopExitSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopExitSigned.Bank s p len xs rt rows →
+    Program.BackstopExit.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ f,
+        rows = f.list ∧
+          Program.BackstopExitRule.approved rt (Program.BankWire.message s p xs len) f ∧
+            Program.BackstopExitEffect.Written s t (Program.BackstopExitHeader.slots p len xs) rt f
+@Program.BackstopExitSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopExitSigned.Bank s p len xs rt rows →
+    (Program.GovernProof.Success (Program.BackstopExit.entry p s) ↔
+      ∃ out ev, Program.BackstopExitRule.attempt rt (Program.BankWire.message s p xs len) rows = some (out, ev))
+@Program.BackstopExitSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopExitSigned.Bank s p len xs rt rows →
+    (Program.BackstopExitRule.attempt rt (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.BackstopExit.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.BackstopExit.entry p s) = s)
+structure Program.BackstopExitNotice.Notice (now : Int) (c : Venue.CashWire.Raw) : Prop
+number of parameters: 2
+fields:
+  Program.BackstopExitNotice.Notice.later : now < Program.BackstopExitRule.deadline now c
+  Program.BackstopExitNotice.Notice.positive : 0 < Program.BackstopExitRule.deadline now c
+  Program.BackstopExitNotice.Notice.bound : Program.BackstopExitRule.deadline now c < 2 ^ 63
+  Program.BackstopExitNotice.Notice.preserve : List.take 110 (Program.BackstopExitRule.updated now c) =
+      List.take 110 c.data
+  Program.BackstopExitNotice.Notice.suffix : List.drop 127 (Program.BackstopExitRule.updated now c) =
+      List.drop 127 c.data
+  Program.BackstopExitNotice.Notice.active : (Program.BackstopExitRule.updated now c)[118]? = some 1
+  Program.BackstopExitNotice.Notice.time : Venue.Wire.read (Program.BackstopExitRule.updated now c) 110 8 =
+      (Program.BackstopExitRule.deadline now c).toNat
+  Program.BackstopExitNotice.Notice.sequence : Venue.Wire.read (Program.BackstopExitRule.updated now c) 119 8 =
+      (Venue.CashWire.word c 119).toNat + 1
+  Program.BackstopExitNotice.Notice.locked : ∀ (later : Int),
+      ¬Program.BackstopExitRule.allowed later
+          { account := c.account, signer := c.signer, executable := c.executable,
+            data := Program.BackstopExitRule.updated now c }
+constructor:
+  Program.BackstopExitNotice.Notice.mk {now : Int} {c : Venue.CashWire.Raw}
+    (later : now < Program.BackstopExitRule.deadline now c) (positive : 0 < Program.BackstopExitRule.deadline now c)
+    (bound : Program.BackstopExitRule.deadline now c < 2 ^ 63)
+    (preserve : List.take 110 (Program.BackstopExitRule.updated now c) = List.take 110 c.data)
+    (suffix : List.drop 127 (Program.BackstopExitRule.updated now c) = List.drop 127 c.data)
+    (active : (Program.BackstopExitRule.updated now c)[118]? = some 1)
+    (time :
+      Venue.Wire.read (Program.BackstopExitRule.updated now c) 110 8 = (Program.BackstopExitRule.deadline now c).toNat)
+    (sequence : Venue.Wire.read (Program.BackstopExitRule.updated now c) 119 8 = (Venue.CashWire.word c 119).toNat + 1)
+    (locked :
+      ∀ (later : Int),
+        ¬Program.BackstopExitRule.allowed later
+            { account := c.account, signer := c.signer, executable := c.executable,
+              data := Program.BackstopExitRule.updated now c }) :
+    Program.BackstopExitNotice.Notice now c
+@Program.BackstopExitNotice.notice : ∀ {c : Venue.CashWire.Raw} {now : Int},
+  127 ≤ List.length c.data → Program.BackstopExitRule.allowed now c → Program.BackstopExitNotice.Notice now c
+@Program.BackstopExitNotice.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopExitSigned.Bank s p len xs rt rows →
+    Program.BackstopExit.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ f,
+        rows = f.list ∧
+          Program.BackstopExitRule.attempt rt (Program.BankWire.message s p xs len) rows =
+              some (Program.BackstopExitRule.result rt f, Program.BackstopExitRule.payload rt f) ∧
+            Program.BackstopExitNotice.Notice rt.now f.capacity.raw ∧
+              Program.BackstopExitEffect.Written s t (Program.BackstopExitHeader.slots p len xs) rt f

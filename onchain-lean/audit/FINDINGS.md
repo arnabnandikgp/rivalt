@@ -646,3 +646,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F092 · Recovery initialization binaries
 
 **Compiler limit, open.** With pinned compiler `bfc8ff5a`, the [budget](budget_open.sha256), [combined counter](prefund.sha256) and [journal](journal_open.sha256) images are 9,320, 8,080 and 10,736 bytes. All passed strict lowering, optimization and program refinement. Separate exact-byte kernel certificates stopped in `renderCursorCertModule` at stack separation or account-info buffer checks. The journal diagnostic identified a spill at function 18, block 2, step 0. The [fresh-only control](fee_open.sha256) stopped at the same certificate stage. The depth-two fixture lacked the CPI memory-read proof. None has a read-bounds certificate. The signed samples and source receipts do not close these compiler gates.
+
+## F093 · Budget revision and exit notice binaries
+
+**Compiler limit, open.** At `bfc8ff5a`, [BudgetChange](budget_change.sha256) and [BackstopExit](backstop_exit.sha256) produced 4,704 and 4,688 bytes respectively. Both passed lowering, optimization and program refinement. Both exact-byte kernel attempts stopped at the stack separation check in `renderCursorCertModule`. Neither has a certificate for data-length read bounds. The checked source decisions and matched signed transactions leave those requirements open.

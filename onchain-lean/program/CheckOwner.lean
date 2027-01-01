@@ -953,7 +953,17 @@ private def reviewedModules7 : List Name :=
      `PrefundFeeRoute,`PrefundFeePlan,`PrefundFeePayment,
      `PrefundFeeEffect,`PrefundFeeService,`PrefundFeeStored,
      `PrefundFeeBank,`PrefundFeeSigned,`PrefundFeeRent,
-     `PrefundFeeReceipt]
+     `PrefundFeeReceipt,
+            `BudgetChange,`BudgetChangeRule,`BudgetChangeHeader,
+            `BudgetChangeAuthority,`BudgetChangeRoute,`BudgetChangeGate,
+            `BudgetChangeFields,`BudgetChangeStore,`BudgetChangeFinish,
+            `BudgetChangeBank,`BudgetChangeSigned,`BudgetChangeRead,
+            `BudgetChangeJournal,`BackstopExit,`BackstopExitRule,
+            `BackstopExitTime,`BackstopExitHeader,`BackstopExitInput,
+            `BackstopExitRoute,`BackstopExitExtra,`BackstopExitAddress,
+            `BackstopExitAuthority,`BackstopExitEvent,`BackstopExitWrite,
+            `BackstopExitSpace,`BackstopExitEffect,`BackstopExitSigned,
+            `BackstopExitNotice]
 
 run_cmd do
   let env ← getEnv
@@ -5503,4 +5513,43 @@ run_cmd do
       ``Program.PrefundFeeRent.settled,``Program.PrefundFeeRent.accepted,
       ``Program.PrefundFeeRent.rollback,``Program.PrefundFeeReceipt.once,
       ``Program.PrefundFeeReceipt.good,``Program.PrefundFeeReceipt.receipt] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BudgetChangeRule.requested,``Program.BudgetChangeRule.shape,
+      ``Program.BudgetChangeHeader.images,``Program.BudgetChangeHeader.markers,
+      ``Program.BudgetChangeHeader.checked,``Program.BudgetChangeHeader.check,
+      ``Program.BudgetChangeAuthority.derived,``Program.BudgetChangeAuthority.parents,
+      ``Program.BudgetChangeAuthority.checked,``Program.BudgetChangeRoute.small,
+      ``Program.BudgetChangeRoute.route,``Program.BudgetChangeRoute.dispatch,
+      ``Program.BudgetChangeGate.step,``Program.BudgetChangeFields.fields,
+      ``Program.BudgetChangeFields.exclusive,``Program.BudgetChangeStore.saved,
+      ``Program.BudgetChangeStore.stored,``Program.BudgetChangeFinish.scan,
+      ``Program.BudgetChangeFinish.decision,``Program.BudgetChangeFinish.applied,
+      ``Program.BudgetChangeBank.changed,``Program.BudgetChangeBank.accepts,
+      ``Program.BudgetChangeSigned.applied,``Program.BudgetChangeSigned.complete,
+      ``Program.BudgetChangeSigned.refused,``Program.BudgetChangeRead.readback,
+      ``Program.BudgetChangeJournal.committed,``Program.BudgetChangeJournal.journal,
+      ``Program.BudgetChangeJournal.exclusive,``Program.BackstopExitRule.requested,
+      ``Program.BackstopExitRule.shape,``Program.BackstopExitTime.eligible,
+      ``Program.BackstopExitTime.exactWords,``Program.BackstopExitTime.future,
+      ``Program.BackstopExitHeader.stable,``Program.BackstopExitHeader.valid,
+      ``Program.BackstopExitHeader.markers,``Program.BackstopExitHeader.sizeCheck,
+      ``Program.BackstopExitHeader.checked,``Program.BackstopExitInput.many,
+      ``Program.BackstopExitInput.unique,``Program.BackstopExitInput.original,
+      ``Program.BackstopExitInput.slot,``Program.BackstopExitInput.images,
+      ``Program.BackstopExitInput.checked,``Program.BackstopExitRoute.small,
+      ``Program.BackstopExitRoute.route,``Program.BackstopExitRoute.dispatch,
+      ``Program.BackstopExitExtra.none,``Program.BackstopExitExtra.exactCount,
+      ``Program.BackstopExitAddress.derived,``Program.BackstopExitAddress.marginFields,
+      ``Program.BackstopExitAddress.activeFields,``Program.BackstopExitAuthority.checked,
+      ``Program.BackstopExitEvent.logged,``Program.BackstopExitWrite.written,
+      ``Program.BackstopExitWrite.sameLength,``Program.BackstopExitWrite.guardIff,
+      ``Program.BackstopExitSpace.layout,``Program.BackstopExitSpace.sources,
+      ``Program.BackstopExitSpace.logged,``Program.BackstopExitEffect.receipt,
+      ``Program.BackstopExitEffect.changed,``Program.BackstopExitEffect.request,
+      ``Program.BackstopExitSigned.prepared,``Program.BackstopExitSigned.applied,
+      ``Program.BackstopExitSigned.complete,``Program.BackstopExitSigned.refused,
+      ``Program.BackstopExitNotice.notice,``Program.BackstopExitNotice.applied] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

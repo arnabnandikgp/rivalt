@@ -60,6 +60,9 @@ fi
   "$bin/lean-svm" build MakerQuote Program.MakerQuote.entry --certify -o "$out/quote.so"
   "$bin/lean-svm" build MakerExit Program.MakerExit.entry --certify -o "$out/exit.so"
   "$bin/lean-svm" build BudgetOpen Program.BudgetOpen.entry --certify -o "$out/BudgetOpen.so"
+  "$bin/lean-svm" build BudgetChange Program.BudgetChange.entry --certify -o "$out/BudgetChange.so"
+  "$bin/lean-svm" build BackstopExit Program.BackstopExit.entry --certify -o "$out/backstop_exit.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/budget_change.sha256" "$here/../audit/backstop_exit.sha256")
   "$bin/lean-svm" build JournalOpen Program.JournalOpen.entry --certify -o "$out/journal_open.so"
   "$bin/lean-svm" build FeeOpen Program.FeeOpen.entry --certify -o "$out/fee-open.so"
   "$bin/lean-svm" build PrefundFee Program.PrefundFee.entry --certify -o "$out/prefund.so"
@@ -112,7 +115,9 @@ fi
 )
 node --import tsx tests/rpc-contract/lean-budget-open.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_open.py | tee "$out/budget-open.log"
-for suite in journal_open fee_open prefund; do
+node --import tsx tests/rpc-contract/lean-budget-change.ts "$rust" "$out" \
+  | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_change.py | tee "$out/budget-change.log"
+for suite in journal_open fee_open prefund backstop_exit; do
   LEAN_PATH="$build_path" python3 -B "onchain-lean/audit/$suite.py" "$rust" "$out" | tee "$out/$suite.log"
 done
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
@@ -266,6 +271,8 @@ if [[ ${3:-} == --kernel ]]; then
     tail -6 "$out/$name.kernel"
   done <<'RECOVERY'
 BudgetOpen Program.BudgetOpen.entry BudgetOpen
+BudgetChange Program.BudgetChange.entry BudgetChange
+BackstopExit Program.BackstopExit.entry backstop_exit
 JournalOpen Program.JournalOpen.entry journal_open
 FeeOpen Program.FeeOpen.entry fee-open
 PrefundFee Program.PrefundFee.entry prefund
