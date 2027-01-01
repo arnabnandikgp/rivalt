@@ -941,7 +941,11 @@ private def reviewedModules6 : List Name :=
             `CancelFinishInput,`CancelFinishBranch,`CancelFinishAmount,
             `CancelFinishCommit,`CancelFinishRelease,`CancelFinishSnapshot,
             `CancelFinishFrame,`CancelFinishWindow,`CancelFinishBoth,
-            `CancelFinishSigned]
+            `CancelFinishSigned,
+            `CancelSoloRule,`CancelSoloLookup,`CancelSoloHealth,
+            `CancelSoloDecision,`CancelSoloLaunch,`CancelSoloClock,
+            `CancelSoloInput,`CancelSoloTrack,`CancelSoloBranch,
+            `CancelSoloSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5446,4 +5450,18 @@ run_cmd do
       ``Program.CancelFinishBoth.choose,``Program.CancelFinishBoth.split,
       ``Program.CancelFinishBoth.framed,``Program.CancelFinishBoth.decision,
       ``Program.CancelFinishSigned.complete,``Program.CancelFinishSigned.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelSoloRule.number,``Program.CancelSoloRule.selection,
+      ``Program.CancelSoloLookup.stateWidth,``Program.CancelSoloLookup.committed,
+      ``Program.CancelSoloLookup.complete,``Program.CancelSoloHealth.valid,
+      ``Program.CancelSoloHealth.fields,``Program.CancelSoloHealth.eligible,
+      ``Program.CancelSoloDecision.preserved,``Program.CancelSoloDecision.evaluated,
+      ``Program.CancelSoloDecision.decision,``Program.CancelSoloLaunch.start,
+      ``Program.CancelSoloLaunch.decision,``Program.CancelSoloClock.stagedAt,
+      ``Program.CancelSoloClock.later,``Program.CancelSoloClock.selected,
+      ``Program.CancelSoloInput.ready,``Program.CancelSoloInput.decision,
+      ``Program.CancelSoloTrack.visits,``Program.CancelSoloTrack.receipt,
+      ``Program.CancelSoloBranch.decision,``Program.CancelSoloBranch.receipt,
+      ``Program.CancelSoloSigned.keeper,``Program.CancelSoloSigned.complete,
+      ``Program.CancelSoloSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
