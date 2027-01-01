@@ -285,3 +285,4 @@ import BudgetChangeJournal
 import BackstopExitNotice
 import MarketReservesRights
 import ResumeIsolatedSigned
+import BackstopRegisterRent

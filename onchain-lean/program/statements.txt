@@ -131270,3 +131270,2234 @@ fun s p xs len =>
         Program.ResumeIsolated.entry p s = LeanSVM.SvmStep.err fault s ∧
           Program.OwnerEvents.observed (Program.ResumeIsolated.entry p s) = Program.OwnerEvents.traceOf s ∧
             Program.OwnerReceipt.visible s (Program.ResumeIsolated.entry p s) = s
+def Program.BackstopRegister.parent : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x pid n tag => do
+  let k ← LeanSVM.rawLoadU8 x
+  LeanSVM.requireNonDup x
+      (if (k == 1) = true then 2040
+      else if (k == 0) = true then LeanSVM.Err.illegalOwner else LeanSVM.Err.invalidAccountData)
+  Program.BackstopExit.record x pid n tag
+def Program.BackstopRegister.signers : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g o c d m pid => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireNonDup o 2040
+  LeanSVM.requireSigner o
+  LeanSVM.requireWritable o LeanSVM.Err.missingRequiredSignature
+  Program.BackstopRegister.parent c pid 42 2919256642952701741
+  Program.BackstopRegister.parent d pid 82 1977970369459896231
+  Program.BackstopRegister.parent m pid 83 11152851117305872091
+def Program.BackstopRegister.records : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b src pid => do
+  LeanSVM.requireNonDup b 2040
+  Program.BackstopExit.record b pid 76 5055579705208294952
+  LeanSVM.requireWritable b 2000
+  LeanSVM.requireNonDup src 2040
+  Program.BackstopExit.record src pid 162 3504297836228252056
+  let n ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr src) 150
+  let __do_lift ← LeanSVM.AccountView.dataLen src
+  Program.Owner.check (decide (__do_lift ≥ 162 + 96 * n.toUInt64))
+  LeanSVM.requireWritable src 2000
+def Program.BackstopRegister.targets : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun root pos cap sys => do
+  LeanSVM.requireNonDup root 2040
+  LeanSVM.requireNonDup pos 2040
+  LeanSVM.requireNonDup cap 2040
+  let k ← LeanSVM.rawLoadU8 sys
+  LeanSVM.requireNonDup sys (if (k == 1 || decide (k ≥ 5) && decide (k ≤ 9)) = true then 2040 else 2007)
+  let __do_lift ← Program.Create.nonzero (LeanSVM.AccountView.keyPtr sys)
+  LeanSVM.SolanaM.require (!__do_lift) 2007
+  let __do_lift ← LeanSVM.AccountView.isExecutable sys
+  Program.Owner.check __do_lift
+def Program.BackstopRegister.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g o c d m b src root pos cap sys pid => do
+  Program.BackstopRegister.signers g o c d m pid
+  Program.BackstopRegister.records b src pid
+  Program.BackstopRegister.targets root pos cap sys
+def Program.BackstopRegister.margin : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun o root sys pid ix => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 121398986170733
+  Program.Owner.seed buf 0 (buf + 145) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr o) 32
+  Program.Owner.seed buf 32 (ix + 8) 4
+  Program.MarketReserves.allocate o root sys pid pid 1698 buf 3
+def Program.BackstopRegister.position : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun o pos sys pid root m => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 7304041
+  Program.Owner.seed buf 0 (buf + 145) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr root) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 48 (buf + 148) 2
+  Program.MarketReserves.allocate o pos sys pid pid 157 buf 4
+def Program.BackstopRegister.capacity : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun o cap sys pid root m => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 8101822293734547810
+  LeanSVM.storeU32 buf 153 1885430623
+  Program.Owner.seed buf 0 (buf + 145) 12
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr root) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.MarketReserves.allocate o cap sys pid pid 127 buf 3
+def Program.BackstopRegister.leg : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.loadU64 p 4
+  let __do_lift_1 ← LeanSVM.loadU64 p 12
+  let __do_lift_2 ← LeanSVM.loadU64 p 20
+  let __do_lift_3 ← LeanSVM.loadU64 p 28
+  let __do_lift_4 ← LeanSVM.loadU64 p 36
+  let __do_lift_5 ← LeanSVM.loadU64 p 44
+  let __do_lift_6 ← LeanSVM.loadU64 p 52
+  let __do_lift_7 ← LeanSVM.loadU64 p 60
+  let __do_lift_8 ← LeanSVM.loadU64 p 68
+  let __do_lift_9 ← LeanSVM.loadU64 p 84
+  let __do_lift_10 ← LeanSVM.loadU32 p 92
+  LeanSVM.SolanaM.require
+      (__do_lift == 0 && __do_lift_1 == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0 &&
+                  __do_lift_5 == 0 &&
+                __do_lift_6 == 0 &&
+              __do_lift_7 == 0 &&
+            __do_lift_8 == 0 &&
+          __do_lift_9 == 0 &&
+        __do_lift_10 == 0)
+      6006
+@[irreducible] def Program.BackstopRegister.legs : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p =>
+  WellFounded.Nat.fix (fun x => UInt64.toNat x) fun remaining a =>
+    if h : remaining = 0 then pure ()
+    else do
+      Program.BackstopRegister.leg (p + 96 * (remaining - 1))
+      a (remaining - 1) ⋯
+def Program.BackstopRegister.source : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o d src pid => do
+  Program.BackstopExit.address src o pid 121398986170733 0 6
+  have s : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr src
+  LeanSVM.requireKeyEq (s + 42) (LeanSVM.AccountView.keyPtr o) 2001
+  LeanSVM.requireKeyEq (s + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU32 s 150
+  have n : UInt64 := __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU8 s 8
+  let __do_lift_1 ← LeanSVM.loadU32 s 78
+  let __do_lift_2 ← LeanSVM.loadU8 s 82
+  let __do_lift_3 ← LeanSVM.loadU64 s 91
+  let __do_lift_4 ← LeanSVM.loadU64 s (154 + 96 * n)
+  LeanSVM.SolanaM.require
+      (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0) 6006
+  Program.BackstopRegister.legs (s + 154) n
+def Program.BackstopRegister.authorities : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g c d m b pid => do
+  Program.FirmEnroll.protocol g c pid
+  Program.ProducerEnroll.domain d pid
+  Program.BudgetOpen.address m pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr m) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6007
+  Program.BudgetChange.identity m b pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr b) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.BackstopRegister.parents : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g o c d m b src pid => do
+  Program.BackstopRegister.authorities g c d m b pid
+  Program.BackstopRegister.source o d src pid
+@[irreducible] def Program.BackstopRegister.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor remaining => Program.BackstopRegister.extra._unary ⟨cursor, remaining⟩
+def Program.BackstopRegister.terms : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun amount lots stress cooldown => do
+  LeanSVM.SolanaM.require
+      (decide (amount > 0) && decide (stress ≤ amount) && decide (cooldown > 0) &&
+        decide (cooldown ≤ 9223372036854775807))
+      6009
+  LeanSVM.SolanaM.require (decide (lots > 0) && decide (lots ≤ 100000000)) 6011
+def Program.BackstopRegister.reserve : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b src pos amount lots stress cooldown => do
+  Program.BackstopRegister.terms amount lots stress cooldown
+  Program.LaneStart.assign (LeanSVM.AccountView.dataPtr b) lots
+  Program.Owner.move (LeanSVM.AccountView.dataPtr src + 83) (LeanSVM.AccountView.dataPtr pos + 45) amount
+  Program.Owner.bump (LeanSVM.AccountView.dataPtr src) 101
+def Program.BackstopRegister.rootData : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun root d o ix rb => do
+  Program.ProducerEnroll.writeMargin root d o ix rb
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr root
+  LeanSVM.storeU8 out 79 2
+  LeanSVM.storeU16 out 99 1
+def Program.BackstopRegister.capData : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun root pos cap ix cb => do
+  Program.Create.init cap 1359555091626390989 cb
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr cap
+  LeanSVM.memcpy (out + 10) (LeanSVM.AccountView.keyPtr root) 32
+  LeanSVM.memcpy (out + 42) (LeanSVM.AccountView.keyPtr pos) 32
+  LeanSVM.memcpy (out + 74) (LeanSVM.AccountView.dataPtr pos + 53) 4
+  LeanSVM.memcpy (out + 78) (ix + 20) 8
+  LeanSVM.memcpy (out + 94) (ix + 28) 16
+  LeanSVM.storeU8 out 118 1
+  LeanSVM.storeU64 out 119 1
+def Program.BackstopRegister.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun o d m b src root pos cap ix rb pb cb => do
+  let amount ← LeanSVM.loadU64 ix 12
+  let __do_lift ← LeanSVM.loadU64 ix 20
+  let __do_lift_1 ← LeanSVM.loadU64 ix 28
+  let __do_lift_2 ← LeanSVM.loadU64 ix 36
+  Program.BackstopRegister.reserve b src pos amount __do_lift __do_lift_1 __do_lift_2
+  Program.BackstopRegister.rootData root d o ix rb
+  Program.LaneStart.positionData root m pos pb
+  Program.BackstopRegister.capData root pos cap ix cb
+  Program.Owner.emit src src pos amount 2
+  Program.BackstopExit.emit (LeanSVM.AccountView.dataPtr root) (LeanSVM.AccountView.dataPtr cap)
+      (LeanSVM.AccountView.keyPtr cap)
+def Program.BackstopRegister.parse : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input ix len pid n =>
+  have g := LeanSVM.Input.firstAccount input;
+  do
+  let o ← g.nextCursor
+  let c ← LeanSVM.AccountView.nextCursor o
+  let d ← LeanSVM.AccountView.nextCursor c
+  let m ← LeanSVM.AccountView.nextCursor d
+  let b ← LeanSVM.AccountView.nextCursor m
+  let src ← LeanSVM.AccountView.nextCursor b
+  let root ← LeanSVM.AccountView.nextCursor src
+  let pos ← LeanSVM.AccountView.nextCursor root
+  let cap ← LeanSVM.AccountView.nextCursor pos
+  let sys ← LeanSVM.AccountView.nextCursor cap
+  Program.BackstopRegister.headers g o c d m b src root pos cap sys pid
+  let rb ← Program.BackstopRegister.margin o root sys pid ix
+  let pb ← Program.BackstopRegister.position o pos sys pid root m
+  let cb ← Program.BackstopRegister.capacity o cap sys pid root m
+  Program.BackstopRegister.parents g o c d m b src pid
+  LeanSVM.SolanaM.require (decide (len ≥ 44)) LeanSVM.Err.invalidInstructionData
+  if (n == 11) = true then Program.BackstopRegister.finish o d m b src root pos cap ix rb pb cb
+    else do
+      LeanSVM.SolanaM.require (decide (n ≤ 255)) 6000
+      Program.BackstopRegister.extra sys (UInt64.toUInt8 (n - 11)).toUInt64
+def Program.BackstopRegister.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) n
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 12)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (__do_lift == 17947933096621983580) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (n ≥ 11)) LeanSVM.Err.notEnoughAccountKeys
+  Program.BackstopRegister.parse input (after + 8) len (after + 8 + len) n
+structure Program.BackstopRegisterRule.Fixed : Type
+number of parameters: 0
+fields:
+  Program.BackstopRegisterRule.Fixed.g : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.o : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.cfg : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.dom : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.m : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.b : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.src : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.root : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.pos : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.cap : Program.OrderRule.Row
+  Program.BackstopRegisterRule.Fixed.sys : Program.OrderRule.Row
+constructor:
+  Program.BackstopRegisterRule.Fixed.mk (g o cfg dom m b src root pos cap sys : Program.OrderRule.Row) :
+    Program.BackstopRegisterRule.Fixed
+def Program.BackstopRegisterRule.Fixed.list : Program.BackstopRegisterRule.Fixed →
+  optParam (List Program.OrderRule.Row) [] → List Program.OrderRule.Row :=
+fun f tail => f.g :: f.o :: f.cfg :: f.dom :: f.m :: f.b :: f.src :: f.root :: f.pos :: f.cap :: f.sys :: tail
+structure Program.BackstopRegisterRule.Bumps : Type
+number of parameters: 0
+fields:
+  Program.BackstopRegisterRule.Bumps.root : UInt8
+  Program.BackstopRegisterRule.Bumps.pos : UInt8
+  Program.BackstopRegisterRule.Bumps.cap : UInt8
+constructor:
+  Program.BackstopRegisterRule.Bumps.mk (root pos cap : UInt8) : Program.BackstopRegisterRule.Bumps
+def Program.BackstopRegisterRule.selector : Venue.Wire.Bytes :=
+[92, 71, 161, 36, 15, 222, 19, 249]
+@[reducible] def Program.BackstopRegisterRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 12 ≤ List.length msg ∧ List.take 8 msg = Program.BackstopRegisterRule.selector
+def Program.BackstopRegisterRule.distinct : Program.BackstopRegisterRule.Fixed → Bool :=
+fun f =>
+  (List.range 11).all fun i =>
+    (List.range i).all fun j => Program.OrderInput.name f.list j != Program.OrderInput.name f.list i
+@[reducible] def Program.BackstopRegisterRule.signers : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  f.g.raw.signer = true ∧
+    f.o.raw.signer = true ∧
+      f.o.raw.account.writable = true ∧
+        Program.BudgetOpenRule.record rt f.cfg 42 [45, 39, 101, 43, 115, 72, 131, 40] ∧
+          Program.BudgetOpenRule.record rt f.dom 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+            Program.BudgetOpenRule.record rt f.m 83 [219, 190, 213, 55, 0, 227, 198, 154]
+@[reducible] def Program.BackstopRegisterRule.records : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  Program.BudgetOpenRule.record rt f.b 76 [40, 78, 157, 206, 244, 6, 41, 70] ∧
+    f.b.raw.account.writable = true ∧
+      Program.BudgetOpenRule.record rt f.src 162 [152, 17, 142, 195, 80, 196, 161, 48] ∧
+        162 + 96 * Venue.Wire.read f.src.raw.data 150 4 ≤ List.length f.src.raw.data ∧ f.src.raw.account.writable = true
+@[reducible] def Program.BackstopRegisterRule.header : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  Program.BackstopRegisterRule.signers rt f ∧
+    Program.BackstopRegisterRule.records rt f ∧ f.sys.raw.account.key = 0 ∧ f.sys.raw.executable = true
+def Program.BackstopRegisterRule.rootSeeds : Program.BackstopRegisterRule.Fixed →
+  Venue.Wire.Bytes → List Venue.Wire.Bytes :=
+fun f msg =>
+  [Program.BackstopExitRule.root, Venue.Governance.asBytes f.o.raw.account.key, List.take 4 (List.drop 8 msg)]
+def Program.BackstopRegisterRule.positionSeeds : Program.BackstopRegisterRule.Fixed → List Venue.Wire.Bytes :=
+fun f => Program.LaneStartWire.positionSeeds f.root.raw f.m.raw
+def Program.BackstopRegisterRule.capSeeds : Program.BackstopRegisterRule.Fixed → List Venue.Wire.Bytes :=
+fun f =>
+  [Program.BackstopExitRule.cap, Venue.Governance.asBytes f.root.raw.account.key, Venue.Governance.field f.m.raw 42 4]
+@[reducible] def Program.BackstopRegisterRule.authorities : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  (rt.env.derive (Program.BudgetOpenRule.config f.cfg.raw) = some f.cfg.raw.account.key ∧
+      Program.BudgetOpenRule.tied f.cfg f.g) ∧
+    (rt.env.derive
+            [Venue.Creation.seed "domain", Venue.Governance.field f.dom.raw 10 2, [Venue.CashWire.byte f.dom.raw 9]] =
+          some f.dom.raw.account.key ∧
+        Venue.CashWire.byte f.dom.raw 8 = 7) ∧
+      (rt.env.derive (Program.BudgetOpenRule.market f.m.raw) = some f.m.raw.account.key ∧
+          Program.BudgetOpenRule.tied f.m f.dom) ∧
+        rt.env.derive (Program.BudgetChangeRule.seeds f.m f.b) = some f.b.raw.account.key ∧
+          Program.BudgetOpenRule.tied f.b f.m
+@[reducible] def Program.BackstopRegisterRule.source : Program.BackstopRegisterRule.Fixed → Prop :=
+fun f =>
+  Venue.CashWire.key f.src.raw 42 = f.o.raw.account.key ∧
+    Venue.CashWire.key f.src.raw 10 = f.dom.raw.account.key ∧
+      Venue.CashWire.byte f.src.raw 8 = 7 ∧
+        Venue.Wire.read f.src.raw.data 78 4 = 0 ∧
+          Venue.CashWire.byte f.src.raw 82 = 0 ∧ Venue.Owner.clear f.src.raw = true
+@[reducible] def Program.BackstopRegisterRule.parents : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  Program.BackstopRegisterRule.authorities rt f ∧
+    rt.env.derive (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.o.raw.account.key f.src.raw) =
+        some f.src.raw.account.key ∧
+      Program.BackstopRegisterRule.source f
+def Program.BackstopRegisterRule.total : Program.StartRule.Runtime → Program.BackstopRegisterRule.Fixed → Nat :=
+fun rt f =>
+  Program.MarketReservesRule.price rt f.root 1698 + Program.MarketReservesRule.price rt f.pos 157 +
+    Program.MarketReservesRule.price rt f.cap 127
+@[reducible] def Program.BackstopRegisterRule.payable : Program.StartRule.Runtime →
+  Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt f =>
+  Program.MarketReservesRule.vacant f.root ∧
+    Program.MarketReservesRule.vacant f.pos ∧
+      Program.MarketReservesRule.vacant f.cap ∧ Program.BackstopRegisterRule.total rt f ≤ f.o.funds.toNat
+def Program.BackstopRegisterRule.bumps : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Option Program.BackstopRegisterRule.Bumps :=
+fun rt msg f => do
+  let r ← rt.find (Program.BackstopRegisterRule.rootSeeds f msg)
+  let p ← rt.find (Program.BackstopRegisterRule.positionSeeds f)
+  let c ← rt.find (Program.BackstopRegisterRule.capSeeds f)
+  guard (r.fst = f.root.raw.account.key ∧ p.fst = f.pos.raw.account.key ∧ c.fst = f.cap.raw.account.key)
+  pure { root := r.snd, pos := p.snd, cap := c.snd }
+@[reducible] def Program.BackstopRegisterRule.amount : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 12 8
+@[reducible] def Program.BackstopRegisterRule.lots : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 20 8
+@[reducible] def Program.BackstopRegisterRule.stress : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 28 8
+@[reducible] def Program.BackstopRegisterRule.delay : Venue.Wire.Bytes → Nat :=
+fun msg => Venue.Wire.read msg 36 8
+@[reducible] def Program.BackstopRegisterRule.assigned : Program.BackstopRegisterRule.Fixed → Nat :=
+fun f => Venue.Wire.read f.b.raw.data 60 8
+@[reducible] def Program.BackstopRegisterRule.ceiling : Program.BackstopRegisterRule.Fixed → Nat :=
+fun f => Venue.Wire.read f.b.raw.data 42 8
+@[reducible] def Program.BackstopRegisterRule.bseq : Program.BackstopRegisterRule.Fixed → Nat :=
+fun f => Venue.Wire.read f.b.raw.data 68 8
+@[reducible] def Program.BackstopRegisterRule.cash : Program.BackstopRegisterRule.Fixed → Nat :=
+fun f => Venue.Wire.read f.src.raw.data 83 8
+@[reducible] def Program.BackstopRegisterRule.seq : Program.BackstopRegisterRule.Fixed → Nat :=
+fun f => Venue.Wire.read f.src.raw.data 101 8
+@[reducible] def Program.BackstopRegisterRule.terms : Venue.Wire.Bytes → Prop :=
+fun msg =>
+  0 < Program.BackstopRegisterRule.amount msg ∧
+    Program.BackstopRegisterRule.stress msg ≤ Program.BackstopRegisterRule.amount msg ∧
+      0 < Program.BackstopRegisterRule.delay msg ∧
+        Program.BackstopRegisterRule.delay msg < 2 ^ 63 ∧
+          0 < Program.BackstopRegisterRule.lots msg ∧ Program.BackstopRegisterRule.lots msg ≤ 100000000
+@[reducible] def Program.BackstopRegisterRule.allowed : Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Prop :=
+fun msg f =>
+  Program.BackstopRegisterRule.terms msg ∧
+    Program.BackstopRegisterRule.assigned f + Program.BackstopRegisterRule.lots msg ≤
+        Program.BackstopRegisterRule.ceiling f ∧
+      Program.BackstopRegisterRule.bseq f + 1 < 2 ^ 64 ∧
+        Program.BackstopRegisterRule.amount msg ≤ Program.BackstopRegisterRule.cash f ∧
+          Program.BackstopRegisterRule.cash f ≤ 10 ^ 15 ∧ Program.BackstopRegisterRule.seq f + 1 < 2 ^ 64
+def Program.BackstopRegisterRule.budget : Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Venue.Wire.Bytes :=
+fun msg f =>
+  Venue.Wire.put (Venue.Wire.put f.b.raw.data 68 (Venue.Wire.encode 8 (Program.BackstopRegisterRule.bseq f + 1))) 60
+    (Venue.Wire.encode 8 (Program.BackstopRegisterRule.assigned f + Program.BackstopRegisterRule.lots msg))
+def Program.BackstopRegisterRule.debited : Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Venue.Wire.Bytes :=
+fun msg f =>
+  Venue.Wire.put
+    (Venue.Wire.put f.src.raw.data 83
+      (Venue.Wire.encode 8 (Program.BackstopRegisterRule.cash f - Program.BackstopRegisterRule.amount msg)))
+    101 (Venue.Wire.encode 8 (Program.BackstopRegisterRule.seq f + 1))
+def Program.BackstopRegisterRule.margin : Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → UInt8 → List UInt8 :=
+fun msg f rb =>
+  [152, 17, 142, 195, 80, 196, 161, 48, 7, rb] ++ Venue.Governance.asBytes f.dom.raw.account.key ++
+                Venue.Governance.asBytes f.o.raw.account.key ++
+              List.take 4 (List.drop 8 msg) ++
+            [0, 2] ++
+          Venue.Creation.zeros 19 ++
+        Venue.Wire.encode 2 1 ++
+      Venue.Wire.encode 8 1 ++
+    Venue.Creation.zeros 1589
+def Program.BackstopRegisterRule.position : Venue.Wire.Bytes →
+  Program.BackstopRegisterRule.Fixed → UInt8 → Venue.Wire.Bytes :=
+fun msg f pb => Program.LaneStartWire.positionData f.root.raw f.m.raw pb (Program.BackstopRegisterRule.amount msg)
+def Program.BackstopRegisterRule.capacity : Venue.Wire.Bytes →
+  Program.BackstopRegisterRule.Fixed → UInt8 → List UInt8 :=
+fun msg f cb =>
+  [205, 245, 246, 16, 39, 28, 222, 18, 7, cb] ++ Venue.Governance.asBytes f.root.raw.account.key ++
+                  Venue.Governance.asBytes f.pos.raw.account.key ++
+                Venue.Governance.field f.m.raw 42 4 ++
+              List.take 8 (List.drop 20 msg) ++
+            Venue.Creation.zeros 8 ++
+          List.take 16 (List.drop 28 msg) ++
+        Venue.Creation.zeros 8 ++
+      [1] ++
+    Venue.Wire.encode 8 1
+def Program.BackstopRegisterRule.result : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Program.BackstopRegisterRule.Fixed :=
+fun rt msg f k =>
+  { g := f.g,
+    o :=
+      have __src := f.o;
+      { raw := __src.raw, funds := UInt64.ofNat (f.o.funds.toNat - Program.BackstopRegisterRule.total rt f) },
+    cfg := f.cfg, dom := f.dom, m := f.m,
+    b :=
+      have __src := f.b;
+      {
+        raw :=
+          have __src := f.b.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Program.BackstopRegisterRule.budget msg f },
+        funds := __src.funds },
+    src :=
+      have __src := f.src;
+      {
+        raw :=
+          have __src := f.src.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Program.BackstopRegisterRule.debited msg f },
+        funds := __src.funds },
+    root :=
+      Program.MarketReservesRule.created rt f.root rt.env.program 1698
+        (Program.BackstopRegisterRule.margin msg f k.root),
+    pos :=
+      Program.MarketReservesRule.created rt f.pos rt.env.program 157
+        (Program.BackstopRegisterRule.position msg f k.pos),
+    cap :=
+      Program.MarketReservesRule.created rt f.cap rt.env.program 127
+        (Program.BackstopRegisterRule.capacity msg f k.cap),
+    sys := f.sys }
+def Program.BackstopRegisterRule.payment : LeanSVM.Ptr →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Venue.CashEntry.Movement :=
+fun slot msg f =>
+  { schema := 7, domain := Venue.CashWire.key f.src.raw 10, slot := slot,
+    sequence := UInt64.ofNat (Program.BackstopRegisterRule.seq f + 1), kind := 2,
+    owner := Venue.CashWire.key f.src.raw 42, source := f.src.raw.account.key, destination := f.pos.raw.account.key,
+    amount := UInt64.ofNat (Program.BackstopRegisterRule.amount msg),
+    sourceAfter := UInt64.ofNat (Program.BackstopRegisterRule.cash f - Program.BackstopRegisterRule.amount msg),
+    destinationAfter := UInt64.ofNat (Program.BackstopRegisterRule.amount msg) }
+def Program.BackstopRegisterRule.logs : LeanSVM.Ptr →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → List Venue.Wire.Bytes :=
+fun slot msg f k =>
+  [Venue.CashWire.movement (Program.BackstopRegisterRule.payment slot msg f),
+    Program.BackstopExitRule.event (Program.BackstopRegisterRule.margin msg f k.root)
+      (Program.BackstopRegisterRule.capacity msg f k.cap) (Venue.Governance.asBytes f.cap.raw.account.key)]
+@[reducible] def Program.BackstopRegisterRule.approved : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Prop :=
+fun rt msg f =>
+  Program.BackstopRegisterRule.selected msg ∧
+    Program.BackstopRegisterRule.distinct f = true ∧
+      Program.BackstopRegisterRule.header rt f ∧
+        Program.BackstopRegisterRule.payable rt f ∧
+          Program.BackstopRegisterRule.parents rt f ∧ 44 ≤ List.length msg ∧ Program.BackstopRegisterRule.allowed msg f
+def Program.BackstopRegisterRule.attempt : Program.StartRule.Runtime →
+  LeanSVM.Ptr →
+    Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × List Venue.Wire.Bytes) :=
+fun rt slot msg input =>
+  match input with
+  | [g, o, c, d, m, b, a, r, p, k, y] =>
+    have f := { g := g, o := o, cfg := c, dom := d, m := m, b := b, src := a, root := r, pos := p, cap := k, sys := y };
+    do
+    guard (Program.BackstopRegisterRule.approved rt msg f)
+    let offsets ← Program.BackstopRegisterRule.bumps rt msg f
+    pure
+        ((Program.BackstopRegisterRule.result rt msg f offsets).list,
+          Program.BackstopRegisterRule.logs slot msg f offsets)
+  | x => none
+def Program.BackstopRegisterRule.commit : Program.StartRule.Runtime →
+  LeanSVM.Ptr → Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt slot msg input => do
+  let __x ← Program.BackstopRegisterRule.attempt rt slot msg input
+  match __x with
+    | (out, snd) =>
+      match input with
+      | head :: old :: tail =>
+        match out with
+        | head :: owner :: tail => do
+          guard (owner.funds = old.funds ∨ owner.funds = 0 ∨ 128 * rt.rate ≤ owner.funds.toNat)
+          pure out
+        | x => none
+      | x => none
+@[reducible] def Program.BackstopRegisterPlan.Found : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Prop :=
+fun rt msg f k =>
+  rt.find (Program.BackstopRegisterRule.rootSeeds f msg) = some (f.root.raw.account.key, k.root) ∧
+    rt.find (Program.BackstopRegisterRule.positionSeeds f) = some (f.pos.raw.account.key, k.pos) ∧
+      rt.find (Program.BackstopRegisterRule.capSeeds f) = some (f.cap.raw.account.key, k.cap)
+@Program.BackstopRegisterPlan.hit : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps},
+  Program.BackstopRegisterRule.bumps rt msg f = some k ↔ Program.BackstopRegisterPlan.Found rt msg f k
+@Program.BackstopRegisterPlan.requested : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {out : List Program.OrderRule.Row} {f : Program.BackstopRegisterRule.Fixed} {slot : LeanSVM.Ptr}
+  {ev : List Venue.Wire.Bytes},
+  Program.BackstopRegisterRule.attempt rt slot msg f.list = some (out, ev) ↔
+    Program.BackstopRegisterRule.approved rt msg f ∧
+      ∃ k,
+        Program.BackstopRegisterPlan.Found rt msg f k ∧
+          (Program.BackstopRegisterRule.result rt msg f k).list = out ∧
+            Program.BackstopRegisterRule.logs slot msg f k = ev
+@Program.BackstopRegisterPlan.shape : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row} {slot : LeanSVM.Ptr} {ev : List Venue.Wire.Bytes},
+  Program.BackstopRegisterRule.attempt rt slot msg rows = some (out, ev) →
+    ∃ f,
+      rows = f.list ∧
+        Program.BackstopRegisterRule.approved rt msg f ∧
+          ∃ k,
+            Program.BackstopRegisterPlan.Found rt msg f k ∧
+              (Program.BackstopRegisterRule.result rt msg f k).list = out ∧
+                Program.BackstopRegisterRule.logs slot msg f k = ev
+@[reducible] def Program.BackstopRegisterWire.tag : Venue.Wire.Bytes :=
+Program.BackstopRegisterRule.selector
+@[reducible] def Program.BackstopRegisterWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.BackstopRegisterWire.tag
+@Program.BackstopRegisterWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.BackstopRegister.entry p s =
+      if Program.BackstopRegisterRule.selected (Program.BankWire.message s p xs len) then
+        if 11 ≤ xs.length then
+          Program.BackstopRegister.parse p (Program.OwnerPair.message p xs) len (Program.OwnerPair.program p xs len)
+            (UInt64.ofNat xs.length) s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.BackstopRegisterWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.BackstopRegisterWire.Slots.g : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.o : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.c : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.d : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.m : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.b : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.src : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.root : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.pos : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.cap : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.sys : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.pid : LeanSVM.Ptr
+  Program.BackstopRegisterWire.Slots.ix : LeanSVM.Ptr
+constructor:
+  Program.BackstopRegisterWire.Slots.mk (g o c d m b src root pos cap sys pid ix : LeanSVM.Ptr) :
+    Program.BackstopRegisterWire.Slots
+def Program.BackstopRegisterWire.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.BackstopRegisterWire.Slots :=
+fun p len xs =>
+  { g := LeanSVM.Verify.accPtr p xs 0, o := LeanSVM.Verify.accPtr p xs 1, c := LeanSVM.Verify.accPtr p xs 2,
+    d := LeanSVM.Verify.accPtr p xs 3, m := LeanSVM.Verify.accPtr p xs 4, b := LeanSVM.Verify.accPtr p xs 5,
+    src := LeanSVM.Verify.accPtr p xs 6, root := LeanSVM.Verify.accPtr p xs 7, pos := LeanSVM.Verify.accPtr p xs 8,
+    cap := LeanSVM.Verify.accPtr p xs 9, sys := LeanSVM.Verify.accPtr p xs 10,
+    pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs }
+def Program.BackstopRegisterWire.check : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BackstopRegister.headers q.g q.o q.c q.d q.m q.b q.src q.root q.pos q.cap q.sys q.pid
+def Program.BackstopRegisterWire.finish : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterRule.Bumps → LeanSVM.SolanaM Unit :=
+fun q k => Program.BackstopRegister.finish q.o q.d q.m q.b q.src q.root q.pos q.cap q.ix k.root k.pos k.cap
+def Program.BackstopRegisterWire.body : Program.BackstopRegisterWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q len n => do
+  let rb ← Program.BackstopRegister.margin q.o q.root q.sys q.pid q.ix
+  let pb ← Program.BackstopRegister.position q.o q.pos q.sys q.pid q.root q.m
+  let cb ← Program.BackstopRegister.capacity q.o q.cap q.sys q.pid q.root q.m
+  Program.BackstopRegister.parents q.g q.o q.c q.d q.m q.b q.src q.pid
+  LeanSVM.SolanaM.require (decide (len ≥ 44)) LeanSVM.Err.invalidInstructionData
+  if (n == 11) = true then Program.BackstopRegisterWire.finish q { root := rb, pos := pb, cap := cb }
+    else do
+      LeanSVM.SolanaM.require (decide (n ≤ 255)) 6000
+      Program.BackstopRegister.extra q.sys (UInt64.toUInt8 (n - 11)).toUInt64
+def Program.BackstopRegisterWire.route : Program.BackstopRegisterWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q len n => do
+  Program.BackstopRegisterWire.check q
+  Program.BackstopRegisterWire.body q len n
+@Program.BackstopRegisterWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    11 ≤ xs.length →
+      Program.BackstopRegister.parse p (Program.OwnerPair.message p xs) len (Program.OwnerPair.program p xs len)
+          (UInt64.ofNat xs.length) s =
+        Program.BackstopRegisterWire.route (Program.BackstopRegisterWire.slots p len xs) len (UInt64.ofNat xs.length) s
+Program.BackstopRegisterWire.scan : ∀ (x n : LeanSVM.Ptr) (s t : LeanSVM.SvmState),
+  Program.BackstopRegister.extra x n s ≠ LeanSVM.SvmStep.ok () t
+structure Program.BackstopRegisterHeader.Images (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopRegisterHeader.Images.g : Program.BankSlot.Slot s q.g f.g.raw f.g.funds
+  Program.BackstopRegisterHeader.Images.o : Program.BankSlot.Slot s q.o f.o.raw f.o.funds
+  Program.BackstopRegisterHeader.Images.cfg : Program.MakerHeader.Image s q.c f.cfg.raw
+  Program.BackstopRegisterHeader.Images.dom : Program.MakerHeader.Image s q.d f.dom.raw
+  Program.BackstopRegisterHeader.Images.m : Program.MakerHeader.Image s q.m f.m.raw
+  Program.BackstopRegisterHeader.Images.b : Program.MakerHeader.Image s q.b f.b.raw
+  Program.BackstopRegisterHeader.Images.src : Program.MakerHeader.Image s q.src f.src.raw
+  Program.BackstopRegisterHeader.Images.capWrite : s.mem (q.b + 2) ≠ 0 ↔ f.b.raw.account.writable = true
+  Program.BackstopRegisterHeader.Images.srcWrite : s.mem (q.src + 2) ≠ 0 ↔ f.src.raw.account.writable = true
+  Program.BackstopRegisterHeader.Images.root : Program.BankSlot.Slot s q.root f.root.raw f.root.funds
+  Program.BackstopRegisterHeader.Images.pos : Program.BankSlot.Slot s q.pos f.pos.raw f.pos.funds
+  Program.BackstopRegisterHeader.Images.cap : Program.BankSlot.Slot s q.cap f.cap.raw f.cap.funds
+  Program.BackstopRegisterHeader.Images.sys : Program.BankSlot.Slot s q.sys f.sys.raw f.sys.funds
+  Program.BackstopRegisterHeader.Images.id : Program.Address.Stored s q.pid rt.env.program
+  Program.BackstopRegisterHeader.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+constructor:
+  Program.BackstopRegisterHeader.Images.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopRegisterRule.Fixed}
+    (g : Program.BankSlot.Slot s q.g f.g.raw f.g.funds) (o : Program.BankSlot.Slot s q.o f.o.raw f.o.funds)
+    (cfg : Program.MakerHeader.Image s q.c f.cfg.raw) (dom : Program.MakerHeader.Image s q.d f.dom.raw)
+    (m : Program.MakerHeader.Image s q.m f.m.raw) (b : Program.MakerHeader.Image s q.b f.b.raw)
+    (src : Program.MakerHeader.Image s q.src f.src.raw)
+    (capWrite : s.mem (q.b + 2) ≠ 0 ↔ f.b.raw.account.writable = true)
+    (srcWrite : s.mem (q.src + 2) ≠ 0 ↔ f.src.raw.account.writable = true)
+    (root : Program.BankSlot.Slot s q.root f.root.raw f.root.funds)
+    (pos : Program.BankSlot.Slot s q.pos f.pos.raw f.pos.funds)
+    (cap : Program.BankSlot.Slot s q.cap f.cap.raw f.cap.funds)
+    (sys : Program.BankSlot.Slot s q.sys f.sys.raw f.sys.funds) (id : Program.Address.Stored s q.pid rt.env.program)
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) : Program.BackstopRegisterHeader.Images s q rt f
+@Program.BackstopRegisterHeader.parent : ∀ {s t : LeanSVM.SvmState} {p pid tag size : LeanSVM.Ptr},
+  Program.BackstopRegister.parent p pid size tag s = LeanSVM.SvmStep.ok () t →
+    s.mem p = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.BackstopRegisterHeader.validParent : ∀ {s : LeanSVM.SvmState} {p pid tag size : LeanSVM.Ptr}
+  {a : Venue.CashWire.Raw} {k : Venue.CashAccounts.Key},
+  Program.MakerHeader.Image s p a →
+    Program.Address.Stored s pid k →
+      8 ≤ UInt64.toNat size →
+        ∀ (t : LeanSVM.SvmState),
+          Program.BackstopRegister.parent p pid size tag s = LeanSVM.SvmStep.ok () t ↔
+            Program.MakerHeader.Valid a k size tag ∧ t = s
+@Program.BackstopRegisterHeader.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterWire.check q s = LeanSVM.SvmStep.ok () t →
+    s.mem q.o = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.c = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.d = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.m = LeanSVM.ABI.nonDupMarker ∧
+            s.mem q.b = LeanSVM.ABI.nonDupMarker ∧
+              s.mem q.src = LeanSVM.ABI.nonDupMarker ∧
+                s.mem q.root = LeanSVM.ABI.nonDupMarker ∧
+                  s.mem q.pos = LeanSVM.ABI.nonDupMarker ∧
+                    s.mem q.cap = LeanSVM.ABI.nonDupMarker ∧ s.mem q.sys = LeanSVM.ABI.nonDupMarker
+@Program.BackstopRegisterHeader.sizeCheck : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterHeader.Images s q rt f →
+    162 ≤ List.length f.src.raw.data →
+      (s.readU64 (q.src + LeanSVM.ABI.accDataLenOffset) ≥
+          162 + 96 * (s.readU32 (LeanSVM.AccountView.dataPtr q.src + 150)).toUInt64 ↔
+        162 + 96 * Venue.Wire.read f.src.raw.data 150 4 ≤ List.length f.src.raw.data)
+@Program.BackstopRegisterHeader.signerCheck : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterHeader.Images s q rt f →
+    (Program.BackstopRegister.signers q.g q.o q.c q.d q.m q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.signers rt f ∧ t = s)
+@Program.BackstopRegisterHeader.recordCheck : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterHeader.Images s q rt f →
+    (Program.BackstopRegister.records q.b q.src q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.records rt f ∧ t = s)
+@Program.BackstopRegisterHeader.targetCheck : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterHeader.Images s q rt f →
+    (Program.BackstopRegister.targets q.root q.pos q.cap q.sys s = LeanSVM.SvmStep.ok () t ↔
+      (f.sys.raw.account.key = 0 ∧ f.sys.raw.executable = true) ∧ t = s)
+@Program.BackstopRegisterHeader.checked : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterHeader.Images s q rt f →
+    (Program.BackstopRegisterWire.check q s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.header rt f ∧ t = s)
+def Program.BackstopRegisterInput.Original : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 11 → (Program.BankTable.descriptor xs i).isDup = false
+@Program.BackstopRegisterInput.many : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed}, Program.StartInput.Input s p len xs rt (f.list rest) → 11 ≤ xs.length
+@Program.BackstopRegisterInput.unique : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    (Program.BackstopRegisterInput.Original xs ↔ Program.BackstopRegisterRule.distinct f = true)
+@Program.BackstopRegisterInput.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopRegisterWire.check (Program.BackstopRegisterWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.BackstopRegisterInput.Original xs
+@Program.BackstopRegisterInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopRegisterInput.Original xs →
+      ∀ {i : Nat} {r : Program.OrderRule.Row},
+        i < 11 →
+          (f.list rest)[i]? = some r →
+            Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+              List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.BackstopRegisterInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopRegisterInput.Original xs →
+      Program.BackstopRegisterHeader.Images s (Program.BackstopRegisterWire.slots p len xs) rt f
+@Program.BackstopRegisterInput.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    (Program.BackstopRegisterWire.check (Program.BackstopRegisterWire.slots p len xs) s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.distinct f = true ∧ Program.BackstopRegisterRule.header rt f ∧ t = s)
+inductive Program.BackstopRegisterStage.Kind : Type
+number of parameters: 0
+constructors:
+Program.BackstopRegisterStage.Kind.root : Program.BackstopRegisterStage.Kind
+Program.BackstopRegisterStage.Kind.pos : Program.BackstopRegisterStage.Kind
+Program.BackstopRegisterStage.Kind.cap : Program.BackstopRegisterStage.Kind
+def Program.BackstopRegisterStage.dst : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterStage.Kind → LeanSVM.Ptr :=
+fun q x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.root => q.root
+  | Program.BackstopRegisterStage.Kind.pos => q.pos
+  | Program.BackstopRegisterStage.Kind.cap => q.cap
+def Program.BackstopRegisterStage.row : Program.BackstopRegisterRule.Fixed →
+  Program.BackstopRegisterStage.Kind → Program.OrderRule.Row :=
+fun f x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.root => f.root
+  | Program.BackstopRegisterStage.Kind.pos => f.pos
+  | Program.BackstopRegisterStage.Kind.cap => f.cap
+def Program.BackstopRegisterStage.space : Program.BackstopRegisterStage.Kind → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.root => 1698
+  | Program.BackstopRegisterStage.Kind.pos => 157
+  | Program.BackstopRegisterStage.Kind.cap => 127
+def Program.BackstopRegisterStage.count : Program.BackstopRegisterStage.Kind → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.pos => 4
+  | x => 3
+def Program.BackstopRegisterStage.seeds : Program.BackstopRegisterRule.Fixed →
+  Venue.Wire.Bytes → Program.BackstopRegisterStage.Kind → List Venue.Wire.Bytes :=
+fun f msg x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.root => Program.BackstopRegisterRule.rootSeeds f msg
+  | Program.BackstopRegisterStage.Kind.pos => Program.BackstopRegisterRule.positionSeeds f
+  | Program.BackstopRegisterStage.Kind.cap => Program.BackstopRegisterRule.capSeeds f
+def Program.BackstopRegisterStage.opened : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterStage.Kind → LeanSVM.SolanaM UInt8 :=
+fun q x =>
+  match x with
+  | Program.BackstopRegisterStage.Kind.root => Program.BackstopRegister.margin q.o q.root q.sys q.pid q.ix
+  | Program.BackstopRegisterStage.Kind.pos => Program.BackstopRegister.position q.o q.pos q.sys q.pid q.root q.m
+  | Program.BackstopRegisterStage.Kind.cap => Program.BackstopRegister.capacity q.o q.cap q.sys q.pid q.root q.m
+def Program.BackstopRegisterStage.args : LeanSVM.SvmState →
+  Program.BackstopRegisterWire.Slots → Program.BackstopRegisterStage.Kind → LeanSVM.SvmState :=
+fun s q j =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have encodeArgs := fun u n key data =>
+    have w := Program.OwnerScratch.pair u buf 0 (buf + 145) n;
+    have x := Program.OwnerScratch.pair w buf 16 key 32;
+    Program.OwnerScratch.pair x buf 32 data 4;
+  match j with
+  | Program.BackstopRegisterStage.Kind.root =>
+    encodeArgs (t.writeU64 (buf + 145) 121398986170733) 6 (LeanSVM.AccountView.keyPtr q.o) (q.ix + 8)
+  | Program.BackstopRegisterStage.Kind.pos =>
+    Program.OwnerScratch.pair
+      (encodeArgs (t.writeU64 (buf + 145) 7304041) 3 (LeanSVM.AccountView.keyPtr q.root)
+        (LeanSVM.AccountView.dataPtr q.m + 42))
+      buf 48 (buf + 148) 2
+  | Program.BackstopRegisterStage.Kind.cap =>
+    have u := (t.writeU64 (buf + 145) 8101822293734547810).writeU32 (buf + 153) 1885430623;
+    encodeArgs u 12 (LeanSVM.AccountView.keyPtr q.root) (LeanSVM.AccountView.dataPtr q.m + 42)
+Program.BackstopRegisterStage.issue : ∀ (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (j : Program.BackstopRegisterStage.Kind),
+  Program.BackstopRegisterStage.opened q j s =
+    Program.MarketReserves.allocate q.o (Program.BackstopRegisterStage.dst q j) q.sys q.pid q.pid
+      (Program.BackstopRegisterStage.space j) (Program.BankSetupSearch.base s) (Program.BackstopRegisterStage.count j)
+      (Program.BackstopRegisterStage.args s q j)
+@[reducible] def Program.BackstopRegisterStage.Lookup : LeanSVM.SvmState →
+  Program.BackstopRegisterWire.Slots →
+    Program.StartRule.Runtime →
+      Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterStage.Kind → Prop :=
+fun s q rt msg f j =>
+  Program.MarketReservesFind.Service s (Program.BackstopRegisterStage.args s q j) q.o
+    (Program.BackstopRegisterStage.dst q j) q.sys q.pid q.pid (Program.BackstopRegisterStage.space j)
+    (Program.BackstopRegisterStage.count j) rt f.o (Program.BackstopRegisterStage.row f j) f.sys rt.env.program
+    (Program.BackstopRegisterStage.seeds f msg j)
+@[reducible] def Program.BackstopRegisterStage.Conditions : LeanSVM.SvmState →
+  Program.BackstopRegisterWire.Slots →
+    Program.StartRule.Runtime →
+      Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterStage.Kind → UInt8 → Prop :=
+fun s q rt msg f j n =>
+  Program.MarketReservesFind.Permit s q.o (Program.BackstopRegisterStage.space j) rt
+    (Program.BackstopRegisterStage.row f j) (Program.BackstopRegisterStage.seeds f msg j) n
+@[reducible] def Program.BackstopRegisterStage.Result : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.BackstopRegisterWire.Slots →
+      Program.StartRule.Runtime → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterStage.Kind → Prop :=
+fun s t q rt f j =>
+  Program.MarketReservesPay.Allocated s t q.o (Program.BackstopRegisterStage.dst q j) q.pid
+    (Program.BackstopRegisterStage.space j) rt f.o (Program.BackstopRegisterStage.row f j) rt.env.program
+@Program.BackstopRegisterStage.paid : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots}
+  {j : Program.BackstopRegisterStage.Kind} {n : UInt8},
+  Program.BackstopRegisterStage.Result s t q rt f j →
+    Program.BackstopRegisterStage.Conditions s q rt msg f j n →
+      Program.CreateBank.funds t q.o =
+          Program.CreateBank.funds s q.o -
+            Program.MarketReservesRule.price rt (Program.BackstopRegisterStage.row f j)
+              (UInt64.toNat (Program.BackstopRegisterStage.space j)) ∧
+        Program.CreateBank.funds t (Program.BackstopRegisterStage.dst q j) =
+          Program.MarketReservesRule.price rt (Program.BackstopRegisterStage.row f j)
+              (UInt64.toNat (Program.BackstopRegisterStage.space j)) +
+            (Program.BackstopRegisterStage.row f j).funds.toNat
+@Program.BackstopRegisterStage.applied : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots}
+  {j : Program.BackstopRegisterStage.Kind} {n : UInt8},
+  Program.BackstopRegisterStage.Lookup s q rt msg f j →
+    Program.MarketReservesPay.Valid f.o f.sys →
+      Program.BackstopRegisterStage.opened q j s = LeanSVM.SvmStep.ok n t →
+        Program.BackstopRegisterStage.Conditions s q rt msg f j n ∧ Program.BackstopRegisterStage.Result s t q rt f j
+@Program.BackstopRegisterStage.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots}
+  {j : Program.BackstopRegisterStage.Kind} {n : UInt8},
+  Program.BackstopRegisterStage.Lookup s q rt msg f j →
+    Program.MarketReservesPay.Valid f.o f.sys →
+      Program.BackstopRegisterStage.Conditions s q rt msg f j n →
+        ∃ t, Program.BackstopRegisterStage.opened q j s = LeanSVM.SvmStep.ok n t
+structure Program.BackstopRegisterFunds.Bank (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopRegisterFunds.Bank.root : Program.BackstopRegisterStage.Lookup s q rt msg f
+      Program.BackstopRegisterStage.Kind.root
+  Program.BackstopRegisterFunds.Bank.pos : ∀ (rb : UInt8) (u : LeanSVM.SvmState),
+      Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.root s = LeanSVM.SvmStep.ok rb u →
+        Program.BackstopRegisterStage.Lookup u q rt msg f Program.BackstopRegisterStage.Kind.pos
+  Program.BackstopRegisterFunds.Bank.cap : ∀ (rb : UInt8) (u : LeanSVM.SvmState) (pb : UInt8) (v : LeanSVM.SvmState),
+      Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.root s = LeanSVM.SvmStep.ok rb u →
+        Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.pos u = LeanSVM.SvmStep.ok pb v →
+          Program.BackstopRegisterStage.Lookup v q rt msg f Program.BackstopRegisterStage.Kind.cap
+constructor:
+  Program.BackstopRegisterFunds.Bank.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (root : Program.BackstopRegisterStage.Lookup s q rt msg f Program.BackstopRegisterStage.Kind.root)
+    (pos :
+      ∀ (rb : UInt8) (u : LeanSVM.SvmState),
+        Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.root s = LeanSVM.SvmStep.ok rb u →
+          Program.BackstopRegisterStage.Lookup u q rt msg f Program.BackstopRegisterStage.Kind.pos)
+    (cap :
+      ∀ (rb : UInt8) (u : LeanSVM.SvmState) (pb : UInt8) (v : LeanSVM.SvmState),
+        Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.root s = LeanSVM.SvmStep.ok rb u →
+          Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.pos u = LeanSVM.SvmStep.ok pb v →
+            Program.BackstopRegisterStage.Lookup v q rt msg f Program.BackstopRegisterStage.Kind.cap) :
+    Program.BackstopRegisterFunds.Bank s q rt msg f
+structure Program.BackstopRegisterFunds.Trace (s u v t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (k : Program.BackstopRegisterRule.Bumps) : Prop
+number of parameters: 6
+fields:
+  Program.BackstopRegisterFunds.Trace.root : Program.BackstopRegisterStage.opened q
+        Program.BackstopRegisterStage.Kind.root s =
+      LeanSVM.SvmStep.ok k.root u
+  Program.BackstopRegisterFunds.Trace.pos : Program.BackstopRegisterStage.opened q
+        Program.BackstopRegisterStage.Kind.pos u =
+      LeanSVM.SvmStep.ok k.pos v
+  Program.BackstopRegisterFunds.Trace.cap : Program.BackstopRegisterStage.opened q
+        Program.BackstopRegisterStage.Kind.cap v =
+      LeanSVM.SvmStep.ok k.cap t
+constructor:
+  Program.BackstopRegisterFunds.Trace.mk {s u v t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {k : Program.BackstopRegisterRule.Bumps}
+    (root :
+      Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.root s = LeanSVM.SvmStep.ok k.root u)
+    (pos : Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.pos u = LeanSVM.SvmStep.ok k.pos v)
+    (cap :
+      Program.BackstopRegisterStage.opened q Program.BackstopRegisterStage.Kind.cap v = LeanSVM.SvmStep.ok k.cap t) :
+    Program.BackstopRegisterFunds.Trace s u v t q k
+structure Program.BackstopRegisterFunds.Paid (s u v t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 7
+fields:
+  Program.BackstopRegisterFunds.Paid.root : Program.BackstopRegisterStage.Result s u q rt f
+      Program.BackstopRegisterStage.Kind.root
+  Program.BackstopRegisterFunds.Paid.pos : Program.BackstopRegisterStage.Result u v q rt f
+      Program.BackstopRegisterStage.Kind.pos
+  Program.BackstopRegisterFunds.Paid.cap : Program.BackstopRegisterStage.Result v t q rt f
+      Program.BackstopRegisterStage.Kind.cap
+  Program.BackstopRegisterFunds.Paid.debit : Program.CreateBank.funds t q.o =
+      f.o.funds.toNat - Program.BackstopRegisterRule.total rt f
+constructor:
+  Program.BackstopRegisterFunds.Paid.mk {s u v t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopRegisterRule.Fixed}
+    (root : Program.BackstopRegisterStage.Result s u q rt f Program.BackstopRegisterStage.Kind.root)
+    (pos : Program.BackstopRegisterStage.Result u v q rt f Program.BackstopRegisterStage.Kind.pos)
+    (cap : Program.BackstopRegisterStage.Result v t q rt f Program.BackstopRegisterStage.Kind.cap)
+    (debit : Program.CreateBank.funds t q.o = f.o.funds.toNat - Program.BackstopRegisterRule.total rt f) :
+    Program.BackstopRegisterFunds.Paid s u v t q rt f
+@Program.BackstopRegisterFunds.valid : ∀ {rt : Program.StartRule.Runtime} {f : Program.BackstopRegisterRule.Fixed},
+  Program.BackstopRegisterRule.header rt f → Program.MarketReservesPay.Valid f.o f.sys
+@Program.BackstopRegisterFunds.applied : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterFunds.Bank s q rt msg f →
+    Program.BackstopRegisterRule.header rt f →
+      Program.CreateBank.funds s q.o = f.o.funds.toNat →
+        Program.BackstopRegisterFunds.Trace s u v t q k →
+          Program.BackstopRegisterPlan.Found rt msg f k ∧
+            Program.BackstopRegisterRule.payable rt f ∧ Program.BackstopRegisterFunds.Paid s u v t q rt f
+@Program.BackstopRegisterFunds.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterFunds.Bank s q rt msg f →
+    Program.BackstopRegisterRule.header rt f →
+      Program.CreateBank.funds s q.o = f.o.funds.toNat →
+        Program.BackstopRegisterPlan.Found rt msg f k →
+          Program.BackstopRegisterRule.payable rt f → ∃ u v t, Program.BackstopRegisterFunds.Trace s u v t q k
+Program.BackstopRegisterWalk.one : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  Program.BackstopRegister.leg p s =
+    if Program.OwnerProof.emptyLeg s p = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6006 s
+@Program.BackstopRegisterWalk.walk : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p data →
+    ∀ (n : LeanSVM.Ptr) (start : Nat),
+      start + 96 * UInt64.toNat n ≤ List.length data →
+        (Program.BackstopRegister.legs (p + UInt64.ofNat start) n s = LeanSVM.SvmStep.ok () t ↔
+          (∀ (j : Nat), j < UInt64.toNat n → Venue.OwnerFrame.Unencumbered data (start + 96 * j)) ∧ t = s)
+def Program.BackstopRegisterWalk.fields : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  have a := LeanSVM.AccountView.dataPtr q.src;
+  do
+  LeanSVM.requireKeyEq (a + 42) (LeanSVM.AccountView.keyPtr q.o) 2001
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr q.d) 2001
+  let __do_lift ← LeanSVM.loadU32 a 150
+  have n : UInt64 := __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU32 a 78
+  let __do_lift_2 ← LeanSVM.loadU8 a 82
+  let __do_lift_3 ← LeanSVM.loadU64 a 91
+  let __do_lift_4 ← LeanSVM.loadU64 a (154 + 96 * n)
+  LeanSVM.SolanaM.require
+      (__do_lift == 7 && __do_lift_1 == 0 && __do_lift_2 == 0 && __do_lift_3 == 0 && __do_lift_4 == 0) 6006
+  Program.BackstopRegister.legs (a + 154) n
+@Program.BackstopRegisterWalk.checked : ∀ {s : LeanSVM.SvmState} {f : Program.BackstopRegisterRule.Fixed}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.o) f.o.raw.account.key →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.d) f.dom.raw.account.key →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.src) f.src.raw.data →
+        162 + 96 * Venue.Wire.read f.src.raw.data 150 4 ≤ List.length f.src.raw.data →
+          ∀ (t : LeanSVM.SvmState),
+            Program.BackstopRegisterWalk.fields q s = LeanSVM.SvmStep.ok () t ↔
+              Program.BackstopRegisterRule.source f ∧ t = s
+def Program.BackstopRegisterAuthority.market : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.BudgetOpen.address q.m q.pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr q.m + 10) (LeanSVM.AccountView.keyPtr q.d) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.m) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6007
+def Program.BackstopRegisterAuthority.budget : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.BudgetChange.identity q.m q.b q.pid
+  Program.FirmEnrollProtocol.check q.m q.b
+def Program.BackstopRegisterAuthority.check : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BackstopRegister.authorities q.g q.c q.d q.m q.b q.pid
+def Program.BackstopRegisterAuthority.run : Program.BackstopRegisterWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.BackstopRegister.parents q.g q.o q.c q.d q.m q.b q.src q.pid
+structure Program.BackstopRegisterAuthority.Responses (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopRegisterAuthority.Responses.configKey : Program.GovernLookup.protocolResult s q.c q.pid =
+      rt.env.derive (Program.BudgetOpenRule.config f.cfg.raw)
+  Program.BackstopRegisterAuthority.Responses.domainKey : ∀ (t : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.domainResult t q.d q.pid = rt.env.derive (Program.JournalOpenRule.domain f.dom.raw)
+  Program.BackstopRegisterAuthority.Responses.marketKey : ∀ (t u : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.ProducerEnroll.domain q.d q.pid t = LeanSVM.SvmStep.ok () u →
+          Program.GovernLookup.marketResult u q.m q.pid = rt.env.derive (Program.BudgetOpenRule.market f.m.raw)
+  Program.BackstopRegisterAuthority.Responses.budgetKey : ∀ (t u v : LeanSVM.SvmState),
+      Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+        Program.ProducerEnroll.domain q.d q.pid t = LeanSVM.SvmStep.ok () u →
+          Program.BackstopRegisterAuthority.market q u = LeanSVM.SvmStep.ok () v →
+            Program.ActivateLaneKey.result v q.m q.b q.pid true = rt.env.derive (Program.BudgetChangeRule.seeds f.m f.b)
+  Program.BackstopRegisterAuthority.Responses.sourceKey : ∀ (t : LeanSVM.SvmState),
+      Program.BackstopRegisterAuthority.check q s = LeanSVM.SvmStep.ok () t →
+        Program.BackstopExitAddress.lookup t q.src q.o q.pid 121398986170733 0 6 =
+          rt.env.derive (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.o.raw.account.key f.src.raw)
+constructor:
+  Program.BackstopRegisterAuthority.Responses.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {f : Program.BackstopRegisterRule.Fixed}
+    (configKey :
+      Program.GovernLookup.protocolResult s q.c q.pid = rt.env.derive (Program.BudgetOpenRule.config f.cfg.raw))
+    (domainKey :
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.domainResult t q.d q.pid = rt.env.derive (Program.JournalOpenRule.domain f.dom.raw))
+    (marketKey :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.ProducerEnroll.domain q.d q.pid t = LeanSVM.SvmStep.ok () u →
+            Program.GovernLookup.marketResult u q.m q.pid = rt.env.derive (Program.BudgetOpenRule.market f.m.raw))
+    (budgetKey :
+      ∀ (t u v : LeanSVM.SvmState),
+        Program.FirmEnroll.protocol q.g q.c q.pid s = LeanSVM.SvmStep.ok () t →
+          Program.ProducerEnroll.domain q.d q.pid t = LeanSVM.SvmStep.ok () u →
+            Program.BackstopRegisterAuthority.market q u = LeanSVM.SvmStep.ok () v →
+              Program.ActivateLaneKey.result v q.m q.b q.pid true =
+                rt.env.derive (Program.BudgetChangeRule.seeds f.m f.b))
+    (sourceKey :
+      ∀ (t : LeanSVM.SvmState),
+        Program.BackstopRegisterAuthority.check q s = LeanSVM.SvmStep.ok () t →
+          Program.BackstopExitAddress.lookup t q.src q.o q.pid 121398986170733 0 6 =
+            rt.env.derive
+              (Program.BackstopExitRule.seeds Program.BackstopExitRule.root f.o.raw.account.key f.src.raw)) :
+    Program.BackstopRegisterAuthority.Responses s q rt f
+structure Program.BackstopRegisterAuthority.Parents (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 3
+fields:
+  Program.BackstopRegisterAuthority.Parents.g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g)
+      f.g.raw.account.key
+  Program.BackstopRegisterAuthority.Parents.o : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.o)
+      f.o.raw.account.key
+  Program.BackstopRegisterAuthority.Parents.cfg : Program.JournalOpenSpace.Parent s q.c f.cfg
+  Program.BackstopRegisterAuthority.Parents.dom : Program.JournalOpenSpace.Parent s q.d f.dom
+  Program.BackstopRegisterAuthority.Parents.m : Program.JournalOpenSpace.Parent s q.m f.m
+  Program.BackstopRegisterAuthority.Parents.b : Program.JournalOpenSpace.Parent s q.b f.b
+  Program.BackstopRegisterAuthority.Parents.src : Program.JournalOpenSpace.Parent s q.src f.src
+constructor:
+  Program.BackstopRegisterAuthority.Parents.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {f : Program.BackstopRegisterRule.Fixed}
+    (g : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.g) f.g.raw.account.key)
+    (o : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.o) f.o.raw.account.key)
+    (cfg : Program.JournalOpenSpace.Parent s q.c f.cfg) (dom : Program.JournalOpenSpace.Parent s q.d f.dom)
+    (m : Program.JournalOpenSpace.Parent s q.m f.m) (b : Program.JournalOpenSpace.Parent s q.b f.b)
+    (src : Program.JournalOpenSpace.Parent s q.src f.src) : Program.BackstopRegisterAuthority.Parents s q f
+@Program.BackstopRegisterAuthority.Parents.later : ∀ {s t : LeanSVM.SvmState} {f : Program.BackstopRegisterRule.Fixed}
+  {q : Program.BackstopRegisterWire.Slots} {n : Nat},
+  Program.BackstopRegisterAuthority.Parents s q f →
+    Program.GovernInput.Frame s t n → Program.BackstopRegisterAuthority.Parents t q f
+@Program.BackstopRegisterAuthority.marketSpec : ∀ {s : LeanSVM.SvmState} {f : Program.BackstopRegisterRule.Fixed}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterAuthority.Parents s q f →
+    83 ≤ List.length f.m.raw.data →
+      88 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.BackstopRegisterAuthority.market q s) 88
+          (Program.GovernLookup.marketResult s q.m q.pid = some f.m.raw.account.key ∧
+            Program.BudgetOpenRule.tied f.m f.dom)
+@Program.BackstopRegisterAuthority.budgetSpec : ∀ {s : LeanSVM.SvmState} {f : Program.BackstopRegisterRule.Fixed}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterAuthority.Parents s q f →
+    76 ≤ List.length f.b.raw.data →
+      112 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.BackstopRegisterAuthority.budget q s) 112
+          (Program.ActivateLaneKey.result s q.m q.b q.pid true = some f.b.raw.account.key ∧
+            Program.BudgetOpenRule.tied f.b f.m)
+@Program.BackstopRegisterAuthority.authorized : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterAuthority.Parents s q f →
+    Program.BackstopRegisterRule.header rt f →
+      Program.BackstopRegisterAuthority.Responses s q rt f →
+        360 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.BackstopRegisterAuthority.check q s) 360
+            (Program.BackstopRegisterRule.authorities rt f)
+@Program.BackstopRegisterAuthority.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterAuthority.Parents s q f →
+    Program.BackstopRegisterRule.header rt f →
+      Program.BackstopRegisterAuthority.Responses s q rt f →
+        472 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.BackstopRegisterAuthority.run q s) 472
+            (Program.BackstopRegisterRule.parents rt f)
+def Program.BackstopRegisterBudget.room : Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun b lots =>
+  0 < UInt64.toNat lots ∧
+    UInt64.toNat lots ≤ 100000000 ∧
+      Venue.Wire.read b.data 60 8 + UInt64.toNat lots ≤ Venue.Wire.read b.data 42 8 ∧
+        Venue.Wire.read b.data 68 8 + 1 < 2 ^ 64
+def Program.BackstopRegisterBudget.record : Venue.CashWire.Raw → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun b lots =>
+  Venue.Wire.put (Venue.Wire.put b.data 68 (Venue.Wire.encode 8 (Venue.Wire.read b.data 68 8 + 1))) 60
+    (Venue.Wire.encode 8 (Venue.Wire.read b.data 60 8 + UInt64.toNat lots))
+def Program.BackstopRegisterBudget.change : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p b lots =>
+  (s.writeU64 (p + 68) (Venue.CashWire.word b 68 + 1)).writeU64 (p + 60) (Venue.CashWire.word b 60 + lots)
+@Program.BackstopRegisterBudget.step : ∀ {s : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    76 ≤ List.length b.data →
+      Program.LaneStart.assign p lots s =
+        if 0 < UInt64.toNat lots ∧ UInt64.toNat lots ≤ 100000000 then
+          if Venue.Wire.read b.data 60 8 + UInt64.toNat lots ≤ Venue.Wire.read b.data 42 8 then
+            if Venue.Wire.read b.data 68 8 + 1 < 2 ^ 64 then
+              LeanSVM.SvmStep.ok () (Program.BackstopRegisterBudget.change s p b lots)
+            else LeanSVM.SvmStep.err 6010 s
+          else LeanSVM.SvmStep.err 6011 s
+        else LeanSVM.SvmStep.err 6009 s
+@Program.BackstopRegisterBudget.updated : ∀ {s : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    76 ≤ List.length b.data →
+      Program.BackstopRegisterBudget.room b lots →
+        Program.FundChunk.Chunk s (Program.BackstopRegisterBudget.change s p b lots) p (List.length b.data)
+          (Program.BackstopRegisterBudget.record b lots)
+@Program.BackstopRegisterBudget.admission : ∀ {s t : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    76 ≤ List.length b.data →
+      (Program.LaneStart.assign p lots s = LeanSVM.SvmStep.ok () t ↔
+        Program.BackstopRegisterBudget.room b lots ∧ t = Program.BackstopRegisterBudget.change s p b lots)
+@Program.BackstopRegisterDebit.receipt : ∀ {s : LeanSVM.SvmState} {m p n : LeanSVM.Ptr} {ma pos : Venue.CashWire.Raw},
+  Program.OwnerDual.Both s s m p ma.data pos.data →
+    162 ≤ List.length ma.data →
+      List.length pos.data = 157 →
+        Venue.Wire.read pos.data 45 8 = 0 →
+          (Program.LaneStartDebit.allowed ma n ∧
+              ∃ t,
+                Program.Owner.move (m + 83) (p + 45) n s = LeanSVM.SvmStep.ok () t ∧
+                  Program.OwnerDual.Both s t m p (Program.LaneStartDebit.debit ma n).data
+                    (Program.LaneStartDebit.credit pos n).data) ∨
+            ¬Program.LaneStartDebit.allowed ma n ∧ Program.Owner.move (m + 83) (p + 45) n s = LeanSVM.SvmStep.err 6009 s
+@Program.BackstopRegisterDebit.level : ∀ {s t u : LeanSVM.SvmState} {m p n a b : LeanSVM.Ptr},
+  Program.Owner.move a b n s = LeanSVM.SvmStep.ok () t →
+    Program.Owner.bump m p t = LeanSVM.SvmStep.ok () u → u.stackSp = s.stackSp
+def Program.BackstopRegisterDebit.shift : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m p n => do
+  Program.Owner.move (m + 83) (p + 45) n
+  Program.Owner.bump m 101
+@Program.BackstopRegisterDebit.paid : ∀ {s : LeanSVM.SvmState} {m p n : LeanSVM.Ptr} {ma pos : Venue.CashWire.Raw},
+  Program.OwnerDual.Both s s m p ma.data pos.data →
+    162 ≤ List.length ma.data →
+      List.length pos.data = 157 →
+        Venue.Wire.read pos.data 45 8 = 0 →
+          ((∃ t, Program.BackstopRegisterDebit.shift m p n s = LeanSVM.SvmStep.ok () t) ↔
+            Program.LaneStartDebit.allowed ma n ∧ Program.LaneEndCounter.fits ma 101)
+@Program.BackstopRegisterDebit.output : ∀ {s t : LeanSVM.SvmState} {m p n : LeanSVM.Ptr} {ma pos : Venue.CashWire.Raw},
+  Program.OwnerDual.Both s s m p ma.data pos.data →
+    162 ≤ List.length ma.data →
+      List.length pos.data = 157 →
+        Venue.Wire.read pos.data 45 8 = 0 →
+          Program.BackstopRegisterDebit.shift m p n s = LeanSVM.SvmStep.ok () t →
+            Program.OwnerDual.Both s t m p
+                (Venue.Wire.put (Program.LaneStartDebit.debit ma n).data 101
+                  (Venue.Wire.encode 8 (Venue.Wire.read ma.data 101 8 + 1)))
+                (Program.LaneStartDebit.credit pos n).data ∧
+              t.stackSp = s.stackSp
+structure Program.BackstopRegisterPost.Input (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 4
+fields:
+  Program.BackstopRegisterPost.Input.b : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.b) f.b.raw.data
+  Program.BackstopRegisterPost.Input.src : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.src)
+      f.src.raw.data
+  Program.BackstopRegisterPost.Input.pos : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.pos)
+      (Venue.Creation.zeros 157)
+  Program.BackstopRegisterPost.Input.ix : Program.OwnerImage.BytesAt s q.ix msg
+  Program.BackstopRegisterPost.Input.bs : 76 ≤ List.length f.b.raw.data
+  Program.BackstopRegisterPost.Input.ms : 162 ≤ List.length f.src.raw.data
+  Program.BackstopRegisterPost.Input.wide : 44 ≤ List.length msg
+  Program.BackstopRegisterPost.Input.left : UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) + List.length f.b.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.src)
+  Program.BackstopRegisterPost.Input.right : UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) +
+        List.length f.src.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.pos)
+constructor:
+  Program.BackstopRegisterPost.Input.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (b : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.b) f.b.raw.data)
+    (src : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.src) f.src.raw.data)
+    (pos : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.pos) (Venue.Creation.zeros 157))
+    (ix : Program.OwnerImage.BytesAt s q.ix msg) (bs : 76 ≤ List.length f.b.raw.data)
+    (ms : 162 ≤ List.length f.src.raw.data) (wide : 44 ≤ List.length msg)
+    (left :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) + List.length f.b.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.src))
+    (right :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) + List.length f.src.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.pos)) :
+    Program.BackstopRegisterPost.Input s q msg f
+structure Program.BackstopRegisterPost.Words (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 3
+fields:
+  Program.BackstopRegisterPost.Words.a : (s.readU64 (q.ix + 12)).toNat = Program.BackstopRegisterRule.amount msg
+  Program.BackstopRegisterPost.Words.n : (s.readU64 (q.ix + 20)).toNat = Program.BackstopRegisterRule.lots msg
+  Program.BackstopRegisterPost.Words.r : (s.readU64 (q.ix + 28)).toNat = Program.BackstopRegisterRule.stress msg
+  Program.BackstopRegisterPost.Words.d : (s.readU64 (q.ix + 36)).toNat = Program.BackstopRegisterRule.delay msg
+constructor:
+  Program.BackstopRegisterPost.Words.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {msg : Venue.Wire.Bytes} (a : (s.readU64 (q.ix + 12)).toNat = Program.BackstopRegisterRule.amount msg)
+    (n : (s.readU64 (q.ix + 20)).toNat = Program.BackstopRegisterRule.lots msg)
+    (r : (s.readU64 (q.ix + 28)).toNat = Program.BackstopRegisterRule.stress msg)
+    (d : (s.readU64 (q.ix + 36)).toNat = Program.BackstopRegisterRule.delay msg) :
+    Program.BackstopRegisterPost.Words s q msg
+def Program.BackstopRegisterPost.reserve : Program.BackstopRegisterWire.Slots →
+  LeanSVM.SvmState → LeanSVM.SvmStep Unit :=
+fun q s =>
+  Program.BackstopRegister.reserve q.b q.src q.pos (s.readU64 (q.ix + 12)) (s.readU64 (q.ix + 20))
+    (s.readU64 (q.ix + 28)) (s.readU64 (q.ix + 36)) s
+@[reducible] def Program.BackstopRegisterPost.ok : LeanSVM.SvmState →
+  Program.BackstopRegisterWire.Slots → Program.BackstopRegisterRule.Fixed → Prop :=
+fun s q f =>
+  have n := s.readU64 (q.ix + 12);
+  Program.BackstopRegisterBudget.room f.b.raw (s.readU64 (q.ix + 20)) ∧
+    Program.LaneStartDebit.allowed f.src.raw n ∧ Program.LaneEndCounter.fits f.src.raw 101
+@Program.BackstopRegisterPost.guard : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Words s q msg →
+    (Program.BackstopRegister.terms (s.readU64 (q.ix + 12)) (s.readU64 (q.ix + 20)) (s.readU64 (q.ix + 28))
+          (s.readU64 (q.ix + 36)) s =
+        LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.terms msg ∧ t = s)
+@Program.BackstopRegisterPost.policy : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Words s q msg →
+    (Program.BackstopRegisterRule.terms msg ∧ Program.BackstopRegisterPost.ok s q f ↔
+      Program.BackstopRegisterRule.allowed msg f)
+def Program.BackstopRegisterPost.dest : Program.BackstopRegisterRule.Fixed → Venue.CashWire.Raw :=
+fun f =>
+  have __src := f.pos.raw;
+  { account := __src.account, signer := __src.signer, executable := __src.executable, data := Venue.Creation.zeros 157 }
+structure Program.BackstopRegisterPost.Effect (s t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopRegisterPost.Effect.b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b)
+      (Program.BackstopRegisterRule.budget msg f)
+  Program.BackstopRegisterPost.Effect.src : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src)
+      (Program.BackstopRegisterRule.debited msg f)
+  Program.BackstopRegisterPost.Effect.pos : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.pos)
+      (Program.LaneStartPosition.funded (Program.BackstopRegisterRule.amount msg))
+  Program.BackstopRegisterPost.Effect.frame : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data) j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.src) (List.length f.src.raw.data) j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.pos) 157 j → t.mem j = s.mem j
+  Program.BackstopRegisterPost.Effect.level : t.stackSp = s.stackSp
+  Program.BackstopRegisterPost.Effect.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.BackstopRegisterPost.Effect.mk {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b) (Program.BackstopRegisterRule.budget msg f))
+    (src :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src) (Program.BackstopRegisterRule.debited msg f))
+    (pos :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.pos)
+        (Program.LaneStartPosition.funded (Program.BackstopRegisterRule.amount msg)))
+    (frame :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data) j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.src) (List.length f.src.raw.data) j →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.pos) 157 j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.BackstopRegisterPost.Effect s t q msg f
+@Program.BackstopRegisterPost.words : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f → Program.BackstopRegisterPost.Words s q msg
+@Program.BackstopRegisterPost.beginShift : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f →
+    Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data)
+        (Program.BackstopRegisterRule.budget msg f) →
+      Program.OwnerDual.Both t t (LeanSVM.AccountView.dataPtr q.src) (LeanSVM.AccountView.dataPtr q.pos) f.src.raw.data
+        (Program.BackstopRegisterPost.dest f).data
+@Program.BackstopRegisterPost.assign : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f →
+    Program.BackstopRegisterBudget.room f.b.raw (s.readU64 (q.ix + 20)) →
+      Program.FundChunk.Chunk s
+        (Program.BackstopRegisterBudget.change s (LeanSVM.AccountView.dataPtr q.b) f.b.raw (s.readU64 (q.ix + 20)))
+        (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data) (Program.BackstopRegisterRule.budget msg f)
+@Program.BackstopRegisterPost.path : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f →
+    (Program.BackstopRegisterPost.reserve q s = LeanSVM.SvmStep.ok () t ↔
+      Program.BackstopRegisterRule.terms msg ∧
+        Program.BackstopRegisterBudget.room f.b.raw (s.readU64 (q.ix + 20)) ∧
+          Program.BackstopRegisterDebit.shift (LeanSVM.AccountView.dataPtr q.src) (LeanSVM.AccountView.dataPtr q.pos)
+              (s.readU64 (q.ix + 12))
+              (Program.BackstopRegisterBudget.change s (LeanSVM.AccountView.dataPtr q.b) f.b.raw
+                (s.readU64 (q.ix + 20))) =
+            LeanSVM.SvmStep.ok () t)
+@Program.BackstopRegisterPost.admitted : ∀ {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f →
+    ((∃ t, Program.BackstopRegisterPost.reserve q s = LeanSVM.SvmStep.ok () t) ↔
+      Program.BackstopRegisterRule.allowed msg f)
+@Program.BackstopRegisterPost.posted : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterPost.Input s q msg f →
+    Program.BackstopRegisterPost.reserve q s = LeanSVM.SvmStep.ok () t → Program.BackstopRegisterPost.Effect s t q msg f
+structure Program.BackstopRegisterSpace.Layout (q : Program.BackstopRegisterWire.Slots)
+  (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 2
+fields:
+  Program.BackstopRegisterSpace.Layout.first : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr q.g)
+  Program.BackstopRegisterSpace.Layout.gov : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.o)
+  Program.BackstopRegisterSpace.Layout.payer : UInt64.toNat (LeanSVM.AccountView.keyPtr q.o) + 32 ≤
+      UInt64.toNat (q.o + LeanSVM.ABI.accLamportsOffset)
+  Program.BackstopRegisterSpace.Layout.head : UInt64.toNat (q.o + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.c)
+  Program.BackstopRegisterSpace.Layout.cfg : UInt64.toNat (LeanSVM.AccountView.keyPtr q.c) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c)
+  Program.BackstopRegisterSpace.Layout.cd : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c) +
+        List.length f.cfg.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.d)
+  Program.BackstopRegisterSpace.Layout.dom : UInt64.toNat (LeanSVM.AccountView.keyPtr q.d) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.d)
+  Program.BackstopRegisterSpace.Layout.dm : UInt64.toNat (LeanSVM.AccountView.dataPtr q.d) +
+        List.length f.dom.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.m)
+  Program.BackstopRegisterSpace.Layout.market : UInt64.toNat (LeanSVM.AccountView.keyPtr q.m) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.m)
+  Program.BackstopRegisterSpace.Layout.mb : UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) + List.length f.m.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.b)
+  Program.BackstopRegisterSpace.Layout.budget : UInt64.toNat (LeanSVM.AccountView.keyPtr q.b) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.b)
+  Program.BackstopRegisterSpace.Layout.bs : UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) + List.length f.b.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.src)
+  Program.BackstopRegisterSpace.Layout.src : UInt64.toNat (LeanSVM.AccountView.keyPtr q.src) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.src)
+  Program.BackstopRegisterSpace.Layout.sr : UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) +
+        List.length f.src.raw.data ≤
+      UInt64.toNat q.root
+  Program.BackstopRegisterSpace.Layout.root : Program.MarketReservesSpace.Zone q.root
+  Program.BackstopRegisterSpace.Layout.pos : Program.MarketReservesSpace.Zone q.pos
+  Program.BackstopRegisterSpace.Layout.cap : Program.MarketReservesSpace.Zone q.cap
+  Program.BackstopRegisterSpace.Layout.rp : UInt64.toNat q.root + 88 + 10240 ≤ UInt64.toNat q.pos
+  Program.BackstopRegisterSpace.Layout.pc : UInt64.toNat q.pos + 88 + 10240 ≤ UInt64.toNat q.cap
+  Program.BackstopRegisterSpace.Layout.endAt : UInt64.toNat q.cap + 88 + 10240 ≤ UInt64.toNat q.ix
+constructor:
+  Program.BackstopRegisterSpace.Layout.mk {q : Program.BackstopRegisterWire.Slots}
+    {f : Program.BackstopRegisterRule.Fixed}
+    (first : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr q.g))
+    (gov : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr q.o))
+    (payer : UInt64.toNat (LeanSVM.AccountView.keyPtr q.o) + 32 ≤ UInt64.toNat (q.o + LeanSVM.ABI.accLamportsOffset))
+    (head : UInt64.toNat (q.o + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr q.c))
+    (cfg : UInt64.toNat (LeanSVM.AccountView.keyPtr q.c) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c))
+    (cd :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c) + List.length f.cfg.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.d))
+    (dom : UInt64.toNat (LeanSVM.AccountView.keyPtr q.d) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.d))
+    (dm :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.d) + List.length f.dom.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.m))
+    (market : UInt64.toNat (LeanSVM.AccountView.keyPtr q.m) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.m))
+    (mb :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) + List.length f.m.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.b))
+    (budget : UInt64.toNat (LeanSVM.AccountView.keyPtr q.b) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.b))
+    (bs :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) + List.length f.b.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.src))
+    (src : UInt64.toNat (LeanSVM.AccountView.keyPtr q.src) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.src))
+    (sr : UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) + List.length f.src.raw.data ≤ UInt64.toNat q.root)
+    (root : Program.MarketReservesSpace.Zone q.root) (pos : Program.MarketReservesSpace.Zone q.pos)
+    (cap : Program.MarketReservesSpace.Zone q.cap) (rp : UInt64.toNat q.root + 88 + 10240 ≤ UInt64.toNat q.pos)
+    (pc : UInt64.toNat q.pos + 88 + 10240 ≤ UInt64.toNat q.cap)
+    (endAt : UInt64.toNat q.cap + 88 + 10240 ≤ UInt64.toNat q.ix) : Program.BackstopRegisterSpace.Layout q f
+@Program.BackstopRegisterSpace.layout : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    Program.BackstopRegisterInput.Original xs →
+      Program.BackstopRegisterSpace.Layout (Program.BackstopRegisterWire.slots p len xs) f
+@[reducible] def Program.BackstopRegisterReady.Assets : LeanSVM.SvmState →
+  LeanSVM.Ptr → Program.StartRule.Runtime → Program.OrderRule.Row → Nat → Venue.Wire.Bytes → Prop :=
+fun s d rt r n bytes =>
+  Program.MarketReservesFrame.Record s d rt.env.program n (r.funds.toNat + Program.MarketReservesRule.price rt r n)
+    bytes
+structure Program.BackstopRegisterReady.Ready (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopRegisterReady.Ready.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.BackstopRegisterReady.Ready.parents : Program.BackstopRegisterAuthority.Parents s q f
+  Program.BackstopRegisterReady.Ready.owner : Program.CreateBank.funds s q.o =
+      f.o.funds.toNat - Program.BackstopRegisterRule.total rt f
+  Program.BackstopRegisterReady.Ready.root : Program.BackstopRegisterReady.Assets s q.root rt f.root 1698
+      (Venue.Creation.zeros 1698)
+  Program.BackstopRegisterReady.Ready.pos : Program.BackstopRegisterReady.Assets s q.pos rt f.pos 157
+      (Venue.Creation.zeros 157)
+  Program.BackstopRegisterReady.Ready.cap : Program.BackstopRegisterReady.Assets s q.cap rt f.cap 127
+      (Venue.Creation.zeros 127)
+  Program.BackstopRegisterReady.Ready.rk : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.root)
+      (Venue.Governance.asBytes f.root.raw.account.key)
+  Program.BackstopRegisterReady.Ready.pk : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.pos)
+      (Venue.Governance.asBytes f.pos.raw.account.key)
+  Program.BackstopRegisterReady.Ready.ck : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.cap)
+      (Venue.Governance.asBytes f.cap.raw.account.key)
+  Program.BackstopRegisterReady.Ready.ix : Program.OwnerImage.BytesAt s q.ix msg
+constructor:
+  Program.BackstopRegisterReady.Ready.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (parents : Program.BackstopRegisterAuthority.Parents s q f)
+    (owner : Program.CreateBank.funds s q.o = f.o.funds.toNat - Program.BackstopRegisterRule.total rt f)
+    (root : Program.BackstopRegisterReady.Assets s q.root rt f.root 1698 (Venue.Creation.zeros 1698))
+    (pos : Program.BackstopRegisterReady.Assets s q.pos rt f.pos 157 (Venue.Creation.zeros 157))
+    (cap : Program.BackstopRegisterReady.Assets s q.cap rt f.cap 127 (Venue.Creation.zeros 127))
+    (rk :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.root)
+        (Venue.Governance.asBytes f.root.raw.account.key))
+    (pk :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.pos) (Venue.Governance.asBytes f.pos.raw.account.key))
+    (ck :
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr q.cap) (Venue.Governance.asBytes f.cap.raw.account.key))
+    (ix : Program.OwnerImage.BytesAt s q.ix msg) : Program.BackstopRegisterReady.Ready s q rt msg f
+structure Program.BackstopRegisterReady.Static (s t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots) : Prop
+number of parameters: 3
+fields:
+  Program.BackstopRegisterReady.Static.stack : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.BackstopRegisterReady.Static.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.BankSetupMap.Outside q.o q.root 1698 j →
+          Program.BankSetupMap.Outside q.o q.pos 157 j →
+            Program.BankSetupMap.Outside q.o q.cap 127 j → t.mem j = s.mem j
+  Program.BackstopRegisterReady.Static.logs : t.logs = s.logs
+constructor:
+  Program.BackstopRegisterReady.Static.mk {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    (stack : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.BankSetupMap.Outside q.o q.root 1698 j →
+            Program.BankSetupMap.Outside q.o q.pos 157 j →
+              Program.BankSetupMap.Outside q.o q.cap 127 j → t.mem j = s.mem j)
+    (logs : t.logs = s.logs) : Program.BackstopRegisterReady.Static s t q
+@Program.BackstopRegisterReady.staticMemory : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterFunds.Paid s u v t q rt f → Program.BackstopRegisterReady.Static s t q
+@Program.BackstopRegisterReady.parent : ∀ {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {r : Program.OrderRule.Row}
+  {lo hi : Nat},
+  Program.MakerHeader.Image s a r.raw →
+    Program.MarketReservesFrame.Window s t lo hi →
+      t.stackSp.toNat ≤ s.stackSp.toNat →
+        lo ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr a) →
+          UInt64.toNat (LeanSVM.AccountView.keyPtr a) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr a) →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr a) + List.length r.raw.data ≤ hi →
+              Program.JournalOpenSpace.Parent t a r
+@Program.BackstopRegisterReady.installed : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterFunds.Paid s u v t q rt f →
+    Program.BackstopRegisterSpace.Layout q f →
+      Program.BackstopRegisterReady.Assets t q.root rt f.root 1698 (Venue.Creation.zeros 1698) ∧
+        Program.BackstopRegisterReady.Assets t q.pos rt f.pos 157 (Venue.Creation.zeros 157) ∧
+          Program.BackstopRegisterReady.Assets t q.cap rt f.cap 127 (Venue.Creation.zeros 127)
+@Program.BackstopRegisterReady.ready : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterHeader.Images s q rt f →
+      Program.OwnerImage.BytesAt s q.ix msg →
+        Program.BackstopRegisterFunds.Paid s u v t q rt f → Program.BackstopRegisterReady.Ready t q rt msg f
+@Program.BackstopRegisterReady.Ready.later : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    ∀ {n : Nat},
+      Program.BackstopRegisterReady.Ready s q rt msg f →
+        Program.GovernInput.Frame s t n → Program.BackstopRegisterReady.Ready t q rt msg f
+@Program.BackstopRegisterRoot.change : ∀ {a b : Venue.Wire.Bytes},
+  List.length a = 79 →
+    Venue.Wire.put (Venue.Wire.put (a ++ [1] ++ Venue.Creation.zeros 21 ++ b) 79 [2]) 99 (Venue.Wire.encode 2 1) =
+      a ++ [2] ++ Venue.Creation.zeros 19 ++ Venue.Wire.encode 2 1 ++ b
+@Program.BackstopRegisterRoot.written : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {o d r : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr r) (Venue.Creation.zeros 1698) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr d) (Venue.Governance.asBytes f.dom.raw.account.key) →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr o) (Venue.Governance.asBytes f.o.raw.account.key) →
+        Program.OwnerImage.BytesAt s (ix + 8) (List.take 4 (List.drop 8 msg)) →
+          12 ≤ List.length msg →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.keyPtr d) 1698 32 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr r) (LeanSVM.AccountView.keyPtr o) 1698 32 →
+                Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr r) (ix + 8) 1698 4 →
+                  ∀ (b : UInt8),
+                    ∃ post,
+                      Program.BackstopRegister.rootData r d o ix b s = LeanSVM.SvmStep.ok () post ∧
+                        Program.FundChunk.Chunk s post (LeanSVM.AccountView.dataPtr r) 1698
+                          (Program.BackstopRegisterRule.margin msg f b)
+@[reducible] def Program.BackstopRegisterCapacity.tag : LeanSVM.Ptr :=
+1359555091626390989
+@Program.BackstopRegisterCapacity.written : ∀ {s : LeanSVM.SvmState} {reg pos dst ix : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr dst) (Venue.Creation.zeros 127) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos + 53) (Venue.Governance.field f.m.raw 42 4) →
+      83 ≤ List.length f.m.raw.data →
+        Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr reg)
+            (Venue.Governance.asBytes f.root.raw.account.key) →
+          Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr pos)
+              (Venue.Governance.asBytes f.pos.raw.account.key) →
+            Program.OwnerImage.BytesAt s (ix + 20) (List.take 8 (List.drop 20 msg)) →
+              Program.OwnerImage.BytesAt s (ix + 28) (List.take 16 (List.drop 28 msg)) →
+                44 ≤ List.length msg →
+                  Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr dst) (LeanSVM.AccountView.keyPtr reg) 127
+                      32 →
+                    Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr dst)
+                        (LeanSVM.AccountView.dataPtr pos + 53) 127 4 →
+                      Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr dst) (LeanSVM.AccountView.keyPtr pos)
+                          127 32 →
+                        Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr dst) (ix + 20) 127 8 →
+                          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr dst) (ix + 28) 127 16 →
+                            ∀ (lb : UInt8),
+                              ∃ t,
+                                Program.BackstopRegister.capData reg pos dst ix lb s = LeanSVM.SvmStep.ok () t ∧
+                                  Program.StoreImage.Updated s t (LeanSVM.AccountView.dataPtr dst)
+                                    (Program.BackstopRegisterRule.capacity msg f lb)
+@Program.BackstopRegisterPosition.written : ∀ {s : LeanSVM.SvmState} {ma market pos : LeanSVM.Ptr}
+  {m k : Venue.CashWire.Raw} {amount : Nat},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr pos) (Program.LaneStartPosition.funded amount) →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr ma) (Venue.Governance.asBytes m.account.key) →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr market + 42) (Venue.Governance.field k 42 4) →
+        83 ≤ List.length k.data →
+          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr pos) (LeanSVM.AccountView.keyPtr ma) 157 32 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr pos) (LeanSVM.AccountView.dataPtr market + 42)
+                157 4 →
+              ∀ (pb : UInt8),
+                ∃ t,
+                  Program.LaneStart.positionData ma market pos pb s = LeanSVM.SvmStep.ok () t ∧
+                    Program.StoreImage.Updated s t (LeanSVM.AccountView.dataPtr pos)
+                      (Program.LaneStartWire.positionData m k pb amount)
+Program.BackstopRegisterWriters.capLevel : ∀ (a b c d : LeanSVM.Ptr) (cb : UInt8),
+  Program.CollectLogLevel.Stable (Program.BackstopRegister.capData a b c d cb)
+@Program.BackstopRegisterWriters.field : ∀ {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+  {b : UInt8},
+  83 ≤ List.length f.m.raw.data →
+    List.take 4 (List.drop 53 (Program.BackstopRegisterRule.position msg f b)) = Venue.Governance.field f.m.raw 42 4
+@Program.BackstopRegisterWriters.lengths : ∀ {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+  {b : UInt8},
+  83 ≤ List.length f.m.raw.data →
+    List.length (Program.BackstopRegisterRule.position msg f b) = 157 ∧
+        (Program.BackstopRegisterRule.capacity msg f b).length = 127 ∨
+      List.length msg < 44
+@Program.BackstopRegisterWriters.preserve : ∀ {s t : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots} {d : LeanSVM.Ptr}
+  {bs : Venue.Wire.Bytes},
+  Program.BackstopRegisterPost.Effect s t q msg f →
+    Program.OwnerImage.BytesAt s d bs →
+      UInt64.toNat d + List.length bs ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) ∨
+          UInt64.toNat (LeanSVM.AccountView.dataPtr q.b) + List.length f.b.raw.data ≤ UInt64.toNat d →
+        UInt64.toNat d + List.length bs ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) ∨
+            UInt64.toNat (LeanSVM.AccountView.dataPtr q.src) + List.length f.src.raw.data ≤ UInt64.toNat d →
+          UInt64.toNat d + List.length bs ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.pos) ∨
+              UInt64.toNat (LeanSVM.AccountView.dataPtr q.pos) + 157 ≤ UInt64.toNat d →
+            Program.OwnerImage.BytesAt t d bs
+@[reducible] def Program.BackstopRegisterWriters.Root : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.BackstopRegisterWire.Slots →
+      Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Prop :=
+fun s t q msg f k =>
+  Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.root) 1698
+    (Program.BackstopRegisterRule.margin msg f k.root)
+@[reducible] def Program.BackstopRegisterWriters.Pos : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.BackstopRegisterWire.Slots →
+      Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Prop :=
+fun s t q msg f k =>
+  Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.pos) 157
+    (Program.BackstopRegisterRule.position msg f k.pos)
+@[reducible] def Program.BackstopRegisterWriters.Cap : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.BackstopRegisterWire.Slots →
+      Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Prop :=
+fun s t q msg f k =>
+  Program.FundChunk.Chunk s t (LeanSVM.AccountView.dataPtr q.cap) 127
+    (Program.BackstopRegisterRule.capacity msg f k.cap)
+@Program.BackstopRegisterWriters.input : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      44 ≤ List.length msg → Program.BackstopRegisterRule.header rt f → Program.BackstopRegisterPost.Input s q msg f
+@Program.BackstopRegisterWriters.root : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      44 ≤ List.length msg →
+        Program.BackstopRegisterPost.Effect s t q msg f →
+          ∀ (k : Program.BackstopRegisterRule.Bumps),
+            ∃ u,
+              Program.BackstopRegister.rootData q.root q.d q.o q.ix k.root t = LeanSVM.SvmStep.ok () u ∧
+                Program.BackstopRegisterWriters.Root t u q msg f k
+@Program.BackstopRegisterWriters.positionData : ∀ {s t u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      44 ≤ List.length msg →
+        Program.BackstopRegisterPost.Effect s t q msg f →
+          83 ≤ List.length f.m.raw.data →
+            Program.BackstopRegisterWriters.Root t u q msg f k →
+              ∃ v,
+                Program.LaneStart.positionData q.root q.m q.pos k.pos u = LeanSVM.SvmStep.ok () v ∧
+                  Program.BackstopRegisterWriters.Pos u v q msg f k
+@Program.BackstopRegisterWriters.capData : ∀ {s t u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      44 ≤ List.length msg →
+        Program.BackstopRegisterPost.Effect s t q msg f →
+          83 ≤ List.length f.m.raw.data →
+            Program.BackstopRegisterWriters.Root t u q msg f k →
+              Program.BackstopRegisterWriters.Pos u v q msg f k →
+                ∃ w,
+                  Program.BackstopRegister.capData q.root q.pos q.cap q.ix k.cap v = LeanSVM.SvmStep.ok () w ∧
+                    Program.BackstopRegisterWriters.Cap v w q msg f k
+def Program.BackstopRegisterOutput.Outside : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterRule.Fixed → LeanSVM.Ptr → Prop :=
+fun q f j =>
+  ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data) j ∧
+    ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.src) (List.length f.src.raw.data) j ∧
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.root) 1698 j ∧
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.pos) 157 j ∧
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.cap) 127 j
+structure Program.BackstopRegisterOutput.Output (s t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) (k : Program.BackstopRegisterRule.Bumps) : Prop
+number of parameters: 6
+fields:
+  Program.BackstopRegisterOutput.Output.b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b)
+      (Program.BackstopRegisterRule.budget msg f)
+  Program.BackstopRegisterOutput.Output.src : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src)
+      (Program.BackstopRegisterRule.debited msg f)
+  Program.BackstopRegisterOutput.Output.root : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.root)
+      (Program.BackstopRegisterRule.margin msg f k.root)
+  Program.BackstopRegisterOutput.Output.pos : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.pos)
+      (Program.BackstopRegisterRule.position msg f k.pos)
+  Program.BackstopRegisterOutput.Output.cap : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.cap)
+      (Program.BackstopRegisterRule.capacity msg f k.cap)
+  Program.BackstopRegisterOutput.Output.rootLen : (Program.BackstopRegisterRule.margin msg f k.root).length = 1698
+  Program.BackstopRegisterOutput.Output.posLen : List.length (Program.BackstopRegisterRule.position msg f k.pos) = 157
+  Program.BackstopRegisterOutput.Output.capLen : (Program.BackstopRegisterRule.capacity msg f k.cap).length = 127
+  Program.BackstopRegisterOutput.Output.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.BackstopRegisterOutput.Outside q f j → t.mem j = s.mem j
+constructor:
+  Program.BackstopRegisterOutput.Output.mk {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+    (b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b) (Program.BackstopRegisterRule.budget msg f))
+    (src :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src) (Program.BackstopRegisterRule.debited msg f))
+    (root :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.root)
+        (Program.BackstopRegisterRule.margin msg f k.root))
+    (pos :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.pos)
+        (Program.BackstopRegisterRule.position msg f k.pos))
+    (cap :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.cap)
+        (Program.BackstopRegisterRule.capacity msg f k.cap))
+    (rootLen : (Program.BackstopRegisterRule.margin msg f k.root).length = 1698)
+    (posLen : List.length (Program.BackstopRegisterRule.position msg f k.pos) = 157)
+    (capLen : (Program.BackstopRegisterRule.capacity msg f k.cap).length = 127)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.BackstopRegisterOutput.Outside q f j → t.mem j = s.mem j) :
+    Program.BackstopRegisterOutput.Output s t q msg f k
+structure Program.BackstopRegisterOutput.Writes (s t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) (k : Program.BackstopRegisterRule.Bumps) : Prop
+number of parameters: 6
+parents:
+  Program.BackstopRegisterOutput.Writes.toOutput : Program.BackstopRegisterOutput.Output s t q msg f k
+fields:
+  Program.BackstopRegisterOutput.Output.b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b)
+      (Program.BackstopRegisterRule.budget msg f)
+  Program.BackstopRegisterOutput.Output.src : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src)
+      (Program.BackstopRegisterRule.debited msg f)
+  Program.BackstopRegisterOutput.Output.root : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.root)
+      (Program.BackstopRegisterRule.margin msg f k.root)
+  Program.BackstopRegisterOutput.Output.pos : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.pos)
+      (Program.BackstopRegisterRule.position msg f k.pos)
+  Program.BackstopRegisterOutput.Output.cap : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.cap)
+      (Program.BackstopRegisterRule.capacity msg f k.cap)
+  Program.BackstopRegisterOutput.Output.rootLen : (Program.BackstopRegisterRule.margin msg f k.root).length = 1698
+  Program.BackstopRegisterOutput.Output.posLen : List.length (Program.BackstopRegisterRule.position msg f k.pos) = 157
+  Program.BackstopRegisterOutput.Output.capLen : (Program.BackstopRegisterRule.capacity msg f k.cap).length = 127
+  Program.BackstopRegisterOutput.Output.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.BackstopRegisterOutput.Outside q f j → t.mem j = s.mem j
+  Program.BackstopRegisterOutput.Writes.level : t.stackSp = s.stackSp
+  Program.BackstopRegisterOutput.Writes.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.BackstopRegisterOutput.Writes.mk {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+    (toOutput : Program.BackstopRegisterOutput.Output s t q msg f k) (level : t.stackSp = s.stackSp)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.BackstopRegisterOutput.Writes s t q msg f k
+field notation resolution order:
+  Program.BackstopRegisterOutput.Writes, Program.BackstopRegisterOutput.Output
+Program.BackstopRegisterOutput.sizeBudget : ∀ (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed),
+  76 ≤ List.length f.b.raw.data → List.length (Program.BackstopRegisterRule.budget msg f) = List.length f.b.raw.data
+Program.BackstopRegisterOutput.sizeSource : ∀ (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed),
+  162 ≤ List.length f.src.raw.data →
+    List.length (Program.BackstopRegisterRule.debited msg f) = List.length f.src.raw.data
+@Program.BackstopRegisterOutput.sized : ∀ {rt : Program.StartRule.Runtime} {f : Program.BackstopRegisterRule.Fixed},
+  Program.BackstopRegisterRule.header rt f →
+    ∀ (msg : Venue.Wire.Bytes),
+      List.length (Program.BackstopRegisterRule.budget msg f) = List.length f.b.raw.data ∧
+        List.length (Program.BackstopRegisterRule.debited msg f) = List.length f.src.raw.data
+@Program.BackstopRegisterOutput.writes : ∀ {s t u v w : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterRule.header rt f →
+      Program.BackstopRegisterPost.Effect s t q msg f →
+        Program.BackstopRegisterWriters.Root t u q msg f k →
+          Program.BackstopRegisterWriters.Pos u v q msg f k →
+            Program.BackstopRegisterWriters.Cap v w q msg f k → Program.BackstopRegisterOutput.Writes s w q msg f k
+@Program.BackstopRegisterOutput.Output.later : ∀ {s t u : LeanSVM.SvmState} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterOutput.Output s t q msg f k →
+      s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+        Program.MarketReservesFrame.Window t u s.stackSp.toNat (2 ^ 64) →
+          Program.BackstopRegisterOutput.Output s u q msg f k
+@Program.BackstopRegisterOutput.Output.keys : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterOutput.Output s t q msg f k →
+        Program.OwnerImage.BytesAt t (LeanSVM.AccountView.keyPtr q.src)
+            (Venue.Governance.asBytes f.src.raw.account.key) ∧
+          Program.OwnerImage.BytesAt t (LeanSVM.AccountView.keyPtr q.pos)
+              (Venue.Governance.asBytes f.pos.raw.account.key) ∧
+            Program.OwnerImage.BytesAt t (LeanSVM.AccountView.keyPtr q.cap)
+              (Venue.Governance.asBytes f.cap.raw.account.key)
+def Program.BackstopRegisterOutput.save : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterRule.Bumps → LeanSVM.SolanaM Unit :=
+fun q k => do
+  Program.BackstopRegister.rootData q.root q.d q.o q.ix k.root
+  Program.LaneStart.positionData q.root q.m q.pos k.pos
+  Program.BackstopRegister.capData q.root q.pos q.cap q.ix k.cap
+@Program.BackstopRegisterOutput.written : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        44 ≤ List.length msg →
+          Program.BackstopRegisterPost.Effect s t q msg f →
+            ∀ (k : Program.BackstopRegisterRule.Bumps),
+              ∃ w,
+                Program.BackstopRegisterOutput.save q k t = LeanSVM.SvmStep.ok () w ∧
+                  Program.BackstopRegisterOutput.Writes s w q msg f k
+@Program.BackstopRegisterLedger.source : ∀ {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed},
+  162 ≤ List.length f.src.raw.data →
+    Program.BackstopRegisterRule.allowed msg f →
+      Venue.Wire.read (Program.BackstopRegisterRule.debited msg f) 83 8 =
+          Program.BackstopRegisterRule.cash f - Program.BackstopRegisterRule.amount msg ∧
+        Venue.Wire.read (Program.BackstopRegisterRule.debited msg f) 101 8 = Program.BackstopRegisterRule.seq f + 1 ∧
+          ∀ (i : Nat),
+            i + 32 ≤ 83 →
+              Venue.Wire.read (Program.BackstopRegisterRule.debited msg f) i 32 = Venue.Wire.read f.src.raw.data i 32
+@Program.BackstopRegisterLedger.budgetWords : ∀ {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed},
+  76 ≤ List.length f.b.raw.data →
+    Program.BackstopRegisterRule.allowed msg f →
+      Venue.Wire.read (Program.BackstopRegisterRule.budget msg f) 60 8 =
+          Program.BackstopRegisterRule.assigned f + Program.BackstopRegisterRule.lots msg ∧
+        Venue.Wire.read (Program.BackstopRegisterRule.budget msg f) 68 8 = Program.BackstopRegisterRule.bseq f + 1 ∧
+          Venue.Wire.read (Program.BackstopRegisterRule.budget msg f) 42 8 = Program.BackstopRegisterRule.ceiling f
+@Program.BackstopRegisterLedger.rootCash : ∀ {msg : Venue.Wire.Bytes},
+  44 ≤ List.length msg →
+    ∀ (f : Program.BackstopRegisterRule.Fixed) (b : UInt8),
+      Venue.Wire.read (Program.BackstopRegisterRule.margin msg f b) 83 8 = 0
+@Program.BackstopRegisterLedger.conservation : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.BackstopRegisterRule.header rt f →
+    44 ≤ List.length msg →
+      Program.BackstopRegisterRule.allowed msg f →
+        ∀ (k : Program.BackstopRegisterRule.Bumps),
+          have next := Program.BackstopRegisterRule.result rt msg f k;
+          Program.BackstopRegisterRule.cash next + Venue.Wire.read next.root.raw.data 83 8 +
+                Venue.Wire.read next.pos.raw.data 45 8 =
+              Program.BackstopRegisterRule.cash f ∧
+            Program.BackstopRegisterRule.seq next = Program.BackstopRegisterRule.seq f + 1 ∧
+              Program.BackstopRegisterRule.bseq next = Program.BackstopRegisterRule.bseq f + 1 ∧
+                Program.BackstopRegisterRule.assigned next =
+                    Program.BackstopRegisterRule.assigned f + Program.BackstopRegisterRule.lots msg ∧
+                  Program.BackstopRegisterRule.assigned next ≤ Program.BackstopRegisterRule.ceiling next ∧
+                    Program.BackstopRegisterRule.ceiling next = Program.BackstopRegisterRule.ceiling f
+def Program.BackstopRegisterEvents.emit : Program.BackstopRegisterWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.Owner.emit q.src q.src q.pos n 2
+  Program.BackstopExit.emit (LeanSVM.AccountView.dataPtr q.root) (LeanSVM.AccountView.dataPtr q.cap)
+      (LeanSVM.AccountView.keyPtr q.cap)
+@Program.BackstopRegisterEvents.two : ∀ {t u v : LeanSVM.SvmState} {x y : Venue.Wire.Bytes},
+  Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged t [x]) →
+    Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged u [y]) →
+      Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged t [x, y])
+@Program.BackstopRegisterEvents.inputs : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        Program.BackstopRegisterRule.allowed msg f →
+          Program.BackstopRegisterOutput.Writes s t q msg f k →
+            480 ≤ s.stackSp.toNat →
+              s.stackSp.toNat % 8 = 0 →
+                Program.OwnerEmit.Inputs t q.src q.src q.pos 2 (Program.BackstopRegisterRule.payment t.slot msg f)
+@Program.BackstopRegisterEvents.emitted : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        Program.BackstopRegisterRule.allowed msg f →
+          Program.BackstopRegisterOutput.Writes s t q msg f k →
+            480 ≤ s.stackSp.toNat →
+              s.stackSp.toNat % 8 = 0 →
+                ∃ v,
+                  Program.BackstopRegisterEvents.emit q (UInt64.ofNat (Program.BackstopRegisterRule.amount msg)) t =
+                      LeanSVM.SvmStep.ok () v ∧
+                    Program.BackstopRegisterOutput.Output s v q msg f k ∧
+                      Program.OwnerEvents.traceOf v =
+                        Program.OwnerEvents.traceOf
+                          (Program.OwnerTriple.logged s (Program.BackstopRegisterRule.logs s.slot msg f k))
+@Program.BackstopRegisterFinish.path : ∀ {s t : LeanSVM.SvmState} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterWire.finish q k s = LeanSVM.SvmStep.ok () t ↔
+    ∃ u v,
+      Program.BackstopRegisterPost.reserve q s = LeanSVM.SvmStep.ok () u ∧
+        Program.BackstopRegisterOutput.save q k u = LeanSVM.SvmStep.ok () v ∧
+          Program.BackstopRegisterEvents.emit q (s.readU64 (q.ix + 12)) v = LeanSVM.SvmStep.ok () t
+@Program.BackstopRegisterFinish.required : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        44 ≤ List.length msg →
+          Program.BackstopRegisterWire.finish q k s = LeanSVM.SvmStep.ok () t →
+            Program.BackstopRegisterRule.allowed msg f
+@Program.BackstopRegisterFinish.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        44 ≤ List.length msg →
+          480 ≤ s.stackSp.toNat →
+            s.stackSp.toNat % 8 = 0 →
+              Program.BackstopRegisterRule.allowed msg f →
+                ∀ (k : Program.BackstopRegisterRule.Bumps),
+                  ∃ v,
+                    Program.BackstopRegisterWire.finish q k s = LeanSVM.SvmStep.ok () v ∧
+                      Program.BackstopRegisterOutput.Output s v q msg f k ∧
+                        Program.OwnerEvents.traceOf v =
+                          Program.OwnerEvents.traceOf
+                            (Program.OwnerTriple.logged s (Program.BackstopRegisterRule.logs s.slot msg f k))
+@Program.BackstopRegisterFinish.applied : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterRule.header rt f →
+        44 ≤ List.length msg →
+          480 ≤ s.stackSp.toNat →
+            s.stackSp.toNat % 8 = 0 →
+              Program.BackstopRegisterWire.finish q k s = LeanSVM.SvmStep.ok () t →
+                Program.BackstopRegisterRule.allowed msg f ∧
+                  Program.BackstopRegisterOutput.Output s t q msg f k ∧
+                    Program.OwnerEvents.traceOf t =
+                      Program.OwnerEvents.traceOf
+                        (Program.OwnerTriple.logged s (Program.BackstopRegisterRule.logs s.slot msg f k))
+structure Program.BackstopRegisterStored.Records (t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed)
+  (k : Program.BackstopRegisterRule.Bumps) : Prop
+number of parameters: 6
+fields:
+  Program.BackstopRegisterStored.Records.owner : Program.CreateBank.funds t q.o =
+      f.o.funds.toNat - Program.BackstopRegisterRule.total rt f
+  Program.BackstopRegisterStored.Records.b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b)
+      (Program.BackstopRegisterRule.budget msg f)
+  Program.BackstopRegisterStored.Records.src : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src)
+      (Program.BackstopRegisterRule.debited msg f)
+  Program.BackstopRegisterStored.Records.root : Program.BackstopRegisterReady.Assets t q.root rt f.root 1698
+      (Program.BackstopRegisterRule.margin msg f k.root)
+  Program.BackstopRegisterStored.Records.pos : Program.BackstopRegisterReady.Assets t q.pos rt f.pos 157
+      (Program.BackstopRegisterRule.position msg f k.pos)
+  Program.BackstopRegisterStored.Records.cap : Program.BackstopRegisterReady.Assets t q.cap rt f.cap 127
+      (Program.BackstopRegisterRule.capacity msg f k.cap)
+constructor:
+  Program.BackstopRegisterStored.Records.mk {t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    {k : Program.BackstopRegisterRule.Bumps}
+    (owner : Program.CreateBank.funds t q.o = f.o.funds.toNat - Program.BackstopRegisterRule.total rt f)
+    (b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b) (Program.BackstopRegisterRule.budget msg f))
+    (src :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src) (Program.BackstopRegisterRule.debited msg f))
+    (root :
+      Program.BackstopRegisterReady.Assets t q.root rt f.root 1698 (Program.BackstopRegisterRule.margin msg f k.root))
+    (pos :
+      Program.BackstopRegisterReady.Assets t q.pos rt f.pos 157 (Program.BackstopRegisterRule.position msg f k.pos))
+    (cap :
+      Program.BackstopRegisterReady.Assets t q.cap rt f.cap 127 (Program.BackstopRegisterRule.capacity msg f k.cap)) :
+    Program.BackstopRegisterStored.Records t q rt msg f k
+@Program.BackstopRegisterStored.restore : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {n : Nat} {r : Program.OrderRule.Row} {a b : Venue.Wire.Bytes},
+  Program.MarketReservesSpace.Zone p →
+    Program.BackstopRegisterReady.Assets s p rt r n a →
+      Program.MarketReservesFrame.Window s t (UInt64.toNat p + 40) (UInt64.toNat p + 88) →
+        Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr p) b →
+          List.length b = n → Program.BackstopRegisterReady.Assets t p rt r n b
+@Program.BackstopRegisterStored.records : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.BackstopRegisterReady.Ready s q rt msg f →
+      Program.BackstopRegisterOutput.Output s t q msg f k → Program.BackstopRegisterStored.Records t q rt msg f k
+def Program.BackstopRegisterStored.Away : Program.BackstopRegisterWire.Slots →
+  Program.BackstopRegisterRule.Fixed → LeanSVM.Ptr → Prop :=
+fun q f j =>
+  Program.BankSetupMap.Outside q.o q.root 1698 j ∧
+    Program.BankSetupMap.Outside q.o q.pos 157 j ∧
+      Program.BankSetupMap.Outside q.o q.cap 127 j ∧
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.b) (List.length f.b.raw.data) j ∧
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.src) (List.length f.src.raw.data) j
+@Program.BackstopRegisterStored.outside : ∀ {f : Program.BackstopRegisterRule.Fixed}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterSpace.Layout q f →
+    ∀ {j : LeanSVM.Ptr}, Program.BackstopRegisterStored.Away q f j → Program.BackstopRegisterOutput.Outside q f j
+structure Program.BackstopRegisterStored.Written (s t : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed)
+  (k : Program.BackstopRegisterRule.Bumps) : Prop
+number of parameters: 7
+parents:
+  Program.BackstopRegisterStored.Written.toRecords : Program.BackstopRegisterStored.Records t q rt msg f k
+fields:
+  Program.BackstopRegisterStored.Records.owner : Program.CreateBank.funds t q.o =
+      f.o.funds.toNat - Program.BackstopRegisterRule.total rt f
+  Program.BackstopRegisterStored.Records.b : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.b)
+      (Program.BackstopRegisterRule.budget msg f)
+  Program.BackstopRegisterStored.Records.src : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.src)
+      (Program.BackstopRegisterRule.debited msg f)
+  Program.BackstopRegisterStored.Records.root : Program.BackstopRegisterReady.Assets t q.root rt f.root 1698
+      (Program.BackstopRegisterRule.margin msg f k.root)
+  Program.BackstopRegisterStored.Records.pos : Program.BackstopRegisterReady.Assets t q.pos rt f.pos 157
+      (Program.BackstopRegisterRule.position msg f k.pos)
+  Program.BackstopRegisterStored.Records.cap : Program.BackstopRegisterReady.Assets t q.cap rt f.cap 127
+      (Program.BackstopRegisterRule.capacity msg f k.cap)
+  Program.BackstopRegisterStored.Written.initial : Program.CreateBank.funds s q.o = f.o.funds.toNat
+  Program.BackstopRegisterStored.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.BackstopRegisterStored.Away q f j → t.mem j = s.mem j
+  Program.BackstopRegisterStored.Written.logged : t.logs =
+      (Program.OwnerTriple.logged s (Program.BackstopRegisterRule.logs s.slot msg f k)).logs
+  Program.BackstopRegisterStored.Written.calls : ∃ a b c,
+      Program.BackstopRegisterFunds.Trace s a b c q k ∧
+        Program.BackstopRegisterFunds.Paid s a b c q rt f ∧
+          Program.OwnerEvents.traceOf t =
+            Program.OwnerEvents.traceOf
+              (Program.OwnerTriple.logged c (Program.BackstopRegisterRule.logs s.slot msg f k))
+constructor:
+  Program.BackstopRegisterStored.Written.mk {s t : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    {k : Program.BackstopRegisterRule.Bumps} (toRecords : Program.BackstopRegisterStored.Records t q rt msg f k)
+    (initial : Program.CreateBank.funds s q.o = f.o.funds.toNat)
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.BackstopRegisterStored.Away q f j → t.mem j = s.mem j)
+    (logged : t.logs = (Program.OwnerTriple.logged s (Program.BackstopRegisterRule.logs s.slot msg f k)).logs)
+    (calls :
+      ∃ a b c,
+        Program.BackstopRegisterFunds.Trace s a b c q k ∧
+          Program.BackstopRegisterFunds.Paid s a b c q rt f ∧
+            Program.OwnerEvents.traceOf t =
+              Program.OwnerEvents.traceOf
+                (Program.OwnerTriple.logged c (Program.BackstopRegisterRule.logs s.slot msg f k))) :
+    Program.BackstopRegisterStored.Written s t q rt msg f k
+field notation resolution order:
+  Program.BackstopRegisterStored.Written, Program.BackstopRegisterStored.Records
+@Program.BackstopRegisterStored.written : ∀ {s t u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots} {a b c : LeanSVM.SvmState},
+  Program.BackstopRegisterSpace.Layout q f →
+    Program.CreateBank.funds s q.o = f.o.funds.toNat →
+      Program.BackstopRegisterFunds.Trace s a b c q k →
+        Program.BackstopRegisterFunds.Paid s a b c q rt f →
+          c.slot = s.slot →
+            Program.GovernInput.Frame c u 472 →
+              Program.BackstopRegisterReady.Ready u q rt msg f →
+                Program.BackstopRegisterOutput.Output u t q msg f k →
+                  Program.OwnerEvents.traceOf t =
+                      Program.OwnerEvents.traceOf
+                        (Program.OwnerTriple.logged u (Program.BackstopRegisterRule.logs u.slot msg f k)) →
+                    Program.BackstopRegisterStored.Written s t q rt msg f k
+structure Program.BackstopRegisterBody.Service (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopRegisterBody.Service.bank : Program.BackstopRegisterFunds.Bank s q rt msg f
+  Program.BackstopRegisterBody.Service.rate : rt.rate = s.rent.lamportsPerByteYear.toNat
+  Program.BackstopRegisterBody.Service.queries : ∀ (a b c : LeanSVM.SvmState) (k : Program.BackstopRegisterRule.Bumps),
+      Program.BackstopRegisterFunds.Trace s a b c q k →
+        Program.BackstopRegisterAuthority.Responses c q rt f ∧
+          952 ≤ c.stackSp.toNat ∧ c.stackSp.toNat % 8 = 0 ∧ c.slot = s.slot
+constructor:
+  Program.BackstopRegisterBody.Service.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (bank : Program.BackstopRegisterFunds.Bank s q rt msg f) (rate : rt.rate = s.rent.lamportsPerByteYear.toNat)
+    (queries :
+      ∀ (a b c : LeanSVM.SvmState) (k : Program.BackstopRegisterRule.Bumps),
+        Program.BackstopRegisterFunds.Trace s a b c q k →
+          Program.BackstopRegisterAuthority.Responses c q rt f ∧
+            952 ≤ c.stackSp.toNat ∧ c.stackSp.toNat % 8 = 0 ∧ c.slot = s.slot) :
+    Program.BackstopRegisterBody.Service s q rt msg f
+structure Program.BackstopRegisterBody.Linked (s : LeanSVM.SvmState) (q : Program.BackstopRegisterWire.Slots)
+  (rt : Program.StartRule.Runtime) (msg : Venue.Wire.Bytes) (f : Program.BackstopRegisterRule.Fixed) : Prop
+number of parameters: 5
+fields:
+  Program.BackstopRegisterBody.Linked.svc : Program.BackstopRegisterBody.Service s q rt msg f
+  Program.BackstopRegisterBody.Linked.layout : Program.BackstopRegisterSpace.Layout q f
+  Program.BackstopRegisterBody.Linked.head : Program.BackstopRegisterRule.header rt f
+  Program.BackstopRegisterBody.Linked.images : Program.BackstopRegisterHeader.Images s q rt f
+  Program.BackstopRegisterBody.Linked.ix : Program.OwnerImage.BytesAt s q.ix msg
+constructor:
+  Program.BackstopRegisterBody.Linked.mk {s : LeanSVM.SvmState} {q : Program.BackstopRegisterWire.Slots}
+    {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed}
+    (svc : Program.BackstopRegisterBody.Service s q rt msg f) (layout : Program.BackstopRegisterSpace.Layout q f)
+    (head : Program.BackstopRegisterRule.header rt f) (images : Program.BackstopRegisterHeader.Images s q rt f)
+    (ix : Program.OwnerImage.BytesAt s q.ix msg) : Program.BackstopRegisterBody.Linked s q rt msg f
+@Program.BackstopRegisterBody.path : ∀ {s t : LeanSVM.SvmState} {len : LeanSVM.Ptr}
+  {q : Program.BackstopRegisterWire.Slots} {n : LeanSVM.Ptr},
+  Program.BackstopRegisterWire.body q len n s = LeanSVM.SvmStep.ok () t ↔
+    ∃ a b c k u,
+      Program.BackstopRegisterFunds.Trace s a b c q k ∧
+        Program.BackstopRegisterAuthority.run q c = LeanSVM.SvmStep.ok () u ∧
+          44 ≤ UInt64.toNat len ∧ n = 11 ∧ Program.BackstopRegisterWire.finish q k u = LeanSVM.SvmStep.ok () t
+@Program.BackstopRegisterBody.balance : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterBody.Linked s q rt msg f → Program.CreateBank.funds s q.o = f.o.funds.toNat
+@Program.BackstopRegisterBody.afterCalls : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterBody.Linked s q rt msg f →
+    ∀ {a b c : LeanSVM.SvmState},
+      Program.BackstopRegisterFunds.Trace s a b c q k →
+        Program.BackstopRegisterPlan.Found rt msg f k ∧
+          Program.BackstopRegisterRule.payable rt f ∧
+            Program.BackstopRegisterFunds.Paid s a b c q rt f ∧
+              Program.BackstopRegisterReady.Ready c q rt msg f ∧
+                Program.GovernCheck.Spec c (Program.BackstopRegisterAuthority.run q c) 472
+                    (Program.BackstopRegisterRule.parents rt f) ∧
+                  952 ≤ c.stackSp.toNat ∧ c.stackSp.toNat % 8 = 0 ∧ c.slot = s.slot
+@Program.BackstopRegisterBody.applied : ∀ {s t : LeanSVM.SvmState} {len : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {q : Program.BackstopRegisterWire.Slots}
+  {n : LeanSVM.Ptr},
+  Program.BackstopRegisterBody.Linked s q rt msg f →
+    List.length msg = UInt64.toNat len →
+      Program.BackstopRegisterWire.body q len n s = LeanSVM.SvmStep.ok () t →
+        n = 11 ∧
+          Program.BackstopRegisterRule.payable rt f ∧
+            Program.BackstopRegisterRule.parents rt f ∧
+              44 ≤ List.length msg ∧
+                Program.BackstopRegisterRule.allowed msg f ∧
+                  ∃ k,
+                    Program.BackstopRegisterPlan.Found rt msg f k ∧
+                      Program.BackstopRegisterStored.Written s t q rt msg f k
+@Program.BackstopRegisterBody.possible : ∀ {s : LeanSVM.SvmState} {len : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps}
+  {q : Program.BackstopRegisterWire.Slots},
+  Program.BackstopRegisterBody.Linked s q rt msg f →
+    List.length msg = UInt64.toNat len →
+      Program.BackstopRegisterRule.payable rt f →
+        Program.BackstopRegisterRule.parents rt f →
+          44 ≤ List.length msg →
+            Program.BackstopRegisterRule.allowed msg f →
+              Program.BackstopRegisterPlan.Found rt msg f k →
+                Program.GovernProof.Success (Program.BackstopRegisterWire.body q len 11 s)
+structure Program.BackstopRegisterSigned.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (rows : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.BackstopRegisterSigned.Bank.wire : Program.StartInput.Input s p len xs rt rows
+  Program.BackstopRegisterSigned.Bank.service : ∀ (f : Program.BackstopRegisterRule.Fixed)
+      (rest : List Program.OrderRule.Row),
+      rows = f.list rest →
+        Program.BackstopRegisterRule.selected (Program.BankWire.message s p xs len) →
+          Program.BackstopRegisterRule.distinct f = true →
+            Program.BackstopRegisterRule.header rt f →
+              Program.BackstopRegisterBody.Service s (Program.BackstopRegisterWire.slots p len xs) rt
+                (Program.BankWire.message s p xs len) f
+constructor:
+  Program.BackstopRegisterSigned.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (wire : Program.StartInput.Input s p len xs rt rows)
+    (service :
+      ∀ (f : Program.BackstopRegisterRule.Fixed) (rest : List Program.OrderRule.Row),
+        rows = f.list rest →
+          Program.BackstopRegisterRule.selected (Program.BankWire.message s p xs len) →
+            Program.BackstopRegisterRule.distinct f = true →
+              Program.BackstopRegisterRule.header rt f →
+                Program.BackstopRegisterBody.Service s (Program.BackstopRegisterWire.slots p len xs) rt
+                  (Program.BankWire.message s p xs len) f) :
+    Program.BackstopRegisterSigned.Bank s p len xs rt rows
+@[reducible] def Program.BackstopRegisterSigned.Admit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.BackstopRegisterRule.Fixed → Program.BackstopRegisterRule.Bumps → Prop :=
+fun rt msg f k => Program.BackstopRegisterRule.approved rt msg f ∧ Program.BackstopRegisterPlan.Found rt msg f k
+@Program.BackstopRegisterSigned.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.BackstopRegisterSigned.Bank s p len xs rt (f.list rest) →
+    Program.BackstopRegisterRule.selected (Program.BankWire.message s p xs len) →
+      Program.BackstopRegisterRule.distinct f = true →
+        Program.BackstopRegisterRule.header rt f →
+          Program.BackstopRegisterBody.Linked s (Program.BackstopRegisterWire.slots p len xs) rt
+            (Program.BankWire.message s p xs len) f
+@Program.BackstopRegisterSigned.routed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {f : Program.BackstopRegisterRule.Fixed},
+  Program.StartInput.Input s p len xs rt (f.list rest) →
+    ∀ {n : LeanSVM.Ptr},
+      Program.BackstopRegisterWire.route (Program.BackstopRegisterWire.slots p len xs) len n s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.BackstopRegisterRule.distinct f = true ∧
+          Program.BackstopRegisterRule.header rt f ∧
+            Program.BackstopRegisterWire.body (Program.BackstopRegisterWire.slots p len xs) len n s =
+              LeanSVM.SvmStep.ok () t
+@Program.BackstopRegisterSigned.unpack : ∀ {rows : List Program.OrderRule.Row},
+  11 ≤ rows.length → ∃ f rest, rows = f.list rest
+@Program.BackstopRegisterSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    Program.BackstopRegister.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ f k,
+        rows = f.list ∧
+          Program.BackstopRegisterSigned.Admit rt (Program.BankWire.message s p xs len) f k ∧
+            Program.BackstopRegisterStored.Written s t (Program.BackstopRegisterWire.slots p len xs) rt
+              (Program.BankWire.message s p xs len) f k
+@Program.BackstopRegisterSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    (Program.GovernProof.Success (Program.BackstopRegister.entry p s) ↔
+      ∃ out events,
+        Program.BackstopRegisterRule.attempt rt s.slot (Program.BankWire.message s p xs len) rows = some (out, events))
+@Program.BackstopRegisterSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    (Program.BackstopRegisterRule.attempt rt s.slot (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.BackstopRegister.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.BackstopRegister.entry p s) = s)
+@Program.BackstopRegisterRent.afterDebit : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps},
+  (Program.BackstopRegisterRule.result rt msg f k).o.funds.toNat =
+    f.o.funds.toNat - Program.BackstopRegisterRule.total rt f
+@Program.BackstopRegisterRent.returned : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps} (s : LeanSVM.SvmState),
+  Program.BackstopRegisterSigned.Admit rt msg f k →
+    Program.BackstopRegisterRule.commit rt s.slot msg f.list =
+      if
+          (Program.BackstopRegisterRule.result rt msg f k).o.funds.toNat = f.o.funds.toNat ∨
+            (Program.BackstopRegisterRule.result rt msg f k).o.funds.toNat = 0 ∨
+              128 * rt.rate ≤ (Program.BackstopRegisterRule.result rt msg f k).o.funds.toNat then
+        some (Program.BackstopRegisterRule.result rt msg f k).list
+      else none
+@Program.BackstopRegisterRent.decideRent : ∀ {paid prior rate f g r : Nat},
+  f = paid →
+    g = prior →
+      rate = r →
+        ∀ (out : List Program.OrderRule.Row),
+          (if paid = prior ∨ paid = 0 ∨ 128 * rate ≤ paid then some out else none) =
+            if decide (f = g ∨ f = 0 ∨ 128 * r ≤ f) = true then some out else none
+@Program.BackstopRegisterRent.decision : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {f : Program.BackstopRegisterRule.Fixed} {k : Program.BackstopRegisterRule.Bumps} {s t : LeanSVM.SvmState}
+  {a : LeanSVM.Ptr},
+  Program.BackstopRegisterSigned.Admit rt msg f k →
+    Program.CreateBank.funds t a = f.o.funds.toNat - Program.BackstopRegisterRule.total rt f →
+      Program.CreateBank.funds s a = f.o.funds.toNat →
+        rt.rate = s.rent.lamportsPerByteYear.toNat →
+          Program.BackstopRegisterRule.commit rt s.slot msg f.list =
+            if
+                decide
+                    (Program.CreateBank.funds t a = Program.CreateBank.funds s a ∨
+                      Program.CreateBank.funds t a = 0 ∨
+                        128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds t a) =
+                  true then
+              some (Program.BackstopRegisterRule.result rt msg f k).list
+            else none
+@Program.BackstopRegisterRent.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    Program.BackstopRegister.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ f k,
+        rows = f.list ∧
+          Program.BackstopRegisterSigned.Admit rt (Program.BankWire.message s p xs len) f k ∧
+            Program.BackstopRegisterStored.Written s t (Program.BackstopRegisterWire.slots p len xs) rt
+                (Program.BankWire.message s p xs len) f k ∧
+              Program.BackstopRegisterRule.commit rt s.slot (Program.BankWire.message s p xs len) rows =
+                if
+                    decide
+                        (Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 1) =
+                            Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 1) ∨
+                          Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 1) = 0 ∨
+                            128 * s.rent.lamportsPerByteYear.toNat ≤
+                              Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 1)) =
+                      true then
+                  some (Program.BackstopRegisterRule.result rt (Program.BankWire.message s p xs len) f k).list
+                else none
+@Program.BackstopRegisterRent.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    ((∃ t,
+        Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 1) (Program.BackstopRegister.entry p s) = some t) ↔
+      ∃ out, Program.BackstopRegisterRule.commit rt s.slot (Program.BankWire.message s p xs len) rows = some out)
+@Program.BackstopRegisterRent.rollback : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    (Program.BackstopRegisterRule.commit rt s.slot (Program.BankWire.message s p xs len) rows = none ↔
+      Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 1) (Program.BackstopRegister.entry p s) = none)
+@Program.BackstopRegisterRent.receipt : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.BackstopRegisterSigned.Bank s p len xs rt rows →
+    Program.JournalOpenRent.settle s (LeanSVM.Verify.accPtr p xs 1) (Program.BackstopRegister.entry p s) = some t →
+      ∃ f k,
+        rows = f.list ∧
+          Program.BackstopRegisterRule.commit rt s.slot (Program.BankWire.message s p xs len) rows =
+              some (Program.BackstopRegisterRule.result rt (Program.BankWire.message s p xs len) f k).list ∧
+            Program.BackstopRegisterSigned.Admit rt (Program.BankWire.message s p xs len) f k ∧
+              Program.BackstopRegisterStored.Written s t (Program.BackstopRegisterWire.slots p len xs) rt
+                (Program.BankWire.message s p xs len) f k

@@ -658,3 +658,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F095 · Isolated reopening read bounds
 
 **Compiler limit, open.** For the 896-byte [unified refusal image](resume_isolated.sha256) built at `bfc8ff5a`, lowering, optimization, refinement, kernel outputs and exact ELF checks passed. The 70-instruction entry uses eight bytes of stack. The data-length read-bounds checker produced no certificate. A proof of refusal on valid serialized inputs leaves that binary obligation open.
+
+## F096 · Backstop registration binary
+
+**Compiler limit, open.** For the [17,208-byte image](backstop_register.sha256) at `bfc8ff5a`, lowering, all 99 optimization steps and refinement passed. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation or CPI account-info buffers. Read bounds remain uncertified. The source receipt and 273 signed comparisons do not close these obligations.
