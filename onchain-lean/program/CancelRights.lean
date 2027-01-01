@@ -24,7 +24,7 @@ uses cancellation authority. The caller checks the margin and signer. -/
 
 /-- Called after loading the slot and checking the order is active.
 A true result selects the keeper path, without deciding its outcome. -/
-@[inline] def keeper (corrected : Bool) (signer ma now : Ptr) (expired : Bool) : SolanaM Bool := do
+@[noinline] def keeper (corrected : Bool) (signer ma now : Ptr) (expired : Bool) : SolanaM Bool := do
   let direct ← authorized corrected signer ma now
   return !direct && !expired
 

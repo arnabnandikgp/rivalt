@@ -51,7 +51,15 @@ theorem padding (im : BytesAt s p xs) (len : xs.length = 390)
       omega
     obtain ⟨t,op,h⟩ := CancelPadding.packedRow (n:=j+57) im len (by omega) (by omega)
     refine ⟨t,?_,h⟩
-    rw [bne_iff_ne.mpr ne,PackedBytes.add]
+    have size : (UInt64.ofNat (390-(j+57))).toNat = 390-(j+57) := by
+      rw [UInt64.toNat_ofNat',Nat.mod_eq_of_lt (by omega)]
+    have ok : UInt64.ofNat (390-(j+57)) ≤ 390 := by
+      rw [UInt64.le_iff_toNat_le,show (390:Ptr).toNat = 390 by rfl];omega
+    have same : UInt64.ofNat (390-(j+57)) &&& 511 = UInt64.ofNat (390-(j+57)) := by
+      rw [← UInt64.toNat_inj,UInt64.toNat_and,show (511:Ptr).toNat = 2^9-1 by rfl,
+        Nat.and_two_pow_sub_one_eq_mod,
+        Nat.mod_eq_of_lt (by omega)]
+    rw [bne_iff_ne.mpr ne,PackedBytes.add,decide_eq_true ok,same]
     exact op
 
 def result (xs : Bytes) (j : Nat) (revision : Ptr) (expired packed : Bool) :=

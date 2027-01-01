@@ -275,3 +275,5 @@ import CancelArrivalReceipt
 import CancelClockRoute
 import CancelClockCross
 import CancelKeeperAdd
+import CancelEntryCross
+import CancelEntryAccount

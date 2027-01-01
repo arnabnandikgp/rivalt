@@ -89,6 +89,10 @@ fi
   "$bin/lean-svm" build PlacementDepth PlacementDepth.direct --certify -o "$out/place-direct.so"
   "$bin/lean-svm" build PlacementDepth PlacementDepth.nested --certify -o "$out/place-nested.so"
   (cd "$out" && shasum -a 256 -c "$here/../audit/place-depth.sha256")
+  for policy in entry corrected; do
+    "$bin/lean-svm" build CancelEntry "Program.CancelEntry.$policy" --certify -o "$out/$policy.so"
+  done
+  (cd "$out" && shasum -a 256 -c "$here/../audit/cancel.sha256")
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.direct --certify -o "$out/flat-direct.so"
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.active --certify -o "$out/active-direct.so"
   "$bin/lean-svm" build PlacementLocal Program.PlacementLocal.indexed --certify -o "$out/indexed.so"
@@ -99,6 +103,13 @@ fi
 )
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
+# The F028 Rust control has a separate pin and checkout. A missing
+# control does not change which program is compared to the main pin.
+cancel_args=("$rust" --lean "$out/entry.so")
+if [[ -n ${RIVALT_CANCEL_CORRECTION:-} ]]; then
+  cancel_args+=(--correction "$RIVALT_CANCEL_CORRECTION" --lean-corrected "$out/corrected.so")
+fi
+python3 -B onchain-lean/audit/cancel_replay.py "${cancel_args[@]}" | tee "$out/cancel-paired.tsv"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/flat-direct.so" \
   --cases "$out/placement-cases.tsv" | tee "$out/placements.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" "$out/active-direct.so" \
@@ -229,6 +240,11 @@ if [[ ${3:-} == --kernel ]]; then
     "$bin/lean-svm" certify "$mod" "$mod.$fn" --so "$out/$name.so" --kernel-proof \
       --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
     tail -6 "$out/$name.kernel"
+  done
+  for policy in entry corrected; do
+    "$bin/lean-svm" certify CancelEntry "Program.CancelEntry.$policy" --so "$out/$policy.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/cancel-$policy.kernel" 2>&1 || failed=1
+    tail -6 "$out/cancel-$policy.kernel"
   done
   exit "$failed"
 fi

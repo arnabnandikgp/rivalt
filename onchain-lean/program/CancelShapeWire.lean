@@ -10,7 +10,7 @@ open LeanSVM
 /-- Only the cancellation family is dispatched here. Anchor accepts
 trailing bytes after the complete fixed-width tuple. The caller still
 locates the program ID after the full signed instruction. -/
-@[inline] def decode (ix len : Ptr) : SolanaM Bool := do
+@[noinline] def decode (ix len : Ptr) : SolanaM Bool := do
   SolanaM.require (8 <= len) Err.invalidInstructionData
   let got ← loadU64 ix 0
   let packed := got == tag true

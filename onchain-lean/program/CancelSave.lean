@@ -10,7 +10,10 @@ row and the address of its 57-byte balance segment. -/
 @[inline] def pad (row tail : Ptr) (packed : Bool) : SolanaM Unit := do
   let start := tail+57
   let size := row+390-start
-  if packed && size != 0 then memset start 0 size
+  if packed && size != 0 then
+    SolanaM.require (size <= 390) 6025
+    -- Make the maximum fill width explicit for the compiler.
+    memset start 0 (size &&& 511)
 
 @[noinline] def save (row tail revision : Ptr) (expired packed : Bool) : SolanaM Unit := do
   CancelFunds.close tail revision expired

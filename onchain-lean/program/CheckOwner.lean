@@ -922,7 +922,11 @@ private def reviewedModules6 : List Name :=
             `CancelHealth,`CancelKeeperTotals,`CancelKeeperBalance,
             `CancelKeeperFinish,`CancelKeeperRow,`CancelKeeperPosition,
             `CancelKeeperChecked,`CancelKeeperGate,`CancelKeeperReads,
-            `CancelKeeperAdd]
+            `CancelKeeperAdd,
+            `CancelKeeperWalk,`CancelIsolatedPath,`CancelEntry,
+            `CancelEntrySlot,`CancelEntryBounds,`CancelEntryDispatch,
+            `CancelEntryRoute,`CancelEntryParse,`CancelEntryReached,
+            `CancelEntryCross,`CancelEntryIsolated,`CancelEntryAccount]
 
 run_cmd do
   let env ← getEnv
@@ -5337,5 +5341,18 @@ run_cmd do
       ``Program.CancelKeeperReads.Data.seen,``Program.CancelKeeperReads.Data.advance,
       ``Program.CancelKeeperAdd.retained,``Program.CancelKeeperAdd.reorder,
       ``Program.CancelKeeperAdd.triggered,``Program.CancelKeeperAdd.checked,
-      ``Program.CancelKeeperAdd.rejected,``Program.CancelKeeperAdd.passed] do
+      ``Program.CancelKeeperAdd.rejected,``Program.CancelKeeperAdd.passed,
+      ``Program.CancelEntrySlot.expanded,``Program.CancelEntrySlot.bounded,
+      ``Program.CancelEntrySlot.equivalent,``Program.CancelEntryBounds.low,
+      ``Program.CancelEntryBounds.span,``Program.CancelEntryBounds.balance,
+      ``Program.CancelEntryDispatch.accept,``Program.CancelEntryDispatch.ready,
+      ``Program.CancelEntryRoute.handoff,``Program.CancelEntryParse.associate,
+      ``Program.CancelEntryParse.few,``Program.CancelEntryParse.parse,
+      ``Program.CancelEntryReached.split,``Program.CancelEntryReached.success,
+      ``Program.CancelEntryReached.refused,``Program.CancelEntryCross.route,
+      ``Program.CancelEntryCross.decision,``Program.CancelEntryCross.reconcile,
+      ``Program.CancelEntryIsolated.route,``Program.CancelEntryIsolated.stopped,
+      ``Program.CancelEntryAccount.loaded,``Program.CancelEntryAccount.chosen,
+      ``Program.CancelEntryAccount.enter,``Program.CancelEntryAccount.success,
+      ``Program.CancelEntryAccount.absent] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

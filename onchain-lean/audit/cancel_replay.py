@@ -110,6 +110,10 @@ def summarize(groups, name, paired):
     with (HERE / "cancel-rust.tsv").open() as f:
         baseline = [row for row in csv.DictReader(f, delimiter="\t") if row["rust"] == name]
     require([row["profile"] for row in baseline] == list(PROFILES), ("manifest", name))
+    if paired:
+        with (HERE / "cancel-paired.tsv").open() as f:
+            comparisons = [row for row in csv.DictReader(f, delimiter="\t") if row["rust"] == name]
+        require([row["profile"] for row in comparisons] == list(PROFILES), ("paired manifest", name))
     for profile in PROFILES:
         rows = [v for k, v in groups.items() if k[0] == profile]
         commits = sum(r["error"] is None for r in rows)
@@ -123,7 +127,11 @@ def summarize(groups, name, paired):
         expected = [int(control[f]) for f in ("commits", "refusals", "repeats", "late_logs",
                                               "max_rust_cu", "max_bytes", "max_keys")]
         require(counts == expected, ("changed signed results", name, profile, counts))
-        print(name, profile, *counts, max(r["leanCu"] for r in rows) if paired else "-", sep="\t")
+        peak = max(r["leanCu"] for r in rows) if paired else "-"
+        if paired:
+            require(comparisons[PROFILES.index(profile)] == dict(control, max_lean_cu=str(peak)),
+                    ("changed paired results", name, profile))
+        print(name, profile, *counts, peak, sep="\t")
 
 
 if __name__ == "__main__":

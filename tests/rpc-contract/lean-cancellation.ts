@@ -40,6 +40,16 @@ if (corrected) {
 }
 const second = process.argv[corrected ? 4 : 3];
 const candidate = second ? readFileSync(second) : undefined;
+if (candidate) {
+  const name = corrected ? "corrected.so" : "entry.so";
+  const hash = createHash("sha256").update(candidate).digest("hex");
+  assert(
+    readFileSync("onchain-lean/audit/cancel.sha256", "utf8")
+      .split("\n")
+      .includes(hash + "  " + name),
+    "The comparison program must match the selected cancellation policy",
+  );
+}
 const [payer, owner, delegate, third, retry] = await Promise.all(
   [71, 72, 73, 74, 75].map((n) => Keypair.fromSeed(new Uint8Array(32).fill(n))),
 );

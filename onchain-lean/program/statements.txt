@@ -117420,7 +117420,10 @@ def Program.CancelSave.pad : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.So
 fun row tail packed =>
   have start := tail + 57;
   have size := row + 390 - start;
-  if (packed && size != 0) = true then LeanSVM.memset start 0 size else pure ()
+  if (packed && size != 0) = true then do
+    LeanSVM.SolanaM.require (decide (size ≤ 390)) 6025
+    LeanSVM.memset start 0 (size &&& 511)
+  else pure ()
 def Program.CancelSave.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
 fun row tail revision expired packed => do
   Program.CancelFunds.close tail revision expired
@@ -122974,3 +122977,606 @@ constructor:
                         Program.CancelKeeperRow.add p slot a (Program.CancelHealth.exposed xs) s =
                             LeanSVM.SvmStep.ok (Program.CancelHealth.exposed (xs ++ [x])) t ∧
                           Program.CancelKeeperBalance.Balance t p cash (xs ++ [x])
+def Program.CancelKeeperWalk.visit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ma i => do
+  let pos ← LeanSVM.inputAddr (Program.PlacementInsert.ptr ma i) 96
+  let risk ← Program.Collect.snapshot ctx pos
+  let __do_lift ← LeanSVM.loadU64 ctx 80
+  let seen ← Program.CancelKeeperRow.add (ctx + 160) pos risk (__do_lift != 0)
+  LeanSVM.storeU64 ctx 80 (if seen = true then 1 else 0)
+  if i > 0 then do
+      let __do_lift ← LeanSVM.loadU32 (pos - 96)
+      let __do_lift_1 ← LeanSVM.loadU32 pos
+      if __do_lift ≥ __do_lift_1 then LeanSVM.storeU64 ctx 16 1 else pure ()
+    else pure ()
+def Program.CancelKeeperWalk.group : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ma count i =>
+  if count ≤ i then pure ()
+  else do
+    Program.CancelKeeperWalk.visit ctx ma i
+    if count ≤ i + 1 then pure ()
+      else do
+        Program.CancelKeeperWalk.visit ctx ma (i + 1)
+        if count ≤ i + 2 then pure ()
+          else do
+            Program.CancelKeeperWalk.visit ctx ma (i + 2)
+            if count ≤ i + 3 then pure () else Program.CancelKeeperWalk.visit ctx ma (i + 3)
+def Program.CancelKeeperWalk.cross : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun domain pid first n clock ma total => do
+  Program.CancelKeeperRow.session ma
+  let ctx ← LeanSVM.stackAlloc 256
+  Program.PlacementMarkets.setup ctx domain pid first n clock
+  let __do_lift ← LeanSVM.loadU32 ma 150
+  have count : UInt64 := __do_lift.toUInt64
+  let cash ← LeanSVM.loadU64 ma 83
+  LeanSVM.storeU64 ctx 80 0
+  Program.CancelKeeperTotals.start (ctx + 160) cash
+  Program.CancelKeeperWalk.group ctx ma count 0
+  Program.CancelKeeperWalk.group ctx ma count 4
+  Program.CancelKeeperWalk.group ctx ma count 8
+  Program.CancelKeeperWalk.group ctx ma count 12
+  let __do_lift ← LeanSVM.loadU64 ctx 16
+  let __do_lift_1 ← LeanSVM.loadU64 ctx 80
+  Program.CancelKeeperRow.assess (ctx + 160) cash total (__do_lift == 0) (__do_lift_1 != 0)
+  let __do_lift ← LeanSVM.loadU64 ctx 32
+  pure (Program.PlacementExtras.complete n __do_lift)
+def Program.CancelKeeperWalk.isolated : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ip total => do
+  let cash ← LeanSVM.loadU64 ip 45
+  let p ← LeanSVM.stackAlloc 96
+  Program.CancelKeeperTotals.start p cash
+  let risk ← Program.Collect.snapshot ctx (ip + 53)
+  let seen ← Program.CancelKeeperRow.add p (ip + 53) risk false
+  Program.CancelKeeperRow.assess p cash total true seen
+def Program.CancelIsolatedPath.prior : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r ip layout => do
+  let q ← LeanSVM.loadU64 ip 57
+  Program.CancelKeeperRow.position (ip + 53) (Program.PlacementPortfolio.size q) (decide (q ≥ 9223372036854775808))
+  let cash ← LeanSVM.loadU64 ip 45
+  let fraction ← LeanSVM.loadU64 ip 149
+  LeanSVM.SolanaM.require
+      (decide (fraction < 1000000000000) &&
+        (decide (cash < 1000000000000000) || cash == 1000000000000000 && fraction == 0))
+      6013
+  let __do_lift ← LeanSVM.loadU32 r 75
+  let __do_lift_1 ← LeanSVM.loadU32 layout 42
+  let __do_lift_2 ← LeanSVM.loadU16 r 79
+  let __do_lift_3 ← LeanSVM.loadU16 layout 54
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (__do_lift_2 < __do_lift_3)) 6023
+  Program.Tick.before ctx r ip layout
+def Program.CancelIsolatedPath.commit : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx m r ip layout tail revision total => do
+  let next ← Program.CancelFunds.release tail revision total
+  let pos ← LeanSVM.inputAddr (ip + 53) 96
+  Program.CancelSlot.change pos (total - next)
+  Program.CancelArrival.run ctx r ip layout
+  let __do_lift ← LeanSVM.loadU64 ctx 24
+  let __do_lift_1 ← LeanSVM.loadU64 ctx 32
+  have done : Bool := Program.PlacementExtras.complete __do_lift __do_lift_1
+  Program.CancelSequence.advance m r done
+  pure next
+def Program.CancelIsolatedPath.persist : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun page id tail revision next expired packed =>
+  if packed = true then Program.CancelPagePost.write page id tail revision next expired
+  else Program.CancelSave.signal page tail revision next expired false
+def Program.CancelIsolatedPath.run : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr →
+                            LeanSVM.Ptr →
+                              LeanSVM.Ptr →
+                                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun corrected packed actor domain listing layout m k r page row tail id revision clock height now first n pid => do
+  let expired ← Program.CancelRights.expired row height now
+  let i ← Program.CancelIsolated.load first n k r listing pid
+  let acc ← LeanSVM.Input.skipAccounts first i
+  have ip : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let ctx ← LeanSVM.stackAlloc 424
+  Program.PlacementMarkets.setup ctx domain pid first n clock
+  LeanSVM.storeU64 ctx 32 (1 <<< i)
+  Program.CancelIsolatedPath.prior ctx r ip layout
+  let total ← LeanSVM.loadU64 ip 137
+  Program.CancelFunds.active tail
+  let __do_lift ← Program.CancelRights.keeper corrected actor m now expired
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    let next ← Program.CancelIsolatedPath.commit ctx m r ip layout tail revision total
+    Program.CancelIsolatedPath.persist page id tail revision next expired packed
+  if __do_lift = true then do
+      let __r ← Program.CancelKeeperWalk.isolated ctx ip total
+      __do_jp __r
+    else __do_jp ()
+def Program.CancelEntry.cross : Bool →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (LeanSVM.Ptr → LeanSVM.SolanaM Bool) → LeanSVM.SolanaM Unit :=
+fun corrected actor m k r row tail slot now revision n check => do
+  let expired ← Program.CancelRights.expired row slot now
+  let found ← Program.CancelSearch.select m k r row
+  let total ← LeanSVM.loadU64 m 91
+  Program.CancelFunds.active tail
+  let needs ← Program.CancelRights.keeper corrected actor m now expired
+  let pos ← LeanSVM.inputAddr found 96
+  have __do_jp : Bool → LeanSVM.SolanaM Unit := fun done =>
+    Program.CancelCrossRelease.commit m r pos row tail revision total expired done
+  if needs = true then do
+      let done ← check total
+      __do_jp done
+    else do
+      let done ← pure (n == 0)
+      __do_jp done
+def Program.CancelEntry.identify : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun packed ix order =>
+  if packed = true then LeanSVM.loadU64 ix 16 else LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr order) 42
+def Program.CancelEntry.locate : Bool →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun packed order market ma rec pid ix =>
+  if packed = true then Program.CancelPackedLookup.read order market ma rec pid ix
+  else Program.CancelLookup.read order market ma rec pid
+def Program.CancelEntry.request : Bool →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun corrected actor domain market layout ma rec order ix len pid count height => do
+  let packed ← Program.CancelShape.decode ix len
+  Program.CancelGate.fixed actor domain market layout ma rec order pid
+  let _ ← Program.CancelWitness.access height count (LeanSVM.AccountView.dataPtr ma) order packed
+  let address ← Program.CancelEntry.locate packed order market ma rec pid ix
+  let tail ← LeanSVM.inputAddr address 57
+  let clock ← Program.CancelClock.read
+  let slot ← LeanSVM.loadU64 clock
+  let now ← LeanSVM.loadU64 clock 32
+  let revision ← LeanSVM.loadU64 ix 8
+  let id ← Program.CancelEntry.identify packed ix order
+  let first ← LeanSVM.AccountView.nextCursor order
+  have row : LeanSVM.Ptr :=
+    if packed = true then Program.CancelPick.row (LeanSVM.AccountView.dataPtr order) id
+    else LeanSVM.AccountView.dataPtr order
+  have n : LeanSVM.Ptr := count - 7
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr rec
+  let __do_lift ← LeanSVM.loadU8 m 78
+  if (__do_lift == 0) = true then
+      Program.CancelIsolatedPath.run corrected packed (LeanSVM.AccountView.keyPtr actor) domain
+        (LeanSVM.AccountView.dataPtr market) (LeanSVM.AccountView.dataPtr layout) m (LeanSVM.AccountView.keyPtr ma) r
+        (LeanSVM.AccountView.dataPtr order) row tail id revision clock slot now first n pid
+    else
+      Program.CancelEntry.cross corrected (LeanSVM.AccountView.keyPtr actor) m (LeanSVM.AccountView.keyPtr ma) r row
+        tail slot now revision n (Program.CancelKeeperWalk.cross domain pid first n clock m)
+def Program.CancelEntry.run : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun corrected input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 7)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse7 input
+  match __x with
+    | (actor, domain, market, layout, ma, rec, order, ix, pid) =>
+      Program.CancelEntry.request corrected actor domain market layout ma rec order ix.ptr ix.len pid count height
+def Program.CancelEntry.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => Program.CancelEntry.run false input 1
+def Program.CancelEntry.corrected : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => Program.CancelEntry.run true input 1
+@Program.CancelEntrySlot.expanded : ∀ {x m k r p q height now revision n : LeanSVM.Ptr} {corrected : Bool}
+  {check : LeanSVM.Ptr → LeanSVM.SolanaM Bool},
+  Program.CancelEntry.cross corrected x m k r p q height now revision n check =
+    Program.CancelCrossPath.route corrected x m k r p q height now fun found total expired needed => do
+      let pos ← LeanSVM.inputAddr found 96
+      have __do_jp : Bool → LeanSVM.SolanaM Unit := fun done =>
+        Program.CancelCrossRelease.commit m r pos p q revision total expired done
+      if needed = true then do
+          let done ← check total
+          __do_jp done
+        else do
+          let done ← pure (n == 0)
+          __do_jp done
+@Program.CancelEntrySlot.bounded : ∀ {s : LeanSVM.SvmState} {x m k r p q : LeanSVM.Ptr}
+  {ma rec old : Venue.CashWire.Raw} {i : Nat} {actor : Venue.CashAccounts.Key},
+  Program.CancelCrossPathInput.Input s x m k r p q actor ma rec old →
+    17179869184 ≤ UInt64.toNat m →
+      Program.CancelCrossPathInput.selected ma rec old i →
+        LeanSVM.inputAddr (Program.PlacementMarketMove.slot m i) 96 s =
+          LeanSVM.SvmStep.ok (Program.PlacementMarketMove.slot m i) s
+@Program.CancelEntrySlot.equivalent : ∀ {s : LeanSVM.SvmState} {x m k r p q height now revision n : LeanSVM.Ptr}
+  {ma rec old : Venue.CashWire.Raw} {corrected : Bool} {actor : Venue.CashAccounts.Key}
+  {check : LeanSVM.Ptr → LeanSVM.SolanaM Bool},
+  Program.CancelCrossPathInput.Input s x m k r p q actor ma rec old →
+    17179869184 ≤ UInt64.toNat m →
+      Program.CancelEntry.cross corrected x m k r p q height now revision n check s =
+        Program.CancelCrossPath.run corrected x m k r p q height now revision n check s
+@Program.CancelEntryBounds.low : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} (i : Nat),
+  i < 7 →
+    Program.CancelGateInput.Input s p xs len e →
+      17179869184 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i))
+@Program.CancelEntryBounds.span : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelClockResult.Handoff s t u p len height tail xs e packed →
+    have a := Program.CancelClockLookup.addr p xs packed (Program.CancelClockLookup.number s p len xs packed);
+    17179869184 ≤ UInt64.toNat a ∧ UInt64.toNat a + 390 ≤ UInt64.toNat (LeanSVM.Verify.accPtr p xs 7)
+@Program.CancelEntryBounds.balance : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelClockResult.Handoff s t u p len height tail xs e packed →
+    LeanSVM.inputAddr tail 57 u = LeanSVM.SvmStep.ok tail u
+def Program.CancelEntryDispatch.markers : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p height xs packed =>
+  Program.CancelWitness.access height (UInt64.ofNat xs.length)
+    (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 4)) (LeanSVM.Verify.accPtr p xs 6) packed
+def Program.CancelEntryDispatch.start : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Bool :=
+fun p len height xs => do
+  let packed ← Program.CancelShape.decode (Program.OwnerPair.message p xs) len
+  Program.CancelGateInput.headers p len xs
+  let _ ← Program.CancelEntryDispatch.markers p height xs packed
+  pure packed
+@Program.CancelEntryDispatch.accept : ∀ {s t : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    7 ≤ xs.length →
+      (Program.CancelEntryDispatch.start p len height xs s = LeanSVM.SvmStep.ok packed t ↔
+        Program.CancelDispatch.run p height s = LeanSVM.SvmStep.ok packed t ∧
+          Program.CancelWitnessTail.Clean xs ∧ Program.BankReleaseTail.Fresh xs)
+@Program.CancelEntryDispatch.ready : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    7 ≤ xs.length →
+      ((∃ t, Program.CancelEntryDispatch.start p len height xs s = LeanSVM.SvmStep.ok packed t) ↔
+        Program.CancelDispatchResult.Ready s p xs len height e packed ∧
+          Program.CancelWitnessTail.Clean xs ∧ Program.BankReleaseTail.Fresh xs)
+def Program.CancelEntryRoute.finish : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun corrected packed p len xs row tail id revision clock slot now first =>
+  have a := Program.CancelGateInput.slots p xs len;
+  have m := LeanSVM.AccountView.dataPtr a.ma;
+  have r := LeanSVM.AccountView.dataPtr a.exec;
+  do
+  let __do_lift ← LeanSVM.loadU8 m 78
+  if (__do_lift == 0) = true then
+      Program.CancelIsolatedPath.run corrected packed (LeanSVM.AccountView.keyPtr a.actor) a.dom
+        (LeanSVM.AccountView.dataPtr a.market) (LeanSVM.AccountView.dataPtr a.layout) m
+        (LeanSVM.AccountView.keyPtr a.ma) r (LeanSVM.AccountView.dataPtr a.order) row tail id revision clock slot now
+        first (Program.CancelIsolatedIndex.count xs) a.pid
+    else
+      Program.CancelEntry.cross corrected (LeanSVM.AccountView.keyPtr a.actor) m (LeanSVM.AccountView.keyPtr a.ma) r row
+        tail slot now revision (Program.CancelIsolatedIndex.count xs)
+        (Program.CancelKeeperWalk.cross a.dom a.pid first (Program.CancelIsolatedIndex.count xs) clock m)
+def Program.CancelEntryRoute.afterGate : Bool →
+  Bool → LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun corrected packed p len xs => do
+  let address ← Program.CancelClockLookup.lookup p len xs packed
+  let tail ← LeanSVM.inputAddr address 57
+  let clock ← Program.CancelClock.read
+  let slot ← LeanSVM.loadU64 clock
+  let now ← LeanSVM.loadU64 clock 32
+  let revision ← LeanSVM.loadU64 (Program.OwnerPair.message p xs) 8
+  let id ← Program.CancelClockRoute.readId p xs packed
+  let first ← LeanSVM.AccountView.nextCursor (LeanSVM.Verify.accPtr p xs 6)
+  Program.CancelEntryRoute.finish corrected packed p len xs (Program.CancelClockLookup.addr p xs packed id) tail id
+      revision clock slot now first
+def Program.CancelEntryRoute.direct : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.SvmStep Unit :=
+fun corrected packed p len tail xs s u =>
+  have id := Program.CancelClockLookup.number s p len xs packed;
+  Program.CancelEntryRoute.finish corrected packed p len xs (Program.CancelClockLookup.addr p xs packed id) tail id
+    (Program.CancelShape.revision (Program.BankWire.message s p xs len)) (Program.MakerClock.ptr u)
+    (Program.CancelClockService.slot u) (Program.CancelClockService.now u) (LeanSVM.Verify.accPtr p xs 7)
+    (Program.MakerClock.stamp u)
+@Program.CancelEntryRoute.handoff : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool},
+  Program.CancelClockResult.Handoff s t u p len height tail xs e packed →
+    Program.CancelClockLookup.lookup p len xs packed t = LeanSVM.SvmStep.ok tail u →
+      Program.CancelEntryRoute.afterGate corrected packed p len xs t =
+        Program.CancelEntryRoute.direct corrected packed p len tail xs s u
+def Program.CancelEntryParse.body : Bool →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun corrected p len height xs => do
+  let packed ← Program.CancelShape.decode (Program.OwnerPair.message p xs) len
+  Program.CancelGateInput.headers p len xs
+  let _ ← Program.CancelEntryDispatch.markers p height xs packed
+  Program.CancelEntryRoute.afterGate corrected packed p len xs
+@Program.CancelEntryParse.associate : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {corrected : Bool},
+  Program.CancelEntryParse.body corrected p len height xs s =
+    (Program.CancelEntryDispatch.start p len height xs >>= fun b =>
+        Program.CancelEntryRoute.afterGate corrected b p len xs)
+      s
+@Program.CancelEntryParse.few : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {corrected : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 7 →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.CancelEntryParse.parse : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {corrected : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    7 ≤ xs.length →
+      Program.CancelEntry.run corrected p height s =
+        (Program.CancelEntryDispatch.start p len height xs >>= fun b =>
+            Program.CancelEntryRoute.afterGate corrected b p len xs)
+          s
+structure Program.CancelEntryReached.Reached (s t u : LeanSVM.SvmState) (p len height tail : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (packed : Bool) : Prop
+number of parameters: 10
+fields:
+  Program.CancelEntryReached.Reached.clean : Program.CancelWitnessTail.Clean xs
+  Program.CancelEntryReached.Reached.fresh : Program.BankReleaseTail.Fresh xs
+  Program.CancelEntryReached.Reached.gate : Program.CancelDispatch.run p height s = LeanSVM.SvmStep.ok packed t
+  Program.CancelEntryReached.Reached.op : Program.CancelClockLookup.lookup p len xs packed t = LeanSVM.SvmStep.ok tail u
+  Program.CancelEntryReached.Reached.fixed : Program.CancelClockResult.Handoff s t u p len height tail xs e packed
+constructor:
+  Program.CancelEntryReached.Reached.mk {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool}
+    (clean : Program.CancelWitnessTail.Clean xs) (fresh : Program.BankReleaseTail.Fresh xs)
+    (gate : Program.CancelDispatch.run p height s = LeanSVM.SvmStep.ok packed t)
+    (op : Program.CancelClockLookup.lookup p len xs packed t = LeanSVM.SvmStep.ok tail u)
+    (fixed : Program.CancelClockResult.Handoff s t u p len height tail xs e packed) :
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed
+@Program.CancelEntryReached.split : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Program.CancelEntry.run corrected p height s = Program.CancelEntryRoute.direct corrected packed p len tail xs s u
+@Program.CancelEntryReached.success : ∀ {s v : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.PlacementBankClock.Runtime s e →
+      (Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () v ↔
+        ∃ packed t u tail,
+          Program.CancelEntryReached.Reached s t u p len height tail xs e packed ∧
+            Program.CancelEntryRoute.direct corrected packed p len tail xs s u = LeanSVM.SvmStep.ok () v)
+@Program.CancelEntryReached.refused : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.PlacementBankClock.Runtime s e →
+      ((∃ code t,
+          Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code t ∧
+            Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s) ↔
+        ¬∃ packed t u tail v,
+            Program.CancelEntryReached.Reached s t u p len height tail xs e packed ∧
+              Program.CancelEntryRoute.direct corrected packed p len tail xs s u = LeanSVM.SvmStep.ok () v)
+def Program.CancelEntryCross.keeper : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun p len xs u =>
+  Program.CancelKeeperWalk.cross (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len)
+    (LeanSVM.Verify.accPtr p xs 7) (Program.CancelIsolatedIndex.count xs) (Program.MakerClock.ptr u)
+    (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 4))
+def Program.CancelEntryCross.result : Bool →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.SvmStep Unit :=
+fun corrected p len tail xs s u =>
+  Program.CancelCrossPath.run corrected (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs 0))
+    (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 4))
+    (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs 4))
+    (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 5))
+    (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 6)) tail (Program.CancelClockService.slot u)
+    (Program.CancelClockService.now u) (Program.CancelShape.revision (Program.BankWire.message s p xs len))
+    (Program.CancelIsolatedIndex.count xs) (Program.CancelEntryCross.keeper p len xs u) (Program.MakerClock.stamp u)
+@Program.CancelEntryCross.route : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+        832 ≤ s.stackSp.toNat →
+          Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+            Program.CancelEntry.run corrected p height s = Program.CancelEntryCross.result corrected p len tail xs s u
+@Program.CancelEntryCross.decision : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool} {answer : Option Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+        832 ≤ s.stackSp.toNat →
+          Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+            (Program.CancelRightsBranch.needs corrected (Program.CancelGateInput.rows s p xs).ma
+                    (Program.CancelGateInput.rows s p xs).actor.account.key (Program.CancelGateInput.rows s p xs).order
+                    0 (Program.CancelClockService.slot u).toNat (Program.CancelClockService.now u).toBitVec.toInt =
+                  true →
+                Program.CancelCrossPathCheck.Check (Program.MakerClock.stamp u) (Program.CancelGateInput.rows s p xs).ma
+                  (Program.CancelEntryCross.keeper p len xs u) answer) →
+              ((∃ v, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () v) ↔
+                Program.CancelCrossPathRule.Accept corrected (Program.CancelGateInput.rows s p xs).actor.account.key
+                  (Program.CancelGateInput.rows s p xs).ma (Program.CancelGateInput.rows s p xs).exec
+                  (Program.CancelGateInput.rows s p xs).order (Program.CancelClockService.slot u)
+                  (Program.CancelClockService.now u)
+                  (Program.CancelShape.revision (Program.BankWire.message s p xs len))
+                  (Program.CancelIsolatedIndex.count xs) answer)
+@Program.CancelEntryCross.reconcile : ∀ {s t u v : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool} {answer : Option Bool}
+  {i : Nat},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+        832 ≤ s.stackSp.toNat →
+          Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+            (Program.CancelRightsBranch.needs corrected (Program.CancelGateInput.rows s p xs).ma
+                    (Program.CancelGateInput.rows s p xs).actor.account.key (Program.CancelGateInput.rows s p xs).order
+                    0 (Program.CancelClockService.slot u).toNat (Program.CancelClockService.now u).toBitVec.toInt =
+                  true →
+                Program.CancelCrossPathCheck.Check (Program.MakerClock.stamp u) (Program.CancelGateInput.rows s p xs).ma
+                  (Program.CancelEntryCross.keeper p len xs u) answer) →
+              Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () v →
+                Program.CancelCrossPathInput.selected (Program.CancelGateInput.rows s p xs).ma
+                    (Program.CancelGateInput.rows s p xs).exec (Program.CancelGateInput.rows s p xs).order i →
+                  ∀ (same other : List Nat),
+                    Program.CancelCrossPathTotals.Consistent (Program.CancelGateInput.rows s p xs).ma
+                        (Program.CancelGateInput.rows s p xs).order i same other →
+                      have m := LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 4);
+                      have pos := Program.PlacementMarketMove.slot m i;
+                      (v.readU64 (pos + 84)).toNat = same.sum ∧
+                        (v.readU32 (pos + 92)).toNat = same.length ∧ (v.readU64 (m + 91)).toNat = same.sum + other.sum
+def Program.CancelEntryIsolated.expired : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Bool → Bool :=
+fun s p len xs e packed =>
+  Program.CancelRightsTime.due
+    (Program.CancelClockLookup.order s p xs packed (Program.CancelClockLookup.number s p len xs packed)) 0 e.clock.slot
+    e.clock.time
+def Program.CancelEntryIsolated.resume : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            List LeanSVM.Verify.SerializedAccSpec →
+              Venue.Governance.Env → LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun corrected packed p len tail i xs e s u acc =>
+  have a := Program.CancelGateInput.slots p xs len;
+  have ip := LeanSVM.AccountView.dataPtr acc;
+  have r := LeanSVM.AccountView.dataPtr a.exec;
+  have m := LeanSVM.AccountView.dataPtr a.ma;
+  have layout := LeanSVM.AccountView.dataPtr a.layout;
+  have revision := Program.CancelShape.revision (Program.BankWire.message s p xs len);
+  do
+  let ctx ← LeanSVM.stackAlloc 424
+  Program.PlacementMarkets.setup ctx a.dom a.pid (LeanSVM.Verify.accPtr p xs 7) (Program.CancelIsolatedIndex.count xs)
+      (Program.MakerClock.ptr u)
+  LeanSVM.storeU64 ctx 32 (1 <<< i)
+  Program.CancelIsolatedPath.prior ctx r ip layout
+  let total ← LeanSVM.loadU64 ip 137
+  Program.CancelFunds.active tail
+  have dueNow : Bool := Program.CancelEntryIsolated.expired s p len xs e packed
+  let __do_lift ←
+    Program.CancelRights.keeper corrected (LeanSVM.AccountView.keyPtr a.actor) m (Program.CancelClockService.now u)
+        dueNow
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    let next ← Program.CancelIsolatedPath.commit ctx m r ip layout tail revision total
+    Program.CancelIsolatedPath.persist (LeanSVM.AccountView.dataPtr a.order)
+        (Program.CancelClockLookup.number s p len xs packed) tail revision next dueNow packed
+  if __do_lift = true then do
+      let __r ← Program.CancelKeeperWalk.isolated ctx ip total
+      __do_jp __r
+    else __do_jp ()
+def Program.CancelEntryIsolated.select : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          List LeanSVM.Verify.SerializedAccSpec →
+            Venue.Governance.Env → LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.SolanaM Unit :=
+fun corrected packed p len tail xs e s u => do
+  let i ← Program.CancelIsolatedBank.load p len xs
+  let acc ← LeanSVM.Input.skipAccounts (LeanSVM.Verify.accPtr p xs 7) i
+  Program.CancelEntryIsolated.resume corrected packed p len tail i xs e s u acc
+@Program.CancelEntryIsolated.route : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        Program.CancelEntry.run corrected p height s =
+          Program.CancelEntryIsolated.select corrected packed p len tail xs e s u (Program.MakerClock.stamp u)
+@Program.CancelEntryIsolated.stopped : ∀ {s t u v : LeanSVM.SvmState} {p len height tail code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+        Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.err code v →
+          Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s
+structure Program.CancelEntryAccount.Selected (s u v : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (i : LeanSVM.Ptr) : Prop
+number of parameters: 7
+fields:
+  Program.CancelEntryAccount.Selected.frame : Program.GovernInput.Frame (Program.MakerClock.stamp u) v 112
+  Program.CancelEntryAccount.Selected.hit : Program.CancelIsolatedBank.Hit s p xs i
+  Program.CancelEntryAccount.Selected.loaded : Program.CancelIsolatedResult.Loaded v p xs i e
+      (Program.CancelGateInput.rows s p xs).ma (Program.CancelIsolatedBank.position s p xs i)
+      (Program.CancelGateInput.rows s p xs).exec (Program.CancelGateInput.rows s p xs).market
+constructor:
+  Program.CancelEntryAccount.Selected.mk {s u v : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : LeanSVM.Ptr}
+    (frame : Program.GovernInput.Frame (Program.MakerClock.stamp u) v 112)
+    (hit : Program.CancelIsolatedBank.Hit s p xs i)
+    (loaded :
+      Program.CancelIsolatedResult.Loaded v p xs i e (Program.CancelGateInput.rows s p xs).ma
+        (Program.CancelIsolatedBank.position s p xs i) (Program.CancelGateInput.rows s p xs).exec
+        (Program.CancelGateInput.rows s p xs).market) :
+    Program.CancelEntryAccount.Selected s u v p xs e i
+@Program.CancelEntryAccount.loaded : ∀ {s t u v : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool} {i : LeanSVM.Ptr},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      112 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+          Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.ok i v →
+            Program.CancelEntryAccount.Selected s u v p xs e i
+@Program.CancelEntryAccount.chosen : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool} {i : LeanSVM.Ptr}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      112 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+          Program.CancelIsolatedSelection.Tail xs keys →
+            ((∃ v, Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.ok i v) ↔
+              Program.CancelIsolatedSelection.Chosen s p xs e i)
+@Program.CancelEntryAccount.enter : ∀ {s t u v : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool} {i : LeanSVM.Ptr},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      112 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+            Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.ok i v →
+              Program.CancelEntry.run corrected p height s =
+                Program.CancelEntryIsolated.resume corrected packed p len tail i xs e s u
+                  (Program.CancelIsolatedIndex.cursor p xs i) v
+@Program.CancelEntryAccount.success : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool}
+  {w : LeanSVM.SvmState},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      112 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+            (Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () w ↔
+              ∃ i v,
+                Program.CancelIsolatedBank.load p len xs (Program.MakerClock.stamp u) = LeanSVM.SvmStep.ok i v ∧
+                  Program.CancelEntryAccount.Selected s u v p xs e i ∧
+                    Program.CancelEntryIsolated.resume corrected packed p len tail i xs e s u
+                        (Program.CancelIsolatedIndex.cursor p xs i) v =
+                      LeanSVM.SvmStep.ok () w)
+@Program.CancelEntryAccount.absent : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed corrected : Bool}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+      112 ≤ (Program.MakerClock.stamp u).stackSp.toNat →
+        Program.CancelIsolatedBank.Service s (Program.MakerClock.stamp u) p len xs e →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 = 0 →
+            Program.CancelIsolatedSelection.Tail xs keys →
+              (∀ (i : LeanSVM.Ptr), ¬Program.CancelIsolatedSelection.Chosen s p xs e i) →
+                ∃ code v,
+                  Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+                    Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s
