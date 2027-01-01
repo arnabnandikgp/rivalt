@@ -138650,3 +138650,2738 @@ fun s t p len xs b =>
                         { gov := f.gov, cfg := f.cfg, dom := b.domain, market := b.market,
                           insurance := (Program.TopUpInsuranceRule.result b n).ins, journal := f.journal, sys := f.sys }
                         b.vault.raw.account.key b.mint.raw.account.key b.auth.raw.account.key
+def Program.SweepFees.markers : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m i mint a v => do
+  LeanSVM.requireNonDup d LeanSVM.Err.illegalOwner
+  LeanSVM.requireNonDup m
+  LeanSVM.requireNonDup i 2040
+  let __do_lift ← LeanSVM.rawLoadU8 mint
+  LeanSVM.requireNonDup mint (if (__do_lift == 2) = true then 2040 else LeanSVM.Err.illegalOwner)
+  let __do_lift ← LeanSVM.rawLoadU8 a
+  LeanSVM.requireNonDup a (if (__do_lift == 2) = true then 2040 else LeanSVM.Err.invalidSeeds)
+  LeanSVM.requireNonDup v 2040
+def Program.SweepFees.mutableIndex : UInt8 → Bool :=
+fun k => k == 2 || k == 5 || k == 6 || k == 8 || k == 9
+def Program.SweepFees.remaining : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l x w f tok => do
+  LeanSVM.requireNonDup l 2040
+  let marker ← LeanSVM.rawLoadU8 x
+  LeanSVM.requireNonDup x
+      (if (marker == 2 || marker == 5 || marker == 6) = true then 2040 else LeanSVM.Err.invalidSeeds)
+  LeanSVM.requireNonDup w 2040
+  LeanSVM.requireNonDup f 2040
+  let k ← LeanSVM.rawLoadU8 tok
+  LeanSVM.requireNonDup tok (if Program.SweepFees.mutableIndex k = true then 2040 else 2007)
+def Program.SweepFees.lanes : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l f pid => do
+  Program.MarketReserves.record l pid 76 11205525030561397375
+  LeanSVM.requireWritable l 2000
+  Program.MarketReserves.record f pid 69 15842894503685897191
+  LeanSVM.requireWritable f 2000
+def Program.SweepFees.address : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid buf count out => do
+  let __do_lift ← LeanSVM.createProgramAddress buf count pid out
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq out (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+def Program.SweepFees.ledger : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d l pid =>
+  have a := LeanSVM.AccountView.dataPtr l;
+  do
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr d) 2001
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU16 a 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6004
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU32 buf 64 1752392035
+  Program.Owner.seed buf 0 (buf + 64) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 (a + 42) 2
+  Program.Owner.seed buf 48 (a + 9) 1
+  Program.SweepFees.address l pid buf 4 (buf + 72)
+def Program.SweepFees.vault : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d mint x w pid => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr d + 44) (LeanSVM.AccountView.keyPtr w) 6003
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 80 8458146528818979190
+  LeanSVM.storeU16 buf 88 26740
+  LeanSVM.storeU16 buf 90 0
+  Program.Owner.seed buf 0 (buf + 80) 10
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 (buf + 90) 2
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr d + 77) 1
+  Program.SweepFees.address x pid buf 4 (buf + 96)
+  Program.Owner.seed buf 0 (buf + 80) 5
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.keyPtr mint) 32
+  Program.Owner.seed buf 64 (LeanSVM.AccountView.dataPtr d + 76) 1
+  Program.SweepFees.address w pid buf 5 (buf + 96)
+def Program.SweepFees.fees : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m f pid => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU32 buf 64 6645094
+  LeanSVM.storeU16 buf 76 0
+  Program.Owner.seed buf 0 (buf + 64) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (buf + 76) 2
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr f + 9) 1
+  Program.SweepFees.address f pid buf 4 (buf + 80)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr f + 10) (LeanSVM.AccountView.keyPtr m) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr f) 8
+  let __do_lift_1 ← LeanSVM.loadU16 (LeanSVM.AccountView.dataPtr f) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6004
+def Program.SweepFees.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m i mint a v l x w f tok pid => do
+  Program.SweepFees.markers d m i mint a v
+  Program.SweepFees.remaining l x w f tok
+  Program.TopUpInsurance.records d m i pid
+  Program.TopUpInsurance.assets mint v w tok
+  Program.SweepFees.lanes l f pid
+  Program.TopUpInsurance.parents d m mint pid
+  Program.TopUpInsurance.reserve m i mint a v pid
+  Program.SweepFees.ledger d l pid
+  Program.SweepFees.vault d mint x w pid
+  Program.SweepFees.fees m f pid
+  Program.TopUpInsurance.accounts x mint a v w
+def Program.SweepFees.slot : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid => do
+  let k ← LeanSVM.rawLoadU8 p
+  LeanSVM.requireNonDup p (if Program.SweepFees.mutableIndex k = true then 2040 else if k < 11 then 6013 else 6008)
+  LeanSVM.requireWritable p 6028
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr p) pid 6004
+  let __do_lift ← LeanSVM.AccountView.isExecutable p
+  LeanSVM.SolanaM.require (!__do_lift) 6004
+  let __do_lift ← LeanSVM.AccountView.dataLen p
+  LeanSVM.SolanaM.require (__do_lift == 59) 6004
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr p)
+  LeanSVM.SolanaM.require (__do_lift == 2192301497786550543) 6004
+def Program.SweepFees.counters : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m a b c d pid => do
+  Program.SweepFees.slot a pid
+  Program.SweepFees.slot b pid
+  Program.SweepFees.slot c pid
+  Program.SweepFees.slot d pid
+  let __do_lift ← Program.Activate.counter m a pid
+  let __do_lift_1 ← Program.Activate.counter m b pid
+  let __do_lift_2 ← Program.Activate.counter m c pid
+  let __do_lift_3 ← Program.Activate.counter m d pid
+  have mask : UInt64 := __do_lift ||| __do_lift_1 ||| __do_lift_2 ||| __do_lift_3
+  LeanSVM.SolanaM.require (mask == 15) 6013
+def Program.SweepFees.add : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun x y => do
+  LeanSVM.SolanaM.require (decide (y ≤ 18446744073709551615 - x)) 6010
+  pure (x + y)
+def Program.SweepFees.pending : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun a b c d => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr a) 43
+  let __do_lift_1 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr b) 43
+  let u ← Program.SweepFees.add __do_lift __do_lift_1
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr c) 43
+  let v ← Program.SweepFees.add u __do_lift
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr d) 43
+  Program.SweepFees.add v __do_lift
+def Program.SweepFees.total : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun l => do
+  let active ← LeanSVM.loadU64 l 44
+  let fee ← LeanSVM.loadU64 l 52
+  let settled ← LeanSVM.loadU64 l 60
+  LeanSVM.SolanaM.require
+      (decide (active ≤ Program.Cash.cap) && decide (fee ≤ Program.Cash.cap - active) &&
+        decide (settled ≤ Program.Cash.cap - active - fee))
+      6013
+  pure (active + fee + settled)
+def Program.SweepFees.classify : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l f n => do
+  let old ← LeanSVM.loadU8 f 60
+  LeanSVM.SolanaM.require (decide (n ≤ Program.Cash.cap) && decide (old < 4)) 6010
+  have ins : LeanSVM.Ptr := (n + old.toUInt64) / 4
+  let __do_lift ← LeanSVM.loadU64 f 52
+  let _ ← Program.SweepFees.add __do_lift ins
+  let __do_lift ← LeanSVM.loadU64 f 44
+  let _ ← Program.SweepFees.add __do_lift (n - ins)
+  let _ ← Program.SweepFees.total l
+  let __do_lift ← LeanSVM.loadU64 l 44
+  LeanSVM.SolanaM.require (decide (n ≤ __do_lift)) 6013
+def Program.SweepFees.folded : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m f n => do
+  let buf ← LeanSVM.stackAlloc 88
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 71
+  LeanSVM.storeU64 e 0 847846941256612335
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.dataPtr m + 42) 4
+  LeanSVM.memcpy (e + 13) (LeanSVM.AccountView.keyPtr d) 32
+  LeanSVM.storeU64 e 45 n
+  let old ← LeanSVM.loadU8 f 60
+  LeanSVM.storeU8 e 53 old
+  have units : LeanSVM.Ptr := n + old.toUInt64
+  have ins : LeanSVM.Ptr := if (n == 0) = true then 0 else units / 4
+  LeanSVM.storeU8 e 54 (if (n == 0) = true then old else UInt64.toUInt8 (units % 4))
+  LeanSVM.storeU64 e 55 (n - ins)
+  LeanSVM.storeU64 e 63 ins
+  LeanSVM.sysLogData buf 1
+def Program.SweepFees.eligible : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun l f i v w n => do
+  let old ← LeanSVM.loadU8 f 60
+  have ins : LeanSVM.Ptr := if (n == 0) = true then 0 else (n + old.toUInt64) / 4
+  let __do_lift ← LeanSVM.loadU64 f 52
+  have amount : UInt64 := __do_lift + ins
+  LeanSVM.SolanaM.require (decide (amount > 0)) 6009
+  let allocated ← Program.SweepFees.total l
+  let funded ← LeanSVM.loadU64 i 76
+  let __do_lift ← LeanSVM.loadU64 w 64
+  let __do_lift_1 ← LeanSVM.loadU64 v 64
+  LeanSVM.SolanaM.require (decide (__do_lift ≥ allocated) && decide (__do_lift_1 ≥ funded) && decide (old < 4)) 6013
+  let __do_lift ← LeanSVM.loadU64 l 52
+  LeanSVM.SolanaM.require
+      (decide (amount ≤ __do_lift + n) && decide (funded ≤ Program.Cash.cap) &&
+        decide (amount ≤ Program.Cash.cap - funded))
+      6013
+  pure amount
+def Program.SweepFees.fold : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun d m l f i v w n =>
+  have __do_jp := fun __r => do
+    Program.SweepFees.folded d m f n
+    Program.SweepFees.eligible l f i v w n;
+  if (n != 0) = true then do
+    let __r ← Program.SweepFees.classify l f n
+    __do_jp __r
+  else __do_jp ()
+def Program.SweepFees.post : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l f n amount => do
+  let __do_lift ← LeanSVM.loadU8 f 60
+  have units : LeanSVM.Ptr := n + __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU64 l 44
+  LeanSVM.storeU64 l 44 (__do_lift - n)
+  let __do_lift ← LeanSVM.loadU64 l 52
+  LeanSVM.storeU64 l 52 (__do_lift + n - amount)
+  let __do_lift ← LeanSVM.loadU64 f 44
+  LeanSVM.storeU64 f 44 (__do_lift + (n - units / 4))
+  LeanSVM.storeU64 f 52 0
+  LeanSVM.storeU8 f 60 (UInt64.toUInt8 (units % 4))
+  Program.Owner.bump l 68
+  Program.Owner.bump f 61
+def Program.SweepFees.clear : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  LeanSVM.storeU64 (LeanSVM.AccountView.dataPtr p) 43 0
+  LeanSVM.storeU64 (LeanSVM.AccountView.dataPtr p) 51 0
+def Program.SweepFees.swept : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m f i v w n => do
+  let buf ← LeanSVM.stackAlloc 184
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 168
+  LeanSVM.storeU64 e 0 12450951356912753248
+  LeanSVM.storeU8 e 8 7
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.keyPtr d) 32
+  LeanSVM.memcpy (e + 41) (LeanSVM.AccountView.dataPtr m + 42) 4
+  LeanSVM.memcpy (e + 45) (f + 42) 2
+  LeanSVM.storeU64 e 47 n
+  LeanSVM.memcpy (e + 55) (LeanSVM.AccountView.keyPtr w) 32
+  LeanSVM.memcpy (e + 87) (LeanSVM.AccountView.keyPtr v) 32
+  let __do_lift ← LeanSVM.loadU64 i 76
+  LeanSVM.storeU64 e 119 __do_lift
+  let __do_lift ← LeanSVM.loadU64 f 44
+  LeanSVM.storeU64 e 127 __do_lift
+  let __do_lift ← LeanSVM.loadU8 f 60
+  LeanSVM.storeU8 e 135 __do_lift
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr w) 64
+  LeanSVM.storeU64 e 136 __do_lift
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr v) 64
+  LeanSVM.storeU64 e 144 __do_lift
+  let __do_lift ← LeanSVM.loadU64 f 61
+  LeanSVM.storeU64 e 152 __do_lift
+  let __do_lift ← LeanSVM.loadU64 i 84
+  LeanSVM.storeU64 e 160 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.SweepFees.pay : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d i mint v x w tok amount => do
+  let before ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr v) 64
+  let source ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr w) 64
+  let funded ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr i) 76
+  Program.Cash.pay tok w mint v x amount (LeanSVM.AccountView.dataPtr d)
+  LeanSVM.SolanaM.require (decide (amount ≤ 18446744073709551615 - before)) 6013
+  Program.TopUpInsurance.credit i v w before source funded amount
+def Program.SweepFees.applySweep : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m i mint v l x w f tok a b c z => do
+  let n ← Program.SweepFees.pending a b c z
+  let amount ←
+    Program.SweepFees.fold d m (LeanSVM.AccountView.dataPtr l) (LeanSVM.AccountView.dataPtr f)
+        (LeanSVM.AccountView.dataPtr i) (LeanSVM.AccountView.dataPtr v) (LeanSVM.AccountView.dataPtr w) n
+  Program.SweepFees.pay d i mint v x w tok amount
+  Program.SweepFees.post (LeanSVM.AccountView.dataPtr l) (LeanSVM.AccountView.dataPtr f) n amount
+  Program.SweepFees.clear a
+  Program.SweepFees.clear b
+  Program.SweepFees.clear c
+  Program.SweepFees.clear z
+  Program.SweepFees.swept d m (LeanSVM.AccountView.dataPtr f) (LeanSVM.AccountView.dataPtr i) v w amount
+def Program.SweepFees.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid count =>
+  have d := LeanSVM.Input.firstAccount input;
+  do
+  let m ← d.nextCursor
+  let i ← LeanSVM.AccountView.nextCursor m
+  let mint ← LeanSVM.AccountView.nextCursor i
+  let auth ← LeanSVM.AccountView.nextCursor mint
+  let v ← LeanSVM.AccountView.nextCursor auth
+  let l ← LeanSVM.AccountView.nextCursor v
+  let x ← LeanSVM.AccountView.nextCursor l
+  let w ← LeanSVM.AccountView.nextCursor x
+  let f ← LeanSVM.AccountView.nextCursor w
+  let tok ← LeanSVM.AccountView.nextCursor f
+  Program.SweepFees.prepare d m i mint auth v l x w f tok pid
+  LeanSVM.SolanaM.require (decide (count ≤ 75)) 6011
+  LeanSVM.SolanaM.require (count == 15) 6013
+  let a ← LeanSVM.AccountView.nextCursor tok
+  let b ← LeanSVM.AccountView.nextCursor a
+  let c ← LeanSVM.AccountView.nextCursor b
+  let z ← LeanSVM.AccountView.nextCursor c
+  Program.SweepFees.counters m a b c z pid
+  Program.SweepFees.applySweep d m i mint v l x w f tok a b c z
+def Program.SweepFees.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (__do_lift == 10674167142592733615) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 11)) LeanSVM.Err.notEnoughAccountKeys
+  Program.SweepFees.parse input (after + 8 + len) count
+structure Program.SweepFeesRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.SweepFeesRule.Bundle.d : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.m : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.i : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.mint : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.a : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.v : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.l : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.x : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.w : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.f : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.tok : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.c0 : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.c1 : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.c2 : Program.OrderRule.Row
+  Program.SweepFeesRule.Bundle.c3 : Program.OrderRule.Row
+constructor:
+  Program.SweepFeesRule.Bundle.mk (d m i mint a v l x w f tok c0 c1 c2 c3 : Program.OrderRule.Row) :
+    Program.SweepFeesRule.Bundle
+def Program.SweepFeesRule.Bundle.list : Program.SweepFeesRule.Bundle → List Program.OrderRule.Row :=
+fun b => [b.d, b.m, b.i, b.mint, b.a, b.v, b.l, b.x, b.w, b.f, b.tok, b.c0, b.c1, b.c2, b.c3]
+def Program.SweepFeesRule.Bundle.ins : Program.SweepFeesRule.Bundle → Program.TopUpInsuranceRule.Bundle :=
+fun b =>
+  { g := b.x, domain := b.d, market := b.m, ins := b.i, mint := b.mint, auth := b.a, vault := b.v, source := b.w,
+    token := b.tok }
+def Program.SweepFeesRule.selector : Venue.Wire.Bytes :=
+[175, 225, 98, 71, 118, 66, 34, 148]
+@[reducible] def Program.SweepFeesRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 8 ≤ List.length msg ∧ List.take 8 msg = Program.SweepFeesRule.selector
+def Program.SweepFeesRule.distinct : Program.SweepFeesRule.Bundle → Bool :=
+fun b =>
+  (List.range 15).all fun i =>
+    (List.range i).all fun j => Program.OrderInput.name b.list j != Program.OrderInput.name b.list i
+@[reducible] def Program.SweepFeesRule.lanes : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.MarketReservesRule.typed rt b.l 76 [127, 58, 92, 88, 165, 5, 130, 155] ∧
+    b.l.raw.account.writable = true ∧
+      Program.MarketReservesRule.typed rt b.f 69 [231, 187, 47, 162, 156, 68, 221, 219] ∧
+        b.f.raw.account.writable = true
+@[reducible] def Program.SweepFeesRule.header : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.TopUpInsuranceRule.typed rt b.ins ∧ Program.TopUpInsuranceRule.assets b.ins ∧ Program.SweepFeesRule.lanes rt b
+def Program.SweepFeesRule.marketSeeds : Program.SweepFeesRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "fee", Venue.Governance.field b.m.raw 42 4, Venue.Creation.zeros 2,
+    [Venue.CashWire.byte b.f.raw 9]]
+def Program.SweepFeesRule.cashSeeds : Program.SweepFeesRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "cash", Venue.Governance.field b.d.raw 10 2, Venue.Creation.zeros 2,
+    [Venue.CashWire.byte b.l.raw 9]]
+def Program.SweepFeesRule.signerSeeds : Program.SweepFeesRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "vault_auth", Venue.Governance.field b.d.raw 10 2, Venue.Creation.zeros 2,
+    [Venue.CashWire.byte b.d.raw 77]]
+def Program.SweepFeesRule.vaultSeeds : Program.SweepFeesRule.Bundle → List (List UInt8) :=
+fun b =>
+  [Venue.Creation.seed "vault", Venue.Governance.field b.d.raw 10 2, Venue.Creation.zeros 2,
+    Venue.Governance.asBytes b.mint.raw.account.key, [Venue.CashWire.byte b.d.raw 76]]
+@[reducible] def Program.SweepFeesRule.tied : Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun r owner =>
+  Venue.CashWire.key r.raw 10 = owner.raw.account.key ∧
+    Venue.CashWire.byte r.raw 8 = 7 ∧ Venue.Wire.read r.raw.data 42 2 = 0
+@[reducible] def Program.SweepFeesRule.ledger : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.SweepFeesRule.tied b.l b.d ∧ rt.env.derive (Program.SweepFeesRule.cashSeeds b) = some b.l.raw.account.key
+@[reducible] def Program.SweepFeesRule.vault : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Venue.CashWire.key b.d.raw 44 = b.w.raw.account.key ∧
+    rt.env.derive (Program.SweepFeesRule.signerSeeds b) = some b.x.raw.account.key ∧
+      rt.env.derive (Program.SweepFeesRule.vaultSeeds b) = some b.w.raw.account.key
+@[reducible] def Program.SweepFeesRule.fees : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  rt.env.derive (Program.SweepFeesRule.marketSeeds b) = some b.f.raw.account.key ∧ Program.SweepFeesRule.tied b.f b.m
+@[reducible] def Program.SweepFeesRule.parents : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.TopUpInsuranceRule.parents rt b.ins ∧
+    Program.TopUpInsuranceRule.reserve rt b.ins ∧
+      Program.SweepFeesRule.ledger rt b ∧
+        Program.SweepFeesRule.vault rt b ∧ Program.SweepFeesRule.fees rt b ∧ Program.TopUpInsuranceRule.accounts b.ins
+def Program.SweepFeesRule.environment : Program.StartRule.Runtime → Venue.Governance.Env :=
+fun rt =>
+  { runtime := { clearing := rt.env.program, token := Program.CreateDomainToken.classic, derive := fun x x_1 => none },
+    derive := rt.find, clock := { slot := 0, time := 0 } }
+@[reducible] def Program.SweepFeesRule.counter : Program.StartRule.Runtime → Program.OrderRule.Row → Prop :=
+fun rt r =>
+  r.raw.account.writable = true ∧
+    r.raw.account.program = rt.env.program ∧
+      r.raw.executable = false ∧
+        List.length r.raw.data = 59 ∧ List.take 8 r.raw.data = [15, 201, 31, 208, 152, 158, 108, 30]
+@[reducible] def Program.SweepFeesRule.set : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.SweepFeesRule.counter rt b.c0 ∧
+    Program.SweepFeesRule.counter rt b.c1 ∧
+      Program.SweepFeesRule.counter rt b.c2 ∧ Program.SweepFeesRule.counter rt b.c3
+@[reducible] def Program.SweepFeesRule.counters : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.SweepFeesRule.set rt b ∧
+    Venue.Activation.counters (Program.SweepFeesRule.environment rt) b.m.raw [b.c0.raw, b.c1.raw, b.c2.raw, b.c3.raw] =
+      true
+@[reducible] def Program.SweepFeesRule.cap : Nat :=
+10 ^ 15
+@[reducible] def Program.SweepFeesRule.active : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.l.raw.data 44 8
+@[reducible] def Program.SweepFeesRule.posted : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.l.raw.data 52 8
+@[reducible] def Program.SweepFeesRule.settled : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.l.raw.data 60 8
+@[reducible] def Program.SweepFeesRule.allocated : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.active b + Program.SweepFeesRule.posted b + Program.SweepFeesRule.settled b
+@[reducible] def Program.SweepFeesRule.accrued : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.f.raw.data 52 8
+@[reducible] def Program.SweepFeesRule.protocol : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.f.raw.data 44 8
+@[reducible] def Program.SweepFeesRule.carry : Program.SweepFeesRule.Bundle → Nat :=
+fun b => (Venue.CashWire.byte b.f.raw 60).toNat
+@[reducible] def Program.SweepFeesRule.funded : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.i.raw.data 76 8
+@[reducible] def Program.SweepFeesRule.physical : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.v.raw.data 64 8
+@[reducible] def Program.SweepFeesRule.source : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.w.raw.data 64 8
+@[reducible] def Program.SweepFeesRule.count : Program.OrderRule.Row → Nat :=
+fun c => Venue.Wire.read c.raw.data 43 8
+@[reducible] def Program.SweepFeesRule.atoms : Program.SweepFeesRule.Bundle → Nat :=
+fun b =>
+  Program.SweepFeesRule.count b.c0 + Program.SweepFeesRule.count b.c1 + Program.SweepFeesRule.count b.c2 +
+    Program.SweepFeesRule.count b.c3
+@[reducible] def Program.SweepFeesRule.units : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.atoms b + Program.SweepFeesRule.carry b
+@[reducible] def Program.SweepFeesRule.share : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.units b / 4
+@[reducible] def Program.SweepFeesRule.retained : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.atoms b - Program.SweepFeesRule.share b
+@[reducible] def Program.SweepFeesRule.fraction : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.units b % 4
+@[reducible] def Program.SweepFeesRule.payout : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Program.SweepFeesRule.accrued b + Program.SweepFeesRule.share b
+@[reducible] def Program.SweepFeesRule.amount : Program.SweepFeesRule.Bundle → UInt64 :=
+fun b => UInt64.ofNat (Program.SweepFeesRule.payout b)
+@[reducible] def Program.SweepFeesRule.iseq : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.i.raw.data 84 8
+@[reducible] def Program.SweepFeesRule.lseq : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.l.raw.data 68 8
+@[reducible] def Program.SweepFeesRule.fseq : Program.SweepFeesRule.Bundle → Nat :=
+fun b => Venue.Wire.read b.f.raw.data 61 8
+@[reducible] def Program.SweepFeesRule.accounting : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  Program.SweepFeesRule.atoms b ≤ Program.SweepFeesRule.active b ∧
+    Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap ∧
+      Program.SweepFeesRule.carry b < 4 ∧
+        Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b < 2 ^ 64 ∧
+          0 < Program.SweepFeesRule.payout b ∧
+            Program.SweepFeesRule.payout b ≤ Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b ∧
+              Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.source b ∧
+                Program.SweepFeesRule.funded b ≤ Program.SweepFeesRule.physical b ∧
+                  Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b ≤ Program.SweepFeesRule.cap
+@[reducible] def Program.SweepFeesRule.bounds : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  Program.SweepFeesRule.physical b + Program.SweepFeesRule.payout b < 2 ^ 64 ∧
+    Program.SweepFeesRule.iseq b + 1 < 2 ^ 64 ∧
+      Program.SweepFeesRule.lseq b + 1 < 2 ^ 64 ∧ Program.SweepFeesRule.fseq b + 1 < 2 ^ 64
+@[reducible] def Program.SweepFeesRule.token : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  Venue.CashWire.byte b.v.raw 108 = 1 ∧ Venue.CashWire.byte b.w.raw 108 = 1 ∧ Venue.CashWire.byte b.mint.raw 44 = 6
+@[reducible] def Program.SweepFeesRule.proposed : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.SweepFeesRule.Bundle → Prop :=
+fun rt msg b =>
+  Program.SweepFeesRule.selected msg ∧
+    Program.SweepFeesRule.distinct b = true ∧
+      Program.SweepFeesRule.header rt b ∧
+        Program.SweepFeesRule.parents rt b ∧ Program.SweepFeesRule.counters rt b ∧ Program.SweepFeesRule.accounting b
+@[reducible] def Program.SweepFeesRule.admit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.SweepFeesRule.Bundle → Prop :=
+fun rt msg b => Program.SweepFeesRule.proposed rt msg b ∧ Program.SweepFeesRule.token b ∧ Program.SweepFeesRule.bounds b
+def Program.SweepFeesRule.debit : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put b.l.raw.data 44
+        (Venue.Wire.encode 8 (Program.SweepFeesRule.active b - Program.SweepFeesRule.atoms b)))
+      52
+      (Venue.Wire.encode 8
+        (Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b - Program.SweepFeesRule.payout b)))
+    68 (Venue.Wire.encode 8 (Program.SweepFeesRule.lseq b + 1))
+def Program.SweepFeesRule.classified : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.put
+    (Venue.Wire.put
+      (Venue.Wire.put
+        (Venue.Wire.put b.f.raw.data 44
+          (Venue.Wire.encode 8 (Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b)))
+        52 (Venue.Wire.encode 8 0))
+      60 [UInt8.ofNat (Program.SweepFeesRule.fraction b)])
+    61 (Venue.Wire.encode 8 (Program.SweepFeesRule.fseq b + 1))
+def Program.SweepFeesRule.withData : Program.OrderRule.Row → Venue.Wire.Bytes → Program.OrderRule.Row :=
+fun r bytes =>
+  {
+    raw :=
+      have __src := r.raw;
+      { account := __src.account, signer := __src.signer, executable := __src.executable, data := bytes },
+    funds := r.funds }
+def Program.SweepFeesRule.zero : Program.OrderRule.Row → Program.OrderRule.Row :=
+fun r =>
+  Program.SweepFeesRule.withData r
+    (Venue.Wire.put (Venue.Wire.put r.raw.data 43 (Venue.Wire.encode 8 0)) 51 (Venue.Wire.encode 8 0))
+def Program.SweepFeesRule.result : Program.SweepFeesRule.Bundle → Program.SweepFeesRule.Bundle :=
+fun b =>
+  have y := Program.TopUpInsuranceRule.result b.ins (Program.SweepFeesRule.amount b);
+  { d := b.d, m := b.m, i := y.ins, mint := b.mint, a := b.a, v := y.vault,
+    l := Program.SweepFeesRule.withData b.l (Program.SweepFeesRule.debit b), x := b.x, w := y.source,
+    f := Program.SweepFeesRule.withData b.f (Program.SweepFeesRule.classified b), tok := b.tok,
+    c0 := Program.SweepFeesRule.zero b.c0, c1 := Program.SweepFeesRule.zero b.c1, c2 := Program.SweepFeesRule.zero b.c2,
+    c3 := Program.SweepFeesRule.zero b.c3 }
+def Program.SweepFeesRule.call : Program.SweepFeesRule.Bundle → Venue.CashEntry.Call :=
+fun b =>
+  { program := b.tok.raw.account.key, source := b.w.raw.account.key, mint := b.mint.raw.account.key,
+    destination := b.v.raw.account.key, authority := b.x.raw.account.key,
+    signer :=
+      some
+        (Venue.CashAccounts.Seed.vaultAuth (UInt16.ofNat (Venue.Wire.read b.d.raw.data 10 2)) 0,
+          Venue.CashWire.byte b.d.raw 77),
+    amount := Program.SweepFeesRule.amount b, decimals := 6 }
+def Program.SweepFeesRule.folded : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 847846941256612335 ++ [7] ++ Venue.Governance.field b.m.raw 42 4 ++
+            Venue.Governance.asBytes b.d.raw.account.key ++
+          Venue.Wire.encode 8 (Program.SweepFeesRule.atoms b) ++
+        [Venue.CashWire.byte b.f.raw 60, UInt8.ofNat (Program.SweepFeesRule.fraction b)] ++
+      Venue.Wire.encode 8 (Program.SweepFeesRule.retained b) ++
+    Venue.Wire.encode 8 (Program.SweepFeesRule.share b)
+def Program.SweepFeesRule.swept : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 12450951356912753248 ++ [7] ++ Venue.Governance.asBytes b.d.raw.account.key ++
+                          Venue.Governance.field b.m.raw 42 4 ++
+                        Venue.Governance.field b.f.raw 42 2 ++
+                      Venue.Wire.encode 8 (Program.SweepFeesRule.payout b) ++
+                    Venue.Governance.asBytes b.w.raw.account.key ++
+                  Venue.Governance.asBytes b.v.raw.account.key ++
+                Venue.Wire.encode 8 (Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b) ++
+              Venue.Wire.encode 8 (Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b) ++
+            [UInt8.ofNat (Program.SweepFeesRule.fraction b)] ++
+          Venue.Wire.encode 8 (Program.SweepFeesRule.source b - Program.SweepFeesRule.payout b) ++
+        Venue.Wire.encode 8 (Program.SweepFeesRule.physical b + Program.SweepFeesRule.payout b) ++
+      Venue.Wire.encode 8 (Program.SweepFeesRule.fseq b + 1) ++
+    Venue.Wire.encode 8 (Program.SweepFeesRule.iseq b + 1)
+def Program.SweepFeesRule.events : Program.SweepFeesRule.Bundle → List Venue.Wire.Bytes :=
+fun b => [Program.SweepFeesRule.folded b, Program.SweepFeesRule.swept b]
+def Program.SweepFeesRule.unpack : List Program.OrderRule.Row → Option Program.SweepFeesRule.Bundle :=
+fun x =>
+  match x with
+  | [d, m, i, mint, a, v, l, x, w, f, tok, c0, c1, c2, c3] =>
+    some
+      { d := d, m := m, i := i, mint := mint, a := a, v := v, l := l, x := x, w := w, f := f, tok := tok, c0 := c0,
+        c1 := c1, c2 := c2, c3 := c3 }
+  | x => none
+def Program.SweepFeesRule.called : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option Venue.CashEntry.Call :=
+fun rt msg input => do
+  let b ← Program.SweepFeesRule.unpack input
+  guard (Program.SweepFeesRule.proposed rt msg b)
+  pure (Program.SweepFeesRule.call b)
+def Program.SweepFeesRule.attempt : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × List Venue.Wire.Bytes) :=
+fun rt msg input => do
+  let b ← Program.SweepFeesRule.unpack input
+  guard (Program.SweepFeesRule.admit rt msg b)
+  pure ((Program.SweepFeesRule.result b).list, Program.SweepFeesRule.events b)
+@[reducible] def Program.SweepFeesWire.tag : Venue.Wire.Bytes :=
+Program.SweepFeesRule.selector
+@[reducible] def Program.SweepFeesWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.SweepFeesWire.tag
+@Program.SweepFeesWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.SweepFees.entry p s =
+      if Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) then
+        if 11 ≤ xs.length then Program.SweepFees.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.SweepFeesWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.SweepFeesWire.Slots.d : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.m : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.i : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.mint : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.a : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.v : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.l : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.x : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.w : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.f : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.tok : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.c0 : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.c1 : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.c2 : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.c3 : LeanSVM.Ptr
+  Program.SweepFeesWire.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.SweepFeesWire.Slots.mk (d m i mint a v l x w f tok c0 c1 c2 c3 pid : LeanSVM.Ptr) :
+    Program.SweepFeesWire.Slots
+def Program.SweepFeesWire.Slots.ins : Program.SweepFeesWire.Slots → Program.TopUpInsuranceWire.Slots :=
+fun q =>
+  { g := q.x, domain := q.d, market := q.m, ins := q.i, mint := q.mint, auth := q.a, vault := q.v, source := q.w,
+    token := q.tok, pid := q.pid }
+def Program.SweepFeesWire.slots : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.SweepFeesWire.Slots :=
+fun p len xs =>
+  { d := LeanSVM.Verify.accPtr p xs 0, m := LeanSVM.Verify.accPtr p xs 1, i := LeanSVM.Verify.accPtr p xs 2,
+    mint := LeanSVM.Verify.accPtr p xs 3, a := LeanSVM.Verify.accPtr p xs 4, v := LeanSVM.Verify.accPtr p xs 5,
+    l := LeanSVM.Verify.accPtr p xs 6, x := LeanSVM.Verify.accPtr p xs 7, w := LeanSVM.Verify.accPtr p xs 8,
+    f := LeanSVM.Verify.accPtr p xs 9, tok := LeanSVM.Verify.accPtr p xs 10, c0 := LeanSVM.Verify.accPtr p xs 11,
+    c1 := LeanSVM.Verify.accPtr p xs 12, c2 := LeanSVM.Verify.accPtr p xs 13, c3 := LeanSVM.Verify.accPtr p xs 14,
+    pid := Program.OwnerPair.program p xs len }
+def Program.SweepFeesWire.init : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.SweepFees.prepare q.d q.m q.i q.mint q.a q.v q.l q.x q.w q.f q.tok q.pid
+def Program.SweepFeesWire.witnesses : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.SweepFees.counters q.m q.c0 q.c1 q.c2 q.c3 q.pid
+def Program.SweepFeesWire.run : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.SweepFees.applySweep q.d q.m q.i q.mint q.v q.l q.x q.w q.f q.tok q.c0 q.c1 q.c2 q.c3
+def Program.SweepFeesWire.suffix : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  let a ← LeanSVM.AccountView.nextCursor q.tok
+  let b ← LeanSVM.AccountView.nextCursor a
+  let c ← LeanSVM.AccountView.nextCursor b
+  let z ← LeanSVM.AccountView.nextCursor c
+  Program.SweepFees.counters q.m a b c z q.pid
+  Program.SweepFees.applySweep q.d q.m q.i q.mint q.v q.l q.x q.w q.f q.tok a b c z
+def Program.SweepFeesWire.route : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q count => do
+  Program.SweepFeesWire.init q
+  LeanSVM.SolanaM.require (decide (count ≤ 75)) 6011
+  LeanSVM.SolanaM.require (count == 15) 6013
+  Program.SweepFeesWire.suffix q
+@Program.SweepFeesWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    11 ≤ xs.length →
+      Program.SweepFees.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) s =
+        Program.SweepFeesWire.route (Program.SweepFeesWire.slots p len xs) (UInt64.ofNat xs.length) s
+@Program.SweepFeesWire.path : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesWire.route q n s = LeanSVM.SvmStep.ok () t ↔
+    n = 15 ∧
+      ∃ u,
+        Program.SweepFeesWire.init q s = LeanSVM.SvmStep.ok () u ∧
+          Program.SweepFeesWire.suffix q u = LeanSVM.SvmStep.ok () t
+@Program.SweepFeesWire.next : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Nat},
+  Program.BankObserved.Input s p xs len →
+    xs.length = 15 →
+      Program.GovernInput.Frame s t k →
+        Program.SweepFeesWire.suffix (Program.SweepFeesWire.slots p len xs) t =
+          (Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) >>= fun x =>
+              Program.SweepFeesWire.run (Program.SweepFeesWire.slots p len xs))
+            t
+def Program.SweepFeesInit.identify : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.SweepFees.markers q.d q.m q.i q.mint q.a q.v
+  Program.SweepFees.remaining q.l q.x q.w q.f q.tok
+  Program.TopUpInsurance.records q.d q.m q.i q.pid
+  Program.TopUpInsurance.assets q.mint q.v q.w q.tok
+  Program.SweepFees.lanes q.l q.f q.pid
+structure Program.SweepFeesInit.Images (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesInit.Images.parents : Program.TopUpInsuranceHeader.Parents s q.ins rt b.ins
+  Program.SweepFeesInit.Images.tokens : Program.TopUpInsuranceHeader.Tokens s q.ins b.ins
+  Program.SweepFeesInit.Images.a : Program.BankSlot.Slot s q.a b.a.raw b.a.funds
+  Program.SweepFeesInit.Images.l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds
+  Program.SweepFeesInit.Images.x : Program.BankSlot.Slot s q.x b.x.raw b.x.funds
+  Program.SweepFeesInit.Images.f : Program.BankSlot.Slot s q.f b.f.raw b.f.funds
+constructor:
+  Program.SweepFeesInit.Images.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+    (parents : Program.TopUpInsuranceHeader.Parents s q.ins rt b.ins)
+    (tokens : Program.TopUpInsuranceHeader.Tokens s q.ins b.ins) (a : Program.BankSlot.Slot s q.a b.a.raw b.a.funds)
+    (l : Program.BankSlot.Slot s q.l b.l.raw b.l.funds) (x : Program.BankSlot.Slot s q.x b.x.raw b.x.funds)
+    (f : Program.BankSlot.Slot s q.f b.f.raw b.f.funds) : Program.SweepFeesInit.Images s q rt b
+@Program.SweepFeesInit.first : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFees.markers q.d q.m q.i q.mint q.a q.v s = LeanSVM.SvmStep.ok () t ↔
+    (s.readU8 q.d = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.m = LeanSVM.ABI.nonDupMarker ∧
+          s.readU8 q.i = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 q.mint = LeanSVM.ABI.nonDupMarker ∧
+              s.readU8 q.a = LeanSVM.ABI.nonDupMarker ∧ s.readU8 q.v = LeanSVM.ABI.nonDupMarker) ∧
+      t = s
+@Program.SweepFeesInit.later : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFees.remaining q.l q.x q.w q.f q.tok s = LeanSVM.SvmStep.ok () t ↔
+    (s.readU8 q.l = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.x = LeanSVM.ABI.nonDupMarker ∧
+          s.readU8 q.w = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 q.f = LeanSVM.ABI.nonDupMarker ∧ s.readU8 q.tok = LeanSVM.ABI.nonDupMarker) ∧
+      t = s
+@Program.SweepFeesInit.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesInit.identify q s = LeanSVM.SvmStep.ok () t →
+    s.readU8 q.d = LeanSVM.ABI.nonDupMarker ∧
+      s.readU8 q.m = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.i = LeanSVM.ABI.nonDupMarker ∧
+          s.readU8 q.mint = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 q.a = LeanSVM.ABI.nonDupMarker ∧
+              s.readU8 q.v = LeanSVM.ABI.nonDupMarker ∧
+                s.readU8 q.l = LeanSVM.ABI.nonDupMarker ∧
+                  s.readU8 q.x = LeanSVM.ABI.nonDupMarker ∧
+                    s.readU8 q.w = LeanSVM.ABI.nonDupMarker ∧
+                      s.readU8 q.f = LeanSVM.ABI.nonDupMarker ∧ s.readU8 q.tok = LeanSVM.ABI.nonDupMarker
+@Program.SweepFeesInit.lanes : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesInit.Images s q rt b →
+    (Program.SweepFees.lanes q.l q.f q.pid s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesRule.lanes rt b ∧ t = s)
+@Program.SweepFeesInit.headerChecked : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesInit.Images s q rt b →
+    (Program.SweepFeesInit.identify q s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesRule.header rt b ∧ t = s)
+def Program.SweepFeesFourSlot.Pass : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s p pid =>
+  s.readU8 p = LeanSVM.ABI.nonDupMarker ∧
+    s.readU8 (p + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ∧
+      LeanSVM.Verify.readPubkey s (LeanSVM.AccountView.ownerPtr p) = LeanSVM.Verify.readPubkey s pid ∧
+        s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) = 0 ∧
+          s.readU64 (p + LeanSVM.ABI.accDataLenOffset) = 59 ∧
+            s.readU64 (LeanSVM.AccountView.dataPtr p) = 2192301497786550543
+@Program.SweepFeesFourSlot.read : ∀ {s t : LeanSVM.SvmState} {p pid : LeanSVM.Ptr},
+  Program.SweepFees.slot p pid s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesFourSlot.Pass s p pid ∧ t = s
+@Program.SweepFeesFourSlot.slot : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p pid : LeanSVM.Ptr}
+  {r : Program.OrderRule.Row},
+  Program.BankSlot.Slot s p r.raw r.funds →
+    Program.Address.Stored s pid rt.env.program →
+      (Program.SweepFees.slot p pid s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesRule.counter rt r ∧ t = s)
+def Program.SweepFeesFourSlot.headers : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.SweepFees.slot q.c0 q.pid
+  Program.SweepFees.slot q.c1 q.pid
+  Program.SweepFees.slot q.c2 q.pid
+  Program.SweepFees.slot q.c3 q.pid
+@Program.SweepFeesFourSlot.parts : ∀ {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesWire.witnesses q = do
+    Program.SweepFeesFourSlot.headers q
+    Program.ActivateCounters.check q.m q.c0 q.c1 q.c2 q.c3 q.pid
+structure Program.SweepFeesFour.Images (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesFour.Images.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.SweepFeesFour.Images.pid : Program.Address.Stored s q.pid rt.env.program
+  Program.SweepFeesFour.Images.market : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.m) b.m.raw.account.key
+  Program.SweepFeesFour.Images.distinct : [b.c0.raw.account.key, b.c1.raw.account.key, b.c2.raw.account.key,
+        b.c3.raw.account.key].Nodup
+  Program.SweepFeesFour.Images.c0 : Program.BankSlot.Slot s q.c0 b.c0.raw b.c0.funds
+  Program.SweepFeesFour.Images.c1 : Program.BankSlot.Slot s q.c1 b.c1.raw b.c1.funds
+  Program.SweepFeesFour.Images.c2 : Program.BankSlot.Slot s q.c2 b.c2.raw b.c2.funds
+  Program.SweepFeesFour.Images.c3 : Program.BankSlot.Slot s q.c3 b.c3.raw b.c3.funds
+constructor:
+  Program.SweepFeesFour.Images.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (pid : Program.Address.Stored s q.pid rt.env.program)
+    (market : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.m) b.m.raw.account.key)
+    (distinct : [b.c0.raw.account.key, b.c1.raw.account.key, b.c2.raw.account.key, b.c3.raw.account.key].Nodup)
+    (c0 : Program.BankSlot.Slot s q.c0 b.c0.raw b.c0.funds) (c1 : Program.BankSlot.Slot s q.c1 b.c1.raw b.c1.funds)
+    (c2 : Program.BankSlot.Slot s q.c2 b.c2.raw b.c2.funds) (c3 : Program.BankSlot.Slot s q.c3 b.c3.raw b.c3.funds) :
+    Program.SweepFeesFour.Images s q rt b
+structure Program.SweepFeesFour.Service (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesFour.Service.first : Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt)
+      b.m.raw b.c0.raw s q.m q.c0 q.pid
+  Program.SweepFeesFour.Service.second : ∀ (i : UInt64) (t : LeanSVM.SvmState),
+      Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+        Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c1.raw t q.m q.c1 q.pid
+  Program.SweepFeesFour.Service.third : ∀ (i j : UInt64) (t u : LeanSVM.SvmState),
+      Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+        Program.Activate.counter q.m q.c1 q.pid t = LeanSVM.SvmStep.ok j u →
+          Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c2.raw u q.m q.c2 q.pid
+  Program.SweepFeesFour.Service.fourth : ∀ (i j k : UInt64) (t u v : LeanSVM.SvmState),
+      Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+        Program.Activate.counter q.m q.c1 q.pid t = LeanSVM.SvmStep.ok j u →
+          Program.Activate.counter q.m q.c2 q.pid u = LeanSVM.SvmStep.ok k v →
+            Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c3.raw v q.m q.c3 q.pid
+constructor:
+  Program.SweepFeesFour.Service.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+    (first :
+      Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c0.raw s q.m q.c0 q.pid)
+    (second :
+      ∀ (i : UInt64) (t : LeanSVM.SvmState),
+        Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+          Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c1.raw t q.m q.c1 q.pid)
+    (third :
+      ∀ (i j : UInt64) (t u : LeanSVM.SvmState),
+        Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+          Program.Activate.counter q.m q.c1 q.pid t = LeanSVM.SvmStep.ok j u →
+            Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c2.raw u q.m q.c2 q.pid)
+    (fourth :
+      ∀ (i j k : UInt64) (t u v : LeanSVM.SvmState),
+        Program.Activate.counter q.m q.c0 q.pid s = LeanSVM.SvmStep.ok i t →
+          Program.Activate.counter q.m q.c1 q.pid t = LeanSVM.SvmStep.ok j u →
+            Program.Activate.counter q.m q.c2 q.pid u = LeanSVM.SvmStep.ok k v →
+              Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw b.c3.raw v q.m q.c3
+                q.pid) :
+    Program.SweepFeesFour.Service s q rt b
+@Program.SweepFeesFour.markers : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesWire.witnesses q s = LeanSVM.SvmStep.ok () t →
+    s.readU8 q.c0 = LeanSVM.ABI.nonDupMarker ∧
+      s.readU8 q.c1 = LeanSVM.ABI.nonDupMarker ∧
+        s.readU8 q.c2 = LeanSVM.ABI.nonDupMarker ∧ s.readU8 q.c3 = LeanSVM.ABI.nonDupMarker
+@Program.SweepFeesFour.inspected : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesFour.Images s q rt b →
+    (Program.SweepFeesFourSlot.headers q s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesRule.set rt b ∧ t = s)
+@Program.SweepFeesFour.linked : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle} {p : LeanSVM.Ptr} {r : Program.OrderRule.Row}
+  {n : Nat},
+  Program.SweepFeesFour.Images s q rt b →
+    Program.BankSlot.Slot s p r.raw r.funds →
+      Program.SweepFeesRule.counter rt r →
+        Program.GovernInput.Frame s t n →
+          104 ≤ t.stackSp.toNat →
+            Program.BankActiveCounters.Matches (Program.SweepFeesRule.environment rt) b.m.raw r.raw t q.m p q.pid →
+              Program.ActivateCounterKey.Linked t q.m p q.pid b.m.raw r.raw (Program.SweepFeesRule.environment rt)
+@Program.SweepFeesFour.inputs : ∀ {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesFour.Images s q rt b →
+    Program.SweepFeesFour.Service s q rt b →
+      416 ≤ s.stackSp.toNat →
+        Program.SweepFeesRule.set rt b →
+          Program.ActivateCounters.Linked s q.m q.c0 q.c1 q.c2 q.c3 q.pid (Program.SweepFeesRule.environment rt) b.m.raw
+            b.c0.raw b.c1.raw b.c2.raw b.c3.raw
+@Program.SweepFeesFour.checked : ∀ {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+  {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesFour.Images s q rt b →
+    Program.SweepFeesFour.Service s q rt b →
+      416 ≤ s.stackSp.toNat →
+        Program.FundSpec.Spec s (Program.SweepFeesWire.witnesses q) (Program.SweepFeesRule.counters rt b) fun t =>
+          Program.GovernInput.Frame s t 416
+@Program.SweepFeesAlias.comparisons : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.distinct b = true ↔ Program.BankAlias.Distinct (Program.OrderInput.name b.list) 15
+@Program.SweepFeesAlias.distinct : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    (Program.SweepFeesRule.distinct b = true ↔ ∀ (i : Nat), i < 15 → (Program.BankTable.descriptor xs i).isDup = false)
+@Program.SweepFeesAlias.nodup : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.distinct b = true →
+    [b.c0.raw.account.key, b.c1.raw.account.key, b.c2.raw.account.key, b.c3.raw.account.key].Nodup
+@[reducible] def Program.SweepFeesInput.Originals : List LeanSVM.Verify.SerializedAccSpec → Nat → Prop :=
+fun xs n => ∀ (i : Nat), i < n → (Program.BankTable.descriptor xs i).isDup = false
+@Program.SweepFeesInput.count : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list → xs.length = 15
+@Program.SweepFeesInput.initial : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesInit.identify (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+      Program.SweepFeesInput.Originals xs 11
+@Program.SweepFeesInput.original : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesInput.Originals xs 11 →
+      Program.GovernInput.Frame s t 808 →
+        Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u →
+          Program.SweepFeesRule.distinct b = true
+@Program.SweepFeesInput.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+  {i : Nat} {r : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt b.list →
+    i < 15 →
+      (Program.BankTable.descriptor xs i).isDup = false →
+        b.list[i]? = some r →
+          Program.BankSlot.Slot s (LeanSVM.Verify.accPtr p xs i) r.raw r.funds ∧
+            List.length r.raw.data = (Program.BankTable.descriptor xs i).dataLen.toNat
+@Program.SweepFeesInput.images : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesInput.Originals xs 11 → Program.SweepFeesInit.Images s (Program.SweepFeesWire.slots p len xs) rt b
+@Program.SweepFeesInput.later : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+  {i m : Nat} {r : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.GovernInput.Frame s t m →
+      i < 15 →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          b.list[i]? = some r → Program.BankSlot.Slot t (LeanSVM.Verify.accPtr p xs i) r.raw r.funds
+@Program.SweepFeesInput.four : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesRule.distinct b = true →
+      Program.GovernInput.Frame s t 808 → Program.SweepFeesFour.Images t (Program.SweepFeesWire.slots p len xs) rt b
+@Program.SweepFeesMath.plus : ∀ {x y : LeanSVM.Ptr},
+  UInt64.toNat x + UInt64.toNat y < 2 ^ 64 → UInt64.toNat (x + y) = UInt64.toNat x + UInt64.toNat y
+@Program.SweepFeesMath.minus : ∀ {x y : LeanSVM.Ptr},
+  UInt64.toNat y ≤ UInt64.toNat x → UInt64.toNat (x - y) = UInt64.toNat x - UInt64.toNat y
+@Program.SweepFeesMath.sum : ∀ {s : LeanSVM.SvmState} (x y : LeanSVM.Ptr),
+  Program.SweepFees.add x y s =
+    if UInt64.toNat x + UInt64.toNat y < 2 ^ 64 then LeanSVM.SvmStep.ok (x + y) s else LeanSVM.SvmStep.err 6010 s
+Program.SweepFeesMath.totalGuard : ∀ (x y z : LeanSVM.Ptr),
+  (decide (x ≤ Program.Cash.cap) && decide (y ≤ Program.Cash.cap - x) && decide (z ≤ Program.Cash.cap - x - y)) = true ↔
+    UInt64.toNat x + UInt64.toNat y + UInt64.toNat z ≤ Program.SweepFeesRule.cap
+def Program.SweepFeesMath.pooled : Program.SweepFeesRule.Bundle → UInt64 :=
+fun b => Venue.CashWire.word b.l.raw 44 + Venue.CashWire.word b.l.raw 52 + Venue.CashWire.word b.l.raw 60
+@Program.SweepFeesMath.total : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle},
+  Program.OwnerImage.BytesAt s p b.l.raw.data →
+    76 ≤ List.length b.l.raw.data →
+      Program.SweepFees.total p s =
+        if Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap then
+          LeanSVM.SvmStep.ok (Program.SweepFeesMath.pooled b) s
+        else LeanSVM.SvmStep.err 6013 s
+@Program.SweepFeesMath.pooledNat : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap →
+    (Program.SweepFeesMath.pooled b).toNat = Program.SweepFeesRule.allocated b
+@[reducible] def Program.SweepFeesMath.before : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  Program.SweepFeesRule.atoms b = 0 ∨
+    Program.SweepFeesRule.atoms b ≤ Program.SweepFeesRule.cap ∧
+      Program.SweepFeesRule.carry b < 4 ∧
+        Program.SweepFeesRule.payout b < 2 ^ 64 ∧
+          Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b < 2 ^ 64 ∧
+            Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap ∧
+              Program.SweepFeesRule.atoms b ≤ Program.SweepFeesRule.active b
+@[reducible] def Program.SweepFeesMath.able : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  0 < Program.SweepFeesRule.payout b ∧
+    Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap ∧
+      Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.source b ∧
+        Program.SweepFeesRule.funded b ≤ Program.SweepFeesRule.physical b ∧
+          Program.SweepFeesRule.carry b < 4 ∧
+            Program.SweepFeesRule.payout b ≤ Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b ∧
+              Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b ≤ Program.SweepFeesRule.cap
+@Program.SweepFeesMath.stages : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b ↔ Program.SweepFeesMath.before b ∧ Program.SweepFeesMath.able b
+@Program.SweepFeesMath.fit : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b →
+    Program.SweepFeesRule.payout b < 2 ^ 64 ∧
+      Program.SweepFeesRule.payout b ≤ Program.SweepFeesRule.source b ∧
+        Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b ≤ Program.SweepFeesRule.cap ∧
+          Program.SweepFeesRule.atoms b < 2 ^ 64
+@Program.SweepFeesMath.amountNat : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b → (Program.SweepFeesRule.amount b).toNat = Program.SweepFeesRule.payout b
+structure Program.SweepFeesMath.Split (b : Program.SweepFeesRule.Bundle) (n : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.SweepFeesMath.Split.parts : UInt64.toNat (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) =
+      Program.SweepFeesRule.units b
+  Program.SweepFeesMath.Split.insurance : UInt64.toNat ((n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4) =
+      Program.SweepFeesRule.share b
+  Program.SweepFeesMath.Split.withholding : UInt64.toNat (n - (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4) =
+      Program.SweepFeesRule.retained b
+  Program.SweepFeesMath.Split.residue : UInt64.toUInt8 ((n + (Venue.CashWire.byte b.f.raw 60).toUInt64) % 4) =
+      UInt8.ofNat (Program.SweepFeesRule.fraction b)
+constructor:
+  Program.SweepFeesMath.Split.mk {b : Program.SweepFeesRule.Bundle} {n : LeanSVM.Ptr}
+    (parts : UInt64.toNat (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) = Program.SweepFeesRule.units b)
+    (insurance : UInt64.toNat ((n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4) = Program.SweepFeesRule.share b)
+    (withholding :
+      UInt64.toNat (n - (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4) = Program.SweepFeesRule.retained b)
+    (residue :
+      UInt64.toUInt8 ((n + (Venue.CashWire.byte b.f.raw 60).toUInt64) % 4) =
+        UInt8.ofNat (Program.SweepFeesRule.fraction b)) :
+    Program.SweepFeesMath.Split b n
+@Program.SweepFeesMath.split : ∀ {n : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle},
+  UInt64.toNat n = Program.SweepFeesRule.atoms b →
+    Program.SweepFeesRule.atoms b ≤ Program.SweepFeesRule.cap →
+      Program.SweepFeesRule.carry b < 4 → Program.SweepFeesMath.Split b n
+@Program.SweepFeesMath.carrySplit : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b →
+    Program.SweepFeesRule.retained b + Program.SweepFeesRule.share b = Program.SweepFeesRule.atoms b ∧
+      4 * Program.SweepFeesRule.share b + Program.SweepFeesRule.fraction b =
+          Program.SweepFeesRule.atoms b + Program.SweepFeesRule.carry b ∧
+        Program.SweepFeesRule.fraction b < 4 ∧
+          Program.SweepFeesRule.payout b = Program.SweepFeesRule.accrued b + Program.SweepFeesRule.share b
+structure Program.SweepFeesPending.SlotsAt (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesPending.SlotsAt.c0 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c0) b.c0.raw.data
+  Program.SweepFeesPending.SlotsAt.c1 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c1) b.c1.raw.data
+  Program.SweepFeesPending.SlotsAt.c2 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c2) b.c2.raw.data
+  Program.SweepFeesPending.SlotsAt.c3 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c3) b.c3.raw.data
+constructor:
+  Program.SweepFeesPending.SlotsAt.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (c0 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c0) b.c0.raw.data)
+    (c1 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c1) b.c1.raw.data)
+    (c2 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c2) b.c2.raw.data)
+    (c3 : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.c3) b.c3.raw.data) :
+    Program.SweepFeesPending.SlotsAt s q b
+def Program.SweepFeesPending.pending : Program.SweepFeesWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q => Program.SweepFees.pending q.c0 q.c1 q.c2 q.c3
+@Program.SweepFeesPending.sum : ∀ {s t : LeanSVM.SvmState} {n a y : LeanSVM.Ptr},
+  Program.SweepFees.add a y s = LeanSVM.SvmStep.ok n t ↔ UInt64.toNat a + UInt64.toNat y < 2 ^ 64 ∧ n = a + y ∧ t = s
+@Program.SweepFeesPending.four : ∀ {s t : LeanSVM.SvmState} {n a c d e : LeanSVM.Ptr},
+  (Program.SweepFees.add a c >>= fun x => do
+          let y ← Program.SweepFees.add x d
+          Program.SweepFees.add y e)
+        s =
+      LeanSVM.SvmStep.ok n t ↔
+    UInt64.toNat n = UInt64.toNat a + UInt64.toNat c + UInt64.toNat d + UInt64.toNat e ∧ t = s
+@Program.SweepFeesPending.counted : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesPending.SlotsAt s q b →
+    Program.SweepFeesRule.set rt b →
+      (Program.SweepFeesPending.pending q s = LeanSVM.SvmStep.ok n t ↔
+        UInt64.toNat n = Program.SweepFeesRule.atoms b ∧ t = s)
+@Program.SweepFeesPending.possible : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesPending.SlotsAt s q b →
+    Program.SweepFeesRule.set rt b →
+      Program.SweepFeesMath.before b →
+        Program.SweepFeesPending.pending q s = LeanSVM.SvmStep.ok (UInt64.ofNat (Program.SweepFeesRule.atoms b)) s
+structure Program.SweepFeesClassify.Balances (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesClassify.Balances.ledger : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.l)
+      b.l.raw.data
+  Program.SweepFeesClassify.Balances.fees : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.f) b.f.raw.data
+  Program.SweepFeesClassify.Balances.ins : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data
+  Program.SweepFeesClassify.Balances.vault : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.v) b.v.raw.data
+  Program.SweepFeesClassify.Balances.source : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.w)
+      b.w.raw.data
+constructor:
+  Program.SweepFeesClassify.Balances.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (ledger : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.l) b.l.raw.data)
+    (fees : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.f) b.f.raw.data)
+    (ins : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data)
+    (vault : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.v) b.v.raw.data)
+    (source : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.w) b.w.raw.data) :
+    Program.SweepFeesClassify.Balances s q b
+@Program.SweepFeesClassify.widths : ∀ {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.header rt b →
+    76 ≤ List.length b.l.raw.data ∧
+      69 ≤ List.length b.f.raw.data ∧
+        92 ≤ List.length b.i.raw.data ∧ List.length b.v.raw.data = 165 ∧ List.length b.w.raw.data = 165
+def Program.SweepFeesClassify.check : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n =>
+  if (n != 0) = true then
+    Program.SweepFees.classify (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) n
+  else pure ()
+@Program.SweepFeesClassify.classify : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesClassify.Balances s q b →
+      UInt64.toNat n = Program.SweepFeesRule.atoms b →
+        (Program.SweepFeesClassify.check q n s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesMath.before b ∧ t = s)
+def Program.SweepFeesEligible.eligible : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q n =>
+  Program.SweepFees.eligible (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f)
+    (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.v) (LeanSVM.AccountView.dataPtr q.w) n
+@Program.SweepFeesEligible.load : ∀ {α : Type} (s : LeanSVM.SvmState) (a i : LeanSVM.Ptr)
+  (k : LeanSVM.Ptr → LeanSVM.SolanaM α), (LeanSVM.loadU64 a i >>= k) s = k (s.readU64 (a + i)) s
+@Program.SweepFeesEligible.readByte : ∀ {α : Type} (s : LeanSVM.SvmState) (a i : LeanSVM.Ptr)
+  (k : UInt8 → LeanSVM.SolanaM α), (LeanSVM.loadU8 a i >>= k) s = k (s.mem (a + i)) s
+@Program.SweepFeesEligible.requireStep : ∀ {s t : LeanSVM.SvmState} {α : Type} {x : α} {g : Bool} {c : LeanSVM.Ptr}
+  {k : Unit → LeanSVM.SolanaM α},
+  (LeanSVM.SolanaM.require g c >>= k) s = LeanSVM.SvmStep.ok x t ↔ g = true ∧ k () s = LeanSVM.SvmStep.ok x t
+@Program.SweepFeesEligible.totalStep : ∀ {s t : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle}
+  {k : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p b.l.raw.data →
+    76 ≤ List.length b.l.raw.data →
+      ((Program.SweepFees.total p >>= k) s = LeanSVM.SvmStep.ok n t ↔
+        Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap ∧
+          k (Program.SweepFeesMath.pooled b) s = LeanSVM.SvmStep.ok n t)
+def Program.SweepFeesEligible.issued : Program.SweepFeesRule.Bundle → LeanSVM.Ptr → UInt64 :=
+fun b n =>
+  Venue.CashWire.word b.f.raw 52 + if (n == 0) = true then 0 else (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4
+@Program.SweepFeesEligible.issuedNat : ∀ {n : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle},
+  UInt64.toNat n = Program.SweepFeesRule.atoms b →
+    Program.SweepFeesMath.before b →
+      Program.SweepFeesRule.carry b < 4 → (Program.SweepFeesEligible.issued b n).toNat = Program.SweepFeesRule.payout b
+Program.SweepFeesEligible.headroom : ∀ (a f : LeanSVM.Ptr),
+  f ≤ Program.Cash.cap ∧ a ≤ Program.Cash.cap - f ↔ UInt64.toNat f + UInt64.toNat a ≤ Program.SweepFeesRule.cap
+@[reducible] def Program.SweepFeesEligible.terms : Program.SweepFeesRule.Bundle → LeanSVM.Ptr → Prop :=
+fun b n =>
+  0 < Program.SweepFeesEligible.issued b n ∧
+    Program.SweepFeesRule.allocated b ≤ Program.SweepFeesRule.cap ∧
+      Program.SweepFeesMath.pooled b ≤ Venue.CashWire.word b.w.raw 64 ∧
+        Venue.CashWire.word b.i.raw 76 ≤ Venue.CashWire.word b.v.raw 64 ∧
+          Venue.CashWire.byte b.f.raw 60 < 4 ∧
+            Program.SweepFeesEligible.issued b n ≤ Venue.CashWire.word b.l.raw 52 + n ∧
+              Venue.CashWire.word b.i.raw 76 ≤ Program.Cash.cap ∧
+                Program.SweepFeesEligible.issued b n ≤ Program.Cash.cap - Venue.CashWire.word b.i.raw 76
+@Program.SweepFeesEligible.exactTerms : ∀ {n : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle},
+  UInt64.toNat n = Program.SweepFeesRule.atoms b →
+    Program.SweepFeesMath.before b → (Program.SweepFeesEligible.terms b n ↔ Program.SweepFeesMath.able b)
+@Program.SweepFeesEligible.step : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots} {x : LeanSVM.Ptr},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesClassify.Balances s q b →
+      UInt64.toNat n = Program.SweepFeesRule.atoms b →
+        Program.SweepFeesMath.before b →
+          (Program.SweepFeesEligible.eligible q n s = LeanSVM.SvmStep.ok x t ↔
+            Program.SweepFeesMath.able b ∧ x = Program.SweepFeesRule.amount b ∧ t = s)
+@Program.SweepFeesBuffer.constant : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {body : Venue.Wire.Bytes} {i k : Nat},
+  Program.FundBuffer.Prefix k s t p body i →
+    ∀ (x : LeanSVM.Ptr),
+      autoParam (16 + i + 8 ≤ k) Program.SweepFeesBuffer.constant._auto_1 →
+        ∃ z,
+          LeanSVM.storeU64 (p + 16) (UInt64.ofNat i) x t = LeanSVM.SvmStep.ok () z ∧
+            Program.FundBuffer.Prefix k s z p (body ++ Venue.Wire.encode 8 (UInt64.toNat x)) (i + 8)
+@Program.SweepFeesBuffer.octet : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {body : Venue.Wire.Bytes} {i k : Nat},
+  Program.FundBuffer.Prefix k s t p body i →
+    ∀ (x : UInt8),
+      autoParam (16 + i + 1 ≤ k) Program.SweepFeesBuffer.octet._auto_1 →
+        ∃ z,
+          LeanSVM.storeU8 (p + 16) (UInt64.ofNat i) x t = LeanSVM.SvmStep.ok () z ∧
+            Program.FundBuffer.Prefix k s z p (body ++ [x]) (i + 1)
+@Program.SweepFeesBuffer.prior : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {body : Venue.Wire.Bytes} {i k : Nat},
+  Program.FundBuffer.Prefix k s t p body i →
+    ∀ {src : LeanSVM.Ptr} {r : Venue.CashWire.Raw},
+      Program.FundBuffer.Source s src r.data → 69 ≤ List.length r.data → t.mem (src + 60) = Venue.CashWire.byte r 60
+@Program.SweepFeesBuffer.headerDepth : ∀ {s t : LeanSVM.SvmState} {p len tag sz : LeanSVM.Ptr},
+  Program.FundBuffer.header sz len tag s = LeanSVM.SvmStep.ok p t →
+    autoParam (sz + 7 &&& 18446744073709551608 = sz) Program.SweepFeesBuffer.headerDepth._auto_1 →
+      t.stackSp = s.stackSp - sz
+def Program.SweepFeesFolded.sent : Program.SweepFeesRule.Bundle → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun b n => if (n == 0) = true then 0 else (n + (Venue.CashWire.byte b.f.raw 60).toUInt64) / 4
+def Program.SweepFeesFolded.residue : Program.SweepFeesRule.Bundle → LeanSVM.Ptr → UInt8 :=
+fun b n =>
+  if (n == 0) = true then Venue.CashWire.byte b.f.raw 60
+  else UInt64.toUInt8 ((n + (Venue.CashWire.byte b.f.raw 60).toUInt64) % 4)
+def Program.SweepFeesFolded.payload : Program.SweepFeesRule.Bundle → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun b n =>
+  Venue.Wire.encode 8 847846941256612335 ++ [7] ++ Venue.Governance.field b.m.raw 42 4 ++
+            Venue.Governance.asBytes b.d.raw.account.key ++
+          Venue.Wire.encode 8 (UInt64.toNat n) ++
+        [Venue.CashWire.byte b.f.raw 60, Program.SweepFeesFolded.residue b n] ++
+      Venue.Wire.encode 8 (UInt64.toNat (n - Program.SweepFeesFolded.sent b n)) ++
+    Venue.Wire.encode 8 (UInt64.toNat (Program.SweepFeesFolded.sent b n))
+@Program.SweepFeesFolded.exactEvent : ∀ {n : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle},
+  UInt64.toNat n = Program.SweepFeesRule.atoms b →
+    Program.SweepFeesRule.accounting b → Program.SweepFeesFolded.payload b n = Program.SweepFeesRule.folded b
+structure Program.SweepFeesFolded.Sources (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesFolded.Sources.domain : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.d)
+      (Venue.Governance.asBytes b.d.raw.account.key)
+  Program.SweepFeesFolded.Sources.market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) b.m.raw.data
+  Program.SweepFeesFolded.Sources.fees : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.f) b.f.raw.data
+constructor:
+  Program.SweepFeesFolded.Sources.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (domain :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.d) (Venue.Governance.asBytes b.d.raw.account.key))
+    (market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) b.m.raw.data)
+    (fees : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.f) b.f.raw.data) :
+    Program.SweepFeesFolded.Sources s q b
+def Program.SweepFeesFolded.emit : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => Program.SweepFees.folded q.d q.m (LeanSVM.AccountView.dataPtr q.f) n
+Program.SweepFeesFolded.parts : ∀ (q : Program.SweepFeesWire.Slots) (n : LeanSVM.Ptr),
+  Program.SweepFeesFolded.emit q n = do
+    let p ← Program.FundBuffer.header 88 71 847846941256612335
+    LeanSVM.memcpy (p + 16 + 9) (LeanSVM.AccountView.dataPtr q.m + 42) 4
+    LeanSVM.memcpy (p + 16 + 13) (LeanSVM.AccountView.keyPtr q.d) 32
+    LeanSVM.storeU64 (p + 16) 45 n
+    let old ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.f) 60
+    LeanSVM.storeU8 (p + 16) 53 old
+    have total : LeanSVM.Ptr := n + old.toUInt64
+    have ins : LeanSVM.Ptr := if (n == 0) = true then 0 else total / 4
+    LeanSVM.storeU8 (p + 16) 54 (if (n == 0) = true then old else UInt64.toUInt8 (total % 4))
+    LeanSVM.storeU64 (p + 16) 55 (n - ins)
+    LeanSVM.storeU64 (p + 16) 63 ins
+    LeanSVM.sysLogData p 1
+@Program.SweepFeesFolded.level : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesFolded.emit q n s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp - 88
+@Program.SweepFeesFolded.logged : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFolded.Sources s q b →
+      ∀ (n : LeanSVM.Ptr),
+        88 ≤ s.stackSp.toNat →
+          ∃ t,
+            Program.SweepFeesFolded.emit q n s = LeanSVM.SvmStep.ok () t ∧
+              Program.GovernEmit.Emits s t (Program.SweepFeesFolded.payload b n)
+structure Program.SweepFeesFold.Ready (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesFold.Ready.src : Program.SweepFeesFolded.Sources s q b
+  Program.SweepFeesFold.Ready.ledger : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.l) b.l.raw.data
+  Program.SweepFeesFold.Ready.ins : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data
+  Program.SweepFeesFold.Ready.vault : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.v) b.v.raw.data
+  Program.SweepFeesFold.Ready.source : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.w) b.w.raw.data
+  Program.SweepFeesFold.Ready.room : 88 ≤ s.stackSp.toNat
+constructor:
+  Program.SweepFeesFold.Ready.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle} (src : Program.SweepFeesFolded.Sources s q b)
+    (ledger : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.l) b.l.raw.data)
+    (ins : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data)
+    (vault : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.v) b.v.raw.data)
+    (source : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.w) b.w.raw.data)
+    (room : 88 ≤ s.stackSp.toNat) : Program.SweepFeesFold.Ready s q b
+@Program.SweepFeesFold.Ready.balances : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots}, Program.SweepFeesFold.Ready s q b → Program.SweepFeesClassify.Balances s q b
+@Program.SweepFeesFold.Ready.after : ∀ {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesFold.Ready s q b →
+    ∀ {e : Venue.Wire.Bytes}, Program.GovernEmit.Emits s t e → Program.SweepFeesClassify.Balances t q b
+def Program.SweepFeesFold.fold : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q n =>
+  Program.SweepFees.fold q.d q.m (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f)
+    (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.v) (LeanSVM.AccountView.dataPtr q.w) n
+def Program.SweepFeesFold.start : Program.SweepFeesWire.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q => Program.SweepFeesPending.pending q >>= Program.SweepFeesFold.fold q
+Program.SweepFeesFold.parts : ∀ (q : Program.SweepFeesWire.Slots) (n : LeanSVM.Ptr),
+  Program.SweepFeesFold.fold q n = do
+    Program.SweepFeesClassify.check q n
+    Program.SweepFeesFolded.emit q n
+    Program.SweepFeesEligible.eligible q n
+@Program.SweepFeesFold.checked : ∀ {s t : LeanSVM.SvmState} {n : LeanSVM.Ptr} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots} {x : LeanSVM.Ptr},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      UInt64.toNat n = Program.SweepFeesRule.atoms b →
+        (Program.SweepFeesFold.fold q n s = LeanSVM.SvmStep.ok x t ↔
+          Program.SweepFeesRule.accounting b ∧
+            x = Program.SweepFeesRule.amount b ∧ Program.SweepFeesFolded.emit q n s = LeanSVM.SvmStep.ok () t)
+def Program.SweepFeesFold.qty : Program.SweepFeesRule.Bundle → UInt64 :=
+fun b => UInt64.ofNat (Program.SweepFeesRule.atoms b)
+@Program.SweepFeesFold.quantity : ∀ {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b → (Program.SweepFeesFold.qty b).toNat = Program.SweepFeesRule.atoms b
+structure Program.SweepFeesFold.Folded (s t : LeanSVM.SvmState) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+parents:
+  Program.SweepFeesFold.Folded.toEmits : Program.GovernEmit.Emits s t (Program.SweepFeesRule.folded b)
+fields:
+  Program.GovernEmit.Emits.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.SweepFeesRule.folded b])
+  Program.GovernEmit.Emits.keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → t.mem x = s.mem x
+  Program.SweepFeesFold.Folded.level : t.stackSp.toNat + 88 = s.stackSp.toNat
+constructor:
+  Program.SweepFeesFold.Folded.mk {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+    (toEmits : Program.GovernEmit.Emits s t (Program.SweepFeesRule.folded b))
+    (level : t.stackSp.toNat + 88 = s.stackSp.toNat) : Program.SweepFeesFold.Folded s t b
+field notation resolution order:
+  Program.SweepFeesFold.Folded, Program.GovernEmit.Emits
+@Program.SweepFeesFold.accepted : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots} {x : LeanSVM.Ptr},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.set rt b →
+      Program.SweepFeesFold.Ready s q b →
+        Program.SweepFeesPending.SlotsAt s q b →
+          (Program.SweepFeesFold.start q s = LeanSVM.SvmStep.ok x t ↔
+            Program.SweepFeesRule.accounting b ∧
+              x = Program.SweepFeesRule.amount b ∧
+                Program.SweepFeesFolded.emit q (Program.SweepFeesFold.qty b) s = LeanSVM.SvmStep.ok () t)
+@Program.SweepFeesFold.emitted : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesRule.accounting b →
+        Program.SweepFeesFolded.emit q (Program.SweepFeesFold.qty b) s = LeanSVM.SvmStep.ok () t →
+          Program.SweepFeesFold.Folded s t b
+@[reducible] def Program.SweepFeesSigner.keys : Program.SweepFeesWire.Slots → Program.CashAccountsRead.Slots :=
+fun q =>
+  { o := q.a, d := q.d, m := q.m, l := q.l, mint := q.mint, auth := q.x, v := q.w, w := q.v, tok := q.tok, msg := 0,
+    pid := q.pid }
+@[reducible] def Program.SweepFeesSigner.beginAt : LeanSVM.SvmState → Program.SweepFeesWire.Slots → LeanSVM.SvmState :=
+fun s q => Program.CashSigner.stage s (LeanSVM.AccountView.dataPtr q.d)
+@[reducible] def Program.SweepFeesSigner.transfer : Program.SweepFeesWire.Slots →
+  Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => Program.Cash.pay q.tok q.w q.mint q.v q.x (Program.SweepFeesRule.amount b) (LeanSVM.AccountView.dataPtr q.d)
+structure Program.SweepFeesSigner.Input (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesSigner.Input.domain : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.d) b.d.raw.data
+  Program.SweepFeesSigner.Input.keys : Program.CashCall.Addresses s (Program.TopUpInsuranceInput.views q.ins)
+      (Program.SweepFeesRule.call b)
+  Program.SweepFeesSigner.Input.live : ∀ (a : LeanSVM.AccountView),
+      a ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q.ins) → LeanSVM.Verify.CpiInvokeAuto.AccWindow a
+  Program.SweepFeesSigner.Input.room : 624 ≤ s.stackSp.toNat
+  Program.SweepFeesSigner.Input.high : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat
+constructor:
+  Program.SweepFeesSigner.Input.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (domain : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.d) b.d.raw.data)
+    (keys : Program.CashCall.Addresses s (Program.TopUpInsuranceInput.views q.ins) (Program.SweepFeesRule.call b))
+    (live :
+      ∀ (a : LeanSVM.AccountView),
+        a ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q.ins) →
+          LeanSVM.Verify.CpiInvokeAuto.AccWindow a)
+    (room : 624 ≤ s.stackSp.toNat) (high : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat) :
+    Program.SweepFeesSigner.Input s q b
+@Program.SweepFeesSigner.signer : ∀ {s u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  96 < s.stackSp.toNat →
+    Program.FundBuffer.Source s p a.data →
+      82 ≤ List.length a.data →
+        (∀ (j : LeanSVM.Ptr),
+            (Program.CashSigner.base s).toNat ≤ UInt64.toNat j → u.mem j = (Program.CashSigner.stage s p).mem j) →
+          Program.CashVaultSigner.Signer u (Program.CashSigner.group s) a
+def Program.SweepFeesSigner.actual : LeanSVM.SvmState →
+  LeanSVM.SvmState → Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.CpiInvocation :=
+fun s u q x =>
+  (Program.CashPacket.layout (Program.TopUpInsuranceInput.views q.ins) x (Program.CashSigner.group s) 1).call.inv u
+structure Program.SweepFeesSigner.Sent (s u : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) (x : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.SweepFeesSigner.Sent.op : Program.SweepFeesSigner.transfer q b s =
+      Program.CashPacket.invoke x (Program.CashSigner.group s) 1 u
+  Program.SweepFeesSigner.Sent.dispatch : Program.CashPacket.Staged (Program.SweepFeesSigner.beginAt s q) u
+      (Program.TopUpInsuranceInput.views q.ins) (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x
+  Program.SweepFeesSigner.Sent.packet : Program.CashPacket.Packet (Program.SweepFeesSigner.beginAt s q) u
+      (Program.TopUpInsuranceInput.views q.ins) (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x
+  Program.SweepFeesSigner.Sent.signed : Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw
+  Program.SweepFeesSigner.Sent.matched : ∀ (z : LeanSVM.SvmState),
+      Program.CashCall.Matches (LeanSVM.cpiCallOf u.mem z.mem (Program.SweepFeesSigner.actual s u q x))
+        (Program.SweepFeesRule.call b)
+constructor:
+  Program.SweepFeesSigner.Sent.mk {s u : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle} {x : LeanSVM.Ptr}
+    (op : Program.SweepFeesSigner.transfer q b s = Program.CashPacket.invoke x (Program.CashSigner.group s) 1 u)
+    (dispatch :
+      Program.CashPacket.Staged (Program.SweepFeesSigner.beginAt s q) u (Program.TopUpInsuranceInput.views q.ins)
+        (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x)
+    (packet :
+      Program.CashPacket.Packet (Program.SweepFeesSigner.beginAt s q) u (Program.TopUpInsuranceInput.views q.ins)
+        (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x)
+    (signed : Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw)
+    (matched :
+      ∀ (z : LeanSVM.SvmState),
+        Program.CashCall.Matches (LeanSVM.cpiCallOf u.mem z.mem (Program.SweepFeesSigner.actual s u q x))
+          (Program.SweepFeesRule.call b)) :
+    Program.SweepFeesSigner.Sent s u q b x
+@Program.SweepFeesSigner.send : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesSigner.Input s q b → 82 ≤ List.length b.d.raw.data → ∃ x u, Program.SweepFeesSigner.Sent s u q b x
+@[reducible] def Program.SweepFeesToken.headroom : Program.SweepFeesRule.Bundle → Prop :=
+fun b => Program.SweepFeesRule.physical b + Program.SweepFeesRule.payout b < 2 ^ 64
+@[reducible] def Program.SweepFeesToken.safe : Program.SweepFeesRule.Bundle → Prop :=
+fun b => Program.SweepFeesRule.token b ∧ Program.SweepFeesToken.headroom b
+structure Program.SweepFeesToken.Service (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesToken.Service.answer : Program.SweepFeesToken.headroom b →
+      ∀ (u : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+        Program.CashPacket.Staged (Program.SweepFeesSigner.beginAt s q) u (Program.TopUpInsuranceInput.views q.ins)
+            (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x →
+          Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw →
+            Program.CashCall.Matches (LeanSVM.cpiCallOf u.mem u.mem (Program.SweepFeesSigner.actual s u q x))
+                (Program.SweepFeesRule.call b) →
+              ((∃ z, LeanSVM.sysInvokeSignedC x (x + 104) 4 (Program.CashSigner.group s) 1 u = LeanSVM.SvmStep.ok 0 z) ↔
+                  Program.SweepFeesRule.token b) ∧
+                ∀ (z : LeanSVM.SvmState),
+                  LeanSVM.sysInvokeSignedC x (x + 104) 4 (Program.CashSigner.group s) 1 u = LeanSVM.SvmStep.ok 0 z →
+                    Program.TopUpInsuranceToken.Payment s z q.ins b.ins (Program.SweepFeesRule.amount b)
+constructor:
+  Program.SweepFeesToken.Service.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (answer :
+      Program.SweepFeesToken.headroom b →
+        ∀ (u : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+          Program.CashPacket.Staged (Program.SweepFeesSigner.beginAt s q) u (Program.TopUpInsuranceInput.views q.ins)
+              (Program.SweepFeesRule.amount b) (Program.CashSigner.group s) 1 x →
+            Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw →
+              Program.CashCall.Matches (LeanSVM.cpiCallOf u.mem u.mem (Program.SweepFeesSigner.actual s u q x))
+                  (Program.SweepFeesRule.call b) →
+                ((∃ z,
+                      LeanSVM.sysInvokeSignedC x (x + 104) 4 (Program.CashSigner.group s) 1 u =
+                        LeanSVM.SvmStep.ok 0 z) ↔
+                    Program.SweepFeesRule.token b) ∧
+                  ∀ (z : LeanSVM.SvmState),
+                    LeanSVM.sysInvokeSignedC x (x + 104) 4 (Program.CashSigner.group s) 1 u = LeanSVM.SvmStep.ok 0 z →
+                      Program.TopUpInsuranceToken.Payment s z q.ins b.ins (Program.SweepFeesRule.amount b)) :
+    Program.SweepFeesToken.Service s q b
+structure Program.SweepFeesToken.Trace (s t : LeanSVM.SvmState) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesToken.Trace.logs : t.logs = s.logs
+  Program.SweepFeesToken.Trace.calls : ∃ inv request,
+      t.cpiTrace = s.cpiTrace ++ [inv] ∧
+        t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b)
+  Program.SweepFeesToken.Trace.signer : ∃ u, Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw
+constructor:
+  Program.SweepFeesToken.Trace.mk {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle} (logs : t.logs = s.logs)
+    (calls :
+      ∃ inv request,
+        t.cpiTrace = s.cpiTrace ++ [inv] ∧
+          t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b))
+    (signer : ∃ u, Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw) :
+    Program.SweepFeesToken.Trace s t b
+structure Program.SweepFeesToken.Return (s t : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+parents:
+  Program.SweepFeesToken.Return.toPayment : Program.TopUpInsuranceToken.Payment s t q.ins b.ins
+    (Program.SweepFeesRule.amount b)
+  Program.SweepFeesToken.Return.toTrace : Program.SweepFeesToken.Trace s t b
+fields:
+  Program.TopUpInsuranceToken.Payment.vault : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ins.vault)
+      (Program.TopUpInsuranceRule.result b.ins (Program.SweepFeesRule.amount b)).vault.raw.data
+  Program.TopUpInsuranceToken.Payment.source : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.ins.source)
+      (Program.TopUpInsuranceRule.result b.ins (Program.SweepFeesRule.amount b)).source.raw.data
+  Program.TopUpInsuranceToken.Payment.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ins.vault) 165 j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.ins.source) 165 j → t.mem j = s.mem j
+  Program.SweepFeesToken.Trace.logs : t.logs = s.logs
+  Program.SweepFeesToken.Trace.calls : ∃ inv request,
+      t.cpiTrace = s.cpiTrace ++ [inv] ∧
+        t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b)
+  Program.SweepFeesToken.Trace.signer : ∃ u, Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw
+  Program.SweepFeesToken.Return.level : t.stackSp.toNat + 440 = s.stackSp.toNat
+constructor:
+  Program.SweepFeesToken.Return.mk {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (toPayment : Program.TopUpInsuranceToken.Payment s t q.ins b.ins (Program.SweepFeesRule.amount b))
+    (toTrace : Program.SweepFeesToken.Trace s t b) (level : t.stackSp.toNat + 440 = s.stackSp.toNat) :
+    Program.SweepFeesToken.Return s t q b
+field notation resolution order:
+  Program.SweepFeesToken.Return, Program.TopUpInsuranceToken.Payment, Program.SweepFeesToken.Trace
+@Program.SweepFeesToken.returned : ∀ {s t u : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots} {x : LeanSVM.Ptr},
+  Program.SweepFeesSigner.Input s q b →
+    Program.SweepFeesSigner.Sent s u q b x →
+      Program.CashPacket.invoke x (Program.CashSigner.group s) 1 u = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceToken.Payment s t q.ins b.ins (Program.SweepFeesRule.amount b) →
+          Program.SweepFeesToken.Return s t q b
+def Program.SweepFeesToken.guard : Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun b =>
+  LeanSVM.SolanaM.require
+    (decide (Program.SweepFeesRule.amount b ≤ 18446744073709551615 - Venue.CashWire.word b.v.raw 64)) 6013
+@Program.SweepFeesToken.checked : ∀ {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.accounting b →
+    (Program.SweepFeesToken.guard b s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesToken.headroom b ∧ t = s)
+def Program.SweepFeesToken.send : Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => do
+  Program.SweepFeesSigner.transfer q b
+  Program.SweepFeesToken.guard b
+@Program.SweepFeesToken.paid : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesSigner.Input s q b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesRule.accounting b →
+        Program.SweepFeesToken.Service s q b →
+          Program.FundSpec.Spec s (Program.SweepFeesToken.send q b) (Program.SweepFeesToken.safe b) fun t =>
+            Program.SweepFeesToken.Return s t q b
+structure Program.SweepFeesPay.Space (q : Program.SweepFeesWire.Slots) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.SweepFeesPay.Space.dm : UInt64.toNat (LeanSVM.AccountView.keyPtr q.d) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.m)
+  Program.SweepFeesPay.Space.mi : UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) + List.length b.m.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.i)
+  Program.SweepFeesPay.Space.iv : UInt64.toNat (LeanSVM.AccountView.dataPtr q.i) + List.length b.i.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.v)
+  Program.SweepFeesPay.Space.vk : UInt64.toNat (LeanSVM.AccountView.keyPtr q.v) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.v)
+  Program.SweepFeesPay.Space.vl : UInt64.toNat (LeanSVM.AccountView.dataPtr q.v) + 165 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.l)
+  Program.SweepFeesPay.Space.lw : UInt64.toNat (LeanSVM.AccountView.dataPtr q.l) + List.length b.l.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.w)
+  Program.SweepFeesPay.Space.wk : UInt64.toNat (LeanSVM.AccountView.keyPtr q.w) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.w)
+  Program.SweepFeesPay.Space.wf : UInt64.toNat (LeanSVM.AccountView.dataPtr q.w) + 165 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.f)
+  Program.SweepFeesPay.Space.fc : UInt64.toNat (LeanSVM.AccountView.dataPtr q.f) + List.length b.f.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c0)
+  Program.SweepFeesPay.Space.ab : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c0) + 59 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c1)
+  Program.SweepFeesPay.Space.bc : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c1) + 59 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c2)
+  Program.SweepFeesPay.Space.cd : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c2) + 59 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.c3)
+  Program.SweepFeesPay.Space.live : ∀ (v : LeanSVM.AccountView),
+      v ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q.ins) → LeanSVM.Verify.CpiInvokeAuto.AccWindow v
+constructor:
+  Program.SweepFeesPay.Space.mk {q : Program.SweepFeesWire.Slots} {b : Program.SweepFeesRule.Bundle}
+    (dm : UInt64.toNat (LeanSVM.AccountView.keyPtr q.d) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.m))
+    (mi :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.m) + List.length b.m.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.i))
+    (iv :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.i) + List.length b.i.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.v))
+    (vk : UInt64.toNat (LeanSVM.AccountView.keyPtr q.v) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.v))
+    (vl : UInt64.toNat (LeanSVM.AccountView.dataPtr q.v) + 165 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.l))
+    (lw :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.l) + List.length b.l.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.w))
+    (wk : UInt64.toNat (LeanSVM.AccountView.keyPtr q.w) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.w))
+    (wf : UInt64.toNat (LeanSVM.AccountView.dataPtr q.w) + 165 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.f))
+    (fc :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.f) + List.length b.f.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr q.c0))
+    (ab : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c0) + 59 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c1))
+    (bc : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c1) + 59 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c2))
+    (cd : UInt64.toNat (LeanSVM.AccountView.dataPtr q.c2) + 59 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c3))
+    (live :
+      ∀ (v : LeanSVM.AccountView),
+        v ∈ Program.CashPacket.views (Program.TopUpInsuranceInput.views q.ins) →
+          LeanSVM.Verify.CpiInvokeAuto.AccWindow v) :
+    Program.SweepFeesPay.Space q b
+@[reducible] def Program.SweepFeesPay.can : Program.SweepFeesRule.Bundle → Prop :=
+fun b => Program.SweepFeesRule.iseq b + 1 < 2 ^ 64
+@[reducible] def Program.SweepFeesPay.paid : Program.SweepFeesRule.Bundle → Prop :=
+fun b =>
+  Program.SweepFeesRule.token b ∧
+    Program.SweepFeesRule.physical b + Program.SweepFeesRule.payout b < 2 ^ 64 ∧ Program.SweepFeesPay.can b
+def Program.SweepFeesPay.pay : Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => Program.SweepFees.pay q.d q.i q.mint q.v q.x q.w q.tok (Program.SweepFeesRule.amount b)
+@Program.SweepFeesPay.read : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesClassify.Balances s q b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesPay.pay q b s =
+        (Program.SweepFeesToken.send q b >>= fun __r =>
+            Program.TopUpInsuranceCredit.credit q.ins b.ins (Program.SweepFeesRule.amount b))
+          s
+@Program.SweepFeesPay.reload : ∀ {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots},
+  Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data →
+    Program.SweepFeesPay.Space q b →
+      Program.SweepFeesToken.Return s t q b →
+        Program.TopUpInsuranceCredit.Reload t q.ins b.ins (Program.SweepFeesRule.amount b)
+@Program.SweepFeesPay.step : ∀ {t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.accounting b →
+      Program.TopUpInsuranceCredit.Reload t q.ins b.ins (Program.SweepFeesRule.amount b) →
+        Program.FundSpec.Spec t (Program.TopUpInsuranceCredit.credit q.ins b.ins (Program.SweepFeesRule.amount b))
+          (Program.SweepFeesPay.can b) fun u =>
+          u = Program.TopUpInsuranceCredit.finish t q.ins b.ins (Program.SweepFeesRule.amount b)
+structure Program.SweepFeesPay.Output (s u : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesPay.Output.receipt : ∃ t,
+      Program.SweepFeesToken.Return s t q b ∧
+        Program.FundChunk.Chunk t u (LeanSVM.AccountView.dataPtr q.i + 76) 16
+          (Program.TopUpInsuranceCredit.bytes b.ins (Program.SweepFeesRule.amount b))
+  Program.SweepFeesPay.Output.insurance : Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr q.i)
+      (Program.SweepFeesRule.result b).i.raw.data
+constructor:
+  Program.SweepFeesPay.Output.mk {s u : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (receipt :
+      ∃ t,
+        Program.SweepFeesToken.Return s t q b ∧
+          Program.FundChunk.Chunk t u (LeanSVM.AccountView.dataPtr q.i + 76) 16
+            (Program.TopUpInsuranceCredit.bytes b.ins (Program.SweepFeesRule.amount b)))
+    (insurance :
+      Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr q.i) (Program.SweepFeesRule.result b).i.raw.data) :
+    Program.SweepFeesPay.Output s u q b
+@Program.SweepFeesPay.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.accounting b →
+      Program.SweepFeesToken.Service s q b →
+        Program.SweepFeesSigner.Input s q b →
+          Program.SweepFeesFold.Ready s q b →
+            Program.SweepFeesPay.Space q b →
+              Program.FundSpec.Spec s (Program.SweepFeesPay.pay q b) (Program.SweepFeesPay.paid b) fun t =>
+                Program.SweepFeesPay.Output s t q b
+def Program.SweepFeesPair.pair : Venue.Wire.Bytes → Nat → Nat → Nat → Venue.Wire.Bytes :=
+fun base i x y => Venue.Wire.put (Venue.Wire.put base i (Venue.Wire.encode 8 x)) (i + 8) (Venue.Wire.encode 8 y)
+@Program.SweepFeesPair.sizeOfPair : ∀ {base : Venue.Wire.Bytes} {i : Nat},
+  i + 16 ≤ List.length base → ∀ (x y : Nat), List.length (Program.SweepFeesPair.pair base i x y) = List.length base
+@Program.SweepFeesPair.readPair : ∀ {base : Venue.Wire.Bytes} {i x y : Nat},
+  i + 16 ≤ List.length base →
+    x < 2 ^ 64 →
+      y < 2 ^ 64 →
+        Venue.Wire.read (Program.SweepFeesPair.pair base i x y) i 8 = x ∧
+          Venue.Wire.read (Program.SweepFeesPair.pair base i x y) (i + 8) 8 = y
+@Program.SweepFeesPair.other : ∀ {base : Venue.Wire.Bytes} {i j : Nat},
+  i + 16 ≤ List.length base →
+    ∀ (x y k : Nat),
+      j + k ≤ i ∨ i + 16 ≤ j → Venue.Wire.read (Program.SweepFeesPair.pair base i x y) j k = Venue.Wire.read base j k
+def Program.SweepFeesPair.transferred : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Program.SweepFeesPair.pair b.l.raw.data 44 (Program.SweepFeesRule.active b - Program.SweepFeesRule.atoms b)
+    (Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b - Program.SweepFeesRule.payout b)
+def Program.SweepFeesPair.split : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Program.SweepFeesPair.pair b.f.raw.data 44 (Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b) 0
+def Program.SweepFeesPair.staged : Program.SweepFeesRule.Bundle → Venue.Wire.Bytes :=
+fun b => Venue.Wire.put (Program.SweepFeesPair.split b) 60 [UInt8.ofNat (Program.SweepFeesRule.fraction b)]
+@Program.SweepFeesPair.transferredLen : ∀ {b : Program.SweepFeesRule.Bundle},
+  76 ≤ List.length b.l.raw.data → List.length (Program.SweepFeesPair.transferred b) = List.length b.l.raw.data
+@Program.SweepFeesPair.splitLen : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data → List.length (Program.SweepFeesPair.split b) = List.length b.f.raw.data
+@Program.SweepFeesPair.stagedLen : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data → List.length (Program.SweepFeesPair.staged b) = List.length b.f.raw.data
+@Program.SweepFeesPair.transferSeq : ∀ {b : Program.SweepFeesRule.Bundle},
+  76 ≤ List.length b.l.raw.data →
+    Venue.Wire.read (Program.SweepFeesPair.transferred b) 68 8 = Program.SweepFeesRule.lseq b
+@Program.SweepFeesPair.stagedSeq : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data → Venue.Wire.read (Program.SweepFeesPair.staged b) 61 8 = Program.SweepFeesRule.fseq b
+@Program.SweepFeesLedger.debitLive : ∀ {b : Program.SweepFeesRule.Bundle},
+  76 ≤ List.length b.l.raw.data → List.length (Program.SweepFeesRule.debit b) = List.length b.l.raw.data
+@Program.SweepFeesLedger.laneLive : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data → List.length (Program.SweepFeesRule.classified b) = List.length b.f.raw.data
+@Program.SweepFeesLedger.ledger : ∀ {b : Program.SweepFeesRule.Bundle},
+  76 ≤ List.length b.l.raw.data →
+    Program.SweepFeesRule.accounting b →
+      Program.SweepFeesRule.bounds b →
+        have z := Program.SweepFeesRule.result b;
+        Program.SweepFeesRule.active z = Program.SweepFeesRule.active b - Program.SweepFeesRule.atoms b ∧
+          Program.SweepFeesRule.posted z =
+              Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b - Program.SweepFeesRule.payout b ∧
+            Program.SweepFeesRule.settled z = Program.SweepFeesRule.settled b ∧
+              Program.SweepFeesRule.lseq z = Program.SweepFeesRule.lseq b + 1
+@Program.SweepFeesLedger.fees : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data →
+    Program.SweepFeesRule.accounting b →
+      Program.SweepFeesRule.bounds b →
+        have z := Program.SweepFeesRule.result b;
+        Program.SweepFeesRule.protocol z = Program.SweepFeesRule.protocol b + Program.SweepFeesRule.retained b ∧
+          Program.SweepFeesRule.accrued z = 0 ∧
+            Program.SweepFeesRule.carry z = Program.SweepFeesRule.fraction b ∧
+              Program.SweepFeesRule.fseq z = Program.SweepFeesRule.fseq b + 1
+@Program.SweepFeesLedger.cleared : ∀ {r : Program.OrderRule.Row},
+  List.length r.raw.data = 59 →
+    Program.SweepFeesRule.count (Program.SweepFeesRule.zero r) = 0 ∧
+      Venue.Wire.read (Program.SweepFeesRule.zero r).raw.data 51 8 = 0
+@Program.SweepFeesLedger.pending : ∀ {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.set rt b → Program.SweepFeesRule.atoms (Program.SweepFeesRule.result b) = 0
+@Program.SweepFeesFunds.insurance : ∀ {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.accounting b →
+      Program.SweepFeesRule.bounds b →
+        have z := Program.SweepFeesRule.result b;
+        Program.SweepFeesRule.funded z = Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b ∧
+          Program.SweepFeesRule.iseq z = Program.SweepFeesRule.iseq b + 1 ∧
+            Program.SweepFeesRule.source z = Program.SweepFeesRule.source b - Program.SweepFeesRule.payout b ∧
+              Program.SweepFeesRule.physical z = Program.SweepFeesRule.physical b + Program.SweepFeesRule.payout b
+structure Program.SweepFeesFunds.Conserved (b z : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.SweepFeesFunds.Conserved.empty : Program.SweepFeesRule.atoms z = 0
+  Program.SweepFeesFunds.Conserved.active : Program.SweepFeesRule.active z + Program.SweepFeesRule.atoms b =
+      Program.SweepFeesRule.active b
+  Program.SweepFeesFunds.Conserved.fees : Program.SweepFeesRule.posted z + Program.SweepFeesRule.payout b =
+      Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b
+  Program.SweepFeesFunds.Conserved.settlement : Program.SweepFeesRule.settled z = Program.SweepFeesRule.settled b
+  Program.SweepFeesFunds.Conserved.allocations : Program.SweepFeesRule.allocated z + Program.SweepFeesRule.funded z =
+      Program.SweepFeesRule.allocated b + Program.SweepFeesRule.funded b
+  Program.SweepFeesFunds.Conserved.physical : Program.SweepFeesRule.source z + Program.SweepFeesRule.physical z =
+      Program.SweepFeesRule.source b + Program.SweepFeesRule.physical b
+  Program.SweepFeesFunds.Conserved.clearing : Program.SweepFeesRule.allocated z ≤ Program.SweepFeesRule.source z
+  Program.SweepFeesFunds.Conserved.backing : Program.SweepFeesRule.funded z ≤ Program.SweepFeesRule.physical z
+  Program.SweepFeesFunds.Conserved.insurance : Program.SweepFeesRule.funded z =
+      Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b
+  Program.SweepFeesFunds.Conserved.unchanged : Program.SweepFeesRule.physical z - Program.SweepFeesRule.funded z =
+      Program.SweepFeesRule.physical b - Program.SweepFeesRule.funded b
+  Program.SweepFeesFunds.Conserved.cap : Program.SweepFeesRule.funded z ≤ Program.SweepFeesRule.cap
+  Program.SweepFeesFunds.Conserved.split : Program.SweepFeesRule.protocol z + Program.SweepFeesRule.payout b +
+        Program.SweepFeesRule.accrued z =
+      Program.SweepFeesRule.protocol b + Program.SweepFeesRule.atoms b + Program.SweepFeesRule.accrued b
+  Program.SweepFeesFunds.Conserved.remainder : Program.SweepFeesRule.carry z < 4
+  Program.SweepFeesFunds.Conserved.quarters : 4 * Program.SweepFeesRule.payout b + Program.SweepFeesRule.carry z =
+      4 * Program.SweepFeesRule.accrued b + Program.SweepFeesRule.atoms b + Program.SweepFeesRule.carry b
+  Program.SweepFeesFunds.Conserved.cleared : Program.SweepFeesRule.accrued z = 0
+  Program.SweepFeesFunds.Conserved.seq : Program.SweepFeesRule.iseq z = Program.SweepFeesRule.iseq b + 1 ∧
+      Program.SweepFeesRule.lseq z = Program.SweepFeesRule.lseq b + 1 ∧
+        Program.SweepFeesRule.fseq z = Program.SweepFeesRule.fseq b + 1
+constructor:
+  Program.SweepFeesFunds.Conserved.mk {b z : Program.SweepFeesRule.Bundle} (empty : Program.SweepFeesRule.atoms z = 0)
+    (active : Program.SweepFeesRule.active z + Program.SweepFeesRule.atoms b = Program.SweepFeesRule.active b)
+    (fees :
+      Program.SweepFeesRule.posted z + Program.SweepFeesRule.payout b =
+        Program.SweepFeesRule.posted b + Program.SweepFeesRule.atoms b)
+    (settlement : Program.SweepFeesRule.settled z = Program.SweepFeesRule.settled b)
+    (allocations :
+      Program.SweepFeesRule.allocated z + Program.SweepFeesRule.funded z =
+        Program.SweepFeesRule.allocated b + Program.SweepFeesRule.funded b)
+    (physical :
+      Program.SweepFeesRule.source z + Program.SweepFeesRule.physical z =
+        Program.SweepFeesRule.source b + Program.SweepFeesRule.physical b)
+    (clearing : Program.SweepFeesRule.allocated z ≤ Program.SweepFeesRule.source z)
+    (backing : Program.SweepFeesRule.funded z ≤ Program.SweepFeesRule.physical z)
+    (insurance : Program.SweepFeesRule.funded z = Program.SweepFeesRule.funded b + Program.SweepFeesRule.payout b)
+    (unchanged :
+      Program.SweepFeesRule.physical z - Program.SweepFeesRule.funded z =
+        Program.SweepFeesRule.physical b - Program.SweepFeesRule.funded b)
+    (cap : Program.SweepFeesRule.funded z ≤ Program.SweepFeesRule.cap)
+    (split :
+      Program.SweepFeesRule.protocol z + Program.SweepFeesRule.payout b + Program.SweepFeesRule.accrued z =
+        Program.SweepFeesRule.protocol b + Program.SweepFeesRule.atoms b + Program.SweepFeesRule.accrued b)
+    (remainder : Program.SweepFeesRule.carry z < 4)
+    (quarters :
+      4 * Program.SweepFeesRule.payout b + Program.SweepFeesRule.carry z =
+        4 * Program.SweepFeesRule.accrued b + Program.SweepFeesRule.atoms b + Program.SweepFeesRule.carry b)
+    (cleared : Program.SweepFeesRule.accrued z = 0)
+    (seq :
+      Program.SweepFeesRule.iseq z = Program.SweepFeesRule.iseq b + 1 ∧
+        Program.SweepFeesRule.lseq z = Program.SweepFeesRule.lseq b + 1 ∧
+          Program.SweepFeesRule.fseq z = Program.SweepFeesRule.fseq b + 1) :
+    Program.SweepFeesFunds.Conserved b z
+@Program.SweepFeesFunds.conservation : ∀ {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.set rt b →
+      Program.SweepFeesRule.accounting b →
+        Program.SweepFeesRule.bounds b → Program.SweepFeesFunds.Conserved b (Program.SweepFeesRule.result b)
+inductive Program.SweepFeesFunds.Prefix : Program.SweepFeesRule.Bundle → Program.SweepFeesRule.Bundle → Nat → Nat → Prop
+number of parameters: 1
+constructors:
+Program.SweepFeesFunds.Prefix.empty : ∀ (x : Program.SweepFeesRule.Bundle), Program.SweepFeesFunds.Prefix x x 0 0
+Program.SweepFeesFunds.Prefix.step : ∀ {first prior next : Program.SweepFeesRule.Bundle} {total paid : Nat},
+  Program.SweepFeesFunds.Prefix first prior total paid →
+    Program.SweepFeesRule.protocol prior = Program.SweepFeesRule.protocol next →
+      Program.SweepFeesRule.accrued prior = Program.SweepFeesRule.accrued next →
+        Program.SweepFeesRule.carry prior = Program.SweepFeesRule.carry next →
+          Program.SweepFeesFunds.Conserved next (Program.SweepFeesRule.result next) →
+            Program.SweepFeesFunds.Prefix first (Program.SweepFeesRule.result next)
+              (total + Program.SweepFeesRule.atoms next) (paid + Program.SweepFeesRule.payout next)
+@Program.SweepFeesFunds.everyPrefix : ∀ {first last : Program.SweepFeesRule.Bundle} {total paid : Nat},
+  Program.SweepFeesFunds.Prefix first last total paid →
+    Program.SweepFeesRule.protocol last + paid + Program.SweepFeesRule.accrued last =
+        Program.SweepFeesRule.protocol first + total + Program.SweepFeesRule.accrued first ∧
+      4 * (paid + Program.SweepFeesRule.accrued last) + Program.SweepFeesRule.carry last =
+        4 * Program.SweepFeesRule.accrued first + total + Program.SweepFeesRule.carry first
+def Program.SweepFeesWrite.wrote : LeanSVM.SvmState →
+  LeanSVM.Ptr → Nat → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p i x y => (s.writeU64 (p + UInt64.ofNat i) x).writeU64 (p + UInt64.ofNat (i + 8)) y
+@Program.SweepFeesWrite.two : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i : Nat} {base : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p base →
+    i + 16 ≤ List.length base →
+      ∀ (x y : LeanSVM.Ptr),
+        Program.StoreImage.Updated s (Program.SweepFeesWrite.wrote s p i x y) p
+          (Program.SweepFeesPair.pair base i (UInt64.toNat x) (UInt64.toNat y))
+@Program.SweepFeesWrite.clear : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {r : Program.OrderRule.Row},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr p) r.raw.data →
+    List.length r.raw.data = 59 →
+      ∃ t,
+        Program.SweepFees.clear p s = LeanSVM.SvmStep.ok () t ∧
+          Program.StoreImage.Updated s t (LeanSVM.AccountView.dataPtr p) (Program.SweepFeesRule.zero r).raw.data ∧
+            t.stackSp = s.stackSp ∧ List.length (Program.SweepFeesRule.zero r).raw.data = 59
+def Program.SweepFeesWrite.bump : LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun p i => Program.Owner.bump p (UInt64.ofNat i)
+def Program.SweepFeesWrite.bumpOut : LeanSVM.SvmState → LeanSVM.Ptr → Nat → Nat → LeanSVM.SvmState :=
+fun s p i j => s.writeU64 (p + UInt64.ofNat i) (UInt64.ofNat (j + 1))
+@Program.SweepFeesWrite.advance : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i j : Nat} {base : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p base →
+    i + 8 ≤ List.length base →
+      Venue.Wire.read base i 8 = j →
+        Program.SweepFeesWrite.bump p i s =
+          if j + 1 < 2 ^ 64 then LeanSVM.SvmStep.ok () (Program.SweepFeesWrite.bumpOut s p i j)
+          else LeanSVM.SvmStep.err 6010 s
+@Program.SweepFeesWrite.updated : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i j : Nat} {base : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p base →
+    i + 8 ≤ List.length base →
+      j + 1 < 2 ^ 64 →
+        Program.StoreImage.Updated s (Program.SweepFeesWrite.bumpOut s p i j) p
+          (Venue.Wire.put base i (Venue.Wire.encode 8 (j + 1)))
+def Program.SweepFeesWrite.moved : LeanSVM.SvmState → LeanSVM.Ptr → Program.SweepFeesRule.Bundle → LeanSVM.SvmState :=
+fun s a b =>
+  Program.SweepFeesWrite.wrote s a 44 (Venue.CashWire.word b.l.raw 44 - Program.SweepFeesFold.qty b)
+    (Venue.CashWire.word b.l.raw 52 + Program.SweepFeesFold.qty b - Program.SweepFeesRule.amount b)
+def Program.SweepFeesWrite.book : LeanSVM.SvmState → LeanSVM.Ptr → Program.SweepFeesRule.Bundle → LeanSVM.SvmState :=
+fun s f b =>
+  have units := Program.SweepFeesFold.qty b + (Venue.CashWire.byte b.f.raw 60).toUInt64;
+  (Program.SweepFeesWrite.wrote s f 44 (Venue.CashWire.word b.f.raw 44 + (Program.SweepFeesFold.qty b - units / 4))
+        0).writeU8
+    (f + 60) (units % 4).toUInt8
+@Program.SweepFeesWrite.moveLedger : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle} {a : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s a b.l.raw.data →
+    76 ≤ List.length b.l.raw.data →
+      Program.SweepFeesRule.accounting b →
+        Program.StoreImage.Updated s (Program.SweepFeesWrite.moved s a b) a (Program.SweepFeesPair.transferred b)
+@Program.SweepFeesWrite.moveLane : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle} {f : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s f b.f.raw.data →
+    69 ≤ List.length b.f.raw.data →
+      Program.SweepFeesRule.accounting b →
+        Program.StoreImage.Updated s (Program.SweepFeesWrite.book s f b) f (Program.SweepFeesPair.staged b)
+def Program.SweepFeesPost.advanceBoth : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a f => do
+  Program.SweepFeesWrite.bump a 68
+  Program.SweepFeesWrite.bump f 61
+def Program.SweepFeesPost.next : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Program.SweepFeesRule.Bundle → LeanSVM.SvmState :=
+fun s a f b => Program.SweepFeesWrite.book (Program.SweepFeesWrite.moved s a b) f b
+@Program.SweepFeesPost.step : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle} {a f : LeanSVM.Ptr},
+  Program.OwnerDual.Both s s a f b.l.raw.data b.f.raw.data →
+    76 ≤ List.length b.l.raw.data →
+      69 ≤ List.length b.f.raw.data →
+        Program.SweepFeesRule.accounting b →
+          Program.SweepFees.post a f (Program.SweepFeesFold.qty b) (Program.SweepFeesRule.amount b) s =
+              Program.SweepFeesPost.advanceBoth a f (Program.SweepFeesPost.next s a f b) ∧
+            Program.OwnerDual.Both s (Program.SweepFeesPost.next s a f b) a f (Program.SweepFeesPair.transferred b)
+              (Program.SweepFeesPair.staged b)
+@Program.SweepFeesPost.one : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {base : Venue.Wire.Bytes} {i j : Nat},
+  Program.OwnerImage.BytesAt s a base →
+    i + 8 ≤ List.length base →
+      Venue.Wire.read base i 8 = j →
+        Program.FundSpec.Spec s (Program.SweepFeesWrite.bump a i) (j + 1 < 2 ^ 64) fun t =>
+          t = Program.SweepFeesWrite.bumpOut s a i j
+structure Program.SweepFeesPost.Posted (s t : LeanSVM.SvmState) (a f : LeanSVM.Ptr) (b : Program.SweepFeesRule.Bundle) :
+  Prop
+number of parameters: 5
+parents:
+  Program.SweepFeesPost.Posted.toBoth : Program.OwnerDual.Both s t a f (Program.SweepFeesRule.debit b)
+    (Program.SweepFeesRule.classified b)
+fields:
+  Program.OwnerDual.Both.left : Program.OwnerImage.BytesAt t a (Program.SweepFeesRule.debit b)
+  Program.OwnerDual.Both.right : Program.OwnerImage.BytesAt t f (Program.SweepFeesRule.classified b)
+  Program.OwnerDual.Both.sep : Program.OwnerDual.Apart a f (List.length (Program.SweepFeesRule.debit b))
+      (List.length (Program.SweepFeesRule.classified b))
+  Program.OwnerDual.Both.frame : ∀ (x : UInt64),
+      ¬LeanSVM.Verify.inSpanNat a (List.length (Program.SweepFeesRule.debit b)) x →
+        ¬LeanSVM.Verify.inSpanNat f (List.length (Program.SweepFeesRule.classified b)) x → t.mem x = s.mem x
+  Program.OwnerDual.Both.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.SweepFeesPost.Posted.level : t.stackSp = s.stackSp
+constructor:
+  Program.SweepFeesPost.Posted.mk {s t : LeanSVM.SvmState} {a f : LeanSVM.Ptr} {b : Program.SweepFeesRule.Bundle}
+    (toBoth : Program.OwnerDual.Both s t a f (Program.SweepFeesRule.debit b) (Program.SweepFeesRule.classified b))
+    (level : t.stackSp = s.stackSp) : Program.SweepFeesPost.Posted s t a f b
+field notation resolution order:
+  Program.SweepFeesPost.Posted, Program.OwnerDual.Both
+@Program.SweepFeesPost.posted : ∀ {s : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle} {a f : LeanSVM.Ptr},
+  Program.OwnerDual.Both s s a f b.l.raw.data b.f.raw.data →
+    76 ≤ List.length b.l.raw.data →
+      69 ≤ List.length b.f.raw.data →
+        Program.SweepFeesRule.accounting b →
+          Program.FundSpec.Spec s
+            (Program.SweepFees.post a f (Program.SweepFeesFold.qty b) (Program.SweepFeesRule.amount b))
+            (Program.SweepFeesRule.lseq b + 1 < 2 ^ 64 ∧ Program.SweepFeesRule.fseq b + 1 < 2 ^ 64) fun t =>
+            Program.SweepFeesPost.Posted s t a f b
+def Program.SweepFeesClear.outside : Program.SweepFeesWire.Slots → LeanSVM.Ptr → Prop :=
+fun q j =>
+  ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c0) 59 j ∧
+    ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c1) 59 j ∧
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c2) 59 j ∧
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.c3) 59 j
+def Program.SweepFeesClear.all : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.SweepFees.clear q.c0
+  Program.SweepFees.clear q.c1
+  Program.SweepFees.clear q.c2
+  Program.SweepFees.clear q.c3
+structure Program.SweepFeesClear.Cleared (s t : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesClear.Cleared.slots : Program.SweepFeesPending.SlotsAt t q (Program.SweepFeesRule.result b)
+  Program.SweepFeesClear.Cleared.level : t.stackSp = s.stackSp
+  Program.SweepFeesClear.Cleared.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.SweepFeesClear.Cleared.keep : ∀ (j : LeanSVM.Ptr), Program.SweepFeesClear.outside q j → t.mem j = s.mem j
+constructor:
+  Program.SweepFeesClear.Cleared.mk {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle} (slots : Program.SweepFeesPending.SlotsAt t q (Program.SweepFeesRule.result b))
+    (level : t.stackSp = s.stackSp) (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (keep : ∀ (j : LeanSVM.Ptr), Program.SweepFeesClear.outside q j → t.mem j = s.mem j) :
+    Program.SweepFeesClear.Cleared s t q b
+@Program.SweepFeesClear.run : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesPending.SlotsAt s q b →
+    Program.SweepFeesPay.Space q b →
+      Program.SweepFeesRule.set rt b →
+        ∃ t, Program.SweepFeesClear.all q s = LeanSVM.SvmStep.ok () t ∧ Program.SweepFeesClear.Cleared s t q b
+@Program.SweepFeesClear.Cleared.prior : ∀ {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots} {k : LeanSVM.Ptr} {y : Venue.Wire.Bytes},
+  Program.SweepFeesClear.Cleared s t q b →
+    Program.SweepFeesPay.Space q b →
+      Program.OwnerImage.BytesAt s k y →
+        UInt64.toNat k + List.length y ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.c0) →
+          Program.OwnerImage.BytesAt t k y
+@Program.SweepFeesSweptInput.lane : ∀ {b : Program.SweepFeesRule.Bundle},
+  69 ≤ List.length b.f.raw.data →
+    Venue.Governance.field (Program.SweepFeesRule.result b).f.raw 42 2 = Venue.Governance.field b.f.raw 42 2
+@Program.SweepFeesSweptInput.balance : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {base body : Venue.Wire.Bytes}
+  {i k : Nat} {src : LeanSVM.Ptr},
+  Program.FundBuffer.Prefix k s t p body i →
+    Program.FundBuffer.Source s src base →
+      ∀ (off x : Nat),
+        off + 8 ≤ List.length base →
+          Venue.Wire.read base off 8 = x →
+            autoParam (16 + i + 8 ≤ k) Program.SweepFeesSweptInput.balance._auto_1 →
+              ∃ z,
+                (LeanSVM.loadU64 src (UInt64.ofNat off) >>= fun __do_lift =>
+                        LeanSVM.storeU64 (p + 16) (UInt64.ofNat i) __do_lift)
+                      t =
+                    LeanSVM.SvmStep.ok () z ∧
+                  Program.FundBuffer.Prefix k s z p (body ++ Venue.Wire.encode 8 x) (i + 8)
+@Program.SweepFeesSweptInput.sizes : ∀ {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.header rt b →
+    69 ≤ List.length (Program.SweepFeesRule.result b).f.raw.data ∧
+      92 ≤ List.length (Program.SweepFeesRule.result b).i.raw.data ∧
+        List.length (Program.SweepFeesRule.result b).v.raw.data = 165 ∧
+          List.length (Program.SweepFeesRule.result b).w.raw.data = 165
+structure Program.SweepFeesSweptInput.Sources (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesSweptInput.Sources.domain : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.d)
+      (Venue.Governance.asBytes b.d.raw.account.key)
+  Program.SweepFeesSweptInput.Sources.market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m)
+      b.m.raw.data
+  Program.SweepFeesSweptInput.Sources.fees : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.f)
+      (Program.SweepFeesRule.result b).f.raw.data
+  Program.SweepFeesSweptInput.Sources.insurance : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i)
+      (Program.SweepFeesRule.result b).i.raw.data
+  Program.SweepFeesSweptInput.Sources.vault : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.v)
+      (Venue.Governance.asBytes b.v.raw.account.key)
+  Program.SweepFeesSweptInput.Sources.source : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.w)
+      (Venue.Governance.asBytes b.w.raw.account.key)
+  Program.SweepFeesSweptInput.Sources.before : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.w)
+      (Program.SweepFeesRule.result b).w.raw.data
+  Program.SweepFeesSweptInput.Sources.after : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.v)
+      (Program.SweepFeesRule.result b).v.raw.data
+constructor:
+  Program.SweepFeesSweptInput.Sources.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (domain :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.d) (Venue.Governance.asBytes b.d.raw.account.key))
+    (market : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) b.m.raw.data)
+    (fees : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.f) (Program.SweepFeesRule.result b).f.raw.data)
+    (insurance :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) (Program.SweepFeesRule.result b).i.raw.data)
+    (vault :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.v) (Venue.Governance.asBytes b.v.raw.account.key))
+    (source :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.w) (Venue.Governance.asBytes b.w.raw.account.key))
+    (before : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.w) (Program.SweepFeesRule.result b).w.raw.data)
+    (after :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.v) (Program.SweepFeesRule.result b).v.raw.data) :
+    Program.SweepFeesSweptInput.Sources s q b
+def Program.SweepFeesSwept.emit : Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b =>
+  Program.SweepFees.swept q.d q.m (LeanSVM.AccountView.dataPtr q.f) (LeanSVM.AccountView.dataPtr q.i) q.v q.w
+    (Program.SweepFeesRule.amount b)
+Program.SweepFeesSwept.parts : ∀ (q : Program.SweepFeesWire.Slots) (b : Program.SweepFeesRule.Bundle),
+  Program.SweepFeesSwept.emit q b = do
+    let p ← Program.FundBuffer.header 184 168 12450951356912753248
+    have e : LeanSVM.Ptr := p + 16
+    LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.keyPtr q.d) 32
+    LeanSVM.memcpy (e + 41) (LeanSVM.AccountView.dataPtr q.m + 42) 4
+    LeanSVM.memcpy (e + 45) (LeanSVM.AccountView.dataPtr q.f + 42) 2
+    LeanSVM.storeU64 e 47 (Program.SweepFeesRule.amount b)
+    LeanSVM.memcpy (e + 55) (LeanSVM.AccountView.keyPtr q.w) 32
+    LeanSVM.memcpy (e + 87) (LeanSVM.AccountView.keyPtr q.v) 32
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.i) 76
+      LeanSVM.storeU64 e 119 __do_lift
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.f) 44
+      LeanSVM.storeU64 e 127 __do_lift
+    let old ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr q.f) 60
+    LeanSVM.storeU8 e 135 old
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.w) 64
+      LeanSVM.storeU64 e 136 __do_lift
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.v) 64
+      LeanSVM.storeU64 e 144 __do_lift
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.f) 61
+      LeanSVM.storeU64 e 152 __do_lift
+    do
+      let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.i) 84
+      LeanSVM.storeU64 e 160 __do_lift
+    LeanSVM.sysLogData p 1
+@Program.SweepFeesSwept.logged : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesSweptInput.Sources s q b →
+      Program.SweepFeesRule.accounting b →
+        Program.SweepFeesRule.bounds b →
+          184 ≤ s.stackSp.toNat →
+            ∃ t,
+              Program.SweepFeesSwept.emit q b s = LeanSVM.SvmStep.ok () t ∧
+                Program.GovernEmit.Emits s t (Program.SweepFeesRule.swept b)
+def Program.SweepFeesPaid.apart : Program.SweepFeesWire.Slots → LeanSVM.Ptr → Prop :=
+fun q j =>
+  ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.i + 76) 16 j ∧
+    ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.v) 165 j ∧
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.w) 165 j
+structure Program.SweepFeesPaid.Paid (s t : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+parents:
+  Program.SweepFeesPaid.Paid.toTrace : Program.SweepFeesToken.Trace s t b
+fields:
+  Program.SweepFeesToken.Trace.logs : t.logs = s.logs
+  Program.SweepFeesToken.Trace.calls : ∃ inv request,
+      t.cpiTrace = s.cpiTrace ++ [inv] ∧
+        t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b)
+  Program.SweepFeesToken.Trace.signer : ∃ u, Program.CashVaultSigner.Signer u (Program.CashSigner.group s) b.d.raw
+  Program.SweepFeesPaid.Paid.ins : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.i)
+      (Program.SweepFeesRule.result b).i.raw.data
+  Program.SweepFeesPaid.Paid.vault : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.v)
+      (Program.SweepFeesRule.result b).v.raw.data
+  Program.SweepFeesPaid.Paid.source : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.w)
+      (Program.SweepFeesRule.result b).w.raw.data
+  Program.SweepFeesPaid.Paid.level : t.stackSp.toNat + 440 = s.stackSp.toNat
+  Program.SweepFeesPaid.Paid.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.SweepFeesPaid.apart q j → t.mem j = s.mem j
+constructor:
+  Program.SweepFeesPaid.Paid.mk {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle} (toTrace : Program.SweepFeesToken.Trace s t b)
+    (ins : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.i) (Program.SweepFeesRule.result b).i.raw.data)
+    (vault : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.v) (Program.SweepFeesRule.result b).v.raw.data)
+    (source :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.w) (Program.SweepFeesRule.result b).w.raw.data)
+    (level : t.stackSp.toNat + 440 = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → Program.SweepFeesPaid.apart q j → t.mem j = s.mem j) :
+    Program.SweepFeesPaid.Paid s t q b
+field notation resolution order:
+  Program.SweepFeesPaid.Paid, Program.SweepFeesToken.Trace
+@Program.SweepFeesPaid.offset : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesFold.Ready s q b →
+    Program.SweepFeesRule.header rt b →
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.i + 76) = UInt64.toNat (LeanSVM.AccountView.dataPtr q.i) + 76
+@Program.SweepFeesPaid.paid : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesPay.Space q b → Program.SweepFeesPay.Output s t q b → Program.SweepFeesPaid.Paid s t q b
+@Program.SweepFeesPaid.Paid.ledger : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesFold.Ready s q b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesPaid.Paid s t q b →
+          Program.OwnerDual.Both t t (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) b.l.raw.data
+            b.f.raw.data
+def Program.SweepFeesJournal.outsideLedgers : Program.SweepFeesWire.Slots →
+  Program.SweepFeesRule.Bundle → LeanSVM.Ptr → Prop :=
+fun q b j =>
+  ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.l) (List.length b.l.raw.data) j ∧
+    ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.f) (List.length b.f.raw.data) j
+structure Program.SweepFeesJournal.Journal (s u : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesJournal.Journal.stored : ∃ t,
+      Program.SweepFeesPaid.Paid s t q b ∧
+        Program.SweepFeesPost.Posted t u (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) b
+constructor:
+  Program.SweepFeesJournal.Journal.mk {s u : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (stored :
+      ∃ t,
+        Program.SweepFeesPaid.Paid s t q b ∧
+          Program.SweepFeesPost.Posted t u (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) b) :
+    Program.SweepFeesJournal.Journal s u q b
+@Program.SweepFeesJournal.postedKeep : ∀ {t u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesPost.Posted t u (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) b →
+      ∀ {j : LeanSVM.Ptr}, Program.SweepFeesJournal.outsideLedgers q b j → u.mem j = t.mem j
+@Program.SweepFeesJournal.Journal.keep : ∀ {s u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesJournal.Journal s u q b →
+    Program.SweepFeesRule.header rt b →
+      ∀ {j : LeanSVM.Ptr},
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.SweepFeesPaid.apart q j ∧ Program.SweepFeesJournal.outsideLedgers q b j → u.mem j = s.mem j
+@Program.SweepFeesJournal.Journal.level : ∀ {s u : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots}, Program.SweepFeesJournal.Journal s u q b → u.stackSp.toNat + 440 = s.stackSp.toNat
+@Program.SweepFeesJournal.Journal.counters : ∀ {s u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesJournal.Journal s u q b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesFold.Ready s q b →
+        Program.SweepFeesPay.Space q b → Program.SweepFeesPending.SlotsAt s q b → Program.SweepFeesPending.SlotsAt u q b
+@Program.SweepFeesJournal.Journal.account : ∀ {s u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesJournal.Journal s u q b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesClear.Cleared u v q b → Program.SweepFeesClassify.Balances v q (Program.SweepFeesRule.result b)
+@Program.SweepFeesTail.sources : ∀ {s u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesSigner.Input s q b →
+          Program.SweepFeesJournal.Journal s u q b →
+            Program.SweepFeesClear.Cleared u v q b → Program.SweepFeesSweptInput.Sources v q b
+def Program.SweepFeesTail.tailOp : Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => do
+  Program.SweepFees.clear q.c0
+  Program.SweepFees.clear q.c1
+  Program.SweepFees.clear q.c2
+  Program.SweepFees.clear q.c3
+  Program.SweepFeesSwept.emit q b
+@Program.SweepFeesTail.parts : ∀ {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesTail.tailOp q b = do
+    Program.SweepFeesClear.all q
+    Program.SweepFeesSwept.emit q b
+structure Program.SweepFeesTail.Finished (s w : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesTail.Finished.steps : ∃ u v,
+      Program.SweepFeesJournal.Journal s u q b ∧
+        Program.SweepFeesClear.Cleared u v q b ∧ Program.GovernEmit.Emits v w (Program.SweepFeesRule.swept b)
+constructor:
+  Program.SweepFeesTail.Finished.mk {s w : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (steps :
+      ∃ u v,
+        Program.SweepFeesJournal.Journal s u q b ∧
+          Program.SweepFeesClear.Cleared u v q b ∧ Program.GovernEmit.Emits v w (Program.SweepFeesRule.swept b)) :
+    Program.SweepFeesTail.Finished s w q b
+@Program.SweepFeesTail.finish : ∀ {s u : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesSigner.Input s q b →
+          Program.SweepFeesJournal.Journal s u q b →
+            Program.SweepFeesRule.accounting b →
+              Program.SweepFeesRule.bounds b →
+                Program.SweepFeesPending.SlotsAt s q b →
+                  Program.SweepFeesRule.set rt b →
+                    Program.FundSpec.Spec u (Program.SweepFeesTail.tailOp q b) True fun w =>
+                      Program.SweepFeesTail.Finished s w q b
+def Program.SweepFeesSettle.post : Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b =>
+  Program.SweepFees.post (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f)
+    (Program.SweepFeesFold.qty b) (Program.SweepFeesRule.amount b)
+def Program.SweepFeesSettle.settle : Program.SweepFeesWire.Slots →
+  Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => do
+  Program.SweepFeesPay.pay q b
+  Program.SweepFeesSettle.post q b
+  Program.SweepFeesTail.tailOp q b
+@Program.SweepFeesSettle.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesSigner.Input s q b →
+          Program.SweepFeesPending.SlotsAt s q b →
+            Program.SweepFeesRule.set rt b →
+              Program.SweepFeesRule.accounting b →
+                Program.SweepFeesToken.Service s q b →
+                  Program.FundSpec.Spec s (Program.SweepFeesSettle.settle q b)
+                    (Program.SweepFeesRule.token b ∧ Program.SweepFeesRule.bounds b) fun w =>
+                    Program.SweepFeesTail.Finished s w q b
+structure Program.SweepFeesSettle.Launch (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.SweepFeesSettle.Launch.ready : Program.SweepFeesFold.Ready s q b
+  Program.SweepFeesSettle.Launch.signer : Program.SweepFeesSigner.Input s q b
+  Program.SweepFeesSettle.Launch.slots : Program.SweepFeesPending.SlotsAt s q b
+  Program.SweepFeesSettle.Launch.space : Program.SweepFeesPay.Space q b
+  Program.SweepFeesSettle.Launch.room : 712 ≤ s.stackSp.toNat
+constructor:
+  Program.SweepFeesSettle.Launch.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle} (ready : Program.SweepFeesFold.Ready s q b)
+    (signer : Program.SweepFeesSigner.Input s q b) (slots : Program.SweepFeesPending.SlotsAt s q b)
+    (space : Program.SweepFeesPay.Space q b) (room : 712 ≤ s.stackSp.toNat) : Program.SweepFeesSettle.Launch s q b
+@Program.SweepFeesSettle.shift : ∀ {s t : LeanSVM.SvmState} {b : Program.SweepFeesRule.Bundle}
+  {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesSettle.Launch s q b →
+    Program.SweepFeesFold.Folded s t b →
+      Program.SweepFeesFold.Ready t q b ∧ Program.SweepFeesSigner.Input t q b ∧ Program.SweepFeesPending.SlotsAt t q b
+def Program.SweepFeesRun.tail : Program.SweepFeesWire.Slots → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n x => do
+  Program.SweepFees.pay q.d q.i q.mint q.v q.x q.w q.tok x
+  Program.SweepFees.post (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.f) n x
+  Program.SweepFees.clear q.c0
+  Program.SweepFees.clear q.c1
+  Program.SweepFees.clear q.c2
+  Program.SweepFees.clear q.c3
+  Program.SweepFees.swept q.d q.m (LeanSVM.AccountView.dataPtr q.f) (LeanSVM.AccountView.dataPtr q.i) q.v q.w x
+@Program.SweepFeesRun.parts : ∀ {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesWire.run q s = LeanSVM.SvmStep.ok () t ↔
+    ∃ n u,
+      Program.SweepFeesPending.pending q s = LeanSVM.SvmStep.ok n u ∧
+        ∃ x v,
+          Program.SweepFeesFold.fold q n u = LeanSVM.SvmStep.ok x v ∧
+            Program.SweepFeesRun.tail q n x v = LeanSVM.SvmStep.ok () t
+@[reducible] def Program.SweepFeesRun.allowed : Program.SweepFeesRule.Bundle → Prop :=
+fun b => Program.SweepFeesRule.accounting b ∧ Program.SweepFeesRule.token b ∧ Program.SweepFeesRule.bounds b
+def Program.SweepFeesRun.Bank : LeanSVM.SvmState → Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → Prop :=
+fun s q b =>
+  ∀ (t : LeanSVM.SvmState),
+    Program.SweepFeesRule.accounting b →
+      Program.SweepFeesFolded.emit q (Program.SweepFeesFold.qty b) s = LeanSVM.SvmStep.ok () t →
+        Program.SweepFeesToken.Service t q b
+structure Program.SweepFeesRun.Eventful (s t : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesRun.Eventful.steps : ∃ u, Program.SweepFeesFold.Folded s u b ∧ Program.SweepFeesTail.Finished u t q b
+constructor:
+  Program.SweepFeesRun.Eventful.mk {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (steps : ∃ u, Program.SweepFeesFold.Folded s u b ∧ Program.SweepFeesTail.Finished u t q b) :
+    Program.SweepFeesRun.Eventful s t q b
+@Program.SweepFeesRun.dispatch : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.set rt b →
+      Program.SweepFeesSettle.Launch s q b →
+        (Program.SweepFeesWire.run q s = LeanSVM.SvmStep.ok () t ↔
+          Program.SweepFeesRule.accounting b ∧
+            ∃ u,
+              Program.SweepFeesFolded.emit q (Program.SweepFeesFold.qty b) s = LeanSVM.SvmStep.ok () u ∧
+                Program.SweepFeesSettle.settle q b u = LeanSVM.SvmStep.ok () t)
+@Program.SweepFeesRun.receipt : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesRule.set rt b →
+      Program.SweepFeesSettle.Launch s q b →
+        Program.SweepFeesRun.Bank s q b →
+          Program.FundSpec.Spec s (Program.SweepFeesWire.run q) (Program.SweepFeesRun.allowed b) fun t =>
+            Program.SweepFeesRun.Eventful s t q b
+def Program.SweepFeesEffect.untouched : Program.SweepFeesWire.Slots →
+  Program.SweepFeesRule.Bundle → LeanSVM.Ptr → Prop :=
+fun q b j =>
+  Program.SweepFeesPaid.apart q j ∧ Program.SweepFeesJournal.outsideLedgers q b j ∧ Program.SweepFeesClear.outside q j
+structure Program.SweepFeesEffect.Written (s t : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesEffect.Written.balances : Program.SweepFeesClassify.Balances t q (Program.SweepFeesRule.result b)
+  Program.SweepFeesEffect.Written.counters : Program.SweepFeesPending.SlotsAt t q (Program.SweepFeesRule.result b)
+  Program.SweepFeesEffect.Written.frame : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.SweepFeesEffect.untouched q b j → t.mem j = s.mem j
+  Program.SweepFeesEffect.Written.logs : t.logs = (Program.OwnerTriple.logged s (Program.SweepFeesRule.events b)).logs
+  Program.SweepFeesEffect.Written.calls : ∃ inv request,
+      t.cpiTrace = s.cpiTrace ++ [inv] ∧
+        t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b)
+constructor:
+  Program.SweepFeesEffect.Written.mk {s t : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {b : Program.SweepFeesRule.Bundle}
+    (balances : Program.SweepFeesClassify.Balances t q (Program.SweepFeesRule.result b))
+    (counters : Program.SweepFeesPending.SlotsAt t q (Program.SweepFeesRule.result b))
+    (frame :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.SweepFeesEffect.untouched q b j → t.mem j = s.mem j)
+    (logs : t.logs = (Program.OwnerTriple.logged s (Program.SweepFeesRule.events b)).logs)
+    (calls :
+      ∃ inv request,
+        t.cpiTrace = s.cpiTrace ++ [inv] ∧
+          t.cpiCalls = s.cpiCalls ++ [request] ∧ Program.CashCall.Matches request (Program.SweepFeesRule.call b)) :
+    Program.SweepFeesEffect.Written s t q b
+@Program.SweepFeesEffect.balances : ∀ {s u v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots} {post : LeanSVM.SvmState},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      Program.SweepFeesPay.Space q b →
+        Program.SweepFeesJournal.Journal s u q b →
+          Program.SweepFeesClear.Cleared u v q b →
+            Program.GovernEmit.Emits v post (Program.SweepFeesRule.swept b) →
+              Program.SweepFeesClassify.Balances post q (Program.SweepFeesRule.result b) ∧
+                Program.SweepFeesPending.SlotsAt post q (Program.SweepFeesRule.result b)
+@Program.SweepFeesEffect.observed : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots} {post : LeanSVM.SvmState},
+  Program.SweepFeesRule.header rt b →
+    Program.GovernInput.Frame s t 1224 →
+      Program.SweepFeesSettle.Launch t q b →
+        Program.SweepFeesRun.Eventful t post q b → Program.SweepFeesEffect.Written s post q b
+@Program.SweepFeesLayout.gap : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+  {i j : Nat},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesRule.distinct b = true →
+      i < j →
+        j < 15 →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i)) + 165 ≤
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j))
+@Program.SweepFeesLayout.ordered : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+  {i j : Nat} {r : Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesRule.distinct b = true →
+      i < j →
+        j < 15 →
+          b.list[i]? = some r →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i)) + List.length r.raw.data ≤
+                UInt64.toNat (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs j)) ∧
+              UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i)) + List.length r.raw.data ≤
+                UInt64.toNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j))
+@Program.SweepFeesLayout.space : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesRule.distinct b = true → Program.SweepFeesPay.Space (Program.SweepFeesWire.slots p len xs) b
+@Program.SweepFeesLayout.launch : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.SweepFeesRule.distinct b = true →
+      1936 ≤ s.stackSp.toNat →
+        s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+          Program.GovernInput.Frame s t 1224 → Program.SweepFeesSettle.Launch t (Program.SweepFeesWire.slots p len xs) b
+def Program.SweepFeesAddress.fields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a k => do
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr a + 10) (LeanSVM.AccountView.keyPtr k) 2001
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr a) 8
+  let __do_lift_1 ← LeanSVM.loadU16 (LeanSVM.AccountView.dataPtr a) 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6004
+@Program.SweepFeesAddress.matchesFields : ∀ {s : LeanSVM.SvmState} {r owner : Program.OrderRule.Row}
+  {a k : LeanSVM.Ptr},
+  Program.JournalOpenSpace.Parent s a r →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr k) owner.raw.account.key →
+      44 ≤ List.length r.raw.data →
+        ∀ (t : LeanSVM.SvmState),
+          Program.SweepFeesAddress.fields a k s = LeanSVM.SvmStep.ok () t ↔ Program.SweepFeesRule.tied r owner ∧ t = s
+def Program.SweepFeesAddress.verify : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l d pid => do
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU32 buf 64 1752392035
+  Program.Owner.seed buf 0 (buf + 64) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr l + 42) 2
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr l + 9) 1
+  Program.SweepFees.address l pid buf 4 (buf + 72)
+@Program.SweepFeesAddress.cash : ∀ {s : LeanSVM.SvmState} {pid l d : LeanSVM.Ptr} {x : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr l) x →
+    104 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.SweepFeesAddress.verify l d pid s) 104
+        (Program.CashLedgerGate.answer s l d pid = some x)
+@Program.SweepFeesAddress.cashChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.JournalOpenSpace.Parent s q.l b.l →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.d) b.d.raw.account.key →
+      76 ≤ List.length b.l.raw.data →
+        104 ≤ s.stackSp.toNat →
+          Program.CashLedgerGate.answer s q.l q.d q.pid = rt.env.derive (Program.SweepFeesRule.cashSeeds b) →
+            Program.GovernCheck.Spec s (Program.SweepFees.ledger q.d q.l q.pid s) 104
+              (Program.SweepFeesRule.ledger rt b)
+def Program.SweepFeesAddress.derive : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m a pid => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU32 buf 64 6645094
+  LeanSVM.storeU16 buf 76 0
+  Program.Owner.seed buf 0 (buf + 64) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (buf + 76) 2
+  Program.Owner.seed buf 48 (LeanSVM.AccountView.dataPtr a + 9) 1
+  Program.SweepFees.address a pid buf 4 (buf + 80)
+@Program.SweepFeesAddress.fee : ∀ {s : LeanSVM.SvmState} {pid a m : LeanSVM.Ptr} {x : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr a) x →
+    112 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.SweepFeesAddress.derive m a pid s) 112
+        (Program.ActivateLaneKey.result s m a pid false = some x)
+@Program.SweepFeesAddress.feeChecked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.JournalOpenSpace.Parent s q.f b.f →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.m) b.m.raw.account.key →
+      69 ≤ List.length b.f.raw.data →
+        112 ≤ s.stackSp.toNat →
+          Program.ActivateLaneKey.result s q.m q.f q.pid false = rt.env.derive (Program.SweepFeesRule.marketSeeds b) →
+            Program.GovernCheck.Spec s (Program.SweepFees.fees q.m q.f q.pid s) 112 (Program.SweepFeesRule.fees rt b)
+def Program.SweepFeesVault.keys : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  let p ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 p 80 8458146528818979190
+  LeanSVM.storeU16 p 88 26740
+  LeanSVM.storeU16 p 90 0
+  Program.Owner.seed p 0 (p + 80) 10
+  Program.Owner.seed p 16 (LeanSVM.AccountView.dataPtr q.d + 10) 2
+  Program.Owner.seed p 32 (p + 90) 2
+  Program.Owner.seed p 48 (LeanSVM.AccountView.dataPtr q.d + 77) 1
+  Program.SweepFees.address q.x q.pid p 4 (p + 96)
+  Program.Owner.seed p 0 (p + 80) 5
+  Program.Owner.seed p 48 (LeanSVM.AccountView.keyPtr q.mint) 32
+  Program.Owner.seed p 64 (LeanSVM.AccountView.dataPtr q.d + 76) 1
+  Program.SweepFees.address q.w q.pid p 5 (p + 96)
+structure Program.SweepFeesVault.Service (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesVault.Service.signer : Program.GovernCheck.target
+        (Program.CashVaultBuffer.args s (LeanSVM.AccountView.dataPtr q.d)) (Program.CashVaultBuffer.buf s) 4 q.pid 96 =
+      rt.env.derive (Program.SweepFeesRule.signerSeeds b)
+  Program.SweepFeesVault.Service.vault : ∀ (t : LeanSVM.SvmState),
+      Program.CashVaultBuffer.first s q.x q.pid (LeanSVM.AccountView.dataPtr q.d) = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.target
+            (Program.CashVaultBuffer.more t (Program.CashVaultBuffer.buf s) q.mint (LeanSVM.AccountView.dataPtr q.d))
+            (Program.CashVaultBuffer.buf s) 5 q.pid 96 =
+          rt.env.derive (Program.SweepFeesRule.vaultSeeds b)
+constructor:
+  Program.SweepFeesVault.Service.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+    (signer :
+      Program.GovernCheck.target (Program.CashVaultBuffer.args s (LeanSVM.AccountView.dataPtr q.d))
+          (Program.CashVaultBuffer.buf s) 4 q.pid 96 =
+        rt.env.derive (Program.SweepFeesRule.signerSeeds b))
+    (vault :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CashVaultBuffer.first s q.x q.pid (LeanSVM.AccountView.dataPtr q.d) = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.target
+              (Program.CashVaultBuffer.more t (Program.CashVaultBuffer.buf s) q.mint (LeanSVM.AccountView.dataPtr q.d))
+              (Program.CashVaultBuffer.buf s) 5 q.pid 96 =
+            rt.env.derive (Program.SweepFeesRule.vaultSeeds b)) :
+    Program.SweepFeesVault.Service s q rt b
+@Program.SweepFeesVault.steps : ∀ {s u : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesVault.keys q s = LeanSVM.SvmStep.ok () u ↔
+    ∃ t,
+      Program.CashVaultBuffer.first s q.x q.pid (LeanSVM.AccountView.dataPtr q.d) = LeanSVM.SvmStep.ok () t ∧
+        Program.CashVaultBuffer.last s t q.w q.mint q.pid (LeanSVM.AccountView.dataPtr q.d) = LeanSVM.SvmStep.ok () u
+@Program.SweepFeesVault.derived : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.x) b.x.raw.account.key →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.w) b.w.raw.account.key →
+      128 ≤ s.stackSp.toNat →
+        Program.SweepFeesVault.Service s q rt b →
+          Program.GovernCheck.Spec s (Program.SweepFeesVault.keys q s) 128
+            (rt.env.derive (Program.SweepFeesRule.signerSeeds b) = some b.x.raw.account.key ∧
+              rt.env.derive (Program.SweepFeesRule.vaultSeeds b) = some b.w.raw.account.key)
+@Program.SweepFeesVault.checked : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.JournalOpenSpace.Parent s q.d b.d →
+    82 ≤ List.length b.d.raw.data →
+      Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.x) b.x.raw.account.key →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.w) b.w.raw.account.key →
+          128 ≤ s.stackSp.toNat →
+            Program.SweepFeesVault.Service s q rt b →
+              Program.GovernCheck.Spec s (Program.SweepFees.vault q.d q.mint q.x q.w q.pid s) 128
+                (Program.SweepFeesRule.vault rt b)
+@Program.SweepFeesPrepare.inputs : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesInit.Images s q rt b → Program.TopUpInsuranceAddress.Inputs s q.ins q.a b.ins
+def Program.SweepFeesPrepare.check : Program.SweepFeesWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.TopUpInsuranceAddress.base q.ins
+  Program.TopUpInsuranceAddress.fund q.ins q.a
+  Program.SweepFees.ledger q.d q.l q.pid
+  Program.SweepFees.vault q.d q.mint q.x q.w q.pid
+  Program.SweepFees.fees q.m q.f q.pid
+  Program.TopUpInsurance.accounts q.ins.g q.ins.mint q.a q.ins.vault q.ins.source
+@Program.SweepFeesPrepare.parts : ∀ {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesWire.init q = do
+    Program.SweepFeesInit.identify q
+    Program.SweepFeesPrepare.check q
+structure Program.SweepFeesPrepare.Service (s : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.SweepFeesPrepare.Service.reserve : Program.TopUpInsuranceAddress.Service s q.ins q.a rt b.ins
+  Program.SweepFeesPrepare.Service.ledger : ∀ (t u : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+          Program.CashLedgerGate.answer u q.l q.d q.pid = rt.env.derive (Program.SweepFeesRule.cashSeeds b)
+  Program.SweepFeesPrepare.Service.vault : ∀ (t u v : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+          Program.SweepFees.ledger q.d q.l q.pid u = LeanSVM.SvmStep.ok () v → Program.SweepFeesVault.Service v q rt b
+  Program.SweepFeesPrepare.Service.fee : ∀ (t u v w : LeanSVM.SvmState),
+      Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+        Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+          Program.SweepFees.ledger q.d q.l q.pid u = LeanSVM.SvmStep.ok () v →
+            Program.SweepFees.vault q.d q.mint q.x q.w q.pid v = LeanSVM.SvmStep.ok () w →
+              Program.ActivateLaneKey.result w q.m q.f q.pid false = rt.env.derive (Program.SweepFeesRule.marketSeeds b)
+constructor:
+  Program.SweepFeesPrepare.Service.mk {s : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle}
+    (reserve : Program.TopUpInsuranceAddress.Service s q.ins q.a rt b.ins)
+    (ledger :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+            Program.CashLedgerGate.answer u q.l q.d q.pid = rt.env.derive (Program.SweepFeesRule.cashSeeds b))
+    (vault :
+      ∀ (t u v : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+            Program.SweepFees.ledger q.d q.l q.pid u = LeanSVM.SvmStep.ok () v →
+              Program.SweepFeesVault.Service v q rt b)
+    (fee :
+      ∀ (t u v w : LeanSVM.SvmState),
+        Program.TopUpInsuranceAddress.base q.ins s = LeanSVM.SvmStep.ok () t →
+          Program.TopUpInsuranceAddress.fund q.ins q.a t = LeanSVM.SvmStep.ok () u →
+            Program.SweepFees.ledger q.d q.l q.pid u = LeanSVM.SvmStep.ok () v →
+              Program.SweepFees.vault q.d q.mint q.x q.w q.pid v = LeanSVM.SvmStep.ok () w →
+                Program.ActivateLaneKey.result w q.m q.f q.pid false =
+                  rt.env.derive (Program.SweepFeesRule.marketSeeds b)) :
+    Program.SweepFeesPrepare.Service s q rt b
+@Program.SweepFeesPrepare.derived : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesInit.Images s q rt b →
+    Program.SweepFeesRule.header rt b →
+      Program.SweepFeesPrepare.Service s q rt b →
+        808 ≤ s.stackSp.toNat →
+          Program.GovernCheck.Spec s (Program.SweepFeesPrepare.check q s) 808 (Program.SweepFeesRule.parents rt b)
+@Program.SweepFeesPrepare.prepared : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesInit.Images s q rt b →
+    (Program.SweepFeesRule.header rt b → Program.SweepFeesPrepare.Service s q rt b) →
+      808 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.SweepFeesWire.init q s) 808
+          (Program.SweepFeesRule.header rt b ∧ Program.SweepFeesRule.parents rt b)
+@Program.SweepFeesDecision.rowsOf : ∀ {rows : List Program.OrderRule.Row}, rows.length = 15 → ∃ b, rows = b.list
+@Program.SweepFeesDecision.shape : ∀ {rows : List Program.OrderRule.Row} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.unpack rows = some b → rows = b.list
+@Program.SweepFeesDecision.attempted : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {out : List Program.OrderRule.Row} {b : Program.SweepFeesRule.Bundle} {ev : List Venue.Wire.Bytes},
+  Program.SweepFeesRule.attempt rt msg b.list = some (out, ev) ↔
+    Program.SweepFeesRule.admit rt msg b ∧
+      out = (Program.SweepFeesRule.result b).list ∧ ev = Program.SweepFeesRule.events b
+@Program.SweepFeesDecision.projected : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rows out : List Program.OrderRule.Row} {ev : List Venue.Wire.Bytes},
+  Program.SweepFeesRule.attempt rt msg rows = some (out, ev) →
+    ∃ b,
+      rows = b.list ∧
+        Program.SweepFeesRule.admit rt msg b ∧
+          out = (Program.SweepFeesRule.result b).list ∧ ev = Program.SweepFeesRule.events b
+@Program.SweepFeesDecision.calls : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesRule.called rt msg b.list = some (Program.SweepFeesRule.call b) ↔
+    Program.SweepFeesRule.proposed rt msg b
+@Program.SweepFeesDecision.enter : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    (Program.SweepFees.entry p s = LeanSVM.SvmStep.ok () t ↔
+      Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) ∧
+        xs.length = 15 ∧
+          ∃ u,
+            Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () u ∧
+              Program.SweepFeesWire.suffix (Program.SweepFeesWire.slots p len xs) u = LeanSVM.SvmStep.ok () t)
+@Program.SweepFeesDecision.suffixOk : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.StartInput.Input s p len xs rt b.list →
+    Program.GovernInput.Frame s t 808 →
+      (Program.SweepFeesWire.suffix (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u ↔
+        ∃ v,
+          Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () v ∧
+            Program.SweepFeesWire.run (Program.SweepFeesWire.slots p len xs) v = LeanSVM.SvmStep.ok () u)
+structure Program.SweepFeesBank.Stack (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.SweepFeesBank.Stack.room : 1936 ≤ s.stackSp.toNat
+  Program.SweepFeesBank.Stack.below : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat
+constructor:
+  Program.SweepFeesBank.Stack.mk {s : LeanSVM.SvmState} (room : 1936 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat) : Program.SweepFeesBank.Stack s
+structure Program.SweepFeesBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (rows : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.SweepFeesBank.Bank.wire : Program.StartInput.Input s p len xs rt rows
+  Program.SweepFeesBank.Bank.stack : Program.SweepFeesBank.Stack s
+  Program.SweepFeesBank.Bank.address : ∀ (b : Program.SweepFeesRule.Bundle),
+      rows = b.list →
+        Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+          Program.SweepFeesInput.Originals xs 11 →
+            Program.SweepFeesRule.header rt b →
+              Program.SweepFeesPrepare.Service s (Program.SweepFeesWire.slots p len xs) rt b
+  Program.SweepFeesBank.Bank.shards : ∀ (b : Program.SweepFeesRule.Bundle) (t : LeanSVM.SvmState),
+      rows = b.list →
+        Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+          Program.SweepFeesRule.distinct b = true →
+            Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+              Program.SweepFeesFour.Service t (Program.SweepFeesWire.slots p len xs) rt b
+  Program.SweepFeesBank.Bank.token : ∀ (b : Program.SweepFeesRule.Bundle) (t u : LeanSVM.SvmState),
+      rows = b.list →
+        Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+          Program.SweepFeesRule.distinct b = true →
+            Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+              Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u →
+                Program.SweepFeesRun.Bank u (Program.SweepFeesWire.slots p len xs) b
+constructor:
+  Program.SweepFeesBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row}
+    (wire : Program.StartInput.Input s p len xs rt rows) (stack : Program.SweepFeesBank.Stack s)
+    (address :
+      ∀ (b : Program.SweepFeesRule.Bundle),
+        rows = b.list →
+          Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+            Program.SweepFeesInput.Originals xs 11 →
+              Program.SweepFeesRule.header rt b →
+                Program.SweepFeesPrepare.Service s (Program.SweepFeesWire.slots p len xs) rt b)
+    (shards :
+      ∀ (b : Program.SweepFeesRule.Bundle) (t : LeanSVM.SvmState),
+        rows = b.list →
+          Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+            Program.SweepFeesRule.distinct b = true →
+              Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+                Program.SweepFeesFour.Service t (Program.SweepFeesWire.slots p len xs) rt b)
+    (token :
+      ∀ (b : Program.SweepFeesRule.Bundle) (t u : LeanSVM.SvmState),
+        rows = b.list →
+          Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+            Program.SweepFeesRule.distinct b = true →
+              Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+                Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u →
+                  Program.SweepFeesRun.Bank u (Program.SweepFeesWire.slots p len xs) b) :
+    Program.SweepFeesBank.Bank s p len xs rt rows
+@[reducible] def Program.SweepFeesBank.Setup : Program.StartRule.Runtime → Program.SweepFeesRule.Bundle → Prop :=
+fun rt b =>
+  Program.SweepFeesRule.distinct b = true ∧
+    Program.SweepFeesRule.header rt b ∧ Program.SweepFeesRule.parents rt b ∧ Program.SweepFeesRule.counters rt b
+structure Program.SweepFeesBank.Prepared (s u : LeanSVM.SvmState) (q : Program.SweepFeesWire.Slots)
+  (rt : Program.StartRule.Runtime) (b : Program.SweepFeesRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.SweepFeesBank.Prepared.accepted : Program.SweepFeesBank.Setup rt b
+  Program.SweepFeesBank.Prepared.frame : Program.GovernInput.Frame s u 1224
+  Program.SweepFeesBank.Prepared.packet : Program.SweepFeesSettle.Launch u q b
+  Program.SweepFeesBank.Prepared.token : Program.SweepFeesRun.Bank u q b
+constructor:
+  Program.SweepFeesBank.Prepared.mk {s u : LeanSVM.SvmState} {q : Program.SweepFeesWire.Slots}
+    {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle} (accepted : Program.SweepFeesBank.Setup rt b)
+    (frame : Program.GovernInput.Frame s u 1224) (packet : Program.SweepFeesSettle.Launch u q b)
+    (token : Program.SweepFeesRun.Bank u q b) : Program.SweepFeesBank.Prepared s u q rt b
+@Program.SweepFeesBank.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesBank.Bank s p len xs rt b.list →
+    Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+      Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+        Program.SweepFeesInput.Originals xs 11 ∧
+          Program.SweepFeesRule.header rt b ∧ Program.SweepFeesRule.parents rt b ∧ Program.GovernInput.Frame s t 808
+@Program.SweepFeesBank.done : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesBank.Bank s p len xs rt b.list →
+    Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+      Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t →
+        Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u →
+          Program.SweepFeesBank.Prepared s u (Program.SweepFeesWire.slots p len xs) rt b
+@Program.SweepFeesBank.start : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesBank.Bank s p len xs rt b.list →
+    Program.SweepFeesRule.selected (Program.BankWire.message s p xs len) →
+      Program.SweepFeesBank.Setup rt b →
+        ∃ t u,
+          Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () t ∧
+            Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) t = LeanSVM.SvmStep.ok () u ∧
+              Program.SweepFeesBank.Prepared s u (Program.SweepFeesWire.slots p len xs) rt b
+@Program.SweepFeesSigned.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.SweepFeesBank.Bank s p len xs rt rows →
+    Program.SweepFees.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b,
+        rows = b.list ∧
+          Program.SweepFeesRule.admit rt (Program.BankWire.message s p xs len) b ∧
+            Program.SweepFeesEffect.Written s t (Program.SweepFeesWire.slots p len xs) b ∧
+              Program.SweepFeesFunds.Conserved b (Program.SweepFeesRule.result b)
+@Program.SweepFeesSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.SweepFeesBank.Bank s p len xs rt rows →
+    (Program.GovernProof.Success (Program.SweepFees.entry p s) ↔
+      ∃ out ev, Program.SweepFeesRule.attempt rt (Program.BankWire.message s p xs len) rows = some (out, ev))
+@Program.SweepFeesSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.SweepFeesBank.Bank s p len xs rt rows →
+    (Program.SweepFeesRule.attempt rt (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.SweepFees.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.SweepFees.entry p s) = s)
+@Program.SweepFeesSigned.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {rows : List Program.OrderRule.Row},
+  Program.SweepFeesBank.Bank s p len xs rt rows →
+    Program.SweepFees.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b,
+        rows = b.list ∧
+          Program.SweepFeesRule.attempt rt (Program.BankWire.message s p xs len) rows =
+              some ((Program.SweepFeesRule.result b).list, Program.SweepFeesRule.events b) ∧
+            Program.SweepFeesRule.called rt (Program.BankWire.message s p xs len) rows =
+                some (Program.SweepFeesRule.call b) ∧
+              Program.SweepFeesEffect.Written s t (Program.SweepFeesWire.slots p len xs) b ∧
+                Program.SweepFeesFunds.Conserved b (Program.SweepFeesRule.result b)
+def Program.SweepFeesDispatch.continuation : Program.SweepFeesWire.Slots →
+  Program.SweepFeesRule.Bundle → LeanSVM.SolanaM Unit :=
+fun q b => do
+  Program.SweepFeesToken.guard b
+  Program.TopUpInsuranceCredit.credit q.ins b.ins (Program.SweepFeesRule.amount b)
+  Program.SweepFeesSettle.post q b
+  Program.SweepFeesTail.tailOp q b
+def Program.SweepFeesDispatch.dispatched : LeanSVM.SvmState →
+  Program.SweepFeesWire.Slots → Program.SweepFeesRule.Bundle → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun s q b x => do
+  Program.CashPacket.invoke x (Program.CashSigner.group s) 1
+  Program.SweepFeesDispatch.continuation q b
+@Program.SweepFeesDispatch.invoke : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {b : Program.SweepFeesRule.Bundle} {q : Program.SweepFeesWire.Slots},
+  Program.SweepFeesRule.header rt b →
+    Program.SweepFeesFold.Ready s q b →
+      ∀ {x : LeanSVM.Ptr},
+        Program.SweepFeesSigner.Sent s t q b x →
+          Program.SweepFeesSettle.settle q b s = Program.SweepFeesDispatch.dispatched s q b x t
+structure Program.SweepFeesDispatch.Reached (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (b : Program.SweepFeesRule.Bundle) (u v : LeanSVM.SvmState)
+  (x : LeanSVM.Ptr) : Prop
+number of parameters: 8
+fields:
+  Program.SweepFeesDispatch.Reached.prefixOps : ∃ a t,
+      Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () a ∧
+        Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) a = LeanSVM.SvmStep.ok () t ∧
+          Program.SweepFeesPending.pending (Program.SweepFeesWire.slots p len xs) t =
+              LeanSVM.SvmStep.ok (Program.SweepFeesFold.qty b) t ∧
+            Program.SweepFeesFold.fold (Program.SweepFeesWire.slots p len xs) (Program.SweepFeesFold.qty b) t =
+              LeanSVM.SvmStep.ok (Program.SweepFeesRule.amount b) u
+  Program.SweepFeesDispatch.Reached.packet : Program.SweepFeesSigner.Sent u v (Program.SweepFeesWire.slots p len xs) b x
+  Program.SweepFeesDispatch.Reached.step : Program.SweepFees.entry p s =
+      Program.SweepFeesDispatch.dispatched u (Program.SweepFeesWire.slots p len xs) b x v
+constructor:
+  Program.SweepFeesDispatch.Reached.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {b : Program.SweepFeesRule.Bundle} {u v : LeanSVM.SvmState}
+    {x : LeanSVM.Ptr}
+    (prefixOps :
+      ∃ a t,
+        Program.SweepFeesWire.init (Program.SweepFeesWire.slots p len xs) s = LeanSVM.SvmStep.ok () a ∧
+          Program.SweepFeesWire.witnesses (Program.SweepFeesWire.slots p len xs) a = LeanSVM.SvmStep.ok () t ∧
+            Program.SweepFeesPending.pending (Program.SweepFeesWire.slots p len xs) t =
+                LeanSVM.SvmStep.ok (Program.SweepFeesFold.qty b) t ∧
+              Program.SweepFeesFold.fold (Program.SweepFeesWire.slots p len xs) (Program.SweepFeesFold.qty b) t =
+                LeanSVM.SvmStep.ok (Program.SweepFeesRule.amount b) u)
+    (packet : Program.SweepFeesSigner.Sent u v (Program.SweepFeesWire.slots p len xs) b x)
+    (step :
+      Program.SweepFees.entry p s =
+        Program.SweepFeesDispatch.dispatched u (Program.SweepFeesWire.slots p len xs) b x v) :
+    Program.SweepFeesDispatch.Reached s p len xs b u v x
+@Program.SweepFeesDispatch.issued : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {b : Program.SweepFeesRule.Bundle},
+  Program.SweepFeesBank.Bank s p len xs rt b.list →
+    Program.SweepFeesRule.called rt (Program.BankWire.message s p xs len) b.list = some (Program.SweepFeesRule.call b) →
+      ∃ u v x, Program.SweepFeesDispatch.Reached s p len xs b u v x
