@@ -230,6 +230,7 @@ type Options = {
   signed?: bigint;
   remaining?: number;
   finalized?: boolean;
+  exhausted?: number;
   cash?: bigint;
   before?: bigint;
   cellGen?: bigint;
