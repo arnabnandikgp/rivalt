@@ -116627,3 +116627,1014 @@ fun s u p len xs e rt dir map =>
   {keys : Nat → Venue.CashAccounts.Key} {dir : Venue.RiskWire.Directory} {map : Nat → Venue.RiskWire.Keys},
   Program.PlacementIndividualEntry.Context s p len height xs e rt keys dir map →
     ¬Program.BankOriginal.Unique xs → Program.PlacementOutputEntry.Refused s p height
+def Program.CancelShape.tag : Bool → UInt64 :=
+fun packed => if packed = true then 10406285146731248553 else 15422381057408141963
+def Program.CancelShape.decode : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun ix len => do
+  LeanSVM.SolanaM.require (decide (8 ≤ len)) LeanSVM.Err.invalidInstructionData
+  let got ← LeanSVM.loadU64 ix
+  have packed : Bool := got == Program.CancelShape.tag true
+  have width : LeanSVM.Ptr := if packed = true then 24 else 16
+  LeanSVM.SolanaM.require (got == Program.CancelShape.tag packed && decide (width ≤ len))
+      LeanSVM.Err.invalidInstructionData
+  pure packed
+def Program.CancelShape.selector : Bool → Venue.Wire.Bytes :=
+fun packed => if packed = true then [169, 251, 86, 194, 52, 141, 106, 144] else [139, 138, 134, 69, 220, 77, 7, 214]
+def Program.CancelShape.Format : Venue.Wire.Bytes → Bool → Prop :=
+fun msg packed =>
+  List.take 8 msg = Program.CancelShape.selector packed ∧ (if packed = true then 24 else 16) ≤ List.length msg
+def Program.CancelShape.revision : Venue.Wire.Bytes → UInt64 :=
+fun msg => Program.PlaceTerms.word msg 8
+def Program.CancelShape.id : Venue.Wire.Bytes → UInt64 :=
+fun msg => Program.PlaceTerms.word msg 16
+Program.CancelShape.encoded : ∀ (packed : Bool),
+  Venue.Wire.encode 8 (Program.CancelShape.tag packed).toNat = Program.CancelShape.selector packed
+@Program.CancelShape.fits : ∀ {msg : Venue.Wire.Bytes} {packed : Bool},
+  Program.CancelShape.Format msg packed → 16 ≤ List.length msg
+@Program.CancelShape.readRevision : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {packed : Bool},
+  Program.OwnerImage.BytesAt s ix msg →
+    Program.CancelShape.Format msg packed →
+      LeanSVM.loadU64 ix 8 s = LeanSVM.SvmStep.ok (Program.CancelShape.revision msg) s
+@Program.CancelShape.readId : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    Program.CancelShape.Format msg true → LeanSVM.loadU64 ix 16 s = LeanSVM.SvmStep.ok (Program.CancelShape.id msg) s
+@Program.CancelShape.checked : ∀ {s t : LeanSVM.SvmState} {ix len : LeanSVM.Ptr} {packed : Bool},
+  Program.CancelShape.decode ix len s = LeanSVM.SvmStep.ok packed t ↔
+    s.readU64 ix = Program.CancelShape.tag packed ∧ (if packed = true then 24 else 16) ≤ len ∧ t = s
+@Program.CancelShape.complete : ∀ {s t : LeanSVM.SvmState} {ix len : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {packed : Bool},
+  Program.OwnerImage.BytesAt s ix msg →
+    UInt64.toNat len = List.length msg →
+      (Program.CancelShape.decode ix len s = LeanSVM.SvmStep.ok packed t ↔
+        Program.CancelShape.Format msg packed ∧ t = s)
+Program.CancelShape.unchanged : ∀ (ix len : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  (∃ b, Program.CancelShape.decode ix len s = LeanSVM.SvmStep.ok b s) ∨
+    Program.CancelShape.decode ix len s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.CancelShape.invalid : ∀ {s : LeanSVM.SvmState} {ix len : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    UInt64.toNat len = List.length msg →
+      (∀ (b : Bool), ¬Program.CancelShape.Format msg b) →
+        Program.CancelShape.decode ix len s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.CancelShape.refused : ∀ {s t : LeanSVM.SvmState} {ix len : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {code : UInt64},
+  Program.OwnerImage.BytesAt s ix msg →
+    UInt64.toNat len = List.length msg →
+      (Program.CancelShape.decode ix len s = LeanSVM.SvmStep.err code t ↔
+        (∀ (b : Bool), ¬Program.CancelShape.Format msg b) ∧ code = LeanSVM.Err.invalidInstructionData ∧ t = s)
+@Program.CancelShape.append : ∀ {msg : Venue.Wire.Bytes} {packed : Bool},
+  Program.CancelShape.Format msg packed →
+    ∀ (extra : Venue.Wire.Bytes),
+      Program.CancelShape.Format (msg ++ extra) packed ∧
+        Program.CancelShape.revision (msg ++ extra) = Program.CancelShape.revision msg ∧
+          (packed = true → Program.CancelShape.id (msg ++ extra) = Program.CancelShape.id msg)
+@Program.CancelShapeBank.complete : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      (Program.CancelShape.decode (Program.OwnerPair.message p xs) len s = LeanSVM.SvmStep.ok packed t ↔
+        Program.CancelShape.Format (Program.BankWire.message s p xs len) packed ∧ t = s)
+@Program.CancelShapeBank.refused : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {code : UInt64},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      (Program.CancelShape.decode (Program.OwnerPair.message p xs) len s = LeanSVM.SvmStep.err code t ↔
+        (∀ (b : Bool), ¬Program.CancelShape.Format (Program.BankWire.message s p xs len) b) ∧
+          code = LeanSVM.Err.invalidInstructionData ∧ t = s)
+@Program.CancelShapeBank.fields : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {packed : Bool},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      Program.CancelShape.Format (Program.BankWire.message s p xs len) packed →
+        LeanSVM.loadU64 (Program.OwnerPair.message p xs) 8 s =
+            LeanSVM.SvmStep.ok (Program.CancelShape.revision (Program.BankWire.message s p xs len)) s ∧
+          (packed = true →
+            LeanSVM.loadU64 (Program.OwnerPair.message p xs) 16 s =
+              LeanSVM.SvmStep.ok (Program.CancelShape.id (Program.BankWire.message s p xs len)) s)
+def Program.CancelPick.row : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun page id => page + 109 + id % 16 * 390
+def Program.CancelPick.select : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun page id => Program.PackedPick.pick page (id % 16) id false
+def Program.CancelPickRule.index : LeanSVM.Ptr → Nat :=
+fun id => UInt64.toNat (id % 16)
+def Program.CancelPickRule.InPage : Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun page id =>
+  UInt64.toNat id / 64 ≠ 0 ∧
+    UInt64.toNat id % 64 < 32 ∧ UInt64.toNat id % 64 / 16 = (Venue.CashWire.byte page 106).toNat
+structure Program.CancelPickRule.Selected (page : Venue.CashWire.Raw) (id : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.CancelPickRule.Selected.location : Program.CancelPickRule.InPage page id
+  Program.CancelPickRule.Selected.format : Program.PackedRule.codec page (Program.CancelPickRule.index id)
+  Program.CancelPickRule.Selected.identity : Program.PackedRule.belongs page (Program.CancelPickRule.index id)
+  Program.CancelPickRule.Selected.current : Program.PackedChoice.Current page (Program.CancelPickRule.index id)
+      ((Program.OrderRule.Active page).testBit (Program.CancelPickRule.index id))
+  Program.CancelPickRule.Selected.same : Program.PackedRule.orderId page (Program.CancelPickRule.index id) = id
+constructor:
+  Program.CancelPickRule.Selected.mk {page : Venue.CashWire.Raw} {id : LeanSVM.Ptr}
+    (location : Program.CancelPickRule.InPage page id)
+    (format : Program.PackedRule.codec page (Program.CancelPickRule.index id))
+    (identity : Program.PackedRule.belongs page (Program.CancelPickRule.index id))
+    (current :
+      Program.PackedChoice.Current page (Program.CancelPickRule.index id)
+        ((Program.OrderRule.Active page).testBit (Program.CancelPickRule.index id)))
+    (same : Program.PackedRule.orderId page (Program.CancelPickRule.index id) = id) :
+    Program.CancelPickRule.Selected page id
+Program.CancelPickRule.mod : ∀ (id : LeanSVM.Ptr), Program.CancelPickRule.index id = UInt64.toNat id % 16
+Program.CancelPickRule.small : ∀ (id : LeanSVM.Ptr), Program.CancelPickRule.index id < 16
+@Program.CancelPickRule.location : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.PackedTarget.Located page (id % 16) id ↔ Program.CancelPickRule.InPage page id
+@Program.CancelPickRule.initialized : ∀ {s : LeanSVM.SvmState} {p id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedRule.codec page (Program.CancelPickRule.index id) →
+        Venue.CashWire.word page (Program.PackedRule.offset (Program.CancelPickRule.index id)) ≠ 0
+@Program.CancelPickRule.complete : ∀ {s t : LeanSVM.SvmState} {p id out : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      (Program.CancelPick.select p id s = LeanSVM.SvmStep.ok out t ↔
+        Program.CancelPickRule.Selected page id ∧
+          out = Program.PackedBytes.atOffset p (Program.PackedRule.terms page (Program.CancelPickRule.index id)) ∧
+            t = s)
+def Program.CancelPickRow.record : Venue.CashWire.Raw → LeanSVM.Ptr → Venue.CashWire.Raw :=
+fun page id =>
+  { account := page.account, signer := page.signer, executable := page.executable,
+    data := Program.PlacementSiblingRow.bytes page (Program.CancelPickRule.index id) }
+@Program.CancelPickRow.slice : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw} (off n : Nat),
+  off + n ≤ 390 →
+    Venue.Wire.read (Program.CancelPickRow.record page id).data off n =
+      Venue.Wire.read page.data (Program.PackedRule.offset (Program.CancelPickRule.index id) + off) n
+@Program.CancelPickRow.byteAt : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw} (off : Nat),
+  off < 390 →
+    Venue.CashWire.byte (Program.CancelPickRow.record page id) off =
+      Venue.CashWire.byte page (Program.PackedRule.offset (Program.CancelPickRule.index id) + off)
+@Program.CancelPickRow.keyAt : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw} (off : Nat),
+  off + 32 ≤ 390 →
+    Venue.CashWire.key (Program.CancelPickRow.record page id) off =
+      Venue.CashWire.key page (Program.PackedRule.offset (Program.CancelPickRule.index id) + off)
+@Program.CancelPickRow.size : ∀ {page : Venue.CashWire.Raw},
+  List.length page.data = 6349 → ∀ (id : LeanSVM.Ptr), List.length (Program.CancelPickRow.record page id).data = 390
+@Program.CancelPickRow.image : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      ∀ (id : LeanSVM.Ptr),
+        Program.OwnerImage.BytesAt s (Program.CancelPick.row p id) (Program.CancelPickRow.record page id).data
+@Program.CancelPickRow.count : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.IndividualRead.count (Program.CancelPickRow.record page id) =
+    Program.PackedRule.candidates page (Program.CancelPickRule.index id)
+@Program.CancelPickRow.start : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.PackedRule.offset (Program.CancelPickRule.index id) +
+      Program.IndividualRead.terms (Program.CancelPickRow.record page id) =
+    Program.PackedRule.terms page (Program.CancelPickRule.index id)
+Program.CancelPickRow.address : ∀ (p : LeanSVM.Ptr) (page : Venue.CashWire.Raw) (id : LeanSVM.Ptr),
+  Program.PackedBytes.atOffset (Program.CancelPick.row p id)
+      (Program.IndividualRead.terms (Program.CancelPickRow.record page id)) =
+    Program.PackedBytes.atOffset p (Program.PackedRule.terms page (Program.CancelPickRule.index id))
+@Program.CancelPickRow.format : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.CancelPickRule.Selected page id → Program.IndividualRead.Codec (Program.CancelPickRow.record page id)
+@Program.CancelPickRow.status : ∀ {id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.CancelPickRule.Selected page id →
+    Venue.CashWire.byte (Program.CancelPickRow.record page id)
+        (Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 56) =
+      Program.PackedChoice.status page (Program.CancelPickRule.index id)
+structure Program.CancelPickResult.Loaded (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (page : Venue.CashWire.Raw)
+  (id : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CancelPickResult.Loaded.selected : Program.CancelPickRule.Selected page id
+  Program.CancelPickResult.Loaded.image : Program.OwnerImage.BytesAt s (Program.CancelPick.row p id)
+      (Program.CancelPickRow.record page id).data
+  Program.CancelPickResult.Loaded.size : List.length (Program.CancelPickRow.record page id).data = 390
+  Program.CancelPickResult.Loaded.codec : Program.IndividualRead.Codec (Program.CancelPickRow.record page id)
+  Program.CancelPickResult.Loaded.room : Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 57 ≤
+      List.length (Program.CancelPickRow.record page id).data
+  Program.CancelPickResult.Loaded.margin : Venue.CashWire.key (Program.CancelPickRow.record page id) 10 =
+      Venue.CashWire.key page 10
+  Program.CancelPickResult.Loaded.financial : Venue.CashWire.key (Program.CancelPickRow.record page id) 50 =
+      Venue.CashWire.key page 42
+  Program.CancelPickResult.Loaded.version : Venue.CashWire.byte (Program.CancelPickRow.record page id) 8 = 7
+  Program.CancelPickResult.Loaded.bump : Venue.CashWire.byte (Program.CancelPickRow.record page id) 9 =
+      Venue.CashWire.byte page 9
+  Program.CancelPickResult.Loaded.signed : Venue.CashWire.word (Program.CancelPickRow.record page id) 42 = id
+  Program.CancelPickResult.Loaded.status : let flag :=
+      Venue.CashWire.byte (Program.CancelPickRow.record page id)
+        (Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 56);
+    1 ≤ flag ∧ flag ≤ 4 ∧ (flag == 1) = (Program.OrderRule.Active page).testBit (Program.CancelPickRule.index id)
+constructor:
+  Program.CancelPickResult.Loaded.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw}
+    {id : LeanSVM.Ptr} (selected : Program.CancelPickRule.Selected page id)
+    (image : Program.OwnerImage.BytesAt s (Program.CancelPick.row p id) (Program.CancelPickRow.record page id).data)
+    (size : List.length (Program.CancelPickRow.record page id).data = 390)
+    (codec : Program.IndividualRead.Codec (Program.CancelPickRow.record page id))
+    (room :
+      Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 57 ≤
+        List.length (Program.CancelPickRow.record page id).data)
+    (margin : Venue.CashWire.key (Program.CancelPickRow.record page id) 10 = Venue.CashWire.key page 10)
+    (financial : Venue.CashWire.key (Program.CancelPickRow.record page id) 50 = Venue.CashWire.key page 42)
+    (version : Venue.CashWire.byte (Program.CancelPickRow.record page id) 8 = 7)
+    (bump : Venue.CashWire.byte (Program.CancelPickRow.record page id) 9 = Venue.CashWire.byte page 9)
+    (signed : Venue.CashWire.word (Program.CancelPickRow.record page id) 42 = id)
+    (status :
+      let flag :=
+        Venue.CashWire.byte (Program.CancelPickRow.record page id)
+          (Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 56);
+      1 ≤ flag ∧ flag ≤ 4 ∧ (flag == 1) = (Program.OrderRule.Active page).testBit (Program.CancelPickRule.index id)) :
+    Program.CancelPickResult.Loaded s p page id
+@Program.CancelPickResult.loaded : ∀ {s : LeanSVM.SvmState} {p id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 → Program.CancelPickRule.Selected page id → Program.CancelPickResult.Loaded s p page id
+@Program.CancelPickResult.complete : ∀ {s t : LeanSVM.SvmState} {p id out : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      (Program.CancelPick.select p id s = LeanSVM.SvmStep.ok out t ↔
+        Program.CancelPickRule.Selected page id ∧
+          out =
+              Program.PackedBytes.atOffset (Program.CancelPick.row p id)
+                (Program.IndividualRead.terms (Program.CancelPickRow.record page id)) ∧
+            t = s)
+@Program.CancelPickResult.read : ∀ {s t : LeanSVM.SvmState} {p id out : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.CancelPick.select p id s = LeanSVM.SvmStep.ok out t →
+        Program.CancelPickResult.Loaded s p page id ∧
+          out =
+              Program.PackedBytes.atOffset (Program.CancelPick.row p id)
+                (Program.IndividualRead.terms (Program.CancelPickRow.record page id)) ∧
+            t = s
+@Program.CancelPickResult.terminal : ∀ {s : LeanSVM.SvmState} {p id : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.CancelPickResult.Loaded s p page id →
+    (Program.OrderRule.Active page).testBit (Program.CancelPickRule.index id) = false →
+      Venue.CashWire.byte (Program.CancelPickRow.record page id)
+          (Program.IndividualRead.terms (Program.CancelPickRow.record page id) + 56) ≠
+        1
+def Program.CancelRights.authorized : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun corrected signer ma now => do
+  let owner ← LeanSVM.pubkeyEq signer (ma + 42)
+  let delegate ← LeanSVM.pubkeyEq signer (ma + 109)
+  let expiry ← LeanSVM.loadU64 ma 141
+  let flags ← LeanSVM.loadU8 ma 149
+  have mask : UInt8 := if corrected = true then 2 else 1
+  pure (owner || delegate && flags &&& mask != 0 && Program.Fund.signedLess now expiry)
+def Program.CancelRights.expired : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Bool :=
+fun row slot now => do
+  let untilSlot ← LeanSVM.loadU64 row 181
+  let untilTime ← LeanSVM.loadU64 row 189
+  pure (decide (untilSlot ≤ slot) || !Program.Fund.signedLess now untilTime)
+def Program.CancelRights.keeper : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Bool :=
+fun corrected signer ma now expired => do
+  let direct ← Program.CancelRights.authorized corrected signer ma now
+  pure (!direct && !expired)
+def Program.CancelRightsRead.allowed : Bool → Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → Bool :=
+fun corrected ma actor time =>
+  actor == Venue.CashWire.key ma 42 ||
+    actor == Venue.CashWire.key ma 109 && (Venue.CashWire.byte ma 149 &&& if corrected = true then 2 else 1) != 0 &&
+      decide (time < Venue.RiskWire.signed ma.data 141 8)
+@Program.CancelRightsRead.direct : ∀ {ma : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {time : Int}
+  {corrected : Bool},
+  Program.CancelRightsRead.allowed corrected ma actor time = true ↔
+    actor = Venue.CashWire.key ma 42 ∨
+      Program.BankMandate.active (Program.BankMandate.decodeAt ma.data 109) actor time
+        (if corrected = true then 2 else 1)
+@Program.CancelRightsRead.bank : ∀ {ma : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {time : Int}
+  {corrected : Bool},
+  Venue.CashWire.byte ma 79 = 0 →
+    Venue.CashWire.byte ma 82 = 0 →
+      Program.CancelRightsRead.allowed corrected ma actor time =
+        if corrected = true then Program.BankCancellation.direct ma actor time
+        else Program.BankUse.openOrder ma actor time
+@Program.CancelRightsRead.authority : ∀ {s : LeanSVM.SvmState} {x m now : LeanSVM.Ptr} {ma : Venue.CashWire.Raw}
+  {actor : Venue.CashAccounts.Key} {corrected : Bool},
+  Program.AccountImage.KeyAt s x actor →
+    Program.OwnerImage.BytesAt s m ma.data →
+      150 ≤ List.length ma.data →
+        Program.CancelRights.authorized corrected x m now s =
+          LeanSVM.SvmStep.ok (Program.CancelRightsRead.allowed corrected ma actor now.toBitVec.toInt) s
+@Program.CancelRightsRead.branch : ∀ {s : LeanSVM.SvmState} {x m now : LeanSVM.Ptr} {ma : Venue.CashWire.Raw}
+  {actor : Venue.CashAccounts.Key} {corrected ended : Bool},
+  Program.AccountImage.KeyAt s x actor →
+    Program.OwnerImage.BytesAt s m ma.data →
+      150 ≤ List.length ma.data →
+        Program.CancelRights.keeper corrected x m now ended s =
+          LeanSVM.SvmStep.ok (!Program.CancelRightsRead.allowed corrected ma actor now.toBitVec.toInt && !ended) s
+def Program.CancelRightsTime.due : Venue.CashWire.Raw → Nat → Nat → Int → Bool :=
+fun row j n time =>
+  decide (Venue.Wire.read row.data (j + 181) 8 ≤ n ∨ Venue.RiskWire.signed row.data (j + 189) 8 ≤ time)
+@Program.CancelRightsTime.future : ∀ {row : Venue.CashWire.Raw} {j n : Nat} {time : Int},
+  Program.CancelRightsTime.due row j n time = false ↔
+    n < Venue.Wire.read row.data (j + 181) 8 ∧ time < Venue.RiskWire.signed row.data (j + 189) 8
+@Program.CancelRightsTime.boundary : ∀ {row : Venue.CashWire.Raw} {j n : Nat} {time : Int},
+  n = Venue.Wire.read row.data (j + 181) 8 ∨ time = Venue.RiskWire.signed row.data (j + 189) 8 →
+    Program.CancelRightsTime.due row j n time = true
+@Program.CancelRightsTime.readRow : ∀ {s : LeanSVM.SvmState} {p slot now : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 197 ≤ List.length row.data →
+      Program.CancelRights.expired (Program.PackedBytes.atOffset p j) slot now s =
+        LeanSVM.SvmStep.ok (Program.CancelRightsTime.due row j (UInt64.toNat slot) now.toBitVec.toInt) s
+@Program.CancelRightsTime.individual : ∀ {s : LeanSVM.SvmState} {p slot now : LeanSVM.Ptr} {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.CancelRights.expired p slot now s =
+        LeanSVM.SvmStep.ok (Program.CancelRightsTime.due row 0 (UInt64.toNat slot) now.toBitVec.toInt) s
+@Program.CancelRightsTime.packed : ∀ {s : LeanSVM.SvmState} {p slot now i : LeanSVM.Ptr} {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 6349 →
+      UInt64.toNat i < 16 →
+        Program.CancelRights.expired (p + 109 + i * 390) slot now s =
+          LeanSVM.SvmStep.ok
+            (Program.CancelRightsTime.due row (Program.PackedRule.offset (UInt64.toNat i)) (UInt64.toNat slot)
+              now.toBitVec.toInt)
+            s
+def Program.CancelRightsBranch.needs : Bool →
+  Venue.CashWire.Raw → Venue.CashAccounts.Key → Venue.CashWire.Raw → Nat → Nat → Int → Bool :=
+fun corrected ma actor row j n time =>
+  !Program.CancelRightsRead.allowed corrected ma actor time && !Program.CancelRightsTime.due row j n time
+@Program.CancelRightsBranch.required : ∀ {ma row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {corrected : Bool} {j n : Nat} {time : Int},
+  Program.CancelRightsBranch.needs corrected ma actor row j n time = true ↔
+    actor ≠ Venue.CashWire.key ma 42 ∧
+      ¬Program.BankMandate.active (Program.BankMandate.decodeAt ma.data 109) actor time
+            (if corrected = true then 2 else 1) ∧
+        n < Venue.Wire.read row.data (j + 181) 8 ∧ time < Venue.RiskWire.signed row.data (j + 189) 8
+@Program.CancelRightsBranch.bypass : ∀ {ma row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {corrected : Bool}
+  {j n : Nat} {time : Int},
+  Program.CancelRightsBranch.needs corrected ma actor row j n time = false ↔
+    (actor = Venue.CashWire.key ma 42 ∨
+        Program.BankMandate.active (Program.BankMandate.decodeAt ma.data 109) actor time
+          (if corrected = true then 2 else 1)) ∨
+      Venue.Wire.read row.data (j + 181) 8 ≤ n ∨ Venue.RiskWire.signed row.data (j + 189) 8 ≤ time
+@Program.CancelRightsBranch.lapsed : ∀ {ma row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {corrected : Bool}
+  {j n : Nat} {time : Int},
+  actor ≠ Venue.CashWire.key ma 42 →
+    Venue.RiskWire.signed ma.data 141 8 ≤ time →
+      Program.CancelRightsTime.due row j n time = false →
+        Program.CancelRightsBranch.needs corrected ma actor row j n time = true
+@Program.CancelRightsBranch.delegated : ∀ {ma row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {corrected : Bool} {j n : Nat} {time : Int},
+  actor ≠ Venue.CashWire.key ma 42 →
+    actor = Venue.CashWire.key ma 109 →
+      time < Venue.RiskWire.signed ma.data 141 8 →
+        Program.CancelRightsTime.due row j n time = false →
+          (Program.CancelRightsBranch.needs corrected ma actor row j n time = false ↔
+            (Venue.CashWire.byte ma 149 &&& if corrected = true then 2 else 1) ≠ 0)
+@Program.CancelRightsBranch.selected : ∀ {s : LeanSVM.SvmState} {x m p slot now : LeanSVM.Ptr}
+  {ma row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {corrected : Bool} {j : Nat},
+  Program.AccountImage.KeyAt s x actor →
+    Program.OwnerImage.BytesAt s m ma.data →
+      150 ≤ List.length ma.data →
+        Program.OwnerImage.BytesAt s p row.data →
+          j + 197 ≤ List.length row.data →
+            (Program.CancelRights.expired (Program.PackedBytes.atOffset p j) slot now >>=
+                  Program.CancelRights.keeper corrected x m now)
+                s =
+              LeanSVM.SvmStep.ok
+                (Program.CancelRightsBranch.needs corrected ma actor row j (UInt64.toNat slot) now.toBitVec.toInt) s
+def Program.CancelSlot.change : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun slot held => do
+  let before ← LeanSVM.loadU64 slot 84
+  let reserved ← Program.RestingCalc.move before held 0 6013
+  let orders ← LeanSVM.loadU32 slot 92
+  let count ← Program.RestingCalc.count orders false true
+  LeanSVM.storeU64 slot 84 reserved
+  LeanSVM.storeU32 slot 92 count.toUInt32
+def Program.CancelSlotResult.allowed : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s p held => UInt64.toNat held ≤ (s.readU64 (p + 84)).toNat ∧ 0 < (s.readU32 (p + 92)).toNat
+def Program.CancelSlotResult.written : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p held => Program.PlacementSlotResult.store s p (s.readU64 (p + 84) - held) ((s.readU32 (p + 92)).toUInt64 - 1)
+@Program.CancelSlotResult.decrement : ∀ {n : UInt32},
+  0 < n.toNat → (n.toUInt64 - 1).toNat + 1 = n.toNat ∧ (n.toUInt64 - 1).toNat < 2 ^ 32
+@Program.CancelSlotResult.count : ∀ {s : LeanSVM.SvmState} {n : UInt32},
+  0 < n.toNat → Program.RestingCalc.count n false true s = LeanSVM.SvmStep.ok (n.toUInt64 - 1) s
+@Program.CancelSlotResult.release : ∀ {s : LeanSVM.SvmState} {held before : LeanSVM.Ptr},
+  UInt64.toNat held ≤ UInt64.toNat before →
+    Program.RestingCalc.move before held 0 6013 s = LeanSVM.SvmStep.ok (before - held) s
+Program.CancelSlotResult.run : ∀ (s : LeanSVM.SvmState) (p held : LeanSVM.Ptr),
+  Program.CancelSlot.change p held s =
+    if UInt64.toNat held ≤ (s.readU64 (p + 84)).toNat then
+      if 0 < (s.readU32 (p + 92)).toNat then LeanSVM.SvmStep.ok () (Program.CancelSlotResult.written s p held)
+      else LeanSVM.SvmStep.err 6010 s
+    else LeanSVM.SvmStep.err 6013 s
+@Program.CancelSlotResult.result : ∀ {s t : LeanSVM.SvmState} {p held : LeanSVM.Ptr},
+  Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t ↔
+    Program.CancelSlotResult.allowed s p held ∧ t = Program.CancelSlotResult.written s p held
+@Program.CancelSlotResult.refusal : ∀ {s t : LeanSVM.SvmState} {p held code : LeanSVM.Ptr},
+  Program.CancelSlot.change p held s = LeanSVM.SvmStep.err code t ↔
+    (UInt64.toNat held > (s.readU64 (p + 84)).toNat ∧ code = 6013 ∨
+        UInt64.toNat held ≤ (s.readU64 (p + 84)).toNat ∧ (s.readU32 (p + 92)).toNat = 0 ∧ code = 6010) ∧
+      t = s
+@Program.CancelSlotResult.admitted : ∀ {s : LeanSVM.SvmState} {p held : LeanSVM.Ptr},
+  (∃ t, Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t) ↔ Program.CancelSlotResult.allowed s p held
+structure Program.CancelSlotResult.Effect (s t : LeanSVM.SvmState) (p held : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CancelSlotResult.Effect.released : (t.readU64 (p + 84)).toNat + UInt64.toNat held = (s.readU64 (p + 84)).toNat
+  Program.CancelSlotResult.Effect.count : (t.readU32 (p + 92)).toNat + 1 = (s.readU32 (p + 92)).toNat
+  Program.CancelSlotResult.Effect.generation : t.readU64 (p + 76) = s.readU64 (p + 76)
+  Program.CancelSlotResult.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CancelSlotResult.Effect.level : t.stackSp = s.stackSp
+  Program.CancelSlotResult.Effect.keep : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat z < UInt64.toNat p + 84 ∨ UInt64.toNat p + 96 ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.CancelSlotResult.Effect.mk {s t : LeanSVM.SvmState} {p held : LeanSVM.Ptr}
+    (released : (t.readU64 (p + 84)).toNat + UInt64.toNat held = (s.readU64 (p + 84)).toNat)
+    (count : (t.readU32 (p + 92)).toNat + 1 = (s.readU32 (p + 92)).toNat)
+    (generation : t.readU64 (p + 76) = s.readU64 (p + 76))
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp)
+    (keep :
+      ∀ (z : LeanSVM.Ptr),
+        UInt64.toNat z < UInt64.toNat p + 84 ∨ UInt64.toNat p + 96 ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.CancelSlotResult.Effect s t p held
+@Program.CancelSlotResult.stored : ∀ {s t : LeanSVM.SvmState} {p held : LeanSVM.Ptr},
+  UInt64.toNat p + 96 ≤ 2 ^ 64 →
+    Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t → Program.CancelSlotResult.Effect s t p held
+def Program.CancelSlotWire.suffix : Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun raw held =>
+  Venue.Wire.encode 8 (Venue.Wire.read raw 84 8 - UInt64.toNat held) ++
+    Venue.Wire.encode 4 (Venue.Wire.read raw 92 4 - 1)
+def Program.CancelSlotWire.image : Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun raw held => Venue.Wire.put raw 84 (Program.CancelSlotWire.suffix raw held)
+Program.CancelSlotWire.widthOf : ∀ (raw : Venue.Wire.Bytes) (held : LeanSVM.Ptr),
+  List.length (Program.CancelSlotWire.suffix raw held) = 12
+@Program.CancelSlotWire.unchanged : ∀ {raw : Venue.Wire.Bytes},
+  List.length raw = 96 →
+    ∀ (held : LeanSVM.Ptr),
+      List.length (Program.CancelSlotWire.image raw held) = 96 ∧
+        List.take 84 (Program.CancelSlotWire.image raw held) = List.take 84 raw
+@Program.CancelSlotWire.guards : ∀ {s : LeanSVM.SvmState} {p held : LeanSVM.Ptr} {raw : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p raw →
+    List.length raw = 96 →
+      (Program.CancelSlotResult.allowed s p held ↔
+        UInt64.toNat held ≤ Venue.Wire.read raw 84 8 ∧ 0 < Venue.Wire.read raw 92 4)
+@Program.CancelSlotWire.result : ∀ {s t : LeanSVM.SvmState} {p held : LeanSVM.Ptr} {raw : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p raw →
+    List.length raw = 96 →
+      (Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t ↔
+        (UInt64.toNat held ≤ Venue.Wire.read raw 84 8 ∧ 0 < Venue.Wire.read raw 92 4) ∧
+          t = Program.CancelSlotResult.written s p held)
+@Program.CancelSlotWire.refusal : ∀ {s t : LeanSVM.SvmState} {p held code : LeanSVM.Ptr} {raw : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p raw →
+    List.length raw = 96 →
+      (Program.CancelSlot.change p held s = LeanSVM.SvmStep.err code t ↔
+        (UInt64.toNat held > Venue.Wire.read raw 84 8 ∧ code = 6013 ∨
+            UInt64.toNat held ≤ Venue.Wire.read raw 84 8 ∧ Venue.Wire.read raw 92 4 = 0 ∧ code = 6010) ∧
+          t = s)
+@Program.CancelSlotWire.receipt : ∀ {s t : LeanSVM.SvmState} {p held : LeanSVM.Ptr} {raw : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p raw →
+    List.length raw = 96 →
+      Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t →
+        Program.CancelSlotResult.Effect s t p held ∧
+          Program.StoreImage.Updated s t p (Program.CancelSlotWire.image raw held)
+@Program.CancelSlotClaims.siblings : ∀ {s : LeanSVM.SvmState} {p held : LeanSVM.Ptr}
+  {pre post : List Program.OrderRights.Claim} {selected : Program.OrderRights.Claim},
+  UInt64.toNat p + 96 ≤ 2 ^ 64 →
+    (s.readU64 (p + 84)).toNat = Program.OrderRights.reserved (Program.RestingBook.book pre (some selected) post) →
+      (s.readU32 (p + 92)).toNat = (Program.RestingBook.book pre (some selected) post).length →
+        UInt64.toNat held = selected.held →
+          ∃ t,
+            Program.CancelSlot.change p held s = LeanSVM.SvmStep.ok () t ∧
+              Program.CancelSlotResult.Effect s t p held ∧
+                (t.readU64 (p + 84)).toNat = Program.OrderRights.reserved (pre ++ post) ∧
+                  (t.readU32 (p + 92)).toNat = (pre ++ post).length
+@Program.CancelSlotClaims.zeroHold : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  UInt64.toNat p + 96 ≤ 2 ^ 64 →
+    0 < (s.readU32 (p + 92)).toNat →
+      ∃ t,
+        Program.CancelSlot.change p 0 s = LeanSVM.SvmStep.ok () t ∧
+          t.readU64 (p + 84) = s.readU64 (p + 84) ∧ (t.readU32 (p + 92)).toNat + 1 = (s.readU32 (p + 92)).toNat
+def Program.CancelSequence.advance : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun m r done => do
+  LeanSVM.SolanaM.require done 6028
+  Program.Owner.bump r 108
+  Program.Owner.bump m 101
+def Program.CancelSequenceResult.first : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s r => s.writeU64 (r + 108) (s.readU64 (r + 108) + 1)
+def Program.CancelSequenceResult.written : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m r => (Program.CancelSequenceResult.first s r).writeU64 (m + 101) (s.readU64 (m + 101) + 1)
+def Program.CancelSequenceResult.fits : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s a off => (s.readU64 (a + off)).toNat + 1 < 2 ^ 64
+def Program.CancelSequenceResult.allowed : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun s m r done => done = true ∧ Program.CancelSequenceResult.fits s r 108 ∧ Program.CancelSequenceResult.fits s m 101
+@Program.CancelSequenceResult.complete : ∀ {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool},
+  Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t → done = true
+Program.CancelSequenceResult.step : ∀ (s : LeanSVM.SvmState) (a off : LeanSVM.Ptr),
+  Program.Owner.bump a off s =
+    if (s.readU64 (a + off)).toNat + 1 < 2 ^ 64 then
+      LeanSVM.SvmStep.ok () (s.writeU64 (a + off) (s.readU64 (a + off) + 1))
+    else LeanSVM.SvmStep.err 6010 s
+@Program.CancelSequenceResult.margin : ∀ {s : LeanSVM.SvmState} {m r : LeanSVM.Ptr},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 → (Program.CancelSequenceResult.first s r).readU64 (m + 101) = s.readU64 (m + 101)
+@Program.CancelSequenceResult.run : ∀ {m r : LeanSVM.Ptr},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      ∀ (s : LeanSVM.SvmState) (done : Bool),
+        Program.CancelSequence.advance m r done s =
+          if done = true then
+            if (s.readU64 (r + 108)).toNat + 1 < 2 ^ 64 then
+              if (s.readU64 (m + 101)).toNat + 1 < 2 ^ 64 then
+                LeanSVM.SvmStep.ok () (Program.CancelSequenceResult.written s m r)
+              else LeanSVM.SvmStep.err 6010 (Program.CancelSequenceResult.first s r)
+            else LeanSVM.SvmStep.err 6010 s
+          else LeanSVM.SvmStep.err 6028 s
+@Program.CancelSequenceResult.result : ∀ {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      (Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t ↔
+        Program.CancelSequenceResult.allowed s m r done ∧ t = Program.CancelSequenceResult.written s m r)
+@Program.CancelSequenceResult.admitted : ∀ {s : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      ((∃ t, Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t) ↔
+        Program.CancelSequenceResult.allowed s m r done)
+@Program.CancelSequenceResult.refusal : ∀ {s t : LeanSVM.SvmState} {m r code : LeanSVM.Ptr} {done : Bool},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      (Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.err code t ↔
+        done = false ∧ code = 6028 ∧ t = s ∨
+          done = true ∧ ¬Program.CancelSequenceResult.fits s r 108 ∧ code = 6010 ∧ t = s ∨
+            done = true ∧
+              Program.CancelSequenceResult.fits s r 108 ∧
+                ¬Program.CancelSequenceResult.fits s m 101 ∧ code = 6010 ∧ t = Program.CancelSequenceResult.first s r)
+structure Program.CancelSequenceFrame.Frame (s t : LeanSVM.SvmState) (m r : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CancelSequenceFrame.Frame.nonce : t.readU64 (r + 116) = s.readU64 (r + 116)
+  Program.CancelSequenceFrame.Frame.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CancelSequenceFrame.Frame.level : t.stackSp = s.stackSp
+  Program.CancelSequenceFrame.Frame.keep : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 116 ≤ UInt64.toNat z →
+        UInt64.toNat z < UInt64.toNat m + 101 ∨ UInt64.toNat m + 109 ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.CancelSequenceFrame.Frame.mk {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr}
+    (nonce : t.readU64 (r + 116) = s.readU64 (r + 116))
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp)
+    (keep :
+      ∀ (z : LeanSVM.Ptr),
+        UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 116 ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat m + 101 ∨ UInt64.toNat m + 109 ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.CancelSequenceFrame.Frame s t m r
+structure Program.CancelSequenceFrame.Effect (s t : LeanSVM.SvmState) (m r : LeanSVM.Ptr) : Prop
+number of parameters: 4
+parents:
+  Program.CancelSequenceFrame.Effect.toFrame : Program.CancelSequenceFrame.Frame s t m r
+fields:
+  Program.CancelSequenceFrame.Frame.nonce : t.readU64 (r + 116) = s.readU64 (r + 116)
+  Program.CancelSequenceFrame.Frame.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CancelSequenceFrame.Frame.level : t.stackSp = s.stackSp
+  Program.CancelSequenceFrame.Frame.keep : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat z < UInt64.toNat r + 108 ∨ UInt64.toNat r + 116 ≤ UInt64.toNat z →
+        UInt64.toNat z < UInt64.toNat m + 101 ∨ UInt64.toNat m + 109 ≤ UInt64.toNat z → t.mem z = s.mem z
+  Program.CancelSequenceFrame.Effect.execution : (t.readU64 (r + 108)).toNat = (s.readU64 (r + 108)).toNat + 1
+  Program.CancelSequenceFrame.Effect.margin : (t.readU64 (m + 101)).toNat = (s.readU64 (m + 101)).toNat + 1
+constructor:
+  Program.CancelSequenceFrame.Effect.mk {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr}
+    (toFrame : Program.CancelSequenceFrame.Frame s t m r)
+    (execution : (t.readU64 (r + 108)).toNat = (s.readU64 (r + 108)).toNat + 1)
+    (margin : (t.readU64 (m + 101)).toNat = (s.readU64 (m + 101)).toNat + 1) :
+    Program.CancelSequenceFrame.Effect s t m r
+field notation resolution order:
+  Program.CancelSequenceFrame.Effect, Program.CancelSequenceFrame.Frame
+@Program.CancelSequenceFrame.frames : ∀ {m r : LeanSVM.Ptr},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      ∀ (s : LeanSVM.SvmState),
+        Program.CancelSequenceFrame.Frame s (Program.CancelSequenceResult.first s r) m r ∧
+          Program.CancelSequenceFrame.Frame s (Program.CancelSequenceResult.written s m r) m r
+@Program.CancelSequenceFrame.stored : ∀ {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t → Program.CancelSequenceFrame.Effect s t m r
+@Program.CancelSequenceFrame.rollback : ∀ {s t : LeanSVM.SvmState} {m r code : LeanSVM.Ptr} {done : Bool},
+  UInt64.toNat m + 109 ≤ UInt64.toNat r →
+    UInt64.toNat r + 124 ≤ 2 ^ 64 →
+      Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.err code t →
+        ∀ (original : LeanSVM.SvmState),
+          ¬Program.CancelSequenceResult.allowed s m r done ∧
+            Program.OwnerReceipt.visible original (Program.CancelSequence.advance m r done s) = original ∧
+              Program.CancelSequenceFrame.Frame s t m r ∧
+                t.readU64 (m + 101) = s.readU64 (m + 101) ∧
+                  (t.readU64 (r + 108)).toNat =
+                    (s.readU64 (r + 108)).toNat +
+                      if done = true ∧ (s.readU64 (r + 108)).toNat + 1 < 2 ^ 64 then 1 else 0
+def Program.CancelSequenceWire.accept : Venue.Wire.Bytes → Venue.Wire.Bytes → Bool → Prop :=
+fun ma rec done => done = true ∧ Venue.Wire.read rec 108 8 + 1 < 2 ^ 64 ∧ Venue.Wire.read ma 101 8 + 1 < 2 ^ 64
+def Program.CancelSequenceWire.raised : Venue.Wire.Bytes → Nat → Venue.Wire.Bytes :=
+fun data i => Venue.Wire.write64 data i (UInt64.ofNat (Venue.Wire.read data i 8) + 1)
+@Program.CancelSequenceWire.result : ∀ {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool}
+  {ma rec : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s m ma →
+    Program.OwnerImage.BytesAt s r rec →
+      109 ≤ List.length ma →
+        List.length rec = 124 →
+          UInt64.toNat m + List.length ma ≤ UInt64.toNat r →
+            (Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t ↔
+              Program.CancelSequenceWire.accept ma rec done ∧ t = Program.CancelSequenceResult.written s m r)
+@Program.CancelSequenceWire.admitted : ∀ {s : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool}
+  {ma rec : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s m ma →
+    Program.OwnerImage.BytesAt s r rec →
+      109 ≤ List.length ma →
+        List.length rec = 124 →
+          UInt64.toNat m + List.length ma ≤ UInt64.toNat r →
+            ((∃ t, Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t) ↔
+              Program.CancelSequenceWire.accept ma rec done)
+@Program.CancelSequenceWire.receipt : ∀ {s t : LeanSVM.SvmState} {m r : LeanSVM.Ptr} {done : Bool}
+  {ma rec : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s m ma →
+    Program.OwnerImage.BytesAt s r rec →
+      109 ≤ List.length ma →
+        List.length rec = 124 →
+          UInt64.toNat m + List.length ma ≤ UInt64.toNat r →
+            Program.CancelSequence.advance m r done s = LeanSVM.SvmStep.ok () t →
+              Program.CancelSequenceFrame.Effect s t m r ∧
+                Program.OwnerImage.BytesAt t m (Program.CancelSequenceWire.raised ma 101) ∧
+                  Program.OwnerImage.BytesAt t r (Program.CancelSequenceWire.raised rec 108)
+def Program.CancelMask.clear : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun page i => Program.PlaceRow.mark page i false
+def Program.CancelMaskResult.mask : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → UInt16 :=
+fun s page i => Program.PlaceMask.setLive (s.readU16 (page + 107)) i false
+Program.CancelMaskResult.run : ∀ (s : LeanSVM.SvmState) (page i : LeanSVM.Ptr),
+  Program.CancelMask.clear page i s =
+    LeanSVM.SvmStep.ok () (s.writeU16 (page + 107) (Program.CancelMaskResult.mask s page i))
+structure Program.CancelMaskResult.Effect (s t : LeanSVM.SvmState) (page i : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CancelMaskResult.Effect.value : t.readU16 (page + 107) = Program.CancelMaskResult.mask s page i
+  Program.CancelMaskResult.Effect.cleared : (t.readU16 (page + 107)).toNat.testBit (UInt64.toNat i) = false
+  Program.CancelMaskResult.Effect.sibling : ∀ (j : Nat),
+      j < 16 → UInt64.toNat i ≠ j → (t.readU16 (page + 107)).toNat.testBit j = (s.readU16 (page + 107)).toNat.testBit j
+  Program.CancelMaskResult.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.CancelMaskResult.Effect.level : t.stackSp = s.stackSp
+  Program.CancelMaskResult.Effect.keep : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat z < UInt64.toNat page + 107 ∨ UInt64.toNat page + 109 ≤ UInt64.toNat z → t.mem z = s.mem z
+constructor:
+  Program.CancelMaskResult.Effect.mk {s t : LeanSVM.SvmState} {page i : LeanSVM.Ptr}
+    (value : t.readU16 (page + 107) = Program.CancelMaskResult.mask s page i)
+    (cleared : (t.readU16 (page + 107)).toNat.testBit (UInt64.toNat i) = false)
+    (sibling :
+      ∀ (j : Nat),
+        j < 16 →
+          UInt64.toNat i ≠ j → (t.readU16 (page + 107)).toNat.testBit j = (s.readU16 (page + 107)).toNat.testBit j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp)
+    (keep :
+      ∀ (z : LeanSVM.Ptr),
+        UInt64.toNat z < UInt64.toNat page + 107 ∨ UInt64.toNat page + 109 ≤ UInt64.toNat z → t.mem z = s.mem z) :
+    Program.CancelMaskResult.Effect s t page i
+@Program.CancelMaskResult.stored : ∀ {s t : LeanSVM.SvmState} {page i : LeanSVM.Ptr},
+  UInt64.toNat page + 109 ≤ 2 ^ 64 →
+    UInt64.toNat i < 16 →
+      Program.CancelMask.clear page i s = LeanSVM.SvmStep.ok () t → Program.CancelMaskResult.Effect s t page i
+def Program.CancelMaskResult.image : Venue.Wire.Bytes → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun data i =>
+  have next := Program.PlaceMask.setLive (UInt16.ofNat (Venue.Wire.read data 107 2)) i false;
+  Venue.Wire.put data 107 (Venue.Wire.encode 2 next.toNat)
+@Program.CancelMaskResult.updated : ∀ {s t : LeanSVM.SvmState} {page i : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s page data →
+    109 ≤ List.length data →
+      Program.CancelMask.clear page i s = LeanSVM.SvmStep.ok () t →
+        Program.StoreImage.Updated s t page (Program.CancelMaskResult.image data i)
+def Program.CancelMaskByte.cleared : UInt8 → Nat → UInt8 :=
+fun old bit => old &&& (255 ^^^ 1 <<< UInt8.ofNat bit)
+@Program.CancelMaskByte.bits : ∀ {k : Nat} (old : UInt8) (bit : Nat),
+  bit < 8 →
+    k < 8 → (Program.CancelMaskByte.cleared old bit).toNat.testBit k = if bit = k then false else old.toNat.testBit k
+@Program.CancelMaskByte.byte : ∀ {b k : Nat} (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  b < 2 → k < 8 → (s.mem (p + UInt64.ofNat b)).toNat.testBit k = (s.readU16 p).toNat.testBit (8 * b + k)
+@Program.CancelMaskByte.ext : ∀ {x y : UInt8}, (∀ (k : Nat), k < 8 → x.toNat.testBit k = y.toNat.testBit k) → x = y
+@Program.CancelMaskByte.changed : ∀ {s t : LeanSVM.SvmState} {page i : LeanSVM.Ptr} {b : Nat},
+  Program.CancelMaskResult.Effect s t page i →
+    b < 2 →
+      t.mem (page + 107 + UInt64.ofNat b) =
+        if b = UInt64.toNat i / 8 then
+          Program.CancelMaskByte.cleared (s.mem (page + 107 + UInt64.ofNat b)) (UInt64.toNat i % 8)
+        else s.mem (page + 107 + UInt64.ofNat b)
+@Program.CancelMaskByte.rust : ∀ {s t : LeanSVM.SvmState} {page i : LeanSVM.Ptr},
+  UInt64.toNat page + 109 ≤ 2 ^ 64 →
+    UInt64.toNat i < 16 →
+      Program.CancelMask.clear page i s = LeanSVM.SvmStep.ok () t →
+        ∀ (z : LeanSVM.Ptr),
+          t.mem z =
+            if UInt64.toNat z = UInt64.toNat page + 107 + UInt64.toNat i / 8 then
+              Program.CancelMaskByte.cleared (s.mem z) (UInt64.toNat i % 8)
+            else s.mem z
+def Program.CancelFunds.active : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun tail => do
+  let placed ← LeanSVM.loadU64 tail 16
+  let initial ← LeanSVM.loadU64 tail 24
+  let left ← LeanSVM.loadU64 tail 32
+  let risk ← LeanSVM.loadU64 tail 40
+  let status ← LeanSVM.loadU8 tail 56
+  LeanSVM.SolanaM.require (status == 1 && decide (0 < left) && decide (left ≤ placed) && decide (risk ≤ initial)) 6025
+def Program.CancelFunds.release : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun tail expected total => do
+  let revision ← LeanSVM.loadU64 tail 8
+  let risk ← LeanSVM.loadU64 tail 40
+  let fee ← LeanSVM.loadU64 tail 48
+  Program.RestingCalc.release revision expected risk fee total
+def Program.CancelFunds.close : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun tail revision expired => do
+  LeanSVM.storeU64 tail 8 (revision + 1)
+  LeanSVM.storeU64 tail 32 0
+  LeanSVM.storeU64 tail 40 0
+  LeanSVM.storeU64 tail 48 0
+  LeanSVM.storeU8 tail 56 (if expired = true then 4 else 3)
+def Program.CancelFundsRead.Allowed : Venue.CashWire.Raw → Nat → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun row j expected total =>
+  Venue.CashWire.word row (j + 8) = expected ∧
+    UInt64.toNat expected + 1 < 2 ^ 64 ∧ Program.RestingBalance.held row j ≤ UInt64.toNat total
+@Program.CancelFundsRead.live : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {row : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      (Program.CancelFunds.active (Program.PackedBytes.atOffset p j) s = LeanSVM.SvmStep.ok () t ↔
+        Program.RestingBalance.opened row j ∧ t = s)
+@Program.CancelFundsRead.inactive : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {row : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      ¬Program.RestingBalance.opened row j →
+        Program.CancelFunds.active (Program.PackedBytes.atOffset p j) s = LeanSVM.SvmStep.err 6025 s
+@Program.CancelFundsRead.fields : ∀ {s : LeanSVM.SvmState} {p expected total : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      Program.CancelFunds.release (Program.PackedBytes.atOffset p j) expected total s =
+        Program.RestingCalc.release (Venue.CashWire.word row (j + 8)) expected (Venue.CashWire.word row (j + 40))
+          (Venue.CashWire.word row (j + 48)) total s
+@Program.CancelFundsRead.released : ∀ {s t : LeanSVM.SvmState} {p expected total amount : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      (Program.CancelFunds.release (Program.PackedBytes.atOffset p j) expected total s = LeanSVM.SvmStep.ok amount t ↔
+        Program.CancelFundsRead.Allowed row j expected total ∧
+          UInt64.toNat amount + Program.RestingBalance.held row j = UInt64.toNat total ∧ t = s)
+@Program.CancelFundsRead.possible : ∀ {s : LeanSVM.SvmState} {p expected total : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      ((∃ amount,
+          Program.CancelFunds.release (Program.PackedBytes.atOffset p j) expected total s =
+            LeanSVM.SvmStep.ok amount s) ↔
+        Program.CancelFundsRead.Allowed row j expected total)
+@Program.CancelDenied.invalid : ∀ {s : LeanSVM.SvmState} {expected total revision risk fee : LeanSVM.Ptr},
+  ¬Program.RestingRelease.Allowed revision expected risk fee total →
+    Program.RestingCalc.release revision expected risk fee total s = LeanSVM.SvmStep.err 6025 s
+@Program.CancelDenied.denied : ∀ {s : LeanSVM.SvmState} {p expected total : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p row.data →
+    j + 57 ≤ List.length row.data →
+      ¬Program.CancelFundsRead.Allowed row j expected total →
+        Program.CancelFunds.release (Program.PackedBytes.atOffset p j) expected total s = LeanSVM.SvmStep.err 6025 s
+def Program.CancelStores.state : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SvmState :=
+fun s q revision expired =>
+  have a := s.writeU64 (q + 8) (revision + 1);
+  have b := a.writeU64 (q + 32) 0;
+  have c := b.writeU64 (q + 40) 0;
+  have d := c.writeU64 (q + 48) 0;
+  d.writeU8 (q + 56) (if expired = true then 4 else 3)
+def Program.CancelStores.image : Venue.Wire.Bytes → Nat → LeanSVM.Ptr → Bool → Venue.Wire.Bytes :=
+fun xs j revision expired =>
+  have a := Venue.Wire.write64 xs (j + 8) (revision + 1);
+  have b := Venue.Wire.write64 a (j + 32) 0;
+  have c := Venue.Wire.write64 b (j + 40) 0;
+  have d := Venue.Wire.write64 c (j + 48) 0;
+  Venue.Wire.put d (j + 56) [if expired = true then 4 else 3]
+@Program.CancelStores.first : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs → Program.FundChunk.Chunk s s p (List.length xs) xs
+@Program.CancelStores.setWord : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {xs : Venue.Wire.Bytes},
+  Program.FundChunk.Chunk s t p n xs →
+    ∀ (i : Nat) (v : LeanSVM.Ptr),
+      i + 8 ≤ n → Program.FundChunk.Chunk s (t.writeU64 (p + UInt64.ofNat i) v) p n (Venue.Wire.write64 xs i v)
+@Program.CancelStores.setByte : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {xs : Venue.Wire.Bytes},
+  Program.FundChunk.Chunk s t p n xs →
+    ∀ (i : Nat) (v : UInt8),
+      i + 1 ≤ n → Program.FundChunk.Chunk s (t.writeU8 (p + UInt64.ofNat i) v) p n (Venue.Wire.put xs i [v])
+Program.CancelStores.run : ∀ (s : LeanSVM.SvmState) (p revision : LeanSVM.Ptr) (expired : Bool),
+  Program.CancelFunds.close p revision expired s =
+    LeanSVM.SvmStep.ok () (Program.CancelStores.state s p revision expired)
+@Program.CancelStores.stored : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {j : Nat} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    j + 57 ≤ List.length xs →
+      ∀ (revision : LeanSVM.Ptr) (expired : Bool),
+        Program.FundChunk.Chunk s (Program.CancelStores.state s (Program.PackedBytes.atOffset p j) revision expired) p
+          (List.length xs) (Program.CancelStores.image xs j revision expired)
+def Program.CancelSave.pad : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun row tail packed =>
+  have start := tail + 57;
+  have size := row + 390 - start;
+  if (packed && size != 0) = true then LeanSVM.memset start 0 size else pure ()
+def Program.CancelSave.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun row tail revision expired packed => do
+  Program.CancelFunds.close tail revision expired
+  Program.CancelSave.pad row tail packed
+def Program.CancelSave.signal : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun row tail revision total expired packed => do
+  Program.CancelSave.save row tail revision expired packed
+  Program.RestingSignal.emit row tail total
+def Program.CancelPadding.padded : Venue.Wire.Bytes → Nat → Bool → Venue.Wire.Bytes :=
+fun xs n packed => if packed = true then List.take n xs ++ List.replicate (390 - n) 0 else xs
+Program.CancelPadding.zeros : ∀ (s : LeanSVM.SvmState) (q : LeanSVM.Ptr) (n : Nat),
+  0 < UInt64.toNat q →
+    UInt64.toNat q + n ≤ 2 ^ 64 →
+      ∃ t,
+        LeanSVM.memset q 0 (UInt64.ofNat n) s = LeanSVM.SvmStep.ok () t ∧
+          Program.FundChunk.Chunk s t q n (List.replicate n 0)
+@Program.CancelPadding.packedRow : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    List.length xs = 390 →
+      0 < n →
+        n < 390 →
+          ∃ t,
+            LeanSVM.memset (p + UInt64.ofNat n) 0 (UInt64.ofNat (390 - n)) s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p 390 (Program.CancelPadding.padded xs n true)
+@Program.CancelImage.place : ∀ {j : Nat} (p : LeanSVM.Ptr),
+  j + 57 ≤ 390 → p + 390 - (Program.PackedBytes.atOffset p j + 57) = UInt64.ofNat (390 - (j + 57))
+@Program.CancelImage.padding : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {j : Nat} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    List.length xs = 390 →
+      j + 57 ≤ 390 →
+        ∀ (packed : Bool),
+          ∃ t,
+            Program.CancelSave.pad p (Program.PackedBytes.atOffset p j) packed s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p 390 (Program.CancelPadding.padded xs (j + 57) packed)
+def Program.CancelImage.result : Venue.Wire.Bytes → Nat → LeanSVM.Ptr → Bool → Bool → Venue.Wire.Bytes :=
+fun xs j revision expired packed =>
+  Program.CancelPadding.padded (Program.CancelStores.image xs j revision expired) (j + 57) packed
+@Program.CancelImage.saved : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {j : Nat} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    List.length xs = 390 →
+      j + 57 ≤ 390 →
+        ∀ (revision : LeanSVM.Ptr) (expired packed : Bool),
+          ∃ t,
+            Program.CancelSave.save p (Program.PackedBytes.atOffset p j) revision expired packed s =
+                LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p 390 (Program.CancelImage.result xs j revision expired packed)
+@Program.CancelReceipt.persists : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {j : Nat} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    List.length xs = 390 →
+      201 ≤ j →
+        j + 57 ≤ 390 →
+          s.stackSp.toNat ≤ UInt64.toNat p →
+            232 ≤ s.stackSp.toNat →
+              ∀ (revision total : LeanSVM.Ptr) (expired packed : Bool),
+                ∃ t,
+                  Program.CancelSave.signal p (Program.PackedBytes.atOffset p j) revision total expired packed s =
+                      LeanSVM.SvmStep.ok () t ∧
+                    Program.PlaceReceipt.Result s t p (Program.CancelImage.result xs j revision expired packed) j total
+@Program.CancelFields.keep : ∀ {n i k : Nat} (a b : Venue.Wire.Bytes),
+  List.take k a = List.take k b → i + n ≤ k → Venue.Wire.read a i n = Venue.Wire.read b i n
+Program.CancelFields.beforePut : ∀ (xs ys : Venue.Wire.Bytes) (i k : Nat),
+  i + List.length ys ≤ List.length xs → k ≤ i → List.take k (Venue.Wire.put xs i ys) = List.take k xs
+@Program.CancelFields.last : ∀ {xs : Venue.Wire.Bytes} {k : Nat},
+  List.length xs = 390 →
+    k ≤ 390 →
+      ∀ (packed : Bool),
+        List.length (Program.CancelPadding.padded xs k packed) = 390 ∧
+          List.take k (Program.CancelPadding.padded xs k packed) = List.take k xs
+structure Program.CancelFields.Fields (xs ys : Venue.Wire.Bytes) (j : Nat) (revision : LeanSVM.Ptr) (expired : Bool) :
+  Prop
+number of parameters: 5
+fields:
+  Program.CancelFields.Fields.length : List.length ys = 390
+  Program.CancelFields.Fields.before : List.take (j + 8) ys = List.take (j + 8) xs
+  Program.CancelFields.Fields.revisionAt : Venue.Wire.read ys (j + 8) 8 = UInt64.toNat (revision + 1)
+  Program.CancelFields.Fields.placed : Venue.Wire.read ys (j + 16) 8 = Venue.Wire.read xs (j + 16) 8
+  Program.CancelFields.Fields.basis : Venue.Wire.read ys (j + 24) 8 = Venue.Wire.read xs (j + 24) 8
+  Program.CancelFields.Fields.remaining : Venue.Wire.read ys (j + 32) 8 = 0
+  Program.CancelFields.Fields.risk : Venue.Wire.read ys (j + 40) 8 = 0
+  Program.CancelFields.Fields.fee : Venue.Wire.read ys (j + 48) 8 = 0
+  Program.CancelFields.Fields.status : Venue.Wire.read ys (j + 56) 1 = if expired = true then 4 else 3
+constructor:
+  Program.CancelFields.Fields.mk {xs ys : Venue.Wire.Bytes} {j : Nat} {revision : LeanSVM.Ptr} {expired : Bool}
+    (length : List.length ys = 390) (before : List.take (j + 8) ys = List.take (j + 8) xs)
+    (revisionAt : Venue.Wire.read ys (j + 8) 8 = UInt64.toNat (revision + 1))
+    (placed : Venue.Wire.read ys (j + 16) 8 = Venue.Wire.read xs (j + 16) 8)
+    (basis : Venue.Wire.read ys (j + 24) 8 = Venue.Wire.read xs (j + 24) 8)
+    (remaining : Venue.Wire.read ys (j + 32) 8 = 0) (risk : Venue.Wire.read ys (j + 40) 8 = 0)
+    (fee : Venue.Wire.read ys (j + 48) 8 = 0)
+    (status : Venue.Wire.read ys (j + 56) 1 = if expired = true then 4 else 3) :
+    Program.CancelFields.Fields xs ys j revision expired
+@Program.CancelFields.closed : ∀ {j : Nat} {xs : Venue.Wire.Bytes},
+  List.length xs = 390 →
+    j + 57 ≤ 390 →
+      ∀ (revision : LeanSVM.Ptr) (expired packed : Bool),
+        Program.CancelFields.Fields xs (Program.CancelImage.result xs j revision expired packed) j revision expired
+def Program.CancelFinal.after : Venue.CashWire.Raw → LeanSVM.Ptr → Bool → Bool → Venue.CashWire.Raw :=
+fun row revision expired packed =>
+  { account := row.account, signer := row.signer, executable := row.executable,
+    data := Program.CancelImage.result row.data (Program.IndividualRead.terms row) revision expired packed }
+structure Program.CancelFinal.Changed (row dst : Venue.CashWire.Raw) (revision : LeanSVM.Ptr) (expired : Bool) : Prop
+number of parameters: 4
+fields:
+  Program.CancelFinal.Changed.length : List.length dst.data = 390
+  Program.CancelFinal.Changed.head : List.take (Program.IndividualRead.terms row + 8) dst.data =
+      List.take (Program.IndividualRead.terms row + 8) row.data
+  Program.CancelFinal.Changed.offset : Program.IndividualRead.terms dst = Program.IndividualRead.terms row
+  Program.CancelFinal.Changed.generation : Venue.CashWire.word dst (Program.IndividualRead.terms dst) =
+      Venue.CashWire.word row (Program.IndividualRead.terms row)
+  Program.CancelFinal.Changed.next : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 8) = revision + 1
+  Program.CancelFinal.Changed.quantity : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 16) =
+      Venue.CashWire.word row (Program.IndividualRead.terms row + 16)
+  Program.CancelFinal.Changed.initialRisk : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 24) =
+      Venue.CashWire.word row (Program.IndividualRead.terms row + 24)
+  Program.CancelFinal.Changed.remaining : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 32) = 0
+  Program.CancelFinal.Changed.risk : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 40) = 0
+  Program.CancelFinal.Changed.fee : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 48) = 0
+  Program.CancelFinal.Changed.status : Venue.CashWire.byte dst (Program.IndividualRead.terms dst + 56) =
+      if expired = true then 4 else 3
+constructor:
+  Program.CancelFinal.Changed.mk {row dst : Venue.CashWire.Raw} {revision : LeanSVM.Ptr} {expired : Bool}
+    (length : List.length dst.data = 390)
+    (head :
+      List.take (Program.IndividualRead.terms row + 8) dst.data =
+        List.take (Program.IndividualRead.terms row + 8) row.data)
+    (offset : Program.IndividualRead.terms dst = Program.IndividualRead.terms row)
+    (generation :
+      Venue.CashWire.word dst (Program.IndividualRead.terms dst) =
+        Venue.CashWire.word row (Program.IndividualRead.terms row))
+    (next : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 8) = revision + 1)
+    (quantity :
+      Venue.CashWire.word dst (Program.IndividualRead.terms dst + 16) =
+        Venue.CashWire.word row (Program.IndividualRead.terms row + 16))
+    (initialRisk :
+      Venue.CashWire.word dst (Program.IndividualRead.terms dst + 24) =
+        Venue.CashWire.word row (Program.IndividualRead.terms row + 24))
+    (remaining : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 32) = 0)
+    (risk : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 40) = 0)
+    (fee : Venue.CashWire.word dst (Program.IndividualRead.terms dst + 48) = 0)
+    (status : Venue.CashWire.byte dst (Program.IndividualRead.terms dst + 56) = if expired = true then 4 else 3) :
+    Program.CancelFinal.Changed row dst revision expired
+@Program.CancelFinal.change : ∀ {row : Venue.CashWire.Raw},
+  List.length row.data = 390 →
+    Program.IndividualRead.Codec row →
+      ∀ (revision : LeanSVM.Ptr) (expired packed : Bool),
+        Program.CancelFinal.Changed row (Program.CancelFinal.after row revision expired packed) revision expired
+@Program.CancelFinal.noHold : ∀ {revision : LeanSVM.Ptr} {row : Venue.CashWire.Raw} {expired : Bool}
+  {dst : Venue.CashWire.Raw},
+  Program.CancelFinal.Changed row dst revision expired →
+    Program.RestingBalance.held dst (Program.IndividualRead.terms dst) = 0 ∧
+      ¬Program.RestingBalance.opened dst (Program.IndividualRead.terms dst)
+@Program.CancelFinal.cannotRepeat : ∀ {s : LeanSVM.SvmState} {p revision : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {expired : Bool} {dst : Venue.CashWire.Raw},
+  Program.CancelFinal.Changed row dst revision expired →
+    Program.IndividualRead.Codec row →
+      Program.OwnerImage.BytesAt s p dst.data →
+        Program.CancelFunds.active (Program.PackedBytes.atOffset p (Program.IndividualRead.terms dst)) s =
+          LeanSVM.SvmStep.err 6025 s
+structure Program.CancelPosted.Posted (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (row : Venue.CashWire.Raw)
+  (revision total : LeanSVM.Ptr) (expired packed : Bool) : Prop
+number of parameters: 8
+fields:
+  Program.CancelPosted.Posted.effect : Program.CancelFinal.Changed row
+      (Program.CancelFinal.after row revision expired packed) revision expired
+  Program.CancelPosted.Posted.receipt : Program.PlaceReceipt.Result s t p
+      (Program.CancelFinal.after row revision expired packed).data (Program.IndividualRead.terms row) total
+  Program.CancelPosted.Posted.cleared : Program.RestingBalance.held
+        (Program.CancelFinal.after row revision expired packed)
+        (Program.IndividualRead.terms (Program.CancelFinal.after row revision expired packed)) =
+      0
+  Program.CancelPosted.Posted.terminal : Program.CancelFunds.active
+        (Program.PackedBytes.atOffset p
+          (Program.IndividualRead.terms (Program.CancelFinal.after row revision expired packed)))
+        t =
+      LeanSVM.SvmStep.err 6025 t
+constructor:
+  Program.CancelPosted.Posted.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+    {revision total : LeanSVM.Ptr} {expired packed : Bool}
+    (effect : Program.CancelFinal.Changed row (Program.CancelFinal.after row revision expired packed) revision expired)
+    (receipt :
+      Program.PlaceReceipt.Result s t p (Program.CancelFinal.after row revision expired packed).data
+        (Program.IndividualRead.terms row) total)
+    (cleared :
+      Program.RestingBalance.held (Program.CancelFinal.after row revision expired packed)
+          (Program.IndividualRead.terms (Program.CancelFinal.after row revision expired packed)) =
+        0)
+    (terminal :
+      Program.CancelFunds.active
+          (Program.PackedBytes.atOffset p
+            (Program.IndividualRead.terms (Program.CancelFinal.after row revision expired packed)))
+          t =
+        LeanSVM.SvmStep.err 6025 t) :
+    Program.CancelPosted.Posted s t p row revision total expired packed
+@Program.CancelPosted.write : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.IndividualRead.Codec row →
+        s.stackSp.toNat ≤ UInt64.toNat p →
+          232 ≤ s.stackSp.toNat →
+            ∀ (revision total : LeanSVM.Ptr) (expired packed : Bool),
+              ∃ t,
+                Program.CancelSave.signal p (Program.PackedBytes.atOffset p (Program.IndividualRead.terms row)) revision
+                      total expired packed s =
+                    LeanSVM.SvmStep.ok () t ∧
+                  Program.CancelPosted.Posted s t p row revision total expired packed
+@Program.CancelPosted.resultOf : ∀ {s t : LeanSVM.SvmState} {p total revision : LeanSVM.Ptr} {row : Venue.CashWire.Raw}
+  {expired packed : Bool},
+  Program.OwnerImage.BytesAt s p row.data →
+    List.length row.data = 390 →
+      Program.IndividualRead.Codec row →
+        s.stackSp.toNat ≤ UInt64.toNat p →
+          232 ≤ s.stackSp.toNat →
+            Program.CancelSave.signal p (Program.PackedBytes.atOffset p (Program.IndividualRead.terms row)) revision
+                  total expired packed s =
+                LeanSVM.SvmStep.ok () t →
+              Program.CancelPosted.Posted s t p row revision total expired packed

@@ -254,3 +254,10 @@ import PlacementIndividualPriceBridge
 import PlacementIndividualBookFinal
 import PlacementIndividualSuffix
 import PlacementIndividualSigned
+import CancelShapeBank
+import CancelPickResult
+import CancelRightsBranch
+import CancelSlotClaims
+import CancelSequenceWire
+import CancelMaskByte
+import CancelPosted
