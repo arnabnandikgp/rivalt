@@ -280,6 +280,10 @@ import CancelEntryAccount
 import CancelWalkSigned
 import CancelAliasSigned
 import CancelPriorSigned
+import CancelFinishSigned
+import CancelSoloSigned
+import CancelRenewSigned
+import CancelSealFull
 import BudgetOpenJournal
 import JournalOpenRights
 import FeeOpenReceipt
