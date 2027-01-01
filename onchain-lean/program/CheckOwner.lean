@@ -2,13 +2,10 @@ import Lean
 import ProgramProofs
 
 open Lean
-run_cmd do
-  let env ← getEnv
-  let mut count : Nat := 0
-  for (name, info) in env.constants do
-    let some idx := env.getModuleIdxFor? name | continue
-    let mod := env.header.moduleNames[idx.toNat]!
-    unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
+
+-- Keep generated list literals below the Lean code generator depth limit.
+private def reviewedModules0 : List Name :=
+    [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
             `OwnerEntry, `OwnerImage, `OwnerScratch, `Output, `OwnerOutput,
             `AccountImage, `Address, `OwnerAdmission, `OwnerErrors, `OwnerEvents, `OwnerReceipt, `OwnerProfile,
             `OwnerRead, `OwnerMargin, `OwnerPair, `StoreImage, `OwnerRetire, `OwnerClock, `OwnerGrant,
@@ -157,8 +154,10 @@ run_cmd do
             `TickSelect, `TickHeader, `TickAddress,
             `TickVisit, `TickCell, `TickCellGuard,
             `TickBacking, `TickEnvelope, `TickInspect,
-            `TickOldCell, `TickPriorReceipt,
-            `TickDelta, `TickRemainder, `TickPatch,
+            `TickOldCell, `TickPriorReceipt]
+
+private def reviewedModules1 : List Name :=
+    [`TickDelta, `TickRemainder, `TickPatch,
             `TickAdjust, `TickMaskWrite, `TickCounter,
             `TickStore, `TickPost, `TickBody,
             `TickExit, `TickDebited, `TickDeparture,
@@ -307,8 +306,10 @@ run_cmd do
             `GovernWire,`BankGovWire,`BankGovReject,
             `BankGovFrame,`BankGovSigned,`BankGovSpec,
             `BankGovUse,
-            `ActivateWire,`BankActiveShort,`BankActiveProbe,
-            `BankActiveWire,`BankActiveSigned,
+            `ActivateWire,`BankActiveShort,`BankActiveProbe]
+
+private def reviewedModules2 : List Name :=
+    [`BankActiveWire,`BankActiveSigned,
             `ObserveWire,`BankRefreshWire,`BankRefreshSigned,
             `ObserveSetup,`SetupDispatch,`BankSetupWire,
             `BankSetupGuard,
@@ -457,8 +458,10 @@ run_cmd do
             `MakerInitProjection,`MakerInitIdentity,`MakerInitComplete,
             `MakerQuoteMath,`MakerQuote,`MakerQuoteRule,
             `MakerQuoteLimits,
-            `MakerQuoteArea,`MakerQuoteSpread,`MakerQuoteSlope,
-            `MakerQuoteSkew,`MakerQuoteLot,`MakerQuoteTotal,
+            `MakerQuoteArea,`MakerQuoteSpread,`MakerQuoteSlope]
+
+private def reviewedModules3 : List Name :=
+    [`MakerQuoteSkew,`MakerQuoteLot,`MakerQuoteTotal,
             `MakerQuoteWord,`MakerQuoteSlice,`MakerQuoteRegion,
             `MakerQuoteGrid,`MakerQuotePotential,`MakerQuoteDelta,
             `MakerQuoteReady,`MakerQuoteCheck,`MakerQuoteAmount,
@@ -607,8 +610,10 @@ run_cmd do
             `LaneControlTail,`LaneControlResult,`LaneControlOutcome,
             `LaneControlAliases,`LaneControlProjected,
             `LaneCashDebt,`LaneCashHealth,`LaneCashMove,
-            `LaneCashBacking,`LaneCashWire,`LaneCashAccess,
-            `LaneCashPrior,`LaneCashPlan,`LaneCashSelection,
+            `LaneCashBacking,`LaneCashWire,`LaneCashAccess]
+
+private def reviewedModules4 : List Name :=
+    [`LaneCashPrior,`LaneCashPlan,`LaneCashSelection,
             `LaneCashEffects,`LaneCashEvents,`LaneCashOutcome,
             `LaneCashHost,`LaneCashReceipt,`LaneCashConservation,
             `LaneCashGuard,`LaneCashRisk,`LaneCashPool,
@@ -757,8 +762,10 @@ run_cmd do
             `PlacementHeaders,`PlacementAddresses,`PlacementOutput,
             `PlacementFlat,`PlacementLocal,`PlacementOutputBounds,
             `PlacementOutputEq,
-            `PlacementBudget,`PlacementCover,`PlacementBudgetResult,
-            `PlacementWeights,`PlacementLoss,`PlacementBudgetModel,
+            `PlacementBudget,`PlacementCover,`PlacementBudgetResult]
+
+private def reviewedModules5 : List Name :=
+    [`PlacementWeights,`PlacementLoss,`PlacementBudgetModel,
             `PlacementBudgetRead,`PlacementTotals,`PlacementMark,
             `PlacementClaim,`PlacementDebit,`PlacementAdverse,
             `PlacementArea,`PlacementAppend,`PlacementAdjust,
@@ -891,7 +898,41 @@ run_cmd do
             `CancelCrossRelease,`CancelCrossReleaseRule,`CancelCrossReleaseFrame,
             `CancelCrossPath,`CancelCrossPathInput,`CancelCrossPathStep,
             `CancelCrossPathBranch,`CancelCrossPathCheck,`CancelCrossPathRule,
-            `CancelCrossPathReceipt,`CancelCrossPathTotals].contains mod do continue
+            `CancelCrossPathReceipt,`CancelCrossPathTotals,
+            `CancelPackedLookup,`CancelPackedLookupHeader,`CancelPackedLookupInput,
+            `CancelPackedLookupFind,`CancelPackedLookupFinish,`CancelPackedLookupDecision,
+            `CancelPackedLookupSilent,`CancelPackedLookupQuiet,`CancelPackedLookupPolicy,
+            `CancelPackedLookupLoaded,`CancelPackedLookupResult,`CancelIsolated,
+            `CancelIsolatedRead,`CancelIsolatedCheck,`CancelIsolatedIndex,
+            `CancelIsolatedBank,`CancelIsolatedSelection,`CancelIsolatedResult,
+            `CancelIsolatedQuiet,`CancelIsolatedRefused,`CancelMovement,
+            `CancelMovementSlot,`CancelMovementBranch,`CancelMovementMember,
+            `CancelMovementPlan,`CancelMovementVisit,`CancelMovementOutcome,
+            `CancelMovementResult,`CancelMovementPage,`CancelMovementRefusal,
+            `CancelWitness,`CancelWitnessScan,`CancelWitnessTail,
+            `CancelWitnessAccess,`CancelWitnessGate,`CancelWitnessKeys,
+            `CancelWitnessQuiet,`CancelWitnessResult,`CancelArrival,
+            `CancelArrivalEvent,`CancelArrivalRoute,`CancelArrivalStamp,
+            `CancelArrivalApply,`CancelArrivalInput,`CancelArrivalRule,
+            `CancelArrivalFrame,`CancelArrivalReceipt,`CancelClock]
+
+private def reviewedModules6 : List Name :=
+    [`CancelClockService,`CancelClockBank,`CancelClockLookup,
+            `CancelClockResult,`CancelClockRoute,`CancelClockCross,
+            `CancelHealth,`CancelKeeperTotals,`CancelKeeperBalance,
+            `CancelKeeperFinish,`CancelKeeperRow,`CancelKeeperPosition,
+            `CancelKeeperChecked,`CancelKeeperGate,`CancelKeeperReads,
+            `CancelKeeperAdd]
+
+run_cmd do
+  let env ← getEnv
+  let modules : Std.HashSet Name := Std.HashSet.ofList (
+    reviewedModules0 ++ reviewedModules1 ++ reviewedModules2 ++ reviewedModules3 ++ reviewedModules4 ++ reviewedModules5 ++ reviewedModules6)
+  let mut count : Nat := 0
+  for (name, info) in env.constants do
+    let some idx := env.getModuleIdxFor? name | continue
+    let mod := env.header.moduleNames[idx.toNat]!
+    unless modules.contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3916,8 +3957,12 @@ run_cmd do
       ``Program.LaneControlRoute.select,``Program.LaneControlRoute.dispatch,
       ``Program.LaneControlRoute.wrong,``Program.LaneControlOriginal.image,
       ``Program.LaneControlOriginal.original,``Program.LaneControlOriginal.count,
-      ``Program.LaneControlOriginal.unique,``Program.LaneControlFront.image,
-      ``Program.LaneControlFront.start,
+      ``Program.LaneControlOriginal.unique,``Program.LaneControlFront.image] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.LaneControlFront.start,
       ``Program.LaneControlPermit.spec,``Program.LaneControlSigner.scratch,
       ``Program.LaneControlSigner.unpack,``Program.LaneControlSigner.result,
       ``Program.LaneControlSigner.frame,``Program.LaneControlReady.prepared,
@@ -4066,8 +4111,12 @@ run_cmd do
       ``Program.LaneCashClaim.host,``Program.LaneCashChange.split,
       ``Program.LaneCashChange.run,``Program.LaneCashChange.checked,
       ``Program.LaneCashChange.inputs,``Program.LaneCashPacked.released,
-      ``Program.LaneCashPacked.keep,``Program.LaneCashPacked.words,
-      ``Program.LaneCashPacked.body,``Program.LaneCashPacked.px,
+      ``Program.LaneCashPacked.keep,``Program.LaneCashPacked.words] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.LaneCashPacked.body,``Program.LaneCashPacked.px,
       ``Program.LaneCashPacked.inputs,``Program.LaneCashProvisional.shape,
       ``Program.LaneCashProvisional.ms,``Program.LaneCashProvisional.ps,
       ``Program.LaneCashProvisional.fixed,``Program.LaneCashProvisional.fieldAt,
@@ -4216,8 +4265,12 @@ run_cmd do
       ``Program.LaneCashNewVisit.key,``Program.LaneCashNewVisit.length,
       ``Program.LaneCashNewVisit.decision,``Program.LaneCashNewFrame.change,
       ``Program.LaneCashNewFrame.inputs,``Program.LaneCashNewFrame.link,
-      ``Program.LaneCashNewFrame.test,``Program.LaneCashNewFrame.bankAfter,
-      ``Program.LaneCashLanding.missing,``Program.LaneCashLanding.reached,
+      ``Program.LaneCashNewFrame.test,``Program.LaneCashNewFrame.bankAfter] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.LaneCashLanding.missing,``Program.LaneCashLanding.reached,
       ``Program.LaneCashLanding.decision,
       ``Program.LaneCashMigrationTrace.depart,``Program.LaneCashMigrationTrace.arrive,
       ``Program.LaneCashMigrationTrace.quiet,``Program.LaneCashLiveFinish.decision,
@@ -4366,8 +4419,12 @@ run_cmd do
       ``Program.OrderAuthority.control,``Program.OrderRefund.capacity,
       ``Program.OrderRefund.credit,``Program.OrderRefund.silent,
       ``Program.OrderWrites.untouched,``Program.OrderWrites.stores,
-      ``Program.OrderQuiet.start,``Program.OrderQuiet.control,
-      ``Program.OrderRoute.silent,``Program.OrderRoute.small,
+      ``Program.OrderQuiet.start,``Program.OrderQuiet.control] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.OrderRoute.silent,``Program.OrderRoute.small,
       ``Program.OrderRoute.route,``Program.OrderRoute.dispatch,
       ``Program.OrderPair.seen,``Program.OrderPair.region,
       ``Program.OrderPair.header,``Program.OrderPair.authority,
@@ -4516,8 +4573,12 @@ run_cmd do
       ``Program.PlaceMask.bits,``Program.PlaceMask.mark,
       ``Program.RestingPayload.size,``Program.RestingPayload.fields,
       ``Program.RestingEmitted.receipt,``Program.PlaceReceipt.complete,
-      ``Program.PlaceMovement.emit,``Program.PlaceAdvance.can,
-      ``Program.PlaceAdvance.valid,``Program.PlaceAdvance.extra,
+      ``Program.PlaceMovement.emit,``Program.PlaceAdvance.can] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.PlaceAdvance.valid,``Program.PlaceAdvance.extra,
       ``Program.PlaceAdvance.exhausted,``Program.PlaceAdvance.advance,
       ``Program.PlaceAdvance.exactWrites,``Program.PlaceStages.loads,
       ``Program.PlaceStages.seqRead,``Program.PlaceStages.before,
@@ -4666,8 +4727,12 @@ run_cmd do
       ``Program.PlacementAccess.success,``Program.PlacementAccess.refusal,
       ``Program.PlacementFormat.step,``Program.PlacementFormat.check,
       ``Program.PlacementFormat.flags,``Program.PlacementFormat.decode,
-      ``Program.PlacementFormat.invalid,``Program.PlacementFormat.accepted,
-      ``Program.PlacementQuiet.signingRead,``Program.PlacementQuiet.listingRead,
+      ``Program.PlacementFormat.invalid,``Program.PlacementFormat.accepted] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.PlacementQuiet.signingRead,``Program.PlacementQuiet.listingRead,
       ``Program.PlacementQuiet.snapshotRead,``Program.PlacementQuiet.layoutRead,
       ``Program.PlacementQuiet.address,``Program.PlacementQuiet.financialRead,
       ``Program.PlacementQuiet.headers,``Program.PlacementRefusal.early,
@@ -4816,8 +4881,12 @@ run_cmd do
       ``Program.PlacementDepartureMovement.positionBytes,``Program.PlacementDepartureStart.parent,
       ``Program.PlacementDepartureStart.start,``Program.PlacementDepartureSteps.counters,
       ``Program.PlacementDepartureSteps.steps,``Program.PlacementDepartureGate.following,
-      ``Program.PlacementDepartureGate.accepted,``Program.PlacementDepartureGate.guard,
-      ``Program.PlacementDepartureClear.kept,``Program.PlacementDepartureClear.count,
+      ``Program.PlacementDepartureGate.accepted,``Program.PlacementDepartureGate.guard] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.PlacementDepartureClear.kept,``Program.PlacementDepartureClear.count,
       ``Program.PlacementDepartureClear.cleared,``Program.PlacementDepartureResult.level,
       ``Program.PlacementDepartureResult.trace,``Program.PlacementDepartureResult.receipt,
       ``Program.PlacementDepartureResult.positionBytes,``Program.PlacementDepartureResult.reservation,
@@ -4966,8 +5035,12 @@ run_cmd do
       ``Program.PlacementIndividualBookFunds.balance,``Program.PlacementIndividualBookSource.keep,
       ``Program.PlacementIndividualBookSource.writer,``Program.PlacementIndividualCoverage.booked,
       ``Program.PlacementIndividualCoverage.complete,``Program.PlacementIndividualCoverage.entered,
-      ``Program.PlacementIndividualBookSequence.charge,``Program.PlacementIndividualBookSequence.commit,
-      ``Program.PlacementIndividualBookSequence.decision,``Program.PlacementIndividualBookSequence.receipt,
+      ``Program.PlacementIndividualBookSequence.charge,``Program.PlacementIndividualBookSequence.commit] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.PlacementIndividualBookSequence.decision,``Program.PlacementIndividualBookSequence.receipt,
       ``Program.PlacementIndividualBookSequence.refusal,``Program.PlacementIndividualPriceLayout.layout,
       ``Program.PlacementIndividualPriceBridge.keep,``Program.PlacementIndividualPriceBridge.keyImage,
       ``Program.PlacementIndividualPriceBridge.ready,``Program.PlacementIndividualBookFinal.readback,
@@ -5116,8 +5189,12 @@ run_cmd do
       ``Program.CancelLookupInput.image,``Program.CancelLookupInput.checked,
       ``Program.CancelLookupFind.parts,``Program.CancelLookupFind.returned,
       ``Program.CancelLookupFind.reached,``Program.CancelLookupDecision.finishAt,
-      ``Program.CancelLookupDecision.accepted,``Program.CancelLookupDecision.complete,
-      ``Program.CancelLookupQuiet.fields,``Program.CancelLookupQuiet.legacy,
+      ``Program.CancelLookupDecision.accepted,``Program.CancelLookupDecision.complete] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.CancelLookupQuiet.fields,``Program.CancelLookupQuiet.legacy,
       ``Program.CancelLookupQuiet.identity,``Program.CancelLookupQuiet.link,
       ``Program.CancelLookupQuiet.quiet,``Program.CancelLookupQuiet.rejected,
       ``Program.CancelLookupLoaded.policy,``Program.CancelLookupLoaded.loaded,
@@ -5154,5 +5231,111 @@ run_cmd do
       ``Program.CancelCrossPathCheck.keeperIff,``Program.CancelCrossPathRule.covered,
       ``Program.CancelCrossPathRule.decision,``Program.CancelCrossPathRule.refused,
       ``Program.CancelCrossPathReceipt.completed,``Program.CancelCrossPathReceipt.result,
-      ``Program.CancelCrossPathTotals.reconcile,``Program.CancelCrossPathTotals.visible] do
+      ``Program.CancelCrossPathTotals.reconcile,``Program.CancelCrossPathTotals.visible,
+      ``Program.CancelPackedLookupHeader.locate,``Program.CancelPackedLookupHeader.tag,
+      ``Program.CancelPackedLookupHeader.identity,``Program.CancelPackedLookupInput.header,
+      ``Program.CancelPackedLookupInput.image,``Program.CancelPackedLookupInput.checked,
+      ``Program.CancelPackedLookupInput.load,``Program.CancelPackedLookupFind.parts,
+      ``Program.CancelPackedLookupFind.returned,``Program.CancelPackedLookupFind.reached,
+      ``Program.CancelPackedLookupFinish.checked,``Program.CancelPackedLookupDecision.accepted,
+      ``Program.CancelPackedLookupDecision.complete,``Program.CancelPackedLookupSilent.blank,
+      ``Program.CancelPackedLookupSilent.fields,``Program.CancelPackedLookupSilent.identity,
+      ``Program.CancelPackedLookupSilent.occupied,``Program.CancelPackedLookupSilent.pick,
+      ``Program.CancelPackedLookupQuiet.search,``Program.CancelPackedLookupQuiet.identity,
+      ``Program.CancelPackedLookupQuiet.tag,``Program.CancelPackedLookupQuiet.quiet,
+      ``Program.CancelPackedLookupQuiet.rejected,``Program.CancelPackedLookupPolicy.policy,
+      ``Program.CancelPackedLookupPolicy.asField,``Program.CancelPackedLookupPolicy.bound,
+      ``Program.CancelPackedLookupLoaded.loaded,``Program.CancelPackedLookupResult.inputs,
+      ``Program.CancelPackedLookupResult.checked,``Program.CancelPackedLookupResult.policy,
+      ``Program.CancelPackedLookupResult.read,``Program.CancelPackedLookupResult.rejected,
+      ``Program.CancelIsolatedRead.header,``Program.CancelIsolatedRead.denied,
+      ``Program.CancelIsolatedRead.identity,``Program.CancelIsolatedRead.orders,
+      ``Program.CancelIsolatedCheck.seedBytes,``Program.CancelIsolatedCheck.checked,
+      ``Program.CancelIsolatedIndex.length,``Program.CancelIsolatedIndex.size,
+      ``Program.CancelIsolatedIndex.entries,``Program.CancelIsolatedIndex.selected,
+      ``Program.CancelIsolatedIndex.lookup,``Program.CancelIsolatedBank.keyAt,
+      ``Program.CancelIsolatedBank.found,``Program.CancelIsolatedBank.skip,
+      ``Program.CancelIsolatedBank.input,``Program.CancelIsolatedBank.checked,
+      ``Program.CancelIsolatedBank.loaded,``Program.CancelIsolatedBank.accepted,
+      ``Program.CancelIsolatedSelection.entry,``Program.CancelIsolatedSelection.uniqueSegment,
+      ``Program.CancelIsolatedSelection.unique,``Program.CancelIsolatedSelection.tracked,
+      ``Program.CancelIsolatedSelection.lookup,``Program.CancelIsolatedSelection.accepted,
+      ``Program.CancelIsolatedResult.readback,``Program.CancelIsolatedResult.mark,
+      ``Program.CancelIsolatedQuiet.silent,``Program.CancelIsolatedQuiet.smaller,
+      ``Program.CancelIsolatedQuiet.skip,``Program.CancelIsolatedQuiet.addr,
+      ``Program.CancelIsolatedQuiet.seek,``Program.CancelIsolatedQuiet.header,
+      ``Program.CancelIsolatedQuiet.identity,``Program.CancelIsolatedQuiet.derive,
+      ``Program.CancelIsolatedQuiet.check,``Program.CancelIsolatedQuiet.quiet,
+      ``Program.CancelIsolatedRefused.quiet,``Program.CancelIsolatedRefused.wrongOrders,
+      ``Program.CancelIsolatedRefused.missing,``Program.CancelIsolatedRefused.stop,
+      ``Program.CancelIsolatedRefused.invalidHeader,``Program.CancelIsolatedRefused.mismatch,
+      ``Program.CancelIsolatedRefused.denied,``Program.CancelMovementSlot.widthOf,
+      ``Program.CancelMovementSlot.preserved,``Program.CancelMovementSlot.slot,
+      ``Program.CancelMovementSlot.source,``Program.CancelMovementBranch.active,
+      ``Program.CancelMovementBranch.pending,``Program.CancelMovementBranch.idle,
+      ``Program.CancelMovementBranch.mapping,``Program.CancelMovementBranch.prior,
+      ``Program.CancelMovementMember.route,``Program.CancelMovementMember.decision,
+      ``Program.CancelMovementMember.prepared,``Program.CancelMovementPlan.checkRun,
+      ``Program.CancelMovementPlan.signal,``Program.CancelMovementPlan.selectRun,
+      ``Program.CancelMovementPlan.visited,``Program.CancelMovementPlan.result,
+      ``Program.CancelMovementVisit.ready,``Program.CancelMovementVisit.pageFrame,
+      ``Program.CancelMovementOutcome.outcome,``Program.CancelMovementOutcome.preservedSequence,
+      ``Program.CancelMovementOutcome.result,``Program.CancelMovementOutcome.admittedPlan,
+      ``Program.CancelMovementResult.eligible,``Program.CancelMovementResult.idleImage,
+      ``Program.CancelMovementResult.sameArrival,``Program.CancelMovementResult.valid,
+      ``Program.CancelMovementResult.admittedPlan,``Program.CancelMovementResult.receipt,
+      ``Program.CancelMovementPage.key,``Program.CancelMovementPage.bump,
+      ``Program.CancelMovementPage.ready,``Program.CancelMovementPage.selected,
+      ``Program.CancelMovementPage.present,``Program.CancelMovementPage.decision,
+      ``Program.CancelMovementPage.routed,``Program.CancelMovementRefusal.member,
+      ``Program.CancelMovementRefusal.page,``Program.CancelMovementRefusal.overflow,
+      ``Program.CancelMovementRefusal.missing,``Program.CancelWitnessScan.writer,
+      ``Program.CancelWitnessScan.step,``Program.CancelWitnessScan.run,
+      ``Program.CancelWitnessTail.run,``Program.CancelWitnessTail.accepted,
+      ``Program.CancelWitnessAccess.finish,``Program.CancelWitnessAccess.outcome,
+      ``Program.CancelWitnessAccess.spec,``Program.CancelWitnessGate.accepted,
+      ``Program.CancelWitnessGate.ordered,``Program.CancelWitnessGate.ready,
+      ``Program.CancelWitnessKeys.zero,``Program.CancelWitnessKeys.writers,
+      ``Program.CancelWitnessKeys.extra,``Program.CancelWitnessKeys.decision,
+      ``Program.CancelWitnessQuiet.scan,``Program.CancelWitnessQuiet.unique,
+      ``Program.CancelWitnessQuiet.witnesses,``Program.CancelWitnessQuiet.access,
+      ``Program.CancelWitnessQuiet.quiet,``Program.CancelWitnessResult.ordered,
+      ``Program.CancelWitnessResult.surplus,``Program.CancelArrivalEvent.emit,
+      ``Program.CancelArrivalEvent.level,``Program.CancelArrivalRoute.absent,
+      ``Program.CancelArrivalRoute.route,``Program.CancelArrivalRoute.member,
+      ``Program.CancelArrivalRoute.emitted,``Program.CancelArrivalStamp.stampAfter,
+      ``Program.CancelArrivalStamp.finish,``Program.CancelArrivalStamp.idle,
+      ``Program.CancelArrivalApply.routed,``Program.CancelArrivalApply.save,
+      ``Program.CancelArrivalApply.decision,``Program.CancelArrivalApply.receipt,
+      ``Program.CancelArrivalInput.fits,``Program.CancelArrivalInput.record,
+      ``Program.CancelArrivalInput.selected,``Program.CancelArrivalRule.host,
+      ``Program.CancelArrivalRule.matchAt,``Program.CancelArrivalRule.idle,
+      ``Program.CancelArrivalRule.planned,``Program.CancelArrivalRule.decision,
+      ``Program.CancelArrivalFrame.widthOf,``Program.CancelArrivalFrame.idle,
+      ``Program.CancelArrivalFrame.entered,``Program.CancelArrivalReceipt.words,
+      ``Program.CancelArrivalReceipt.receipt,``Program.CancelArrivalReceipt.rollback,
+      ``Program.CancelClockService.checked,``Program.CancelClockBank.fixed,
+      ``Program.CancelClockLookup.checked,``Program.CancelClockLookup.accepted,
+      ``Program.CancelClockResult.read,``Program.CancelClockRoute.handoff,
+      ``Program.CancelClockRoute.checked,``Program.CancelClockRoute.success,
+      ``Program.CancelClockCross.fromHandoff,``Program.CancelClockCross.bounded,
+      ``Program.CancelClockCross.input,``Program.CancelClockCross.fromSelection,
+      ``Program.CancelHealth.row,``Program.CancelHealth.many,
+      ``Program.CancelHealth.exactTest,``Program.CancelHealth.range,
+      ``Program.CancelHealth.flat,``Program.CancelKeeperBalance.Input.scaled,
+      ``Program.CancelKeeperBalance.cashValue,``Program.CancelKeeperBalance.reset,
+      ``Program.CancelKeeperBalance.step,``Program.CancelKeeperFinish.compare,
+      ``Program.CancelKeeperFinish.result,``Program.CancelKeeperFinish.admitted,
+      ``Program.CancelKeeperPosition.reads,``Program.CancelKeeperPosition.split,
+      ``Program.CancelKeeperPosition.same,``Program.CancelKeeperPosition.endStep,
+      ``Program.CancelKeeperChecked.before,``Program.CancelKeeperChecked.earlier,
+      ``Program.CancelKeeperChecked.relation,``Program.CancelKeeperChecked.exactCode,
+      ``Program.CancelKeeperChecked.agrees,``Program.CancelKeeperGate.checkedSession,
+      ``Program.CancelKeeperGate.enough,``Program.CancelKeeperGate.invalid,
+      ``Program.CancelKeeperGate.eligible,``Program.CancelKeeperGate.applied,
+      ``Program.CancelKeeperReads.fromRow,``Program.CancelKeeperReads.Data.input,
+      ``Program.CancelKeeperReads.Data.seen,``Program.CancelKeeperReads.Data.advance,
+      ``Program.CancelKeeperAdd.retained,``Program.CancelKeeperAdd.reorder,
+      ``Program.CancelKeeperAdd.triggered,``Program.CancelKeeperAdd.checked,
+      ``Program.CancelKeeperAdd.rejected,``Program.CancelKeeperAdd.passed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

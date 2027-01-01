@@ -29,7 +29,14 @@ def dependencies(root):
         graph[name] = deps
         todo.extend(deps)
 
-    audit = (root / "CheckOwner.lean").read_text().split("].contains mod", 1)[0]
+    audit, boundary, _ = (root / "CheckOwner.lean").read_text().partition("unless modules.contains mod do continue")
+    if not boundary:
+        raise ValueError("Missing audit module check")
+    # Each literal must participate in the actual lookup, exactly once.
+    groups = re.findall(r"^private def (reviewedModules\d+) : List Name :=", audit, re.M)
+    index = re.search(r"let modules : Std.HashSet Name := Std.HashSet.ofList \(([^)]*)\)", audit)
+    if not groups or not index or [x.strip() for x in index[1].split("++")] != groups:
+        raise ValueError("Audit module groups disagree with lookup")
     names = re.findall(r"`(\w+)", audit)
     if len(names) != len(set(names)):
         raise ValueError("Duplicate audit module")
