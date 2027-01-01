@@ -976,7 +976,11 @@ private def reviewedModules6 : List Name :=
             `RankDistinct,`RankVectors,`RankLength,
             `RankValidate,`RankOffer,`RankOrder,
             `RankKeys,`RankChoice,`RankFold,
-            `RankPages,`RankExamples]
+            `RankPages,`RankExamples,
+            `DirectOrder,`DirectOrderReduction,`DirectOrderMargin,
+            `DirectOrderFill,`DirectOrderMenu,`DirectOrderSelector,
+            `DirectOrderSignature,`DirectOrderRow,`DirectOrderGross,
+            `DirectOrderConfirm,`DirectOrderRights]
 
 run_cmd do
   let env ← getEnv
@@ -5604,4 +5608,17 @@ run_cmd do
       ``Program.RankPages.unavailable,``Program.RankPages.invariant,
       ``Program.RankExamples.ties,``Program.RankExamples.splits,
       ``Program.RankExamples.noSubstitute] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.DirectOrderReduction.sign,``Program.DirectOrderReduction.checked,
+      ``Program.DirectOrderReduction.progress,``Program.DirectOrderReduction.edges,
+      ``Program.DirectOrderMargin.reduce,``Program.DirectOrderMargin.complete,
+      ``Program.DirectOrderMenu.width,``Program.DirectOrderMenu.complete,
+      ``Program.DirectOrderSelector.valid,``Program.DirectOrderSelector.complete,
+      ``Program.DirectOrderSelector.nested,``Program.DirectOrderSignature.suffix,
+      ``Program.DirectOrderSignature.complete,``Program.DirectOrderRow.complete,
+      ``Program.DirectOrderRow.unique,``Program.DirectOrderGross.quoted,
+      ``Program.DirectOrderGross.complete,``Program.DirectOrderConfirm.last,
+      ``Program.DirectOrderConfirm.complete,``Program.DirectOrderRights.progress,
+      ``Program.DirectOrderRights.consent,``Program.DirectOrderRights.charged,
+      ``Program.DirectOrderRights.indexed,``Program.DirectOrderRights.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
