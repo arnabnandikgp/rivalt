@@ -10,6 +10,12 @@ from inventory import AUDIT, ROOT, inventory, progress
 from proofs import declarations
 
 
+RECOVERY_TABLES = (
+    "budget_open.tsv", "journal_open.tsv", "prefund.tsv",
+    "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv",
+)
+
+
 class InventoryTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -25,7 +31,7 @@ class InventoryTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, dest)
         inventory(self.root, self.audit)
-        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv", "budget_change.tsv", "backstop_exit.tsv"):
+        for name in RECOVERY_TABLES:
             shutil.copyfile(AUDIT / name, self.audit / name)
 
     def mutate(self, path, before, after, reason):
@@ -89,7 +95,7 @@ class InventoryTests(unittest.TestCase):
         for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
-        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv", "budget_change.tsv", "backstop_exit.tsv"):
+        for name in RECOVERY_TABLES:
             path = self.audit / name
             original = path.read_text()
             header, row = original.splitlines()

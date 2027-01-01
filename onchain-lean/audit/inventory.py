@@ -153,6 +153,7 @@ def recovery_receipts(audit):
         ("backstop_exit.tsv", "request_backstop_exit"),
         ("prefund.tsv", "initialize_fee_counter"),
         ("journal_open.tsv", "initialize_insurance_journal"),
+        ("market_reserves.tsv", "initialize_market_reserves"),
     ):
         with (audit / file).open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
