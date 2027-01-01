@@ -937,7 +937,11 @@ private def reviewedModules6 : List Name :=
             `CancelAliasSetup,`CancelAliasSigned,
             `CancelPriorGate,`CancelPriorInput,`CancelPriorDeferred,
             `CancelPriorReceipt,`CancelPriorSetup,`CancelPriorBank,
-            `CancelPriorStart,`CancelPriorSigned]
+            `CancelPriorStart,`CancelPriorSigned,
+            `CancelFinishInput,`CancelFinishBranch,`CancelFinishAmount,
+            `CancelFinishCommit,`CancelFinishRelease,`CancelFinishSnapshot,
+            `CancelFinishFrame,`CancelFinishWindow,`CancelFinishBoth,
+            `CancelFinishSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5425,4 +5429,21 @@ run_cmd do
       ``Program.CancelPriorStart.enter,``Program.CancelPriorSigned.selected,
       ``Program.CancelPriorSigned.pending,``Program.CancelPriorSigned.denied,
       ``Program.CancelPriorSigned.kept] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelFinishInput.raised,``Program.CancelFinishInput.retained,
+      ``Program.CancelFinishInput.result,``Program.CancelFinishBranch.active,
+      ``Program.CancelFinishBranch.total,``Program.CancelFinishBranch.branch,
+      ``Program.CancelFinishBranch.choose,``Program.CancelFinishBranch.decision,
+      ``Program.CancelFinishAmount.releaseIff,``Program.CancelFinishAmount.sub,
+      ``Program.CancelFinishAmount.change,``Program.CancelFinishAmount.address,
+      ``Program.CancelFinishCommit.split,``Program.CancelFinishCommit.decision,
+      ``Program.CancelFinishCommit.written,``Program.CancelFinishCommit.after,
+      ``Program.CancelFinishRelease.decision,``Program.CancelFinishRelease.updated,
+      ``Program.CancelFinishSnapshot.lookup,``Program.CancelFinishSnapshot.arranged,
+      ``Program.CancelFinishSnapshot.locate,``Program.CancelFinishSnapshot.snapshot,
+      ``Program.CancelFinishFrame.init,``Program.CancelFinishFrame.kept,
+      ``Program.CancelFinishWindow.remain,``Program.CancelFinishWindow.extend,
+      ``Program.CancelFinishBoth.choose,``Program.CancelFinishBoth.split,
+      ``Program.CancelFinishBoth.framed,``Program.CancelFinishBoth.decision,
+      ``Program.CancelFinishSigned.complete,``Program.CancelFinishSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
