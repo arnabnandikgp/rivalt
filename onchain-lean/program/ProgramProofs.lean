@@ -261,3 +261,6 @@ import CancelSlotClaims
 import CancelSequenceWire
 import CancelMaskByte
 import CancelPosted
+import CancelGateQuiet
+import CancelSearchSlot
+import CancelCrossWire
