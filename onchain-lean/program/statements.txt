@@ -167740,3 +167740,468 @@ constructor:
                 Program.CohortClosePrefix.remaining (Program.CohortCloseWire.slots p len xs) slot u =
                     LeanSVM.SvmStep.ok () t →
                   Program.CohortClose.entry p s = LeanSVM.SvmStep.ok () t
+structure Program.CohortCloseDrawInput.Input (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (b : Program.CohortCloseRule.Bundle) : Prop
+number of parameters: 3
+fields:
+  Program.CohortCloseDrawInput.Input.m : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) b.m.raw.data
+  Program.CohortCloseDrawInput.Input.i : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data
+  Program.CohortCloseDrawInput.Input.j : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.j) b.j.raw.data
+  Program.CohortCloseDrawInput.Input.risk : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk)
+      b.risk.raw.data
+  Program.CohortCloseDrawInput.Input.pool : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.pool)
+      b.pool.raw.data
+  Program.CohortCloseDrawInput.Input.v : Program.JournalOpenSpace.Parent s q.v b.v
+  Program.CohortCloseDrawInput.Input.w : Program.JournalOpenSpace.Parent s q.w b.w
+  Program.CohortCloseDrawInput.Input.mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint)
+      b.mint.raw.account.key
+  Program.CohortCloseDrawInput.Input.a : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.a) b.a.raw.account.key
+  Program.CohortCloseDrawInput.Input.tok : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.tok)
+      b.tok.raw.account.key
+constructor:
+  Program.CohortCloseDrawInput.Input.mk {s : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {b : Program.CohortCloseRule.Bundle}
+    (m : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.m) b.m.raw.data)
+    (i : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data)
+    (j : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.j) b.j.raw.data)
+    (risk : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk) b.risk.raw.data)
+    (pool : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.pool) b.pool.raw.data)
+    (v : Program.JournalOpenSpace.Parent s q.v b.v) (w : Program.JournalOpenSpace.Parent s q.w b.w)
+    (mint : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.mint) b.mint.raw.account.key)
+    (a : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.a) b.a.raw.account.key)
+    (tok : Program.Address.Stored s (LeanSVM.AccountView.keyPtr q.tok) b.tok.raw.account.key) :
+    Program.CohortCloseDrawInput.Input s q b
+@Program.CohortCloseDrawInput.input : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {s : LeanSVM.SvmState} {msg : Venue.Wire.Bytes},
+  Program.CohortCloseView.View s q msg b → Program.CohortCloseDrawInput.Input s q b
+def Program.CohortCloseDrawInput.Span : Program.CohortCloseWire.Slots →
+  Program.CohortCloseRule.Bundle → LeanSVM.Ptr → Nat → Prop :=
+fun q b p z =>
+  Program.CohortCloseFinishStep.Apart p z (LeanSVM.AccountView.dataPtr q.v) (List.length b.v.raw.data) ∧
+    Program.CohortCloseFinishStep.Apart p z (LeanSVM.AccountView.dataPtr q.w) (List.length b.w.raw.data)
+structure Program.CohortCloseDrawInput.Space (q : Program.CohortCloseWire.Slots) (b : Program.CohortCloseRule.Bundle) :
+  Prop
+number of parameters: 2
+fields:
+  Program.CohortCloseDrawInput.Space.windows : ∀ (a : LeanSVM.AccountView),
+      a ∈ Program.CashPacket.views (Program.FlatDefaultPackets.forward q.cash) →
+        LeanSVM.Verify.CpiInvokeAuto.AccWindow a
+  Program.CohortCloseDrawInput.Space.j : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.j)
+      (List.length b.j.raw.data)
+  Program.CohortCloseDrawInput.Space.i : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.i)
+      (List.length b.i.raw.data)
+  Program.CohortCloseDrawInput.Space.risk : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.risk)
+      (List.length b.risk.raw.data)
+  Program.CohortCloseDrawInput.Space.sep : Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.j)
+      (List.length b.j.raw.data) (LeanSVM.AccountView.dataPtr q.i) (List.length b.i.raw.data)
+constructor:
+  Program.CohortCloseDrawInput.Space.mk {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+    (windows :
+      ∀ (a : LeanSVM.AccountView),
+        a ∈ Program.CashPacket.views (Program.FlatDefaultPackets.forward q.cash) →
+          LeanSVM.Verify.CpiInvokeAuto.AccWindow a)
+    (j : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.j) (List.length b.j.raw.data))
+    (i : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.i) (List.length b.i.raw.data))
+    (risk : Program.CohortCloseDrawInput.Span q b (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data))
+    (sep :
+      Program.CohortCloseFinishStep.Apart (LeanSVM.AccountView.dataPtr q.j) (List.length b.j.raw.data)
+        (LeanSVM.AccountView.dataPtr q.i) (List.length b.i.raw.data)) :
+    Program.CohortCloseDrawInput.Space q b
+def Program.CohortCloseDrawInput.amount : Program.CohortClosePlan.Quote → UInt64 :=
+fun k => UInt64.ofNat k.draw
+@Program.CohortCloseDrawInput.fits : ∀ {k : Program.CohortClosePlan.Quote},
+  k.draw ≤ Program.FlatDefaultRule.cap → (Program.CohortCloseDrawInput.amount k).toNat = k.draw
+@[reducible] def Program.CohortCloseDrawCharge.eligible : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Prop :=
+fun b k =>
+  have f := b.cash;
+  k.draw ≤ Program.FlatDefaultRule.funded f ∧
+    Program.FlatDefaultRule.funded f ≤ Program.FlatDefaultRule.cap ∧
+      Program.FlatDefaultRule.funded f ≤ Program.FlatDefaultRule.source f ∧
+        Program.FlatDefaultRule.limit f ≤ Program.FlatDefaultRule.cap ∧
+          Program.FlatDefaultRule.old f ≤ Program.FlatDefaultRule.limit f ∧
+            Program.FlatDefaultRule.period f ≤ Program.FlatDefaultRule.epoch f ∧
+              Program.CohortCloseSettlement.gross b k ≤ Program.FlatDefaultRule.limit f
+def Program.CohortCloseDrawCharge.charge : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q k =>
+  Program.FlatDefaultPlan.budget (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.i)
+    (LeanSVM.AccountView.dataPtr q.v) (LeanSVM.AccountView.dataPtr q.j) (Program.CohortCloseDrawInput.amount k)
+@Program.CohortCloseDrawCharge.grossFit : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote},
+  Program.CohortCloseDrawCharge.eligible b k →
+    k.draw ≤ Program.FlatDefaultRule.cap →
+      Program.FlatDefaultBudget.grossWord b.cash (Program.CohortCloseDrawInput.amount k) =
+        UInt64.ofNat (Program.CohortCloseSettlement.gross b k)
+@Program.CohortCloseDrawCharge.charged : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {g : LeanSVM.Ptr} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        (Program.CohortCloseDrawCharge.charge q k s = LeanSVM.SvmStep.ok g t ↔
+          Program.CohortCloseDrawCharge.eligible b k ∧
+            g = UInt64.ofNat (Program.CohortCloseSettlement.gross b k) ∧ t = s)
+@[reducible] def Program.CohortCloseDrawLimit.reserve : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Prop :=
+fun b k =>
+  have f := b.cash;
+  Program.FlatDefaultRule.prior f < Program.FlatDefaultRule.scale ∧
+    Program.FlatDefaultRule.available f + Program.FlatDefaultRule.prior f ≤
+        Program.FlatDefaultRule.custody f * Program.FlatDefaultRule.scale ∧
+      Program.FlatDefaultRule.available f + Program.FlatDefaultRule.prior f + k.draw * Program.FlatDefaultRule.scale ≤
+          Program.FlatDefaultRule.cap * Program.FlatDefaultRule.scale ∧
+        Program.FlatDefaultRule.custody f + k.draw < 2 ^ 64
+@Program.CohortCloseDrawLimit.decomposed : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote},
+  Program.CohortCloseSettlement.budget b k ↔
+    Program.CohortCloseDrawCharge.eligible b k ∧ Program.CohortCloseDrawLimit.reserve b k
+@Program.CohortCloseDrawLimit.clean : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p b.j.raw.data →
+    204 ≤ List.length b.j.raw.data → Program.CohortCloseDrawLimit.reserve b k → Venue.CashWire.word b.j.raw 140 = 0
+@Program.CohortCloseDrawLimit.capacity : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        (Program.FlatDefaultPlan.capacity (LeanSVM.AccountView.dataPtr q.pool) (LeanSVM.AccountView.dataPtr q.j)
+              (LeanSVM.AccountView.dataPtr q.w) (Program.CohortCloseDrawInput.amount k) s =
+            LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseDrawLimit.reserve b k ∧ t = s)
+def Program.CohortCloseDrawLimit.before : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q k => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.j) 140
+  LeanSVM.SolanaM.require (decide (__do_lift < 9223372036854775808)) 6013
+  let g ← Program.CohortCloseDrawCharge.charge q k
+  Program.FlatDefaultPlan.capacity (LeanSVM.AccountView.dataPtr q.pool) (LeanSVM.AccountView.dataPtr q.j)
+      (LeanSVM.AccountView.dataPtr q.w) (Program.CohortCloseDrawInput.amount k)
+  pure g
+@Program.CohortCloseDrawLimit.checked : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {g : LeanSVM.Ptr} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        (Program.CohortCloseDrawLimit.before q k s = LeanSVM.SvmStep.ok g t ↔
+          Program.CohortCloseSettlement.budget b k ∧ g = UInt64.ofNat (Program.CohortCloseSettlement.gross b k) ∧ t = s)
+def Program.CohortCloseDrawCall.pay : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Venue.CashEntry.Call :=
+fun b k =>
+  { program := b.tok.raw.account.key, source := b.v.raw.account.key, mint := b.mint.raw.account.key,
+    destination := b.w.raw.account.key, authority := b.a.raw.account.key, signer := none,
+    amount := Program.CohortCloseDrawInput.amount k, decimals := 6 }
+def Program.CohortCloseDrawCall.send : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.SolanaM Unit :=
+fun q k => Program.FlatDefault.pay q.m q.i q.mint q.a q.v q.w q.tok (Program.CohortCloseDrawInput.amount k)
+@[reducible] def Program.CohortCloseDrawCall.signed : LeanSVM.SvmState →
+  Program.CohortCloseRule.Bundle → LeanSVM.SvmState → Prop :=
+fun s b u => Program.FlatDefaultSeedsTable.Signer u (Program.FlatDefaultSeedsTable.group s) b.cash
+@[reducible] def Program.CohortCloseDrawCall.Packet : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      Program.CohortCloseWire.Slots → Program.CohortCloseRule.Bundle → Program.CohortClosePlan.Quote → Prop :=
+fun s u x q b k =>
+  Program.FlatDefaultPackets.Sent s u x (Program.FlatDefaultPackets.forward q.cash)
+    (Program.CohortCloseDrawCall.pay b k) (Program.FlatDefaultSeedsTable.group s) (Program.CohortCloseDrawCall.send q k)
+    (Program.FlatDefaultSeedsTable.stage s q.cash) (Program.CohortCloseDrawCall.signed s b)
+@[reducible] def Program.CohortCloseDrawCall.Service : LeanSVM.SvmState →
+  Program.CohortCloseWire.Slots → Program.CohortCloseRule.Bundle → Program.CohortClosePlan.Quote → Prop :=
+fun s q b k =>
+  ∀ (u : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+    Program.CohortCloseDrawCall.Packet s u x q b k →
+      Program.FlatDefaultToken.Answer s u q.cash b.cash x (Program.FlatDefaultSeedsTable.group s) k.draw
+Program.CohortCloseDrawCall.staged : ∀ (s : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (k : Program.CohortClosePlan.Quote),
+  Program.CohortCloseDrawCall.send q k s =
+    Program.Cash.issue q.tok q.v q.mint q.w q.a (Program.CohortCloseDrawInput.amount k)
+      (Program.FlatDefaultSeedsTable.group s) 1 (Program.FlatDefaultSeedsTable.stage s q.cash)
+@Program.CohortCloseDrawCall.issued : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        416 < s.stackSp.toNat →
+          s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+            ∀ (k : Program.CohortClosePlan.Quote), ∃ x u, Program.CohortCloseDrawCall.Packet s u x q b k
+@[reducible] def Program.CohortCloseDrawCall.Moved : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.CohortCloseWire.Slots → Program.CohortCloseRule.Bundle → Program.CohortClosePlan.Quote → Prop :=
+fun s t q b k =>
+  Program.FlatDefaultToken.Transfer s t q.cash b.cash k.draw ∧
+    Program.FlatDefaultToken.Called s t 416 (Program.CohortCloseDrawCall.pay b k)
+      (Program.CohortCloseDrawCall.signed s b)
+@Program.CohortCloseDrawCall.sent : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        416 < s.stackSp.toNat →
+          s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+            Program.CohortCloseDrawCall.Service s q b k →
+              Program.FundSpec.Spec s (Program.CohortCloseDrawCall.send q k) (Program.FlatDefaultRule.token b.cash)
+                fun z => Program.CohortCloseDrawCall.Moved s z q b k
+@[reducible] def Program.CohortCloseDrawRoom.room : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Prop :=
+fun b k =>
+  Program.FlatDefaultRule.advances b.i 84 ∧
+    Program.FlatDefaultRule.advances b.j 196 ∧ Venue.Wire.read b.j.raw.data 148 16 + k.draw < 2 ^ 128
+@Program.CohortCloseDrawRoom.limit : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p a → ∀ (i : Nat), i + 16 ≤ List.length a → Venue.Wire.read a i 16 < 2 ^ 128
+@Program.CohortCloseDrawRoom.test : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data →
+    Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q.j) b.j.raw.data →
+      Program.CohortCloseRule.header rt b →
+        k.draw ≤ Program.FlatDefaultRule.cap →
+          (Program.FlatDefault.room (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.j)
+                (Program.CohortCloseDrawInput.amount k) 0 0 0 s =
+              LeanSVM.SvmStep.ok () t ↔
+            Program.CohortCloseDrawRoom.room b k ∧ t = s)
+@Program.CohortCloseDrawRoom.unchanged : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s p a →
+    Program.CohortCloseDrawInput.Span q b p (List.length a) →
+      Program.FlatDefaultToken.Transfer s t q.cash b.cash k.draw → Program.OwnerImage.BytesAt t p a
+@Program.CohortCloseDrawJournal.stable : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : Venue.Wire.Bytes}
+  {i z : Nat},
+  Program.FlatDefaultChain.Chain s t p a d z →
+    i + 16 ≤ List.length a → z ≤ i → Venue.Wire.put d i (Venue.Wire.encode 16 (Venue.Wire.read a i 16)) = d
+@Program.CohortCloseDrawJournal.zero : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : Venue.Wire.Bytes} {z : Nat},
+  Program.FlatDefaultChain.Chain s t p a d z →
+    ∀ (i : Nat),
+      i + 16 ≤ List.length a →
+        autoParam (z ≤ i) Program.CohortCloseDrawJournal.zero._auto_1 →
+          ∃ u,
+            Program.FlatDefault.plus (p + UInt64.ofNat i) 0 0 t = LeanSVM.SvmStep.ok () u ∧
+              Program.FlatDefaultChain.Chain s u p a d (i + 16)
+def Program.CohortCloseDrawJournal.charged : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b k =>
+  Venue.Wire.put (Venue.Wire.put b.j.raw.data 116 (Venue.Wire.encode 8 (Program.FlatDefaultRule.epoch b.cash))) 124
+    (Venue.Wire.encode 8 (Program.CohortCloseSettlement.gross b k))
+@Program.CohortCloseDrawJournal.charge : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p b.j.raw.data →
+    204 ≤ List.length b.j.raw.data →
+      Program.CohortCloseSettlement.budget b k →
+        ∃ t,
+          Program.FlatDefault.charge p (Venue.CashWire.word b.risk.raw 197)
+                (UInt64.ofNat (Program.CohortCloseSettlement.gross b k)) (Venue.CashWire.word b.j.raw 132) s =
+              LeanSVM.SvmStep.ok () t ∧
+            Program.FlatDefaultChain.Chain s t p b.j.raw.data (Program.CohortCloseDrawJournal.charged b k) 148
+@Program.CohortCloseDrawJournal.total : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.FlatDefaultChain.Chain s t p b.j.raw.data (Program.CohortCloseDrawJournal.charged b k) 148 →
+    204 ≤ List.length b.j.raw.data →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        Program.CohortCloseDrawRoom.room b k →
+          ∃ u,
+            Program.FlatDefault.totals p (Program.CohortCloseDrawInput.amount k) 0 0 0 t = LeanSVM.SvmStep.ok () u ∧
+              Program.FlatDefaultChain.Chain s u p b.j.raw.data (Program.CohortCloseSettlement.journal b k) 204
+def Program.CohortCloseDrawWrite.debit : Program.CohortCloseRule.Bundle →
+  Program.CohortClosePlan.Quote → Venue.Wire.Bytes :=
+fun b k =>
+  Venue.Wire.put (Venue.Wire.put b.i.raw.data 76 (Venue.Wire.encode 8 (Program.FlatDefaultRule.funded b.cash - k.draw)))
+    84 (Program.FlatDefaultRule.advance b.i 84)
+@Program.CohortCloseDrawWrite.debited : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p b.i.raw.data →
+    92 ≤ List.length b.i.raw.data →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        Program.CohortCloseSettlement.budget b k →
+          Program.CohortCloseDrawRoom.room b k →
+            ∃ t,
+              Program.FlatDefaultAdjust.debit p (Program.CohortCloseDrawInput.amount k) s = LeanSVM.SvmStep.ok () t ∧
+                Program.FlatDefaultChain.Chain s t p b.i.raw.data (Program.CohortCloseDrawWrite.debit b k) 92
+def Program.CohortCloseDrawWrite.post : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q k g => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.risk) 197
+  let __do_lift_1 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.j) 132
+  Program.FlatDefault.charge (LeanSVM.AccountView.dataPtr q.j) __do_lift g __do_lift_1
+  Program.FlatDefault.totals (LeanSVM.AccountView.dataPtr q.j) (Program.CohortCloseDrawInput.amount k) 0 0 0
+  Program.FlatDefaultAdjust.debit (LeanSVM.AccountView.dataPtr q.i) (Program.CohortCloseDrawInput.amount k)
+@[reducible] def Program.CohortCloseDrawWrite.Steps : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.CohortCloseWire.Slots → Program.CohortCloseRule.Bundle → Program.CohortClosePlan.Quote → Prop :=
+fun s t q b k =>
+  ∃ u,
+    Program.FlatDefaultChain.Chain s u (LeanSVM.AccountView.dataPtr q.j) b.j.raw.data
+        (Program.CohortCloseSettlement.journal b k) 204 ∧
+      Program.FlatDefaultChain.Chain u t (LeanSVM.AccountView.dataPtr q.i) b.i.raw.data
+        (Program.CohortCloseDrawWrite.debit b k) 92
+@Program.CohortCloseDrawWrite.written : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        k.draw ≤ Program.FlatDefaultRule.cap →
+          Program.CohortCloseSettlement.budget b k →
+            Program.CohortCloseDrawCall.Moved s t q b k →
+              Program.CohortCloseDrawRoom.room b k →
+                ∃ v,
+                  Program.CohortCloseDrawWrite.post q k (UInt64.ofNat (Program.CohortCloseSettlement.gross b k)) t =
+                      LeanSVM.SvmStep.ok () v ∧
+                    Program.CohortCloseDrawWrite.Steps t v q b k
+structure Program.CohortCloseDrawEffect.Written (s t : LeanSVM.SvmState) (q : Program.CohortCloseWire.Slots)
+  (b : Program.CohortCloseRule.Bundle) (k : Program.CohortClosePlan.Quote) : Prop
+number of parameters: 5
+fields:
+  Program.CohortCloseDrawEffect.Written.i : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.i)
+      (Program.CohortCloseSettlement.drawn b k).i.raw.data
+  Program.CohortCloseDrawEffect.Written.j : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.j)
+      (Program.CohortCloseSettlement.drawn b k).j.raw.data
+  Program.CohortCloseDrawEffect.Written.v : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.v)
+      (Program.CohortCloseSettlement.drawn b k).v.raw.data
+  Program.CohortCloseDrawEffect.Written.w : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.w)
+      (Program.CohortCloseSettlement.drawn b k).w.raw.data
+  Program.CohortCloseDrawEffect.Written.call : Program.FlatDefaultToken.Called s t 416
+      (Program.CohortCloseDrawCall.pay b k) (Program.CohortCloseDrawCall.signed s b)
+  Program.CohortCloseDrawEffect.Written.frame : ∀ (p : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat p →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.i) (List.length b.i.raw.data) p →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.j) (List.length b.j.raw.data) p →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.v) (List.length b.v.raw.data) p →
+              ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.w) (List.length b.w.raw.data) p →
+                t.mem p = s.mem p
+constructor:
+  Program.CohortCloseDrawEffect.Written.mk {s t : LeanSVM.SvmState} {q : Program.CohortCloseWire.Slots}
+    {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+    (i :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.i)
+        (Program.CohortCloseSettlement.drawn b k).i.raw.data)
+    (j :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.j)
+        (Program.CohortCloseSettlement.drawn b k).j.raw.data)
+    (v :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.v)
+        (Program.CohortCloseSettlement.drawn b k).v.raw.data)
+    (w :
+      Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr q.w)
+        (Program.CohortCloseSettlement.drawn b k).w.raw.data)
+    (call :
+      Program.FlatDefaultToken.Called s t 416 (Program.CohortCloseDrawCall.pay b k)
+        (Program.CohortCloseDrawCall.signed s b))
+    (frame :
+      ∀ (p : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat p →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.i) (List.length b.i.raw.data) p →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.j) (List.length b.j.raw.data) p →
+              ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.v) (List.length b.v.raw.data) p →
+                ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.w) (List.length b.w.raw.data) p →
+                  t.mem p = s.mem p) :
+    Program.CohortCloseDrawEffect.Written s t q b k
+@Program.CohortCloseDrawEffect.later : ∀ {b : Program.CohortCloseRule.Bundle} {k : Program.CohortClosePlan.Quote}
+  {s t u : LeanSVM.SvmState},
+  Program.FlatDefaultToken.Called s t 416 (Program.CohortCloseDrawCall.pay b k)
+      (Program.CohortCloseDrawCall.signed s b) →
+    Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t →
+      u.stackSp = t.stackSp →
+        Program.FlatDefaultToken.Called s u 416 (Program.CohortCloseDrawCall.pay b k)
+          (Program.CohortCloseDrawCall.signed s b)
+@Program.CohortCloseDrawEffect.effect : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t v : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Space q b →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≠ 0 →
+        Program.CohortCloseDrawCall.Moved s t q b k →
+          Program.CohortCloseDrawWrite.Steps t v q b k → Program.CohortCloseDrawEffect.Written s v q b k
+def Program.CohortCloseDrawRun.finish : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q k g => do
+  let src ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.v) 64
+  let dst ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.w) 64
+  Program.CohortCloseDrawCall.send q k
+  Program.FlatDefault.balances q.v q.w (src - Program.CohortCloseDrawInput.amount k)
+      (dst + Program.CohortCloseDrawInput.amount k)
+  Program.FlatDefault.room (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.j)
+      (Program.CohortCloseDrawInput.amount k) 0 0 0
+  Program.CohortCloseDrawWrite.post q k g
+def Program.CohortCloseDrawRun.run : Program.CohortCloseWire.Slots →
+  Program.CohortClosePlan.Quote → LeanSVM.SolanaM Unit :=
+fun q k =>
+  Program.CohortCloseFunds.draw q.m q.i q.mint q.a q.v q.w q.j q.tok (LeanSVM.AccountView.dataPtr q.risk)
+    (LeanSVM.AccountView.dataPtr q.pool) (Program.CohortCloseDrawInput.amount k)
+Program.CohortCloseDrawRun.resume : ∀ (a : LeanSVM.Ptr) (f : LeanSVM.Ptr → LeanSVM.SolanaM Unit), pure a >>= f = f a
+Program.CohortCloseDrawRun.group : ∀ (high : LeanSVM.SolanaM LeanSVM.Ptr) (guard : LeanSVM.Ptr → LeanSVM.SolanaM Unit)
+  (propose : LeanSVM.SolanaM LeanSVM.Ptr) (capacity : LeanSVM.SolanaM Unit) (f : LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  (do
+      let __do_lift ← high
+      guard __do_lift
+      let g ← propose
+      capacity
+      f g) =
+    (do
+        let __do_lift ← high
+        guard __do_lift
+        let g ← propose
+        capacity
+        pure g) >>=
+      f
+Program.CohortCloseDrawRun.parts : ∀ (q : Program.CohortCloseWire.Slots) (k : Program.CohortClosePlan.Quote),
+  Program.CohortCloseDrawRun.run q k = Program.CohortCloseDrawLimit.before q k >>= Program.CohortCloseDrawRun.finish q k
+@Program.CohortCloseDrawRun.start : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        (Program.CohortCloseDrawRun.run q k s = LeanSVM.SvmStep.ok () t ↔
+          Program.CohortCloseSettlement.budget b k ∧
+            ∃ u,
+              Program.CohortCloseDrawCall.send q k s = LeanSVM.SvmStep.ok () u ∧
+                (Program.FlatDefault.balances q.v q.w
+                        (Venue.CashWire.word b.v.raw 64 - Program.CohortCloseDrawInput.amount k)
+                        (Venue.CashWire.word b.w.raw 64 + Program.CohortCloseDrawInput.amount k) >>=
+                      fun __r => do
+                      Program.FlatDefault.room (LeanSVM.AccountView.dataPtr q.i) (LeanSVM.AccountView.dataPtr q.j)
+                          (Program.CohortCloseDrawInput.amount k) 0 0 0
+                      Program.CohortCloseDrawWrite.post q k (UInt64.ofNat (Program.CohortCloseSettlement.gross b k)))
+                    u =
+                  LeanSVM.SvmStep.ok () t)
+@Program.CohortCloseDrawRun.balances : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawCall.Moved s t q b k →
+    Program.CohortCloseRule.header rt b →
+      k.draw ≤ Program.FlatDefaultRule.cap →
+        Program.CohortCloseSettlement.budget b k →
+          Program.FlatDefault.balances q.v q.w (Venue.CashWire.word b.v.raw 64 - Program.CohortCloseDrawInput.amount k)
+              (Venue.CashWire.word b.w.raw 64 + Program.CohortCloseDrawInput.amount k) t =
+            LeanSVM.SvmStep.ok () t
+@Program.CohortCloseDraw.receipt : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        k.draw ≤ Program.FlatDefaultRule.cap →
+          k.draw ≠ 0 →
+            416 < s.stackSp.toNat →
+              s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+                Program.CohortCloseDrawCall.Service s q b k →
+                  Program.FundSpec.Spec s (Program.CohortCloseDrawRun.run q k)
+                    (Program.CohortCloseSettlement.budget b k ∧ Program.CohortCloseSettlement.drawOK b k) fun t =>
+                    Program.CohortCloseDrawEffect.Written s t q b k
+@Program.CohortCloseDraw.complete : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        k.draw ≤ Program.FlatDefaultRule.cap →
+          k.draw ≠ 0 →
+            416 < s.stackSp.toNat →
+              s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+                Program.CohortCloseDrawCall.Service s q b k →
+                  ((∃ t, Program.CohortCloseDrawRun.run q k s = LeanSVM.SvmStep.ok () t) ↔
+                    Program.CohortCloseSettlement.budget b k ∧ Program.CohortCloseSettlement.drawOK b k)
+@Program.CohortCloseDraw.refused : ∀ {q : Program.CohortCloseWire.Slots} {b : Program.CohortCloseRule.Bundle}
+  {k : Program.CohortClosePlan.Quote} {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime},
+  Program.CohortCloseDrawInput.Input s q b →
+    Program.CohortCloseRule.header rt b →
+      Program.CohortCloseDrawInput.Space q b →
+        k.draw ≤ Program.FlatDefaultRule.cap →
+          k.draw ≠ 0 →
+            416 < s.stackSp.toNat →
+              s.stackSp.toNat ≤ LeanSVM.Verify.STACK_MEM_HI.toNat →
+                Program.CohortCloseDrawCall.Service s q b k →
+                  ∀ (initial : LeanSVM.SvmState),
+                    ¬(Program.CohortCloseSettlement.budget b k ∧ Program.CohortCloseSettlement.drawOK b k) →
+                      ∃ code t,
+                        Program.CohortCloseDrawRun.run q k s = LeanSVM.SvmStep.err code t ∧
+                          Program.OwnerReceipt.visible initial (Program.CohortCloseDrawRun.run q k s) = initial

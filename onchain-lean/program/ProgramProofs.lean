@@ -321,3 +321,4 @@ import CohortCloseEventMovement
 import CohortCloseConserved
 import CohortCloseFinish
 import CohortClosePrefix
+import CohortCloseDraw

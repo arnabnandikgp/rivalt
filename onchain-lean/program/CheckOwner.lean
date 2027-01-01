@@ -1182,7 +1182,11 @@ private def reviewedModules7 : List Name :=
             `CohortCloseAddress,`CohortCloseCapacity,`CohortCloseReceiverKeys,
             `CohortCloseSpace,`CohortClosePreserve,`CohortClosePrepare,
             `CohortCloseTail,`CohortCloseAlias,`CohortCloseSelected,
-            `CohortCloseLive,`CohortCloseGate,`CohortClosePrefix]
+            `CohortCloseLive,`CohortCloseGate,`CohortClosePrefix,
+            `CohortCloseDrawInput,`CohortCloseDrawCharge,`CohortCloseDrawLimit,
+            `CohortCloseDrawCall,`CohortCloseDrawRoom,`CohortCloseDrawJournal,
+            `CohortCloseDrawWrite,`CohortCloseDrawEffect,`CohortCloseDrawRun,
+            `CohortCloseDraw]
 
 run_cmd do
   let env ← getEnv
@@ -6866,4 +6870,20 @@ run_cmd do
       ``Program.CohortCloseGate.accepted,``Program.CohortCloseGate.possible,
       ``Program.CohortClosePrefix.rowsOf,``Program.CohortClosePrefix.route,
       ``Program.CohortClosePrefix.accepted,``Program.CohortClosePrefix.possible] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CohortCloseDrawInput.input,``Program.CohortCloseDrawInput.fits,
+      ``Program.CohortCloseDrawCharge.grossFit,``Program.CohortCloseDrawCharge.charged,
+      ``Program.CohortCloseDrawLimit.decomposed,``Program.CohortCloseDrawLimit.clean,
+      ``Program.CohortCloseDrawLimit.capacity,``Program.CohortCloseDrawLimit.checked,
+      ``Program.CohortCloseDrawCall.staged,``Program.CohortCloseDrawCall.issued,
+      ``Program.CohortCloseDrawCall.sent,``Program.CohortCloseDrawRoom.limit,
+      ``Program.CohortCloseDrawRoom.test,``Program.CohortCloseDrawRoom.unchanged,
+      ``Program.CohortCloseDrawJournal.stable,``Program.CohortCloseDrawJournal.zero,
+      ``Program.CohortCloseDrawJournal.charge,``Program.CohortCloseDrawJournal.total,
+      ``Program.CohortCloseDrawWrite.debited,``Program.CohortCloseDrawWrite.written,
+      ``Program.CohortCloseDrawEffect.later,``Program.CohortCloseDrawEffect.effect,
+      ``Program.CohortCloseDrawRun.resume,``Program.CohortCloseDrawRun.group,
+      ``Program.CohortCloseDrawRun.parts,``Program.CohortCloseDrawRun.start,
+      ``Program.CohortCloseDrawRun.balances,``Program.CohortCloseDraw.receipt,
+      ``Program.CohortCloseDraw.complete,``Program.CohortCloseDraw.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
