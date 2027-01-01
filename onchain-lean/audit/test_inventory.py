@@ -15,6 +15,7 @@ RECOVERY_TABLES = (
     "budget_change.tsv", "backstop_exit.tsv", "market_reserves.tsv", "resume_isolated.tsv",
     "backstop_register.tsv",
     "backstop_release.tsv",
+    "top_up_insurance.tsv",
 )
 
 

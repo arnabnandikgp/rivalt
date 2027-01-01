@@ -62,3 +62,4 @@ clearing	initialize_market_reserves	pending	MarketReservesRent.accepted	MarketRe
 clearing	resume_isolated	pending	ResumeIsolatedSigned.complete	ResumeIsolatedSigned.refused	Unified isolated reopening refusal	52aee604	-	-
 clearing	register_backstop	pending	BackstopRegisterRent.accepted	BackstopRegisterRent.rollback	Backstop registration	17c7adf2	-	-
 clearing	release_backstop	pending	BackstopReleaseSigned.complete	BackstopReleaseSigned.refused	Backstop release	3e023e5e	-	-
+clearing	top_up_insurance	pending	TopUpInsuranceSigned.complete	TopUpInsuranceSigned.refused	Insurance funding	81170c49	-	-
