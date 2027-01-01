@@ -58,9 +58,9 @@ clearing	initialize_fee_counter	accepted	PrefundFeeSigned.complete	PrefundFeeSig
 clearing	initialize_insurance_journal	accepted	JournalOpenSigned.complete	JournalOpenSigned.refused	Insurance journal initialization	fa79f42f	53144036789	-
 clearing	configure_exposure_budget	accepted	BudgetChangeSigned.complete	BudgetChangeSigned.refused	Exposure budget revision	ba7b9158	53144036789	-
 clearing	request_backstop_exit	accepted	BackstopExitSigned.complete	BackstopExitSigned.refused	Backstop exit notice	ba7b9158	53144036789	-
-clearing	initialize_market_reserves	pending	MarketReservesRent.accepted	MarketReservesRent.rollback	Market reserve initialization	14925348	-	-
-clearing	resume_isolated	pending	ResumeIsolatedSigned.complete	ResumeIsolatedSigned.refused	Unified isolated reopening refusal	52aee604	-	-
-clearing	register_backstop	pending	BackstopRegisterRent.accepted	BackstopRegisterRent.rollback	Backstop registration	17c7adf2	-	-
-clearing	release_backstop	pending	BackstopReleaseSigned.complete	BackstopReleaseSigned.refused	Backstop release	3e023e5e	-	-
-clearing	top_up_insurance	pending	TopUpInsuranceSigned.complete	TopUpInsuranceSigned.refused	Insurance funding	81170c49	-	-
+clearing	initialize_market_reserves	accepted	MarketReservesRent.accepted	MarketReservesRent.rollback	Market reserve initialization	14925348	53150644163	-
+clearing	resume_isolated	accepted	ResumeIsolatedSigned.complete	ResumeIsolatedSigned.refused	Unified isolated reopening refusal	52aee604	53150644163	-
+clearing	register_backstop	accepted	BackstopRegisterRent.accepted	BackstopRegisterRent.rollback	Backstop registration	17c7adf2	53150644163	-
+clearing	release_backstop	accepted	BackstopReleaseSigned.complete	BackstopReleaseSigned.refused	Backstop release	3e023e5e	53150644163	-
+clearing	top_up_insurance	accepted	TopUpInsuranceSigned.complete	TopUpInsuranceSigned.refused	Insurance funding	81170c49	53150644163	-
 clearing	sweep_fees	pending	SweepFeesSigned.complete	SweepFeesSigned.refused	Fee sweep and insurance share	a0da8030	-	-
