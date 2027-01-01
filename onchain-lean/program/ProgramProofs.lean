@@ -253,3 +253,4 @@ import PlacementIndividualCoverage
 import PlacementIndividualPriceBridge
 import PlacementIndividualBookFinal
 import PlacementIndividualSuffix
+import PlacementIndividualSigned
