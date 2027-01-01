@@ -615,13 +615,13 @@ Earlier direct test entries checked the destination before mode. The [new entry]
 
 In the [signed old-generation control](../../tests/rpc-contract/lean-cancellation.ts) the position is at generation 2. Its one open order has generation 1, ID 64, revision 5, no remaining risk hold and one atom of unspent fee. An owner cancellation at revision 5 leaves generation 2 on the position and generation 1 on the terminal order, increments its revision to 6 and releases exactly one atom. A second attempt at revision 5 refuses with 6025. This matched cross individual, isolated individual and packed isolated Rust on both builds. Neither generation is advanced. The initial bank is synthetic. Reachability from an arbitrary sequence of instructions is still a separate question.
 
-A proof that release requires equal generations would be false on these inputs. Keep the original review obligation visible. Prove which revision and hold are consumed, that the active bit or status is cleared, that the position generation is preserved, and that the terminal row cannot execute. No change to eligibility or economics is made here.
+A proof that release requires equal generations would be false on these inputs. Keep the original review obligation visible. Prove which revision and hold are consumed, that the active bit or status is cleared, that the position generation is preserved, and that the terminal row cannot execute. [Packed cancellation](../program/CancelOncePacked.lean) now derives this qualified result through final position readback. No change to eligibility or economics is made here.
 
 ## F088 · Late cancellation refusal and tick logs
 
 **Rollback and attempted events differ.** In an isolated position with one open order, cancelling the last order can return the position to the risk index. Add a single surplus witness to the [owner control](../../tests/rpc-contract/lean-cancellation.ts). Rust emits the membership change before the coverage check returns 6028. With full coverage but the margin sequence at its maximum, it emits that event before returning 6010. Neither failure emits a terminal order event. Exhausting the execution sequence instead returns 6010 before the membership event.
 
-Both isolated encodings on both Rust builds matched the [independent projection](../../tests/reference/cancellations.py). The instruction accounts and balances rolled back. Consumers must consider transaction status, as in [F080](#f080--a-failed-packed-placement-can-leave-a-membership-log). The complete Lean proof of this isolated path remains open.
+Both isolated encodings on both Rust builds matched the [independent projection](../../tests/reference/cancellations.py). The instruction accounts and balances rolled back. Consumers must consider transaction status, as in [F080](#f080--a-failed-packed-placement-can-leave-a-membership-log). [The packed source receipt](../PHASE2.md#packed-cancellation-across-the-signed-input) proves committed events and rollback. The signed comparisons separately check the attempted trace on failure.
 
 ## F089 · Cancellation executable and compiler checks
 

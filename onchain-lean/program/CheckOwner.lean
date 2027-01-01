@@ -961,7 +961,9 @@ private def reviewedModules6 : List Name :=
             `CancelDistinctWire,`CancelDistinctDebit,`CancelDistinctFinish,
             `CancelDistinctRecord,`CancelDistinctVisit,`CancelDistinctMove,
             `CancelDistinctPost,`CancelDistinctEntry,`CancelDistinctSigned,
-            `CancelDistinctFinal]
+            `CancelDistinctFinal,
+            `CancelOncePosition,`CancelOnceRead,`CancelOnceHold,
+            `CancelOncePacked]
 
 run_cmd do
   let env ← getEnv
@@ -5539,4 +5541,9 @@ run_cmd do
       ``Program.CancelDistinctSigned.complete,``Program.CancelDistinctFinal.original,
       ``Program.CancelDistinctFinal.decision,``Program.CancelDistinctFinal.complete,
       ``Program.CancelDistinctFinal.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelOncePosition.apart,``Program.CancelOncePosition.untouched,
+      ``Program.CancelOnceRead.readback,``Program.CancelOnceRead.current,
+      ``Program.CancelOnceHold.heldAfter,``Program.CancelOnceHold.released,
+      ``Program.CancelOncePacked.terminal,``Program.CancelOncePacked.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

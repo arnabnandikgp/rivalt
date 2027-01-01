@@ -126835,8 +126835,9 @@ fields:
               (Program.CancelGateInput.rows s p xs).layout g ∧
             Program.CancelSealOrder.Output s y post p len i xs e packed ∧
               Program.OwnerEvents.traceOf post =
-                Program.OwnerEvents.traceOf
-                  (Program.OwnerTriple.logged s (Program.CancelSealSignal.events s p len i xs e packed g))
+                  Program.OwnerEvents.traceOf
+                    (Program.OwnerTriple.logged s (Program.CancelSealSignal.events s p len i xs e packed g)) ∧
+                Program.CancelSealArrival.Start s w p len ctx i xs packed
 constructor:
   Program.CancelSealFull.Receipt.mk {s post : LeanSVM.SvmState} {p len ctx i : LeanSVM.Ptr}
     {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {packed : Bool}
@@ -126854,8 +126855,9 @@ constructor:
                 (Program.CancelGateInput.rows s p xs).layout g ∧
               Program.CancelSealOrder.Output s y post p len i xs e packed ∧
                 Program.OwnerEvents.traceOf post =
-                  Program.OwnerEvents.traceOf
-                    (Program.OwnerTriple.logged s (Program.CancelSealSignal.events s p len i xs e packed g))) :
+                    Program.OwnerEvents.traceOf
+                      (Program.OwnerTriple.logged s (Program.CancelSealSignal.events s p len i xs e packed g)) ∧
+                  Program.CancelSealArrival.Start s w p len ctx i xs packed) :
     Program.CancelSealFull.Receipt s post p len ctx i xs e packed used
 @Program.CancelSealFull.quiet : ∀ {s t u v w : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
@@ -127521,3 +127523,169 @@ constructor:
         ¬(Program.CancelIsolatedIndex.Original xs ∧
             Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
               Program.CancelChooseSlot.Permitted s p len xs e supplyFn corrected true))
+@Program.CancelOncePosition.apart : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : LeanSVM.Ptr} {ix : Nat},
+  Program.BankTable.Table s p xs len →
+    7 + UInt64.toNat i < xs.length →
+      ix < xs.length →
+        (Program.BankTable.descriptor xs (7 + UInt64.toNat i)).dataLen.toNat = 157 →
+          (Program.BankTable.descriptor xs ix).dataLen.toNat = 4393 →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i)) ≤ UInt64.toNat j →
+              UInt64.toNat j <
+                  UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i)) + 157 →
+                ¬LeanSVM.Verify.inSpanNat (Program.CancelSealPage.data p xs ix) 4393 j
+@Program.CancelOncePosition.untouched : ∀ {s w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : LeanSVM.Ptr} {packed : Bool}
+  {z : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {used : List Venue.CashAccounts.Key} {d : LeanSVM.SvmState} {g : Nat}
+  {j : LeanSVM.Ptr},
+  Program.CancelRenewPosted.Posted s w p len ctx i xs e packed used →
+    Program.CancelSealArrival.Start s w p len ctx i xs packed →
+      Program.CancelSealArrival.Movement s w d z p len ctx i xs e packed used g →
+        Program.CancelMovementBranch.target (Program.CancelIsolatedBank.position s p xs i) = 1 →
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i)) ≤ UInt64.toNat j →
+            UInt64.toNat j <
+                UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CancelIsolatedIndex.cursor p xs i)) + 157 →
+              Program.TickPatch.outside (d.readU64 (ctx + 416))
+                (Program.PlacementSite.site (Program.CancelIsolatedBank.position s p xs i)
+                    (Program.CancelGateInput.rows s p xs).layout).offset
+                j
+@Program.CancelOnceRead.readback : ∀ {s t u w : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : LeanSVM.Ptr} {packed : Bool}
+  {z post : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {used : List Venue.CashAccounts.Key} {d y : LeanSVM.SvmState}
+  {g : Nat},
+  Program.CancelRenewPosted.Posted s w p len ctx i xs e packed used →
+    Program.CancelSealArrival.Start s w p len ctx i xs packed →
+      Program.CancelSealArrival.Movement s w d z p len ctx i xs e packed used g →
+        Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+          Program.CancelRenewSequence.Bumped z y (Program.CancelSealPage.data p xs 4)
+              (Program.CancelSealPage.data p xs 5) (Program.CancelIsolatedBank.position s p xs i)
+              (Program.CancelGateInput.rows s p xs).ma (Program.CancelGateInput.rows s p xs).exec
+              (Program.CancelGateInput.rows s p xs).layout g →
+            Program.CancelSealOrder.Output s y post p len i xs e packed →
+              Program.CancelIsolatedBank.position post p xs i =
+                Program.CancelMovementSlot.changed (Program.CancelIsolatedBank.position s p xs i)
+                  (Program.CancelRenewPosted.charge s p len xs packed)
+@Program.CancelOnceRead.current : ∀ {s t u w : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : LeanSVM.Ptr} {packed : Bool}
+  {z post : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {used : List Venue.CashAccounts.Key} {d y : LeanSVM.SvmState}
+  {g : Nat},
+  Program.CancelRenewPosted.Posted s w p len ctx i xs e packed used →
+    Program.CancelSealArrival.Start s w p len ctx i xs packed →
+      Program.CancelSealArrival.Movement s w d z p len ctx i xs e packed used g →
+        Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+          Program.CancelRenewSequence.Bumped z y (Program.CancelSealPage.data p xs 4)
+              (Program.CancelSealPage.data p xs 5) (Program.CancelIsolatedBank.position s p xs i)
+              (Program.CancelGateInput.rows s p xs).ma (Program.CancelGateInput.rows s p xs).exec
+              (Program.CancelGateInput.rows s p xs).layout g →
+            Program.CancelSealOrder.Output s y post p len i xs e packed →
+              Program.CancelMovementSlot.count (Program.CancelIsolatedBank.position post p xs i) + 1 =
+                Program.CancelMovementSlot.count (Program.CancelIsolatedBank.position s p xs i)
+@Program.CancelOnceHold.heldAfter : ∀ {s t : LeanSVM.SvmState} {ip : Venue.CashWire.Raw} {a amount : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s a ip.data →
+    List.length ip.data = 157 →
+      Program.CancelSlot.change (a + 53) amount s = LeanSVM.SvmStep.ok () t →
+        have dst := Program.CancelMovementSlot.changed ip amount;
+        Venue.CashWire.word dst 129 = Venue.CashWire.word ip 129 ∧
+          (Venue.CashWire.word dst 137).toNat + UInt64.toNat amount = (Venue.CashWire.word ip 137).toNat
+structure Program.CancelOnceHold.Released (ip dst old : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.CancelOnceHold.Released.generation : Venue.CashWire.word dst 129 = Venue.CashWire.word ip 129
+  Program.CancelOnceHold.Released.countDrop : Program.CancelMovementSlot.count dst + 1 =
+      Program.CancelMovementSlot.count ip
+  Program.CancelOnceHold.Released.amount : (Venue.CashWire.word dst 137).toNat +
+        Program.RestingBalance.held old (Program.IndividualRead.terms old) =
+      (Venue.CashWire.word ip 137).toNat
+  Program.CancelOnceHold.Released.legSame : Venue.Release.leg dst = Venue.Release.leg ip
+  Program.CancelOnceHold.Released.funded : Venue.CashWire.word dst 45 = Venue.CashWire.word ip 45
+  Program.CancelOnceHold.Released.fraction : Venue.CashWire.word dst 149 = Venue.CashWire.word ip 149
+constructor:
+  Program.CancelOnceHold.Released.mk {ip dst old : Venue.CashWire.Raw}
+    (generation : Venue.CashWire.word dst 129 = Venue.CashWire.word ip 129)
+    (countDrop : Program.CancelMovementSlot.count dst + 1 = Program.CancelMovementSlot.count ip)
+    (amount :
+      (Venue.CashWire.word dst 137).toNat + Program.RestingBalance.held old (Program.IndividualRead.terms old) =
+        (Venue.CashWire.word ip 137).toNat)
+    (legSame : Venue.Release.leg dst = Venue.Release.leg ip)
+    (funded : Venue.CashWire.word dst 45 = Venue.CashWire.word ip 45)
+    (fraction : Venue.CashWire.word dst 149 = Venue.CashWire.word ip 149) : Program.CancelOnceHold.Released ip dst old
+@Program.CancelOnceHold.released : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : LeanSVM.Ptr} {packed : Bool}
+  {post : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {used : List Venue.CashAccounts.Key} {supply : Venue.RiskWire.Keys}
+  {corrected : Bool},
+  Program.CancelEntryReached.Reached s t u p len height tail xs e packed →
+    Program.CancelRenewSigned.Required s p len i xs e supply corrected packed →
+      Program.CancelSealFull.Receipt s post p len ctx i xs e packed used →
+        Program.CancelOnceHold.Released (Program.CancelIsolatedBank.position s p xs i)
+          (Program.CancelIsolatedBank.position post p xs i) (Program.CancelFinishInput.row s p len xs packed)
+structure Program.CancelOncePacked.Closed (post : LeanSVM.SvmState) (a : LeanSVM.Ptr) (page : Venue.CashWire.Raw)
+  (id revision total : LeanSVM.Ptr) (flag : Bool) : Prop
+number of parameters: 7
+fields:
+  Program.CancelOncePacked.Closed.stored : ∃ y, Program.CancelPagePostResult.Posted y post a page id revision total flag
+  Program.CancelOncePacked.Closed.cleared : (Program.OrderRule.Active
+            (Program.CancelPagePostImage.after page id revision flag)).testBit
+        (Program.CancelPickRule.index id) =
+      false
+  Program.CancelOncePacked.Closed.others : ∀ (j : Nat),
+      j < 16 →
+        Program.CancelPickRule.index id ≠ j →
+          (Program.OrderRule.Active (Program.CancelPagePostImage.after page id revision flag)).testBit j =
+              (Program.OrderRule.Active page).testBit j ∧
+            Program.PlacementSiblingRow.bytes (Program.CancelPagePostImage.after page id revision flag) j =
+              Program.PlacementSiblingRow.bytes page j
+  Program.CancelOncePacked.Closed.inactive : ¬Program.RestingBalance.opened
+        (Program.CancelPagePostImage.closed page id revision flag)
+        (Program.IndividualRead.terms (Program.CancelPagePostImage.closed page id revision flag))
+  Program.CancelOncePacked.Closed.repeatLookup : Program.CancelPick.select a id post =
+        LeanSVM.SvmStep.ok (Program.CancelPagePostStore.tail a page id) post ∧
+      Program.CancelFunds.active (Program.CancelPagePostStore.tail a page id) post = LeanSVM.SvmStep.err 6025 post
+constructor:
+  Program.CancelOncePacked.Closed.mk {post : LeanSVM.SvmState} {a : LeanSVM.Ptr} {page : Venue.CashWire.Raw}
+    {id revision total : LeanSVM.Ptr} {flag : Bool}
+    (stored : ∃ y, Program.CancelPagePostResult.Posted y post a page id revision total flag)
+    (cleared :
+      (Program.OrderRule.Active (Program.CancelPagePostImage.after page id revision flag)).testBit
+          (Program.CancelPickRule.index id) =
+        false)
+    (others :
+      ∀ (j : Nat),
+        j < 16 →
+          Program.CancelPickRule.index id ≠ j →
+            (Program.OrderRule.Active (Program.CancelPagePostImage.after page id revision flag)).testBit j =
+                (Program.OrderRule.Active page).testBit j ∧
+              Program.PlacementSiblingRow.bytes (Program.CancelPagePostImage.after page id revision flag) j =
+                Program.PlacementSiblingRow.bytes page j)
+    (inactive :
+      ¬Program.RestingBalance.opened (Program.CancelPagePostImage.closed page id revision flag)
+          (Program.IndividualRead.terms (Program.CancelPagePostImage.closed page id revision flag)))
+    (repeatLookup :
+      Program.CancelPick.select a id post = LeanSVM.SvmStep.ok (Program.CancelPagePostStore.tail a page id) post ∧
+        Program.CancelFunds.active (Program.CancelPagePostStore.tail a page id) post = LeanSVM.SvmStep.err 6025 post) :
+    Program.CancelOncePacked.Closed post a page id revision total flag
+@Program.CancelOncePacked.terminal : ∀ {post y : LeanSVM.SvmState} {a : LeanSVM.Ptr} {page : Venue.CashWire.Raw}
+  {id revision total : LeanSVM.Ptr} {flag : Bool},
+  Program.CancelPagePostResult.Posted y post a page id revision total flag →
+    Program.CancelPickRule.Selected page id → Program.CancelOncePacked.Closed post a page id revision total flag
+@Program.CancelOncePacked.complete : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {post : LeanSVM.SvmState} {corrected : Bool}
+  {rt : Program.StartRule.Runtime} {keys : Nat → Venue.CashAccounts.Key} {supplyFn : LeanSVM.Ptr → Venue.RiskWire.Keys},
+  Program.CancelDistinctSigned.Runtime s p len height xs e rt keys supplyFn corrected →
+    List.take 8 (Program.BankWire.message s p xs len) = Program.CancelShape.selector true →
+      Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () post →
+        Program.CancelIsolatedIndex.Original xs ∧
+          Program.CancelChooseAuth.Gate s p len height xs e rt true ∧
+            ∃ i ctx,
+              Program.CancelIsolatedSelection.Chosen s p xs e i ∧
+                Program.CancelRenewSigned.Required s p len i xs e (supplyFn i) corrected true ∧
+                  Program.CancelSealFull.Receipt s post p len ctx i xs e true
+                      (Program.CancelRenewSigned.priorKeys s p len i xs e (supplyFn i) corrected true) ∧
+                    Program.CancelOnceHold.Released (Program.CancelIsolatedBank.position s p xs i)
+                        (Program.CancelIsolatedBank.position post p xs i)
+                        (Program.CancelFinishInput.row s p len xs true) ∧
+                      Program.CancelOncePacked.Closed post (Program.CancelSealPage.data p xs 6)
+                        (Program.CancelGateInput.rows s p xs).order (Program.CancelClockLookup.number s p len xs true)
+                        (Program.CancelFinishRelease.rev s p len xs)
+                        (Program.CancelFinishAmount.left (Program.CancelIsolatedBank.position s p xs i)
+                          (Program.CancelFinishInput.row s p len xs true))
+                        (Program.CancelEntryIsolated.expired s p len xs e true)

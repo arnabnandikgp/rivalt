@@ -44,7 +44,8 @@ structure Receipt (s post : SvmState) (p len ctx i : Ptr) (xs : List SerializedA
     Bumped z y (data p xs 4) (data p xs 5) (position s p xs i)
       (rows s p xs).ma (rows s p xs).exec (rows s p xs).layout g ∧
     Output s y post p len i xs e packed ∧
-    traceOf post = traceOf (OwnerTriple.logged s (CancelSealSignal.events s p len i xs e packed g))
+    traceOf post = traceOf (OwnerTriple.logged s (CancelSealSignal.events s p len i xs e packed g)) ∧
+    CancelSealArrival.Start s w p len ctx i xs packed
 
 variable (h : CancelGateRaw.Runtime s p xs len e)
     (got : Reached s t u p len height tail xs e packed)
@@ -89,7 +90,7 @@ theorem complete (ok : CancelEntry.run corrected p height s = .ok () post) :
   obtain ⟨d,x,g,move,bump⟩ := saved
   obtain ⟨kept,trace⟩ := CancelSealBank.bank got bank start (d:=d) (z:=x) (g:=g)
     move bump result silent
-  exact ⟨rule,kept,w,d,x,y,g,bank,move,bump,result,trace⟩
+  exact ⟨rule,kept,w,d,x,y,g,bank,move,bump,result,trace,start⟩
 
 theorem refused :
     (∃ code t, CancelEntry.run corrected p height s = .err code t ∧

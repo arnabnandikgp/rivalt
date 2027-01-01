@@ -14787,3 +14787,13 @@ import ProgramProofs
 #check @Program.CancelDistinctFinal.decision
 #check @Program.CancelDistinctFinal.complete
 #check @Program.CancelDistinctFinal.refused
+#check @Program.CancelOncePosition.apart
+#check @Program.CancelOncePosition.untouched
+#check @Program.CancelOnceRead.readback
+#check @Program.CancelOnceRead.current
+#check @Program.CancelOnceHold.heldAfter
+#print Program.CancelOnceHold.Released
+#check @Program.CancelOnceHold.released
+#print Program.CancelOncePacked.Closed
+#check @Program.CancelOncePacked.terminal
+#check @Program.CancelOncePacked.complete
