@@ -2158,7 +2158,23 @@ Each [paired run](audit/cancel-paired.tsv) used identical v1 messages, initial b
 
 To reproduce, use the [pinned program build](program/check-engine.sh) environment with `lean-svm build CancelEntry Program.CancelEntry.entry --certify -o entry.so` and the same command for `Program.CancelEntry.corrected` and `corrected.so`. From the repository root run `python3 -B onchain-lean/audit/cancel_replay.py "$PINNED" --correction "$CORRECTION" --lean entry.so --lean-corrected corrected.so` with the two corresponding Rust deployment directories. Omitting an ELF checks only that Rust control. The [original Rust totals](audit/cancel-rust.tsv) stay pinned independently.
 
-The signed comparisons are complete for this matrix. Full entry acceptance still needs the portfolio witness walk, isolated accounting through final persistence and event order, and the generation and authority decisions tracked under F087 and F028. Neither handler is counted as accepted.
+The signed comparisons are complete for this matrix. Full entry acceptance still needs isolated alias handling and accounting through final persistence and event order, and the generation and authority decisions tracked under F087 and F028. Neither handler is counted as accepted.
+
+### Cross cancellation keeper decision
+
+[CancelWalkSigned](program/CancelWalkSigned.lean) starts at the authenticated individual order after the clock read. For cross margin with at most 16 positions, the signed decision now derives the keeper result from the bank. Both the trade and cancellation authority variants use this rule. A direct cancellation or an expired order skips the portfolio walk. The keeper path requires a live session, a valid position and matched current risk inputs for every occupied slot, strictly increasing market IDs, whole cash within the protocol cap and enough cash for existing reservations. An unused witness can survive the health test but prevents a committed cancellation.
+
+[The four groups](program/CancelWalkGroups.lean) stop at the serialized count. [The decision](program/CancelWalkDecision.lean) proves that every successful traversal includes all rows in order. A later refusal discards provisional account changes. [The receipt](program/CancelWalkSigned.lean) proves that a keeper commit implies the exact maintenance breach and full coverage of the supplied accounts. The calculation includes the selected position. It never substitutes initial margin for maintenance.
+
+This proof requires 4,928 bytes of stack headroom before dispatch. On a keeper request it assumes canonical original passive remaining accounts, the directory and reached address responses, and the fixed state and risk widths and flag bounds in [Mapping](program/CollectSlot.lean). The seven fixed accounts, actor signature, clock and selected order come from the entry handoff. Missing witnesses can refuse.
+
+[CancelAliasSigned](program/CancelAliasSigned.lean) removes the assumption that the remaining accounts have distinct slots. Starting with a zero mask, each successful lookup can mark only the index of an original slot. This remains true across the stack writes and all 16 possible positions. The terminal mask covers every supplied index, so an alias in the suffix rules out a keeper commit. Direct and expired cancellations require an empty suffix. The [refusal result](program/CancelAliasSigned.lean) covers both authority variants and preserves the visible input. The canonical key, passive account and address service assumptions apply only when the keeper needs the original accounts. The isolated path still requires separate composition.
+
+### Isolated cancellation before release
+
+[CancelPriorSigned](program/CancelPriorSigned.lean) connects both order formats and both authority policies to the isolated branch after the signed order and position lookup. The proof starts with at least 920 bytes of stack remaining after the clock read. The position lookup uses 112, followed by a [424-byte context](program/CancelPriorSetup.lean) initialized from the selected position index and the first witness after the seven fixed accounts.
+
+[The initial check](program/CancelPriorGate.lean) validates the complete financial leg, whole and fractional funding, market and shard against the layout. [For a positive order count](program/CancelPriorDeferred.lean), the prior membership must be deferred with zero tick contribution. This holds even when the position is flat. The proof derives the initial decision in both directions, the scratch write, and rollback when these requirements fail. It does not assume a keeper decision or a successful release. For arbitrary order counts and a canonical passive original witness list, [the position bytes and event prefix survive](program/CancelPriorReceipt.lean) any successful initial check. The continuation still has to justify a positive count, authorize the release, post the new membership and persist the order.
 
 ## Recovery account setup
 
