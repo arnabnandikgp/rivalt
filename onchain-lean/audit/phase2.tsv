@@ -69,6 +69,6 @@ clearing	sweep_fees	accepted	SweepFeesSigned.complete	SweepFeesSigned.refused	Fe
 clearing	authorize_emergency_adl	accepted	AdlPermitRent.complete	AdlPermitRent.rollback	Emergency ADL authorization	59eb6660	53162348961	-
 clearing	insure_flat_default	accepted	FlatDefaultSigned.accepted	FlatDefaultSigned.refused	Flat default insurance	089a4071	53162348961	-
 clearing	record_default_pending	accepted	DefaultPendingRent.complete	DefaultPendingRent.rollback	Isolated default evidence	becc9cd5	53162348961	-
-clearing	enter_default_recovery	pending	DefaultRecoverySigned.complete	DefaultRecoverySigned.refused	Entering isolated recovery	fe72443d	-	-
-clearing	finalize_receipt	pending	ReceiptFinalSigned.accepted	ReceiptFinalSigned.refused	Finalizing a cohort receipt	896492f3	-	-
+clearing	enter_default_recovery	accepted	DefaultRecoverySigned.complete	DefaultRecoverySigned.refused	Entering isolated recovery	fe72443d	53168714694	-
+clearing	finalize_receipt	accepted	ReceiptFinalSigned.accepted	ReceiptFinalSigned.refused	Finalizing a cohort receipt	896492f3	53168714694	-
 clearing	materialize_receipt	pending	ReceiptMaterialSigned.accepted	ReceiptMaterialSigned.refused	Materializing a cohort member	2859aa8e	-	-
