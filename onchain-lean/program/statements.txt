@@ -128565,6 +128565,397 @@ Program.RankExamples.noSubstitute : have cheap := { allIn := 99, a := 1, b := 0,
 have dear := { allIn := 100, a := 0, b := 1, c := 0 };
 Program.RankPages.select true [dear, cheap] (fun o => if (o.a == 1) = true then [7] else [8]) [8] =
   Program.RankPages.Decision.missing cheap
+def Program.DirectOrder.best : LeanSVM.Ptr :=
+13989342065904130083
+def Program.DirectOrder.menu : LeanSVM.Ptr :=
+3476652028433182327
+def Program.DirectOrder.route : LeanSVM.Ptr :=
+1681792698456018678
+def Program.DirectOrder.unwind : LeanSVM.Ptr :=
+18146747096549816767
+def Program.DirectOrder.explicit : LeanSVM.Ptr → Bool :=
+fun tag => tag == Program.DirectOrder.route || tag == Program.DirectOrder.unwind
+def Program.DirectOrder.known : LeanSVM.Ptr → Bool :=
+fun tag => tag == Program.DirectOrder.best || tag == Program.DirectOrder.menu || Program.DirectOrder.explicit tag
+def Program.DirectOrder.offset : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun n => 116 + n * 44
+def Program.DirectOrder.dispatch : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len height => do
+  LeanSVM.SolanaM.require (decide (8 ≤ len)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.loadU64 p
+  LeanSVM.SolanaM.require (Program.DirectOrder.known tag) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (height == 1) 6025
+  pure tag
+def Program.DirectOrder.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p len n => do
+  let q ← LeanSVM.loadU64 p 40
+  have i : LeanSVM.Ptr := Program.DirectOrder.offset n
+  let k ← Program.RankHeader.decode (p + i) (len - i)
+  Program.RankHeader.validate (p + i) n q k
+def Program.DirectOrder.signature : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len height => do
+  let tag ← Program.DirectOrder.dispatch p len height
+  let n ← Program.FillIntent.span (p + 8) (len - 8)
+  have __do_jp : Unit → LeanSVM.SolanaM LeanSVM.Ptr := fun __r => pure tag
+  if (tag == Program.DirectOrder.menu) = true then do
+      let __r ← Program.DirectOrder.inspect (p + 8) (len - 8) n
+      __do_jp __r
+    else __do_jp ()
+def Program.DirectOrder.short : LeanSVM.Ptr → Bool :=
+fun q => decide (9223372036854775808 ≤ q)
+def Program.DirectOrder.magnitude : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun q => if Program.DirectOrder.short q = true then 0 - q else q
+def Program.DirectOrder.trim : LeanSVM.Ptr → Bool → LeanSVM.Ptr → Bool :=
+fun q buy qty => q != 0 && buy == Program.DirectOrder.short q && decide (qty ≤ Program.DirectOrder.magnitude q)
+def Program.DirectOrder.trade : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p m tag q restricted => do
+  let kind ← LeanSVM.loadU8 m 79
+  LeanSVM.SolanaM.require (kind == if (tag == Program.DirectOrder.unwind) = true then 1 else 0) 6005
+  let __do_lift ← LeanSVM.loadU32 m 150
+  have n : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (n ≤ 16)) LeanSVM.Err.invalidInstructionData
+  let active ← LeanSVM.loadU64 (m + 154 + n * 96)
+  if (tag == Program.DirectOrder.unwind || restricted || active != 0) = true then do
+      let side ← LeanSVM.loadU8 p 39
+      let qty ← LeanSVM.loadU64 p 40
+      LeanSVM.SolanaM.require (Program.DirectOrder.trim q (side == 1) qty) 6020
+    else pure ()
+def Program.DirectOrderReduction.Reduces : Int → Bool → Nat → Prop :=
+fun pos buy qty => pos ≠ 0 ∧ (buy = true ↔ pos < 0) ∧ qty ≤ pos.natAbs
+def Program.DirectOrderReduction.after : Int → Bool → Nat → Int :=
+fun pos buy qty => if buy = true then pos + ↑qty else pos - ↑qty
+Program.DirectOrderReduction.sign : ∀ (q : LeanSVM.Ptr),
+  (Program.DirectOrder.short q = true ↔ q.toBitVec.toInt < 0) ∧
+    UInt64.toNat (Program.DirectOrder.magnitude q) = q.toBitVec.toInt.natAbs ∧ (q ≠ 0 ↔ q.toBitVec.toInt ≠ 0)
+@Program.DirectOrderReduction.checked : ∀ {n q : LeanSVM.Ptr} {buy : Bool},
+  Program.DirectOrder.trim q buy n = true ↔ Program.DirectOrderReduction.Reduces q.toBitVec.toInt buy (UInt64.toNat n)
+@Program.DirectOrderReduction.progress : ∀ {buy : Bool} {pos : Int} {qty : Nat},
+  Program.DirectOrderReduction.Reduces pos buy qty →
+    0 < qty →
+      have next := Program.DirectOrderReduction.after pos buy qty;
+      next.natAbs + qty = pos.natAbs ∧
+        next.natAbs < pos.natAbs ∧ (next = 0 ↔ qty = pos.natAbs) ∧ (next ≠ 0 → (next < 0 ↔ pos < 0))
+Program.DirectOrderReduction.edges : Program.DirectOrder.trim 0 false 1 = false ∧
+  Program.DirectOrder.trim 5 false 5 = true ∧
+    Program.DirectOrder.trim 5 false 6 = false ∧
+      Program.DirectOrder.trim 5 true 1 = false ∧
+        Program.DirectOrder.trim 5 false 0 = true ∧
+          Program.DirectOrder.trim 9223372036854775808 true 9223372036854775808 = true ∧
+            Program.DirectOrder.trim 9223372036854775808 true 9223372036854775809 = false
+def Program.DirectOrderMargin.Limited : Venue.CashWire.Raw → LeanSVM.Ptr → Bool → Prop :=
+fun ma tag restricted =>
+  tag = Program.DirectOrder.unwind ∨
+    restricted = true ∨ Venue.CashWire.word ma (Program.PlaceIndex.start (Program.PlaceIndex.count ma)) ≠ 0
+def Program.DirectOrderMargin.Eligible : Venue.Wire.Bytes →
+  Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun ix ma tag q restricted =>
+  (Venue.CashWire.byte ma 79 = if tag = Program.DirectOrder.unwind then 1 else 0) ∧
+    Program.PlaceIndex.count ma ≤ 16 ∧
+      (Program.DirectOrderMargin.Limited ma tag restricted →
+        Program.DirectOrderReduction.Reduces q.toBitVec.toInt (Program.PlaceShape.bit ix 39 == 1)
+          (Venue.Wire.read ix 40 8))
+@Program.DirectOrderMargin.reduce : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {ix : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p ix →
+    Program.FillIntentRows.Shape ix →
+      ((LeanSVM.loadU8 p 39 >>= fun side => do
+              let qty ← LeanSVM.loadU64 p 40
+              LeanSVM.SolanaM.require (Program.DirectOrder.trim q (side == 1) qty) 6020)
+            s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.DirectOrderReduction.Reduces q.toBitVec.toInt (Program.PlaceShape.bit ix 39 == 1)
+            (Venue.Wire.read ix 40 8) ∧
+          t = s)
+@Program.DirectOrderMargin.complete : ∀ {s t : LeanSVM.SvmState} {p tag m q : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {restricted : Bool} {ma : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p ix →
+    Program.FillIntentRows.Shape ix →
+      Program.OwnerImage.BytesAt s m ma.data →
+        List.length ma.data = 1698 →
+          (Program.DirectOrder.trade p m tag q restricted s = LeanSVM.SvmStep.ok () t ↔
+            Program.DirectOrderMargin.Eligible ix ma tag q restricted ∧ t = s)
+def Program.DirectOrderFill.row : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun table n i a b c => do
+  let __do_lift ← LeanSVM.loadU32 (table + n * 8) 12
+  have rows : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (i < rows)) 6026
+  have r : LeanSVM.Ptr := Program.RankMenu.slot (table + Program.RankHeader.offset n) i
+  let u ← LeanSVM.loadU64 r
+  let v ← LeanSVM.loadU64 r 8
+  let w ← LeanSVM.loadU64 r 16
+  LeanSVM.SolanaM.require (a == u && b == v && c == w) 6026
+def Program.DirectOrderFill.cap : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p table x y z => do
+  let buy ← LeanSVM.loadU8 p 39
+  let limit ← LeanSVM.loadU64 table
+  LeanSVM.SolanaM.require (Program.FillAmount.grossLimit (buy == 1) (Program.FillAmount.gross x y z) limit) 6026
+def Program.DirectOrderFill.selected : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p i a b c x y z => do
+  let __do_lift ← LeanSVM.loadU32 p 112
+  have n : UInt64 := __do_lift.toUInt64
+  have table : LeanSVM.Ptr := p + Program.DirectOrder.offset n
+  Program.DirectOrderFill.row table n i a b c
+  Program.DirectOrderFill.cap p table x y z
+def Program.DirectOrderFill.confirm : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          Bool →
+                            LeanSVM.Ptr →
+                              LeanSVM.Ptr →
+                                LeanSVM.Ptr →
+                                  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p len height sa mb actor m r d gen slot now q restricted i a b c x y z => do
+  let tag ← Program.DirectOrder.signature p len height
+  Program.DirectOrder.trade (p + 8) m tag q restricted
+  Program.FillCheck.test (p + 8) (len - 8) sa mb actor m r d gen slot now (Program.DirectOrder.explicit tag) a b c x y z
+  if (tag == Program.DirectOrder.menu) = true then Program.DirectOrderFill.selected (p + 8) i a b c x y z else pure ()
+def Program.DirectOrderMenu.start : Venue.Wire.Bytes → Nat :=
+fun msg => 116 + Program.FillIntentRows.count msg * 44
+def Program.DirectOrderMenu.Submitted : Venue.Wire.Bytes → Prop :=
+fun msg =>
+  Program.RankValidate.Terms (List.drop (Program.DirectOrderMenu.start msg) msg) (Program.FillIntentRows.count msg)
+    (Venue.Wire.read msg 40 8)
+@Program.DirectOrderMenu.width : ∀ {len n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.FillIntentRows.Shape msg →
+    UInt64.toNat n = Program.FillIntentRows.count msg →
+      UInt64.toNat len = List.length msg →
+        UInt64.toNat (Program.DirectOrder.offset n) = Program.DirectOrderMenu.start msg
+@Program.DirectOrderMenu.complete : ∀ {s t : LeanSVM.SvmState} {p len n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.FillIntentRows.Shape msg →
+      UInt64.toNat n = Program.FillIntentRows.count msg →
+        UInt64.toNat len = List.length msg →
+          (Program.DirectOrder.inspect p len n s = LeanSVM.SvmStep.ok () t ↔
+            Program.DirectOrderMenu.Submitted msg ∧ t = s)
+def Program.DirectOrderSelector.Policy : LeanSVM.Ptr → Prop :=
+fun tag =>
+  tag = Program.DirectOrder.best ∨
+    tag = Program.DirectOrder.menu ∨ tag = Program.DirectOrder.route ∨ tag = Program.DirectOrder.unwind
+def Program.DirectOrderSelector.Signed : Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg height tag =>
+  8 ≤ List.length msg ∧ tag = Program.PlaceTerms.word msg 0 ∧ Program.DirectOrderSelector.Policy tag ∧ height = 1
+@Program.DirectOrderSelector.valid : ∀ {tag : LeanSVM.Ptr},
+  Program.DirectOrder.known tag = true ↔ Program.DirectOrderSelector.Policy tag
+@Program.DirectOrderSelector.complete : ∀ {s t : LeanSVM.SvmState} {p len tag height : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (Program.DirectOrder.dispatch p len height s = LeanSVM.SvmStep.ok tag t ↔
+        Program.DirectOrderSelector.Signed msg height tag ∧ t = s)
+@Program.DirectOrderSelector.nested : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      8 ≤ List.length msg →
+        Program.DirectOrderSelector.Policy (Program.PlaceTerms.word msg 0) →
+          height ≠ 1 → Program.DirectOrder.dispatch p len height s = LeanSVM.SvmStep.err 6025 s
+def Program.DirectOrderSignature.Input : Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg height tag =>
+  Program.DirectOrderSelector.Signed msg height tag ∧
+    Program.FillIntentRows.Shape (List.drop 8 msg) ∧
+      (tag = Program.DirectOrder.menu → Program.DirectOrderMenu.Submitted (List.drop 8 msg))
+@Program.DirectOrderSignature.suffix : ∀ {s t : LeanSVM.SvmState} {p len n tag q : LeanSVM.Ptr} {ix : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p ix →
+    UInt64.toNat len = List.length ix →
+      Program.FillIntentRows.Shape ix →
+        UInt64.toNat n = Program.FillIntentRows.count ix →
+          ((have __do_jp := fun __r => pure tag;
+                if (tag == Program.DirectOrder.menu) = true then do
+                  let __r ← Program.DirectOrder.inspect p len n
+                  __do_jp __r
+                else __do_jp PUnit.unit)
+                s =
+              LeanSVM.SvmStep.ok q t ↔
+            (tag = Program.DirectOrder.menu → Program.DirectOrderMenu.Submitted ix) ∧ q = tag ∧ t = s)
+@Program.DirectOrderSignature.complete : ∀ {s t : LeanSVM.SvmState} {p len tag height : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      (Program.DirectOrder.signature p len height s = LeanSVM.SvmStep.ok tag t ↔
+        Program.DirectOrderSignature.Input msg height tag ∧ t = s)
+def Program.DirectOrderRow.Chosen : Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg i a b c =>
+  UInt64.toNat i < Program.RankLength.entries msg ∧
+    Program.RankVector.value a b c =
+      Program.RankVector.triple (List.drop (Program.RankLength.start msg) msg) (UInt64.toNat i)
+@Program.DirectOrderRow.complete : ∀ {s t : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {i a b c : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.RankLength.Fits msg →
+      UInt64.toNat n = Program.RankLength.generations msg →
+        (Program.DirectOrderFill.row p n i a b c s = LeanSVM.SvmStep.ok () t ↔
+          Program.DirectOrderRow.Chosen msg i a b c ∧ t = s)
+@Program.DirectOrderRow.unique : ∀ {msg : Venue.Wire.Bytes} {i a b c j : LeanSVM.Ptr} {qty makers : Nat},
+  Program.RankValidate.Terms msg makers qty →
+    Program.DirectOrderRow.Chosen msg i a b c → Program.DirectOrderRow.Chosen msg j a b c → i = j
+def Program.DirectOrderGross.Price : Venue.Wire.Bytes →
+  Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun ix msg x y z =>
+  if (Program.PlaceShape.bit ix 39 == 1) = true then
+    UInt64.toNat x + UInt64.toNat y + UInt64.toNat z ≤ Venue.Wire.read msg 0 8
+  else Venue.Wire.read msg 0 8 ≤ UInt64.toNat x + UInt64.toNat y + UInt64.toNat z
+@Program.DirectOrderGross.quoted : ∀ {s t : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {msg ix : Venue.Wire.Bytes}
+  {x y z : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ix →
+    Program.FillIntentRows.Shape ix →
+      Program.OwnerImage.BytesAt s m msg →
+        Program.RankLength.Fits msg →
+          UInt64.toNat x + UInt64.toNat y + UInt64.toNat z ≤ 10 ^ 15 →
+            (Program.DirectOrderFill.cap p m x y z s = LeanSVM.SvmStep.ok () t ↔
+              Program.DirectOrderGross.Price ix msg x y z ∧ t = s)
+def Program.DirectOrderGross.Bound : Venue.Wire.Bytes →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun ix i a b c x y z =>
+  Program.DirectOrderRow.Chosen (List.drop (Program.DirectOrderMenu.start ix) ix) i a b c ∧
+    Program.DirectOrderGross.Price ix (List.drop (Program.DirectOrderMenu.start ix) ix) x y z
+@Program.DirectOrderGross.complete : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {i a b c x y z : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p ix →
+    UInt64.toNat len = List.length ix →
+      Program.FillIntentRows.Shape ix →
+        Program.DirectOrderMenu.Submitted ix →
+          Program.FillIntentPrice.AllowedAt ix a b c x y z →
+            (Program.DirectOrderFill.selected p i a b c x y z s = LeanSVM.SvmStep.ok () t ↔
+              Program.DirectOrderGross.Bound ix i a b c x y z ∧ t = s)
+def Program.DirectOrderConfirm.Permitted : Venue.Wire.Bytes →
+  LeanSVM.Ptr →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashAccounts.Key →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        Bool →
+                          LeanSVM.Ptr →
+                            LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun msg height signing market ma record risk who gen slot now q restricted i a b c x y z =>
+  have ix := List.drop 8 msg;
+  have tag := Program.PlaceTerms.word msg 0;
+  Program.DirectOrderSignature.Input msg height tag ∧
+    Program.DirectOrderMargin.Eligible ix ma tag q restricted ∧
+      Program.FillCheckRule.Terms ix signing market ma record risk who gen slot now (Program.DirectOrder.explicit tag) a
+          b c x y z ∧
+        (tag = Program.DirectOrder.menu → Program.DirectOrderGross.Bound ix i a b c x y z)
+@Program.DirectOrderConfirm.last : ∀ {s t : LeanSVM.SvmState} {p len tag m : LeanSVM.Ptr} {ix : Venue.Wire.Bytes}
+  {ma : Venue.CashWire.Raw} {i a b c x y z sa mb actor r d gen slot now : LeanSVM.Ptr}
+  {signing market record risk : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p ix →
+    UInt64.toNat len = List.length ix →
+      Program.FillIntentRows.Shape ix →
+        (tag = Program.DirectOrder.menu → Program.DirectOrderMenu.Submitted ix) →
+          Program.RouteAccepted.Images s sa mb actor m r d signing market ma record risk who →
+            ((Program.FillCheck.test p len sa mb actor m r d gen slot now (Program.DirectOrder.explicit tag) a b c x y
+                      z >>=
+                    fun __r =>
+                    if (tag == Program.DirectOrder.menu) = true then Program.DirectOrderFill.selected p i a b c x y z
+                    else pure PUnit.unit)
+                  s =
+                LeanSVM.SvmStep.ok () t ↔
+              (Program.FillCheckRule.Terms ix signing market ma record risk who gen slot now
+                    (Program.DirectOrder.explicit tag) a b c x y z ∧
+                  (tag = Program.DirectOrder.menu → Program.DirectOrderGross.Bound ix i a b c x y z)) ∧
+                t = s)
+@Program.DirectOrderConfirm.complete : ∀ {s t : LeanSVM.SvmState} {p len height m q : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {restricted : Bool} {ma : Venue.CashWire.Raw}
+  {i a b c x y z sa mb actor r d gen slot now : LeanSVM.Ptr} {signing market record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      Program.RouteAccepted.Images s sa mb actor m r d signing market ma record risk who →
+        List.length ma.data = 1698 →
+          (Program.DirectOrderFill.confirm p len height sa mb actor m r d gen slot now q restricted i a b c x y z s =
+              LeanSVM.SvmStep.ok () t ↔
+            Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted
+                i a b c x y z ∧
+              t = s)
+def Program.DirectOrderRights.Strict : Venue.Wire.Bytes → LeanSVM.Ptr → Prop :=
+fun ix q =>
+  have qty := Venue.Wire.read ix 40 8;
+  have next := Program.DirectOrderReduction.after q.toBitVec.toInt (Program.PlaceShape.bit ix 39 == 1) qty;
+  next.natAbs + qty = q.toBitVec.toInt.natAbs ∧
+    next.natAbs < q.toBitVec.toInt.natAbs ∧
+      (next = 0 ↔ qty = q.toBitVec.toInt.natAbs) ∧ (next ≠ 0 → (next < 0 ↔ q.toBitVec.toInt < 0))
+def Program.DirectOrderRights.Unwind : Venue.Wire.Bytes →
+  Venue.CashWire.Raw →
+    Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun ix ma who now q a b c =>
+  Venue.CashWire.byte ma 79 = 1 ∧
+    (who = Venue.CashWire.key ma 42 ∨
+        who = Venue.CashWire.key ma 109 ∧
+          Venue.CashWire.byte ma 149 &&& 8 ≠ 0 ∧ now.toBitVec.toInt < (Venue.CashWire.word ma 141).toBitVec.toInt) ∧
+      Program.FillSplitRead.matchesAt ix true a b c ∧ Program.DirectOrderRights.Strict ix q
+def Program.DirectOrderRights.Priced : Venue.Wire.Bytes → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun ix x y z =>
+  have total := UInt64.toNat x + UInt64.toNat y + UInt64.toNat z;
+  have buy := Program.PlaceShape.bit ix 39 == 1;
+  0 < total ∧
+    total ≤ 10 ^ 15 ∧
+      UInt64.toNat (Program.FillAmount.gross x y z) = total ∧
+        UInt64.toNat (Program.FillAmount.fee (Program.FillAmount.gross x y z)) = Program.FillFee.charge total ∧
+          0 < Program.FillFee.charge total ∧
+            Program.FillFee.charge total ≤ Venue.Wire.read ix 56 8 ∧
+              UInt64.toNat (Program.FillAmount.net buy (Program.FillAmount.gross x y z)) =
+                  Program.FillFee.proceeds buy total ∧
+                if buy = true then Program.FillFee.proceeds buy total ≤ Venue.Wire.read ix 48 8
+                else Venue.Wire.read ix 48 8 ≤ Program.FillFee.proceeds buy total
+@Program.DirectOrderRights.progress : ∀ {height q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {restricted : Bool}
+  {ma : Venue.CashWire.Raw} {i a b c x y z gen slot now : LeanSVM.Ptr} {signing market record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted i a b c x
+      y z →
+    Program.DirectOrderMargin.Limited ma (Program.PlaceTerms.word msg 0) restricted →
+      Program.DirectOrderRights.Strict (List.drop 8 msg) q
+@Program.DirectOrderRights.consent : ∀ {height q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {restricted : Bool}
+  {ma : Venue.CashWire.Raw} {i a b c x y z gen slot now : LeanSVM.Ptr} {signing market record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted i a b c x
+      y z →
+    Program.PlaceTerms.word msg 0 = Program.DirectOrder.unwind →
+      Program.DirectOrderRights.Unwind (List.drop 8 msg) ma who now q a b c
+@Program.DirectOrderRights.charged : ∀ {height q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {restricted : Bool}
+  {ma : Venue.CashWire.Raw} {i a b c x y z gen slot now : LeanSVM.Ptr} {signing market record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted i a b c x
+      y z →
+    Program.DirectOrderRights.Priced (List.drop 8 msg) x y z
+@Program.DirectOrderRights.indexed : ∀ {height q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {restricted : Bool}
+  {ma : Venue.CashWire.Raw} {i a b c x y z gen slot now : LeanSVM.Ptr} {signing market record risk : Venue.CashWire.Raw}
+  {who : Venue.CashAccounts.Key},
+  Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted i a b c x
+      y z →
+    Program.PlaceTerms.word msg 0 = Program.DirectOrder.menu →
+      ∀ {j : LeanSVM.Ptr},
+        Program.DirectOrderRow.Chosen (List.drop (Program.DirectOrderMenu.start (List.drop 8 msg)) (List.drop 8 msg)) j
+            a b c →
+          i = j
+@Program.DirectOrderRights.refused : ∀ {s : LeanSVM.SvmState} {p len height m q : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {restricted : Bool} {ma : Venue.CashWire.Raw} {i a b c x y z sa mb actor r d gen slot now : LeanSVM.Ptr}
+  {signing market record risk : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      Program.RouteAccepted.Images s sa mb actor m r d signing market ma record risk who →
+        List.length ma.data = 1698 →
+          have step :=
+            Program.DirectOrderFill.confirm p len height sa mb actor m r d gen slot now q restricted i a b c x y z s;
+          (∃ code u, step = LeanSVM.SvmStep.err code u ∧ Program.OwnerReceipt.visible s step = s) ↔
+            ¬Program.DirectOrderConfirm.Permitted msg height signing market ma record risk who gen slot now q restricted
+                i a b c x y z
 def Program.Prefund.transferBuffer : LeanSVM.Ptr →
   LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
 fun payer dst sys amount => do

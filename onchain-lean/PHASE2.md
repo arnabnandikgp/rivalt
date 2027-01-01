@@ -2248,6 +2248,14 @@ This component reads a schema-7 `RouteIntent` starting at the genesis field. [Th
 
 The fold and final page decision are specifications over supplied projections and page keys. Connecting these to eligible quotes, the actual search budget, required page derivation and the serialized execution path remains open. The result makes no claim about any unsigned maker or omitted split. The handler count is unchanged.
 
+### Direct orders through the signed allocation check
+
+[The selector](program/DirectOrderSelector.lean) binds the top-level height and instruction bytes to `execute_best`, `execute_best_of_menu`, `execute_route` or `unwind_maker`. The [menu branch](program/DirectOrderSignature.lean) locates its suffix after all candidate rows. For this branch the [selected triple](program/DirectOrderRow.lean) must occur at exactly one signed index and satisfy the additional [gross limit](program/DirectOrderGross.lean). Explicit routes and unwinds use the exact signed lots. The check reads only the required prefix for each policy.
+
+[The combined decision](program/DirectOrderConfirm.lean) proves both directions and state preservation for a proposed allocation. It assumes authenticated participant images, signer identity, height, live position, generation, restriction flag and clock. It reads the active session after the variable-length margin slots. The [consequences](program/DirectOrderRights.lean) include the owner or unexpired flag-8 mandate for a maker unwind, the rounded aggregate fee and the signed net bounds. An unwind, a nonempty restriction set or an active session requires strict reduction without reversal. [The reduction proof](program/DirectOrderReduction.lean) needs the positive quantity from final allocation checks. The earlier direction and magnitude test alone allows zero.
+
+These checks assume the proposed lots, prices and menu index. The source lane, other participants, live quote selection, settlement, page movements, whole-instruction error order and signed comparisons remain separate obligations. No additional handler is counted.
+
 ## Recovery account setup
 
 [Clean replay at `6d215414`](https://github.com/arnabnandikgp/rivalt/actions/runs/53162348961) passed all seven checks. The tested merge `6e4424eb` had identical files. The job rebuilt 3,078 modules, audited 47,188 declarations and matched the 154,267-line statement export. Review covered the scope, expiry, rent and non-repeatability of emergency authorization at `59eb6660`, the gross insurance charge, refund to the same source, journal and Token rollback at `089a4071`, and the distinction between a new incident and joining a pending incident, protected rows and final rent rollback at `becc9cd5`. The three signed suites separately matched 123 commits and 755 refusals. F101–F103 still limit binary and read-bound claims.

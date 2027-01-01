@@ -290,6 +290,7 @@ import CancelOncePacked
 import CancelTogetherFinal
 import FillExamples
 import RankExamples
+import DirectOrderRights
 import BudgetOpenJournal
 import JournalOpenRights
 import FeeOpenReceipt
