@@ -249,3 +249,7 @@ import PlacementCrossMissing
 import PlacementCrossTerms
 import PlacementIndividualOutputReadback
 import PlacementIndividualApproval
+import PlacementIndividualCoverage
+import PlacementIndividualPriceBridge
+import PlacementIndividualBookFinal
+import PlacementIndividualSuffix
