@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+authorize_emergency_adl	93bd9f6066890d1f	24	191	215	40122	23095	842	17

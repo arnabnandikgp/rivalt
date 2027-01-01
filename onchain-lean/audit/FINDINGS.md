@@ -680,3 +680,7 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F100 · Fee sweep binary
 
 **Compiler limit, open.** At `bfc8ff5a`, the [17,272-byte image](sweep_fees.sha256) passed the strict build. The exact ELF kernel check stopped at `renderCursorCertModule` on stack-cell separation or account-info buffer placement. There is no data-length read-bounds certificate. The signed comparisons and source proofs leave both obligations open.
+
+## F101 · Emergency authorization binary
+
+**Compiler limit, open.** The [33,744-byte permit image](adl_permit.sha256) passed the strict build at `bfc8ff5a`. The exact kernel certificate stopped at `renderCursorCertModule` on stack-cell separation or CPI account-info buffer placement. The compiler also reported no data-length read-bounds certificate. The signed local comparisons cover this image. Neither those comparisons nor the Lean source receipt discharges these compiler obligations.

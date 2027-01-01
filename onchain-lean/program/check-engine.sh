@@ -73,6 +73,8 @@ fi
   (cd "$out" && shasum -a 256 -c "$here/../audit/top_up_insurance.sha256")
   "$bin/lean-svm" build SweepFees Program.SweepFees.entry --certify -o "$out/SweepFees.so"
   (cd "$out" && shasum -a 256 -c "$here/../audit/sweep_fees.sha256")
+  "$bin/lean-svm" build AdlPermit Program.AdlPermit.entry --certify -o "$out/adl_permit.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/adl_permit.sha256")
   "$bin/lean-svm" build MarketReserves Program.MarketReserves.entry --certify -o "$out/market-reserves.so"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" \
     -o "$out/market_reserves_caller.olean" "$here/../audit/market_reserves_caller.lean"
@@ -132,7 +134,7 @@ node --import tsx tests/rpc-contract/lean-budget-open.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_open.py | tee "$out/budget-open.log"
 node --import tsx tests/rpc-contract/lean-budget-change.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_change.py | tee "$out/budget-change.log"
-for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register backstop_release top_up_insurance sweep_fees; do
+for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register backstop_release top_up_insurance sweep_fees adl_permit; do
   LEAN_PATH="$build_path" python3 -B "onchain-lean/audit/$suite.py" "$rust" "$out" | tee "$out/$suite.log"
 done
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
@@ -293,6 +295,7 @@ BackstopRegister Program.BackstopRegister.entry BackstopRegister
 BackstopRelease Program.BackstopRelease.entry backstop_release
 TopUpInsurance Program.TopUpInsurance.entry top_up_insurance
 SweepFees Program.SweepFees.entry SweepFees
+AdlPermit Program.AdlPermit.entry adl_permit
 MarketReserves Program.MarketReserves.entry market-reserves
 market_reserves_caller MarketReservesCaller.entry market-reserves-caller
 JournalOpen Program.JournalOpen.entry journal_open
