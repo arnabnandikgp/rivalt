@@ -66,3 +66,4 @@ clearing	top_up_insurance	accepted	TopUpInsuranceSigned.complete	TopUpInsuranceS
 clearing	sweep_fees	pending	SweepFeesSigned.complete	SweepFeesSigned.refused	Fee sweep and insurance share	a0da8030	-	-
 clearing	authorize_emergency_adl	pending	AdlPermitRent.complete	AdlPermitRent.rollback	Emergency ADL authorization	59eb6660	-	-
 clearing	insure_flat_default	pending	FlatDefaultSigned.accepted	FlatDefaultSigned.refused	Flat default insurance	089a4071	-	-
+clearing	record_default_pending	pending	DefaultPendingRent.complete	DefaultPendingRent.rollback	Isolated default evidence	becc9cd5	-	-

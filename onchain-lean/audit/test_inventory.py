@@ -19,6 +19,7 @@ RECOVERY_TABLES = (
     "sweep_fees.tsv",
     "adl_permit.tsv",
     "flat_default.tsv",
+    "default_pending.tsv",
 )
 
 
