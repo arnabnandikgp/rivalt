@@ -278,3 +278,4 @@ import CancelKeeperAdd
 import CancelEntryCross
 import CancelEntryAccount
 import CancelWalkSigned
+import CancelAliasSigned

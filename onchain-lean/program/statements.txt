@@ -124210,3 +124210,329 @@ fun corrected s u p len xs e dir map =>
                       Program.CancelHealth.breach (Venue.CashWire.word b.m 83).toNat
                           (Program.CancelWalkPrefix.rows b n) ∧
                         Program.CollectRows.Parsed b n (Program.CancelWalkPrefix.rows b n)
+def Program.CancelAliasMask.Original : List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun xs bits =>
+  ∀ (j : Nat),
+    (UInt64.toNat bits).testBit j = true → 7 + j < xs.length ∧ (Program.BankTable.descriptor xs (7 + j)).isDup = false
+Program.CancelAliasMask.empty : ∀ (xs : List LeanSVM.Verify.SerializedAccSpec), Program.CancelAliasMask.Original xs 0
+@Program.CancelAliasMask.add : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {k : Venue.CashAccounts.Key} {idx old : LeanSVM.Ptr},
+  Program.CancelAliasMask.Original xs old →
+    Program.CancelIsolatedIndex.First s p xs k idx →
+      xs.length ≤ 71 → Program.CancelAliasMask.Original xs (old ||| 1 <<< idx)
+@Program.CancelAliasMask.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {bits : LeanSVM.Ptr},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    7 ≤ xs.length →
+      xs.length ≤ 71 →
+        Program.CancelAliasMask.Original xs bits →
+          Program.PlacementExtras.complete (Program.CancelIsolatedIndex.count xs) bits = true →
+            ∀ (j : Nat), 7 ≤ j → j < xs.length → (Program.BankTable.descriptor xs j).isDup = false
+@Program.CancelAliasMask.selected : ∀ {s t u : LeanSVM.SvmState} {p len q left : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.GovernInput.Frame s t used →
+      7 ≤ xs.length →
+        Program.AccountImage.KeyAt t q k →
+          left ≠ 0 →
+            Program.Collect.seek (LeanSVM.Verify.accPtr p xs 7) q (Program.CancelIsolatedIndex.count xs) t =
+                LeanSVM.SvmStep.ok left u →
+              u = t ∧ Program.CancelIsolatedIndex.First s p xs k (Program.CancelIsolatedIndex.count xs - left)
+structure Program.CancelAliasSelect.Context (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len ctx : LeanSVM.Ptr) (used : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.CancelAliasSelect.Context.bank : Program.BankObserved.Input s p xs len
+  Program.CancelAliasSelect.Context.frame : Program.GovernInput.Frame s t used
+  Program.CancelAliasSelect.Context.many : 7 ≤ xs.length
+  Program.CancelAliasSelect.Context.cap : xs.length ≤ 71
+  Program.CancelAliasSelect.Context.size : t.readU64 (ctx + 24) = Program.CancelIsolatedIndex.count xs
+  Program.CancelAliasSelect.Context.start : t.readU64 (ctx + 152) = LeanSVM.Verify.accPtr p xs 7
+  Program.CancelAliasSelect.Context.below : UInt64.toNat ctx + 40 ≤ s.stackSp.toNat
+  Program.CancelAliasSelect.Context.prior : Program.CancelAliasMask.Original xs (t.readU64 (ctx + 32))
+constructor:
+  Program.CancelAliasSelect.Context.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len ctx : LeanSVM.Ptr} {used : Nat}
+    (bank : Program.BankObserved.Input s p xs len) (frame : Program.GovernInput.Frame s t used) (many : 7 ≤ xs.length)
+    (cap : xs.length ≤ 71) (size : t.readU64 (ctx + 24) = Program.CancelIsolatedIndex.count xs)
+    (start : t.readU64 (ctx + 152) = LeanSVM.Verify.accPtr p xs 7) (below : UInt64.toNat ctx + 40 ≤ s.stackSp.toNat)
+    (prior : Program.CancelAliasMask.Original xs (t.readU64 (ctx + 32))) :
+    Program.CancelAliasSelect.Context s t p xs len ctx used
+def Program.CancelAliasSelect.Found : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
+      LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashAccounts.Key → Prop :=
+fun s t u p xs ctx out k =>
+  (∃ j,
+      Program.CancelIsolatedIndex.First s p xs k j ∧
+        out = LeanSVM.Verify.accPtr p xs (7 + UInt64.toNat j) ∧ u = Program.CollectLookup.mark t ctx j) ∧
+    Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32))
+@Program.CancelAliasSelect.selected : ∀ {s t u : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat} {ctx out bound : LeanSVM.Ptr},
+  Program.CancelAliasSelect.Context s t p xs len ctx used →
+    Program.AccountImage.KeyAt t q k →
+      ∀ {code : LeanSVM.Ptr},
+        Program.PlacementSeekSelect.select ctx q code bound t = LeanSVM.SvmStep.ok out u →
+          Program.CancelAliasSelect.Found s t u p xs ctx out k
+@Program.CancelAliasSelect.risk : ∀ {s t u : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat} {ctx out : LeanSVM.Ptr},
+  Program.CancelAliasSelect.Context s t p xs len ctx used →
+    Program.AccountImage.KeyAt t q k →
+      Program.CollectLookup.select ctx q t = LeanSVM.SvmStep.ok out u →
+        Program.CancelAliasSelect.Found s t u p xs ctx out k
+@Program.CancelAliasSelect.tick : ∀ {s t u : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {k : Venue.CashAccounts.Key} {used : Nat} {ctx out : LeanSVM.Ptr},
+  Program.CancelAliasSelect.Context s t p xs len ctx used →
+    Program.AccountImage.KeyAt t q k →
+      Program.TickSelect.findPage ctx q t = LeanSVM.SvmStep.ok out u →
+        Program.CancelAliasSelect.Found s t u p xs ctx out k
+structure Program.CancelAliasWindow.Window (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len ctx : LeanSVM.Ptr) (m : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.CancelAliasWindow.Window.view : Program.CancelAliasSelect.Context s t p xs len ctx m
+  Program.CancelAliasWindow.Window.lo : t.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.CancelAliasWindow.Window.hi : UInt64.toNat ctx + 256 ≤ s.stackSp.toNat
+constructor:
+  Program.CancelAliasWindow.Window.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len ctx : LeanSVM.Ptr} {m : Nat}
+    (view : Program.CancelAliasSelect.Context s t p xs len ctx m) (lo : t.stackSp.toNat ≤ UInt64.toNat ctx)
+    (hi : UInt64.toNat ctx + 256 ≤ s.stackSp.toNat) : Program.CancelAliasWindow.Window s t p xs len ctx m
+@Program.CancelAliasWindow.effect : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m d : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.CollectView.Effect t u ctx d →
+      Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32)) →
+        Program.CancelAliasWindow.Window s u p xs len ctx (m + d)
+@Program.CancelAliasWindow.advance : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m d : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.GovernInput.Frame t u d → Program.CancelAliasWindow.Window s u p xs len ctx (m + d)
+@Program.CancelAliasWindow.selected : ∀ {s t u : LeanSVM.SvmState} {ctx p len q acc : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {k : Venue.CashAccounts.Key},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.AccountImage.KeyAt t q k →
+      Program.CollectLookup.select ctx q t = LeanSVM.SvmStep.ok acc u →
+        Program.CollectView.Effect t u ctx 0 ∧ Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32))
+@Program.CancelAliasWindow.lookup : ∀ {s t u : LeanSVM.SvmState} {ctx p len acc buf n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    40 ≤ t.stackSp.toNat →
+      Program.Collect.lookup ctx buf n t = LeanSVM.SvmStep.ok acc u →
+        Program.CollectView.Effect t u ctx 40 ∧
+          Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32)) ∧
+            17179869184 ≤ UInt64.toNat acc ∧ UInt64.toNat acc + 331 < 2 ^ 64
+@Program.CancelAliasLocate.arranged : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.CollectView.Effect t u ctx 152 →
+      Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32)) →
+        ∀ (slot domain : LeanSVM.Ptr),
+          (Program.CollectMarket.buffer t).toNat + 112 = t.stackSp.toNat →
+            have y := Program.CollectArrange.args u slot domain (Program.CollectMarket.buffer t);
+            Program.CollectView.Effect t y ctx 152 ∧ Program.CancelAliasMask.Original xs (y.readU64 (ctx + 32))
+@Program.CancelAliasLocate.locate : ∀ {s t u : LeanSVM.SvmState} {ctx p len slot : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {f : Program.CollectSelected.Found},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    192 ≤ t.stackSp.toNat →
+      Program.CollectSelected.locate ctx slot t = LeanSVM.SvmStep.ok f u →
+        Program.CollectView.Effect t u ctx 192 ∧
+          Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32)) ∧
+            17179869184 ≤ UInt64.toNat f.risk ∧ UInt64.toNat f.risk + 331 < 2 ^ 64
+@Program.CancelAliasSnapshot.snapshot : ∀ {s t u : LeanSVM.SvmState} {ctx p len slot a : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    192 ≤ t.stackSp.toNat →
+      Program.Collect.snapshot ctx slot t = LeanSVM.SvmStep.ok a u →
+        Program.CollectView.Effect t u ctx 192 ∧ Program.CancelAliasMask.Original xs (u.readU64 (ctx + 32))
+@Program.CancelAliasWrites.marked : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.PlacementArea.Space p →
+    ∀ (a n price : LeanSVM.Ptr) (short : Bool),
+      ∃ t,
+        Program.PlacementTotals.marked (p + 64) a n price short s = LeanSVM.SvmStep.ok () t ∧
+          Program.PlacementArea.Frame s t p
+@Program.CancelAliasWrites.claim : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.PlacementArea.Space p →
+    ∀ (slot a n price : LeanSVM.Ptr) (short : Bool),
+      ∃ t,
+        Program.PlacementTotals.claim (p + 64) slot a n price short s = LeanSVM.SvmStep.ok () t ∧
+          Program.PlacementArea.Frame s t p
+@Program.CancelAliasWrites.append : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.PlacementArea.Space p →
+    ∀ (slot a n price rate : LeanSVM.Ptr) (short : Bool),
+      ∃ t,
+        Program.CancelKeeperTotals.append p slot a n price rate short s = LeanSVM.SvmStep.ok () t ∧
+          Program.PlacementArea.Frame s t p
+@Program.CancelAliasWrites.add : ∀ {s t : LeanSVM.SvmState} {p slot a : LeanSVM.Ptr} {seen : Bool},
+  Program.PlacementArea.Space p →
+    Program.CollectMagnitudes.Space s slot →
+      ∀ {found : Bool},
+        Program.CancelKeeperRow.add p slot a seen s = LeanSVM.SvmStep.ok found t →
+          ∃ k u, k ≤ 48 ∧ Program.GovernInput.Frame s u k ∧ Program.PlacementArea.Frame u t p
+@Program.CancelAliasKeep.high : ∀ {s t : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m → UInt64.toNat ctx + 256 ≤ 17179869184
+@Program.CancelAliasKeep.keep : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    u.stackSp = t.stackSp →
+      Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t →
+        (∀ (j : LeanSVM.Ptr),
+            UInt64.toNat ctx + 24 ≤ UInt64.toNat j ∧ UInt64.toNat j < UInt64.toNat ctx + 40 ∨
+                UInt64.toNat ctx + 152 ≤ UInt64.toNat j ∧ UInt64.toNat j < UInt64.toNat ctx + 160 ∨
+                  UInt64.toNat ctx + 256 ≤ UInt64.toNat j →
+              u.mem j = t.mem j) →
+          Program.CancelAliasWindow.Window s u p xs len ctx m
+@Program.CancelAliasKeep.totals : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.PlacementArea.Frame t u (ctx + 160) → Program.CancelAliasWindow.Window s u p xs len ctx m
+@Program.CancelAliasKeep.flag : ∀ {s t : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    ∀ (off : LeanSVM.Ptr),
+      UInt64.toNat off = 16 ∨ UInt64.toNat off = 80 →
+        ∀ (value : LeanSVM.Ptr), Program.CancelAliasWindow.Window s (t.writeU64 (ctx + off) value) p xs len ctx m
+@Program.CancelAliasKeep.order : ∀ {s t u : LeanSVM.SvmState} {ctx p len q n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.CancelWalkFlags.check ctx q n t = LeanSVM.SvmStep.ok () u →
+      Program.CancelAliasWindow.Window s u p xs len ctx m
+@Program.CancelAliasKeep.record : ∀ {s t u : LeanSVM.SvmState} {ctx p len a q n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    48 ≤ t.stackSp.toNat →
+      17179869184 ≤ UInt64.toNat q →
+        UInt64.toNat q + 96 < 2 ^ 64 →
+          Program.CancelWalkAdd.record ctx q n a t = LeanSVM.SvmStep.ok () u →
+            ∃ k, k ≤ 48 ∧ Program.CancelAliasWindow.Window s u p xs len ctx (m + k)
+def Program.CancelAliasGroups.Through : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Nat → Prop :=
+fun s t p xs len ctx m i => ∃ d, d ≤ 240 * i ∧ Program.CancelAliasWindow.Window s t p xs len ctx (m + d)
+@Program.CancelAliasGroups.address : ∀ {s t : LeanSVM.SvmState} {a q : LeanSVM.Ptr},
+  LeanSVM.inputAddr a 96 s = LeanSVM.SvmStep.ok q t →
+    t = s ∧ 17179869184 ≤ UInt64.toNat q ∧ UInt64.toNat q + 96 < 2 ^ 64
+@Program.CancelAliasGroups.advance : ∀ {s t u : LeanSVM.SvmState} {ctx p len ma : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m i : Nat},
+  Program.CancelAliasGroups.Through s t p xs len ctx m i →
+    i < 16 →
+      m + 240 * (i + 1) ≤ s.stackSp.toNat →
+        Program.CancelKeeperWalk.visit ctx ma (Program.PlacementCrossVisit.ordinal i) t = LeanSVM.SvmStep.ok () u →
+          Program.CancelAliasGroups.Through s u p xs len ctx m (i + 1)
+@Program.CancelAliasGroups.segment : ∀ {s t u : LeanSVM.SvmState} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m i k : Nat} {b : Program.CollectRows.Book},
+  m + 240 * UInt64.toNat n ≤ s.stackSp.toNat →
+    i + k ≤ 16 →
+      Program.CancelAliasGroups.Through s t p xs len b.ctx m (min (UInt64.toNat n) i) →
+        Program.CancelWalkGroups.block b n i k t = LeanSVM.SvmStep.ok () u →
+          Program.CancelAliasGroups.Through s u p xs len b.ctx m (min (UInt64.toNat n) (i + k))
+@Program.CancelAliasGroups.group : ∀ {s t u : LeanSVM.SvmState} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m i : Nat} {b : Program.CollectRows.Book},
+  m + 240 * UInt64.toNat n ≤ s.stackSp.toNat →
+    i + 4 ≤ 16 →
+      Program.CancelAliasGroups.Through s t p xs len b.ctx m (min (UInt64.toNat n) i) →
+        Program.CancelKeeperWalk.group b.ctx b.p n (Program.PlacementCrossVisit.ordinal i) t = LeanSVM.SvmStep.ok () u →
+          Program.CancelAliasGroups.Through s u p xs len b.ctx m (min (UInt64.toNat n) (i + 4))
+@Program.CancelAliasWalk.walked : ∀ {s t u : LeanSVM.SvmState} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {b : Program.CollectRows.Book} {amount : LeanSVM.Ptr},
+  Program.CancelAliasWindow.Window s t p xs len b.ctx m →
+    m + 240 * UInt64.toNat n ≤ s.stackSp.toNat →
+      UInt64.toNat n ≤ 16 →
+        Program.CancelWalkGroups.walk b.ctx b.p amount n t = LeanSVM.SvmStep.ok () u →
+          Program.CancelAliasGroups.Through s u p xs len b.ctx m (UInt64.toNat n)
+@Program.CancelAliasWalk.finish : ∀ {t u : LeanSVM.SvmState} {a amount total : LeanSVM.Ptr} {seen sorted : Bool},
+  Program.PlacementArea.Space a →
+    Program.CancelKeeperRow.assess a amount total sorted seen t = LeanSVM.SvmStep.ok () u →
+      Program.PlacementArea.Frame t u a
+@Program.CancelAliasWalk.evaluated : ∀ {s t u : LeanSVM.SvmState} {ctx p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {amount total : LeanSVM.Ptr} {done : Bool},
+  Program.CancelAliasWindow.Window s t p xs len ctx m →
+    Program.CancelWalkDecision.evaluate ctx amount total (Program.CancelIsolatedIndex.count xs) t =
+        LeanSVM.SvmStep.ok done u →
+      Program.CancelAliasWindow.Window s u p xs len ctx m ∧
+        Program.PlacementExtras.complete (Program.CancelIsolatedIndex.count xs) (u.readU64 (ctx + 32)) = done
+@Program.CancelAliasWalk.scanned : ∀ {s t u : LeanSVM.SvmState} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {m : Nat} {b : Program.CollectRows.Book} {amount total : LeanSVM.Ptr}
+  {done : Bool},
+  Program.CancelAliasWindow.Window s t p xs len b.ctx m →
+    m + 240 * UInt64.toNat n ≤ s.stackSp.toNat →
+      UInt64.toNat n ≤ 16 →
+        Program.CancelWalkResult.run b.ctx b.p amount n total (Program.CancelIsolatedIndex.count xs) t =
+            LeanSVM.SvmStep.ok done u →
+          Program.CancelAliasGroups.Through s u p xs len b.ctx m (UInt64.toNat n) ∧
+            (done = true → Program.CancelIsolatedIndex.Original xs)
+def Program.CancelAliasSetup.initial : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun w p len xs clock =>
+  Program.PlacementCrossSetup.staged (Program.PlacementIndividualSetup.allocated w)
+    (Program.PlacementIndividualSetup.base w) (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len)
+    (LeanSVM.Verify.accPtr p xs 7) (Program.CancelIsolatedIndex.count xs) clock
+@Program.CancelAliasSetup.ready : ∀ {s w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    4928 ≤ s.stackSp.toNat →
+      ∀ {clock : LeanSVM.Ptr},
+        Program.GovernInput.Frame s w 600 →
+          w.stackSp = clock →
+            UInt64.toNat clock + 40 ≤ 2 ^ 64 →
+              Program.CancelGateInput.Input s p xs len e →
+                xs.length ≤ 71 →
+                  Program.CancelAliasWindow.Window s (Program.CancelAliasSetup.initial w p len xs clock) p xs len
+                      (Program.PlacementIndividualSetup.base w) 856 ∧
+                    Program.OwnerImage.BytesAt (Program.CancelAliasSetup.initial w p len xs clock)
+                      (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 4))
+                      (Program.CancelGateInput.rows s p xs).ma.data
+@Program.CancelAliasSetup.original : ∀ {s t u v : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      4928 ≤ s.stackSp.toNat →
+        ∀ (dir : Venue.RiskWire.Directory) (map : Nat → Venue.RiskWire.Keys),
+          Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+            ∀ {total : LeanSVM.Ptr},
+              Program.CancelEntryCross.keeper p len xs u total (Program.MakerClock.stamp u) =
+                  LeanSVM.SvmStep.ok true v →
+                Program.CancelIsolatedIndex.Original xs
+@Program.CancelAliasSigned.original : ∀ {s t u v : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      4928 ≤ s.stackSp.toNat →
+        Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+            ∀ (dir : Venue.RiskWire.Directory) (map : Nat → Venue.RiskWire.Keys),
+              Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () v →
+                Program.CancelIsolatedIndex.Original xs
+@Program.CancelAliasSigned.complete : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {dir : Venue.RiskWire.Directory} {map : Nat → Venue.RiskWire.Keys} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      4928 ≤ s.stackSp.toNat →
+        Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+            (Program.CancelWalkSigned.required corrected s u p xs →
+                Program.CancelIsolatedIndex.Original xs → Program.CancelWalkBank.Tail xs keys) →
+              (Program.CancelWalkSigned.required corrected s u p xs →
+                  Program.CancelIsolatedIndex.Original xs → Program.CancelWalkSigned.Service s u p len xs e dir map) →
+                ((∃ v, Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.ok () v) ↔
+                  Program.CancelIsolatedIndex.Original xs ∧
+                    Program.CancelWalkSigned.allowed corrected s u p len xs e dir map)
+@Program.CancelAliasSigned.refused : ∀ {s t u : LeanSVM.SvmState} {p len height tail : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {dir : Venue.RiskWire.Directory} {map : Nat → Venue.RiskWire.Keys} {corrected : Bool},
+  Program.CancelGateRaw.Runtime s p xs len e →
+    Program.CancelEntryReached.Reached s t u p len height tail xs e false →
+      4928 ≤ s.stackSp.toNat →
+        Program.PlaceIndex.count (Program.CancelGateInput.rows s p xs).ma ≤ 16 →
+          Venue.CashWire.byte (Program.CancelGateInput.rows s p xs).ma 78 ≠ 0 →
+            (Program.CancelWalkSigned.required corrected s u p xs →
+                Program.CancelIsolatedIndex.Original xs → Program.CancelWalkBank.Tail xs keys) →
+              (Program.CancelWalkSigned.required corrected s u p xs →
+                  Program.CancelIsolatedIndex.Original xs → Program.CancelWalkSigned.Service s u p len xs e dir map) →
+                (¬(Program.CancelIsolatedIndex.Original xs ∧
+                      Program.CancelWalkSigned.allowed corrected s u p len xs e dir map) ↔
+                  ∃ code v,
+                    Program.CancelEntry.run corrected p height s = LeanSVM.SvmStep.err code v ∧
+                      Program.OwnerReceipt.visible s (Program.CancelEntry.run corrected p height s) = s)

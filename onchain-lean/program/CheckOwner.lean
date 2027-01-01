@@ -930,7 +930,11 @@ private def reviewedModules6 : List Name :=
             `CancelWalkFrame,`CancelWalkFlags,`CancelWalkAdd,
             `CancelWalkVisit,`CancelWalkPrefix,`CancelWalkGroups,
             `CancelWalkDecision,`CancelWalkResult,`CancelWalkSetup,
-            `CancelWalkCheck,`CancelWalkBank,`CancelWalkSigned]
+            `CancelWalkCheck,`CancelWalkBank,`CancelWalkSigned,
+            `CancelAliasMask,`CancelAliasSelect,`CancelAliasWindow,
+            `CancelAliasLocate,`CancelAliasSnapshot,`CancelAliasWrites,
+            `CancelAliasKeep,`CancelAliasGroups,`CancelAliasWalk,
+            `CancelAliasSetup,`CancelAliasSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5383,4 +5387,24 @@ run_cmd do
       ``Program.CancelWalkBank.witness,``Program.CancelWalkBank.initial,
       ``Program.CancelWalkSigned.check,``Program.CancelWalkSigned.complete,
       ``Program.CancelWalkSigned.refused,``Program.CancelWalkSigned.keeperBreach] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelAliasMask.empty,``Program.CancelAliasMask.add,
+      ``Program.CancelAliasMask.complete,``Program.CancelAliasMask.selected,
+      ``Program.CancelAliasSelect.selected,``Program.CancelAliasSelect.risk,
+      ``Program.CancelAliasSelect.tick,``Program.CancelAliasWindow.effect,
+      ``Program.CancelAliasWindow.advance,``Program.CancelAliasWindow.selected,
+      ``Program.CancelAliasWindow.lookup,``Program.CancelAliasLocate.arranged,
+      ``Program.CancelAliasLocate.locate,``Program.CancelAliasSnapshot.snapshot,
+      ``Program.CancelAliasWrites.marked,``Program.CancelAliasWrites.claim,
+      ``Program.CancelAliasWrites.append,``Program.CancelAliasWrites.add,
+      ``Program.CancelAliasKeep.high,``Program.CancelAliasKeep.keep,
+      ``Program.CancelAliasKeep.totals,``Program.CancelAliasKeep.flag,
+      ``Program.CancelAliasKeep.order,``Program.CancelAliasKeep.record,
+      ``Program.CancelAliasGroups.address,``Program.CancelAliasGroups.advance,
+      ``Program.CancelAliasGroups.segment,``Program.CancelAliasGroups.group,
+      ``Program.CancelAliasWalk.walked,``Program.CancelAliasWalk.finish,
+      ``Program.CancelAliasWalk.evaluated,``Program.CancelAliasWalk.scanned,
+      ``Program.CancelAliasSetup.ready,``Program.CancelAliasSetup.original,
+      ``Program.CancelAliasSigned.original,``Program.CancelAliasSigned.complete,
+      ``Program.CancelAliasSigned.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
