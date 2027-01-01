@@ -264,3 +264,7 @@ import CancelPosted
 import CancelGateQuiet
 import CancelSearchSlot
 import CancelCrossWire
+import CancelDispatchTail
+import CancelLookupResult
+import CancelPagePostRepeat
+import CancelCrossPathTotals
