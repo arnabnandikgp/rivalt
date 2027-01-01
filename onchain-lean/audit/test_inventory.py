@@ -153,23 +153,26 @@ class InventoryTests(unittest.TestCase):
         profiles = self.audit / "place-cases.tsv"
         original = profiles.read_text()
         header, *rows = table.read_text().splitlines()
-        sample = next(row for row in rows if row.startswith("place_packed_order\t"))
-        for column, reason in [(1, "Signed selector"), (2, "Placement totals"),
-                               (4, "Incomplete signed"), (5, "Placement totals")]:
-            fields = sample.split("\t")
-            fields[column] = "0"
-            table.write_text((AUDIT / table.name).read_text().replace(sample, "\t".join(fields)))
-            with self.subTest(column=column), self.assertRaisesRegex(ValueError, reason):
-                progress(records, self.audit)
+        for sample in rows:
+            for column, reason in [(1, "Signed selector"), (2, "Placement totals"),
+                                   (4, "Incomplete signed"), (5, "Placement totals")]:
+                fields = sample.split("\t")
+                fields[column] = "0"
+                table.write_text((AUDIT / table.name).read_text().replace(sample, "\t".join(fields)))
+                with self.subTest(name=fields[0], column=column), self.assertRaisesRegex(ValueError, reason):
+                    progress(records, self.audit)
         table.write_text(header + "\n")
         with self.assertRaisesRegex(ValueError, "Placement selectors"):
             progress(records, self.audit)
         shutil.copyfile(AUDIT / table.name, table)
-        nested = next(row for row in original.splitlines() if row.startswith("nested\tplace_packed_order\t"))
-        for row, reason in [("", "Placement profiles"), (nested + "\n" + nested, "Duplicate placement profile")]:
-            profiles.write_text(original.replace(nested, row))
-            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
-                progress(records, self.audit)
+        for token in ("nested\tplace_packed_order", "portfolio\tplace_resting_order"):
+            sample = next(row for row in original.splitlines() if row.startswith(token + "\t"))
+            for row, reason in [("", "Placement profiles"),
+                                (sample + "\n" + sample, "Duplicate placement profile"),
+                                (sample.replace(token, "flat\tunknown"), "Placement profile selectors")]:
+                profiles.write_text(original.replace(sample, row))
+                with self.subTest(group=token, reason=reason), self.assertRaisesRegex(ValueError, reason):
+                    progress(records, self.audit)
 
     def test_missing_import(self):
         root = self.root / "onchain-lean"

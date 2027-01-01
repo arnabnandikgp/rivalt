@@ -123,11 +123,15 @@ def placement_receipts(audit):
     with (audit / "placement.tsv").open() as f:
         receipts = unique(((("clearing", row["instruction"]), row)
                            for row in csv.DictReader(f, delimiter="\t")), "placement comparison")
-    profiles = {"place_packed_order": {"flat", "active", "indexed", "access", "nested"}}
+    profiles = {
+        "place_packed_order": {"flat", "active", "indexed", "access", "nested"},
+        "place_resting_order": {"flat", "active", "portfolio", "access", "nested"},
+    }
     equal(receipts, {("clearing", name) for name in profiles}, "Placement selectors")
     with (audit / "place-cases.tsv").open() as f:
         groups = unique((((row["instruction"], row["profile"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "placement profile")
+    equal({name for name, _ in groups}, set(profiles), "Placement profile selectors")
     for (_, name), receipt in receipts.items():
         equal({profile for ix, profile in groups if ix == name}, profiles[name],
               f"Placement profiles for {name}")
