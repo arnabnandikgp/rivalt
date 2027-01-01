@@ -963,7 +963,10 @@ private def reviewedModules6 : List Name :=
             `CancelDistinctPost,`CancelDistinctEntry,`CancelDistinctSigned,
             `CancelDistinctFinal,
             `CancelOncePosition,`CancelOnceRead,`CancelOnceHold,
-            `CancelOncePacked]
+            `CancelOncePacked,
+            `CancelTogetherBound,`CancelTogetherRule,`CancelTogetherBank,
+            `CancelTogetherRead,`CancelTogetherCross,`CancelTogetherDecision,
+            `CancelTogetherFinal]
 
 run_cmd do
   let env ← getEnv
@@ -5546,4 +5549,12 @@ run_cmd do
       ``Program.CancelOnceRead.readback,``Program.CancelOnceRead.current,
       ``Program.CancelOnceHold.heldAfter,``Program.CancelOnceHold.released,
       ``Program.CancelOncePacked.terminal,``Program.CancelOncePacked.complete] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelTogetherBound.bounded,``Program.CancelTogetherRule.read,
+      ``Program.CancelTogetherRule.exactRule,``Program.CancelTogetherBank.away,
+      ``Program.CancelTogetherBank.preserve,``Program.CancelTogetherRead.wordKept,
+      ``Program.CancelTogetherRead.readback,``Program.CancelTogetherCross.complete,
+      ``Program.CancelTogetherDecision.form,``Program.CancelTogetherDecision.decision,
+      ``Program.CancelTogetherDecision.refused,``Program.CancelTogetherFinal.stale,
+      ``Program.CancelTogetherFinal.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
