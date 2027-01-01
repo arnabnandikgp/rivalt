@@ -55,7 +55,8 @@ class InventoryTests(unittest.TestCase):
         self.mutate(path, row, row.rsplit("\t", 1)[0] + "\t ", "Missing proof obligation for quote")
 
     def test_review_links(self):
-        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/capital.tsv", "audit/orders.tsv", "audit/makers.tsv", "audit/FINDINGS.md", "PHASE2.md",
+        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/capital.tsv", "audit/orders.tsv", "audit/makers.tsv",
+                     "audit/placement.tsv", "audit/place-cases.tsv", "audit/FINDINGS.md", "PHASE2.md",
                      "program/CheckOwner.lean", "program/Statements.lean"):
             dest = self.audit.parent / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +84,7 @@ class InventoryTests(unittest.TestCase):
                 progress(records, self.audit)
 
     def test_capital_coverage(self):
-        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv"):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
         table = self.audit / "capital.tsv"
@@ -106,7 +107,7 @@ class InventoryTests(unittest.TestCase):
                 progress(records, self.audit)
 
     def test_both_maker_identities(self):
-        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv"):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
         table = self.audit / "makers.tsv"
@@ -128,7 +129,7 @@ class InventoryTests(unittest.TestCase):
                 progress(records, self.audit)
 
     def test_order_coverage(self):
-        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv"):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
         table = self.audit / "orders.tsv"
@@ -141,6 +142,32 @@ class InventoryTests(unittest.TestCase):
             ("\t".join(fields[:3] + ["0"] + fields[4:]), "Incomplete signed"),
         ]:
             table.write_text("\n".join([header, *others, sample]))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                progress(records, self.audit)
+
+    def test_placement_coverage(self):
+        for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "placement.tsv"
+        profiles = self.audit / "place-cases.tsv"
+        original = profiles.read_text()
+        header, *rows = table.read_text().splitlines()
+        sample = next(row for row in rows if row.startswith("place_packed_order\t"))
+        for column, reason in [(1, "Signed selector"), (2, "Placement totals"),
+                               (4, "Incomplete signed"), (5, "Placement totals")]:
+            fields = sample.split("\t")
+            fields[column] = "0"
+            table.write_text((AUDIT / table.name).read_text().replace(sample, "\t".join(fields)))
+            with self.subTest(column=column), self.assertRaisesRegex(ValueError, reason):
+                progress(records, self.audit)
+        table.write_text(header + "\n")
+        with self.assertRaisesRegex(ValueError, "Placement selectors"):
+            progress(records, self.audit)
+        shutil.copyfile(AUDIT / table.name, table)
+        nested = next(row for row in original.splitlines() if row.startswith("nested\tplace_packed_order\t"))
+        for row, reason in [("", "Placement profiles"), (nested + "\n" + nested, "Duplicate placement profile")]:
+            profiles.write_text(original.replace(nested, row))
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 progress(records, self.audit)
 

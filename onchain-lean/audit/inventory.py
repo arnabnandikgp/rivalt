@@ -118,6 +118,28 @@ def inventory(root=ROOT, audit=AUDIT):
     return rows
 
 
+def placement_receipts(audit):
+    """Only count paired comparisons with a registered whole-entry receipt."""
+    with (audit / "placement.tsv").open() as f:
+        receipts = unique(((("clearing", row["instruction"]), row)
+                           for row in csv.DictReader(f, delimiter="\t")), "placement comparison")
+    profiles = {"place_packed_order": {"flat", "active", "indexed", "access", "nested"}}
+    equal(receipts, {("clearing", name) for name in profiles}, "Placement selectors")
+    with (audit / "place-cases.tsv").open() as f:
+        groups = unique((((row["instruction"], row["profile"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "placement profile")
+    for (_, name), receipt in receipts.items():
+        equal({profile for ix, profile in groups if ix == name}, profiles[name],
+              f"Placement profiles for {name}")
+        rows = [groups[name, profile] for profile in profiles[name]]
+        for field in ("commits", "refusals", "max_lean_cu", "max_rust_cu", "max_bytes", "max_keys"):
+            values = [int(row[field]) for row in rows]
+            aggregate = max if field.startswith("max_") else sum
+            require(min(values) >= 0 and aggregate(values) == int(receipt[field]),
+                    f"Placement totals for {name} {field}")
+    return receipts
+
+
 def progress(records, audit=AUDIT):
     """Check the evidence links. Acceptance itself requires a reviewed replay."""
     with (audit / "engine.tsv").open() as f:
@@ -139,6 +161,9 @@ def progress(records, audit=AUDIT):
                    ("close_order_page", "initialize_resting_order", "initialize_order_page")}, "Order selectors")
     require(signed.keys().isdisjoint(orders), "Duplicate order comparison")
     signed.update(orders)
+    placements = placement_receipts(audit)
+    require(signed.keys().isdisjoint(placements), "Duplicate placement comparison")
+    signed.update(placements)
     with (audit / "makers.tsv").open() as f:
         makers = unique((((row["identity"], row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "maker comparison")
@@ -184,6 +209,7 @@ def progress(records, audit=AUDIT):
         require(re.fullmatch("[1-9][0-9]*", row["replay"]) or
                 (row["replay"] == "-" and state != "accepted"), f"Missing replay for {key}")
         counts[state] += 1
+    require(placements.keys() <= reviews.keys(), "Missing placement receipt review")
     return dict(total=len(records), signed=len(signed), **counts)
 
 
