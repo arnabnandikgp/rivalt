@@ -21,6 +21,7 @@ RECOVERY_TABLES = (
     "flat_default.tsv",
     "default_pending.tsv",
     "default_recovery.tsv",
+    "receipt_final.tsv",
 )
 
 

@@ -70,3 +70,4 @@ clearing	authorize_emergency_adl	pending	AdlPermitRent.complete	AdlPermitRent.ro
 clearing	insure_flat_default	pending	FlatDefaultSigned.accepted	FlatDefaultSigned.refused	Flat default insurance	089a4071	-	-
 clearing	record_default_pending	pending	DefaultPendingRent.complete	DefaultPendingRent.rollback	Isolated default evidence	becc9cd5	-	-
 clearing	enter_default_recovery	pending	DefaultRecoverySigned.complete	DefaultRecoverySigned.refused	Entering isolated recovery	fe72443d	-	-
+clearing	finalize_receipt	pending	ReceiptFinalSigned.accepted	ReceiptFinalSigned.refused	Finalizing a cohort receipt	896492f3	-	-

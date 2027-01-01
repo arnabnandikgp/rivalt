@@ -155,6 +155,7 @@ def recovery_receipts(audit):
         ("journal_open.tsv", "initialize_insurance_journal"),
         ("market_reserves.tsv", "initialize_market_reserves"),
         ("resume_isolated.tsv", "resume_isolated"),
+        ("receipt_final.tsv", "finalize_receipt"),
         ("default_recovery.tsv", "enter_default_recovery"),
         ("default_pending.tsv", "record_default_pending"),
         ("flat_default.tsv", "insure_flat_default"),
