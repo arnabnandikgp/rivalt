@@ -20,6 +20,7 @@ RECOVERY_TABLES = (
     "adl_permit.tsv",
     "flat_default.tsv",
     "default_pending.tsv",
+    "default_recovery.tsv",
 )
 
 
