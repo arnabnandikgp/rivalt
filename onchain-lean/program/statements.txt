@@ -111862,3 +111862,279 @@ fun s w p len xs e =>
           Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () w ∧
             Program.PlacementOutputResult.Committed s w p len xs e) ∨
       ¬Program.PlacementOutputEntry.Accept s p len height xs e ∧ Program.PlacementOutputEntry.Refused s p height
+def Program.PlacementSiblingBasis.index : Venue.Wire.Bytes → Nat :=
+fun msg => (Program.PlacementPackedTrailer.ident msg % 16).toNat
+def Program.PlacementSiblingBasis.prior : Venue.Wire.Bytes → Venue.CashWire.Raw → Option Program.OrderRights.Claim :=
+fun msg src =>
+  if Program.PlacementPostingSlot.opening msg = true then none
+  else some (Program.PackedRule.claim src (Program.PlacementSiblingBasis.index msg))
+def Program.PlacementSiblingBasis.posted : Venue.Wire.Bytes → LeanSVM.Ptr → Program.OrderRights.Claim :=
+fun msg cost =>
+  { id := Program.PlacementPackedTrailer.ident msg,
+    held := UInt64.toNat cost + (Program.PlacementPostingPrice.fee msg).toNat }
+Program.PlacementSiblingBasis.mod : ∀ (msg : Venue.Wire.Bytes),
+  Program.PlacementSiblingBasis.index msg = (Program.PlacementPackedTrailer.ident msg).toNat % 16
+Program.PlacementSiblingBasis.bounded : ∀ (msg : Venue.Wire.Bytes), Program.PlacementSiblingBasis.index msg < 16
+@Program.PlacementSiblingBasis.previous : ∀ {retained : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {book : Program.PlacementBank.Rows},
+  Program.PlacementRequestTerms.Valid e msg book ip retained →
+    Program.PackedPrior.Prior book.order ip (Program.PlacementPackedTrailer.ident msg)
+      (Program.PlacementPackedTrailer.rev msg) (Program.PlaceBinding.generation msg) (UInt64.toNat retained)
+@Program.PlacementSiblingBasis.activity : ∀ {retained : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {book : Program.PlacementBank.Rows},
+  Program.PlacementRequestTerms.Valid e msg book ip retained →
+    (Program.OrderRule.Active book.order).testBit (Program.PlacementSiblingBasis.index msg) =
+      !Program.PlacementPostingSlot.opening msg
+@Program.PlacementSiblingBasis.retainedExact : ∀ {retained : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {book : Program.PlacementBank.Rows},
+  Program.PlacementRequestTerms.Valid e msg book ip retained →
+    UInt64.toNat retained + Program.RestingBook.value (Program.PlacementSiblingBasis.prior msg book.order) =
+      (Venue.CashWire.word ip 137).toNat
+def Program.PlacementSiblingFunds.Initial : Venue.CashWire.Raw → List Program.OrderRights.Claim → Prop :=
+fun ip orders => Program.PackedRule.explains ip orders ∧ orders.length ≤ 32
+def Program.PlacementSiblingFunds.Reconciled : Venue.Wire.Bytes →
+  Venue.CashWire.Raw →
+    LeanSVM.Ptr → LeanSVM.Ptr → List Program.OrderRights.Claim → List Program.OrderRights.Claim → Prop :=
+fun msg ip retained total orders siblings =>
+  Program.OrderRights.reserved siblings = UInt64.toNat retained ∧
+    Program.OrderRights.reserved orders = UInt64.toNat total ∧
+      orders.length = Program.PlacementPostingSlot.number msg ip ∧
+        0 < orders.length ∧
+          orders.length ≤ 32 ∧ Program.PlacementDepartureClear.flag msg ip = 2 ∧ total ≤ Venue.CashWire.word ip 45
+@Program.PlacementSiblingFunds.reconcile : ∀ {retained cost total : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {book : Program.PlacementBank.Rows}
+  {pre post : List Program.OrderRights.Claim},
+  Program.PlacementRequestTerms.Valid e msg book ip retained →
+    Program.PlacementPostingPrice.Amounts msg ip retained cost total →
+      Program.PlacementSiblingFunds.Initial ip
+          (Program.RestingBook.book pre (Program.PlacementSiblingBasis.prior msg book.order) post) →
+        Program.PlacementSiblingFunds.Reconciled msg ip retained total
+          (Program.RestingBook.book pre (some (Program.PlacementSiblingBasis.posted msg cost)) post) (pre ++ post)
+def Program.PlacementSiblingSplit.part : Venue.CashWire.Raw → List Nat → List Program.OrderRights.Claim :=
+fun a ids => List.map (Program.PackedRule.claim a) (List.filter (Program.OrderRule.Active a).testBit ids)
+def Program.PlacementSiblingSplit.later : Nat → List Nat :=
+fun j => List.map (fun n => j + 1 + n) (List.range (16 - (j + 1)))
+def Program.PlacementSiblingSplit.siblings : Venue.CashWire.Raw →
+  Nat → List Program.OrderRights.Claim → List Program.OrderRights.Claim :=
+fun src j extra =>
+  Program.PlacementSiblingSplit.part src (List.range j) ++
+    (Program.PlacementSiblingSplit.part src (Program.PlacementSiblingSplit.later j) ++ extra)
+def Program.PlacementSiblingSplit.Same : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Prop :=
+fun src dst j =>
+  ∀ (k : Nat),
+    k < 16 →
+      j ≠ k →
+        (Program.OrderRule.Active dst).testBit k = (Program.OrderRule.Active src).testBit k ∧
+          ((Program.OrderRule.Active src).testBit k = true →
+            Program.PackedRule.claim dst k = Program.PackedRule.claim src k)
+@Program.PlacementSiblingSplit.split : ∀ {j : Nat} (a : Venue.CashWire.Raw),
+  j < 16 →
+    ∀ (extra : List Program.OrderRights.Claim),
+      Program.PackedRule.claims a ++ extra =
+        Program.RestingBook.book (Program.PlacementSiblingSplit.part a (List.range j))
+          (if (Program.OrderRule.Active a).testBit j = true then some (Program.PackedRule.claim a j) else none)
+          (Program.PlacementSiblingSplit.part a (Program.PlacementSiblingSplit.later j) ++ extra)
+@Program.PlacementSiblingSplit.unchanged : ∀ {src dst : Venue.CashWire.Raw} {j : Nat},
+  Program.PlacementSiblingSplit.Same src dst j →
+    ∀ (ids : List Nat),
+      (∀ (k : Nat), k ∈ ids → k < 16 ∧ j ≠ k) →
+        Program.PlacementSiblingSplit.part dst ids = Program.PlacementSiblingSplit.part src ids
+@Program.PlacementSiblingSplit.reconcile : ∀ {retained cost total : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {ip dst : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {book : Program.PlacementBank.Rows}
+  {extra : List Program.OrderRights.Claim},
+  Program.PlacementRequestTerms.Valid e msg book ip retained →
+    Program.PlacementPostingPrice.Amounts msg ip retained cost total →
+      Program.PlacementSiblingFunds.Initial ip (Program.PackedRule.claims book.order ++ extra) →
+        Program.PlacementSiblingSplit.Same book.order dst (Program.PlacementSiblingBasis.index msg) →
+          (Program.OrderRule.Active dst).testBit (Program.PlacementSiblingBasis.index msg) = true →
+            Program.PackedRule.claim dst (Program.PlacementSiblingBasis.index msg) =
+                Program.PlacementSiblingBasis.posted msg cost →
+              Program.PlacementSiblingFunds.Reconciled msg ip retained total (Program.PackedRule.claims dst ++ extra)
+                (Program.PlacementSiblingSplit.siblings book.order (Program.PlacementSiblingBasis.index msg) extra)
+def Program.PlacementSiblingRow.bytes : Venue.CashWire.Raw → Nat → List UInt8 :=
+fun src j => Program.MakerInitRule.part src.data (Program.PackedRule.offset j) 390
+def Program.PlacementSiblingRow.count : Venue.Wire.Bytes → Nat :=
+fun data => Venue.Wire.read data 197 4
+def Program.PlacementSiblingRow.decoded : Venue.Wire.Bytes → Program.OrderRights.Claim :=
+fun data =>
+  have n := 201 + Program.PlacementSiblingRow.count data * 44;
+  { id := UInt64.ofNat (Venue.Wire.read data 42 8),
+    held :=
+      (UInt64.ofNat (Venue.Wire.read data (n + 40) 8)).toNat + (UInt64.ofNat (Venue.Wire.read data (n + 48) 8)).toNat }
+Program.PlacementSiblingRow.slice : ∀ (data : Venue.Wire.Bytes) (a width i n : Nat),
+  i + n ≤ width → Venue.Wire.read (Program.MakerInitRule.part data a width) i n = Venue.Wire.read data (a + i) n
+Program.PlacementSiblingRow.size : ∀ (src : Venue.CashWire.Raw) (j : Nat),
+  Program.PlacementSiblingRow.count (Program.PlacementSiblingRow.bytes src j) = Program.PackedRule.candidates src j
+@Program.PlacementSiblingRow.decode : ∀ {src : Venue.CashWire.Raw} {j : Nat},
+  Program.PlacementSiblingRow.count (Program.PlacementSiblingRow.bytes src j) ≤ 3 →
+    Program.PlacementSiblingRow.decoded (Program.PlacementSiblingRow.bytes src j) = Program.PackedRule.claim src j
+@Program.PlacementSiblingRow.unchanged : ∀ {src dst : Venue.CashWire.Raw} {j : Nat},
+  Program.PlacementSiblingRow.bytes dst j = Program.PlacementSiblingRow.bytes src j →
+    Program.PackedRule.candidates src j ≤ 3 → Program.PackedRule.claim dst j = Program.PackedRule.claim src j
+@Program.PlacementSiblingFields.left : ∀ {j : Nat} {a b : Venue.Wire.Bytes} {n : Nat},
+  j + n ≤ List.length a → Venue.Wire.read (a ++ b) j n = Venue.Wire.read a j n
+@Program.PlacementSiblingFields.right : ∀ {j : Nat} {a b : Venue.Wire.Bytes} {n k : Nat},
+  List.length a = k → Venue.Wire.read (a ++ b) (k + j) n = Venue.Wire.read b j n
+@Program.PlacementSiblingFields.field : ∀ {j : Nat} {a : Venue.Wire.Bytes},
+  List.length a = j →
+    ∀ (v : UInt64) (b : Venue.Wire.Bytes),
+      UInt64.ofNat (Venue.Wire.read (a ++ Venue.Wire.encode 8 v.toNat ++ b) j 8) = v
+@Program.PlacementSiblingFields.headerSize : ∀ {id : LeanSVM.Ptr} {owner market signer : Venue.CashAccounts.Key}
+  {bump : UInt8}, List.length (Program.PlaceLayout.header owner market signer id bump) = 114
+@Program.PlacementSiblingFields.order : ∀ {id : LeanSVM.Ptr} {owner market signer : Venue.CashAccounts.Key}
+  {bump : UInt8}, UInt64.ofNat (Venue.Wire.read (Program.PlaceLayout.header owner market signer id bump) 42 8) = id
+@Program.PlacementSiblingFields.intentSize : ∀ {msg : Venue.Wire.Bytes},
+  Program.PlaceShape.Format msg true →
+    List.length (Program.PlaceLayout.intent msg) = 87 + Program.PlaceShape.rows msg * 44
+@Program.PlacementSiblingFields.candidates : ∀ {msg : Venue.Wire.Bytes},
+  Program.PlaceShape.Format msg true →
+    Venue.Wire.read (Program.PlaceLayout.intent msg) 83 4 = Program.PlaceShape.rows msg
+@Program.PlacementSiblingFields.held : ∀ {gen revision qty risk limit : LeanSVM.Ptr},
+  UInt64.ofNat (Venue.Wire.read (Program.PlaceLayout.balances gen revision qty risk limit) 40 8) = risk ∧
+    UInt64.ofNat (Venue.Wire.read (Program.PlaceLayout.balances gen revision qty risk limit) 48 8) = limit
+@Program.PlacementSiblingImage.rowCount : ∀ {msg a : Venue.Wire.Bytes} {id gen revision risk : LeanSVM.Ptr}
+  {owner market signer : Venue.CashAccounts.Key} {bump : UInt8},
+  Program.PlaceShape.Format msg true →
+    Program.PlacementSiblingRow.count
+        (Program.PlaceLayout.placed msg owner market signer id gen revision risk bump ++ a) =
+      Program.PlaceShape.rows msg
+@Program.PlacementSiblingImage.fields : ∀ {msg a : Venue.Wire.Bytes} {id gen revision risk : LeanSVM.Ptr}
+  {owner market signer : Venue.CashAccounts.Key} {bump : UInt8},
+  Program.PlaceShape.Format msg true →
+    Program.PlacementSiblingRow.decoded
+        (Program.PlaceLayout.placed msg owner market signer id gen revision risk bump ++ a) =
+      { id := id, held := UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat }
+@Program.PlacementSiblingImage.stored : ∀ {msg : Venue.Wire.Bytes},
+  Program.PlaceShape.Format msg true →
+    Program.PlaceTerms.Policy msg →
+      ∀ (book : Program.PlacementBank.Rows) (cost : LeanSVM.Ptr),
+        List.length (Program.PlacementOutputSaved.image msg book cost) = 390 ∧
+          Program.PlacementSiblingRow.count (Program.PlacementOutputSaved.image msg book cost) ≤ 3 ∧
+            Program.PlacementSiblingRow.decoded (Program.PlacementOutputSaved.image msg book cost) =
+              Program.PlacementSiblingBasis.posted msg cost
+@Program.PlacementSiblingPage.rowBytes : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {src : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p src.data →
+    List.length src.data = 6349 →
+      j < 16 →
+        Program.OwnerImage.BytesAt s (p + UInt64.ofNat (Program.PackedRule.offset j))
+            (Program.PlacementSiblingRow.bytes src j) ∧
+          (Program.PlacementSiblingRow.bytes src j).length = 390
+@Program.PlacementSiblingPage.read : ∀ {s : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        ∀ (w : LeanSVM.SvmState),
+          Program.OwnerImage.BytesAt w (Program.PlacementOutputLayout.page p len xs)
+              (Program.PlacementBankInput.rows w p xs).order.data ∧
+            List.length (Program.PlacementBankInput.rows w p xs).order.data = 6349
+@Program.PlacementSiblingPage.bits : ∀ {s w : LeanSVM.SvmState} {p len height mask i retained cost total : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {j : Nat},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          j < 16 →
+            (Program.OrderRule.Active (Program.PlacementBankInput.rows w p xs).order).testBit j =
+              if Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len) = j then true
+              else (Program.OrderRule.Active (Program.PlacementBankInput.rows s p xs).order).testBit j
+@Program.PlacementSiblingPage.selectedClaim : ∀ {s w : LeanSVM.SvmState}
+  {p len height mask i retained cost total : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env} {ip : Venue.CashWire.Raw},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          Program.PackedRule.claim (Program.PlacementBankInput.rows w p xs).order
+              (Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len)) =
+            Program.PlacementSiblingBasis.posted (Program.BankWire.message s p xs len) cost
+@Program.PlacementSiblingOther.kept : ∀ {s w : LeanSVM.SvmState} {p len height mask i retained cost total : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw} {j : Nat} {a : LeanSVM.Ptr},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          j < 16 →
+            Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len) ≠ j →
+              UInt64.toNat (Program.PlacementOutputLayout.page p len xs) + Program.PackedRule.offset j ≤
+                  UInt64.toNat a →
+                UInt64.toNat a <
+                    UInt64.toNat (Program.PlacementOutputLayout.page p len xs) + Program.PackedRule.offset j + 390 →
+                  w.mem a = s.mem a
+@Program.PlacementSiblingOther.other : ∀ {s w : LeanSVM.SvmState}
+  {p len height mask i retained cost total : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env} {ip : Venue.CashWire.Raw} {j : Nat},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          j < 16 →
+            Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len) ≠ j →
+              Program.PlacementSiblingRow.bytes (Program.PlacementBankInput.rows w p xs).order j =
+                Program.PlacementSiblingRow.bytes (Program.PlacementBankInput.rows s p xs).order j
+@Program.PlacementSiblingOther.same : ∀ {s w : LeanSVM.SvmState} {p len height mask i retained cost total : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {ip : Venue.CashWire.Raw},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          (∀ (k : Nat),
+              k < 16 →
+                (Program.OrderRule.Active (Program.PlacementBankInput.rows s p xs).order).testBit k = true →
+                  Program.PackedRule.candidates (Program.PlacementBankInput.rows s p xs).order k ≤ 3) →
+            Program.PlacementSiblingSplit.Same (Program.PlacementBankInput.rows s p xs).order
+              (Program.PlacementBankInput.rows w p xs).order
+              (Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len))
+def Program.PlacementSiblingResult.Consistent : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → List Program.OrderRights.Claim → Prop :=
+fun src ip extra =>
+  Program.PlacementSiblingFunds.Initial ip (Program.PackedRule.claims src ++ extra) ∧
+    ∀ (k : Nat), k < 16 → (Program.OrderRule.Active src).testBit k = true → Program.PackedRule.candidates src k ≤ 3
+def Program.PlacementSiblingResult.Accounted : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → List Program.OrderRights.Claim → Prop :=
+fun s w p len xs i retained ip extra =>
+  have orders := Program.PackedRule.claims (Program.PlacementBankInput.rows w p xs).order ++ extra;
+  have old := (Program.PlacementBankInput.rows s p xs).order;
+  have j := Program.PlacementSiblingBasis.index (Program.BankWire.message s p xs len);
+  have a := Program.PlacementTickPass.position p xs i + 53;
+  Program.OrderRights.reserved (Program.PlacementSiblingSplit.siblings old j extra) = UInt64.toNat retained ∧
+    Program.OrderRights.reserved orders = (w.readU64 (a + 84)).toNat ∧
+      Program.OrderRights.reserved orders ≤ (Venue.CashWire.word ip 45).toNat ∧
+        orders.length = (w.readU32 (a + 92)).toNat ∧
+          0 < orders.length ∧
+            orders.length ≤ 32 ∧
+              Program.OwnerImage.BytesAt w (Program.PlacementDepartureInput.record p len xs + 81)
+                  (2 :: List.replicate 26 0) ∧
+                ∀ (k : Nat),
+                  k < 16 →
+                    j ≠ k →
+                      Program.PlacementSiblingRow.bytes (Program.PlacementBankInput.rows w p xs).order k =
+                        Program.PlacementSiblingRow.bytes old k
+@Program.PlacementSiblingResult.accounted : ∀ {s w : LeanSVM.SvmState}
+  {p len height mask i retained cost total : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env} {ip : Venue.CashWire.Raw}
+  {extra : List Program.OrderRights.Claim},
+  Program.PlacementRawEntry.Runtime s p xs len e →
+    Program.PlacementBankStep.Ready s p xs len height e true →
+      Program.PlacementBankTail.Tail xs keys →
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total →
+          Program.PlacementSiblingResult.Consistent (Program.PlacementBankInput.rows s p xs).order ip extra →
+            Program.PlacementSiblingResult.Accounted s w p len xs i retained ip extra
+@Program.PlacementSiblingResult.committed : ∀ {s w : LeanSVM.SvmState} {p len height : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {rt : Program.StartRule.Runtime},
+  Program.PlacementOutputEntry.Context s p len height xs e rt keys →
+    Program.PlacementEntry.run p height s = LeanSVM.SvmStep.ok () w →
+      ∃ ip mask i retained cost total,
+        Program.PlacementOutputResult.Output s w p len xs e ip mask i retained cost total ∧
+          ∀ (extra : List Program.OrderRights.Claim),
+            Program.PlacementSiblingResult.Consistent (Program.PlacementBankInput.rows s p xs).order ip extra →
+              Program.PlacementSiblingResult.Accounted s w p len xs i retained ip extra

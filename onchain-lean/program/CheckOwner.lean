@@ -823,7 +823,10 @@ run_cmd do
             `PlacementOutputLayout,`PlacementOutputWindow,`PlacementOutputBank,
             `PlacementOutputSaved,`PlacementOutputDecision,`PlacementOutputPath,
             `PlacementOutputBranch,`PlacementOutputEntry,`PlacementOutputFrame,
-            `PlacementOutputReadback,`PlacementOutputCounters,`PlacementOutputResult].contains mod do continue
+            `PlacementOutputReadback,`PlacementOutputCounters,`PlacementOutputResult,
+            `PlacementSiblingBasis,`PlacementSiblingFunds,`PlacementSiblingSplit,
+            `PlacementSiblingRow,`PlacementSiblingFields,`PlacementSiblingImage,
+            `PlacementSiblingPage,`PlacementSiblingOther,`PlacementSiblingResult].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4771,5 +4774,22 @@ run_cmd do
       ``Program.PlacementOutputFrame.outsidePage,``Program.PlacementOutputReadback.past,
       ``Program.PlacementOutputReadback.indexed,``Program.PlacementOutputReadback.booked,
       ``Program.PlacementOutputCounters.writes,``Program.PlacementOutputResult.committed,
-      ``Program.PlacementOutputResult.outcome] do
+      ``Program.PlacementOutputResult.outcome,
+      ``Program.PlacementSiblingBasis.mod,``Program.PlacementSiblingBasis.bounded,
+      ``Program.PlacementSiblingBasis.previous,``Program.PlacementSiblingBasis.activity,
+      ``Program.PlacementSiblingBasis.retainedExact,``Program.PlacementSiblingFunds.reconcile,
+      ``Program.PlacementSiblingSplit.split,``Program.PlacementSiblingSplit.unchanged,
+      ``Program.PlacementSiblingSplit.reconcile,``Program.PlacementSiblingRow.slice,
+      ``Program.PlacementSiblingRow.size,``Program.PlacementSiblingRow.decode,
+      ``Program.PlacementSiblingRow.unchanged,``Program.PlacementSiblingFields.left,
+      ``Program.PlacementSiblingFields.right,``Program.PlacementSiblingFields.field,
+      ``Program.PlacementSiblingFields.headerSize,``Program.PlacementSiblingFields.order,
+      ``Program.PlacementSiblingFields.intentSize,``Program.PlacementSiblingFields.candidates,
+      ``Program.PlacementSiblingFields.held,``Program.PlacementSiblingImage.rowCount,
+      ``Program.PlacementSiblingImage.fields,``Program.PlacementSiblingImage.stored,
+      ``Program.PlacementSiblingPage.rowBytes,``Program.PlacementSiblingPage.read,
+      ``Program.PlacementSiblingPage.bits,``Program.PlacementSiblingPage.selectedClaim,
+      ``Program.PlacementSiblingOther.kept,``Program.PlacementSiblingOther.other,
+      ``Program.PlacementSiblingOther.same,``Program.PlacementSiblingResult.accounted,
+      ``Program.PlacementSiblingResult.committed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

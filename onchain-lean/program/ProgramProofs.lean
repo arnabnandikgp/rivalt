@@ -242,3 +242,4 @@ import PlacementPostingEntry
 import PlacementPostingDecision
 import PlacementDepartureResult
 import PlacementOutputResult
+import PlacementSiblingResult

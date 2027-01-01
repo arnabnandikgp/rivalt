@@ -2032,3 +2032,13 @@ The proofs retain the earlier bank and address assumptions. Full propagation of 
 * Refusal restores the initial state under `OwnerReceipt.visible`. This permits writes and logs in the failed attempt. The theorem does not assign each refusal its numeric code and attempted log sequence.
 
 The [context](program/PlacementOutputEntry.lean) assumes serialized input, program identity, address responses, passive account constraints, a matching clock and 2,720 bytes of source stack space with the clock alignment. After fixed admission it assumes a canonical table with original, non-executable remaining accounts and the stated lookup services. F074 still applies to invocation height. Sibling count and amount reconciliation across the outstanding orders, detailed refusal traces and the separate cross-margin instruction remain open. No binary or whole-handler acceptance follows from this result.
+
+### Packed placement and the other live orders
+
+[PlacementSiblingResult.committed](program/PlacementSiblingResult.lean) ties the final position amounts to the live claims decoded from the final 6,349-byte page. The invariant assumes that the initial page plus the other outstanding claims explain the position in both cash and order count, with at most 32 orders and at most three candidates in each initial live row. Claims outside this page enter as an arbitrary unchanged list. The instruction does not inspect absent accounts.
+
+* [Slot activity](program/PlacementSiblingBasis.lean) derives an inactive target for creation and a live target for replacement. A live row with zero held atoms still counts. [Splitting the page](program/PlacementSiblingSplit.lean) removes only the selected contribution from the old totals.
+* [Decoding the final row](program/PlacementSiblingImage.lean) recovers the signed ID and candidate count and reads remaining risk plus fee from the stored order. [The other 15 rows](program/PlacementSiblingOther.lean) retain every byte. The mask preserves every other bit.
+* [Reconciliation](program/PlacementSiblingFunds.lean) shows that all other claims sum to the retained amount. Adding the new claim yields the final reservation, bounded by funded cash. Creation increments the live count and replacement preserves it. On a consistent initial book the final count is between 1 and 32, so the record starts its 27-byte update with flag 2.
+
+This is a preservation result on a consistent starting book. It does not establish that all reachable states meet that premise. Detailed refusal traces, the separate cross-margin path and whole-handler review remain open.
