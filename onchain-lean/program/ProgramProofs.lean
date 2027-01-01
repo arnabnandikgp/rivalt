@@ -241,3 +241,4 @@ import PlacementTickStable
 import PlacementPostingEntry
 import PlacementPostingDecision
 import PlacementDepartureResult
+import PlacementOutputResult

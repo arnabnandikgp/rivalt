@@ -819,7 +819,11 @@ run_cmd do
             `PlacementDepartureSpan,`PlacementDepartureCarry,`PlacementDepartureCoverage,
             `PlacementDepartureInput,`PlacementDepartureLevel,`PlacementDepartureRemoval,
             `PlacementDepartureMovement,`PlacementDepartureStart,`PlacementDepartureSteps,
-            `PlacementDepartureGate,`PlacementDepartureClear,`PlacementDepartureResult].contains mod do continue
+            `PlacementDepartureGate,`PlacementDepartureClear,`PlacementDepartureResult,
+            `PlacementOutputLayout,`PlacementOutputWindow,`PlacementOutputBank,
+            `PlacementOutputSaved,`PlacementOutputDecision,`PlacementOutputPath,
+            `PlacementOutputBranch,`PlacementOutputEntry,`PlacementOutputFrame,
+            `PlacementOutputReadback,`PlacementOutputCounters,`PlacementOutputResult].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4748,5 +4752,24 @@ run_cmd do
       ``Program.PlacementDepartureClear.kept,``Program.PlacementDepartureClear.count,
       ``Program.PlacementDepartureClear.cleared,``Program.PlacementDepartureResult.level,
       ``Program.PlacementDepartureResult.trace,``Program.PlacementDepartureResult.receipt,
-      ``Program.PlacementDepartureResult.positionBytes,``Program.PlacementDepartureResult.reservation] do
+      ``Program.PlacementDepartureResult.positionBytes,``Program.PlacementDepartureResult.reservation,
+      ``Program.PlacementOutputLayout.layout,``Program.PlacementOutputLayout.recordOffset,
+      ``Program.PlacementOutputWindow.stable,``Program.PlacementOutputWindow.early,
+      ``Program.PlacementOutputWindow.financial,``Program.PlacementOutputWindow.destination,
+      ``Program.PlacementOutputWindow.message,``Program.PlacementOutputBank.bank,
+      ``Program.PlacementOutputBank.reached,``Program.PlacementOutputSaved.persist,
+      ``Program.PlacementOutputSaved.route,``Program.PlacementOutputSaved.receipt,
+      ``Program.PlacementOutputSaved.decision,``Program.PlacementOutputDecision.amounts,
+      ``Program.PlacementOutputDecision.commit,``Program.PlacementOutputDecision.accepted,
+      ``Program.PlacementOutputDecision.decision,``Program.PlacementOutputPath.witness,
+      ``Program.PlacementOutputPath.named,``Program.PlacementOutputPath.found,
+      ``Program.PlacementOutputPath.path,``Program.PlacementOutputBranch.receipt,
+      ``Program.PlacementOutputBranch.decision,``Program.PlacementOutputEntry.dispatch,
+      ``Program.PlacementOutputEntry.accepted,``Program.PlacementOutputEntry.decision,
+      ``Program.PlacementOutputEntry.rollback,``Program.PlacementOutputFrame.trace,
+      ``Program.PlacementOutputFrame.level,``Program.PlacementOutputFrame.kept,
+      ``Program.PlacementOutputFrame.outsidePage,``Program.PlacementOutputReadback.past,
+      ``Program.PlacementOutputReadback.indexed,``Program.PlacementOutputReadback.booked,
+      ``Program.PlacementOutputCounters.writes,``Program.PlacementOutputResult.committed,
+      ``Program.PlacementOutputResult.outcome] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
