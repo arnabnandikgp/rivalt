@@ -154265,3 +154265,993 @@ constructor:
                       Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 0) ∧
                     (Program.DefaultPendingRule.output rt s.slot b k).dst.funds.toNat =
                       Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs 9)
+def Program.DefaultRecovery.distinctRisk : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk e ma ip l r => do
+  LeanSVM.requireNonDup risk 2040
+  let __do_lift ← LeanSVM.rawLoadU8 e
+  let __do_lift_1 ← LeanSVM.rawLoadU8 ma
+  let __do_lift_2 ← LeanSVM.rawLoadU8 ip
+  let __do_lift_3 ← LeanSVM.rawLoadU8 l
+  let __do_lift_4 ← LeanSVM.rawLoadU8 r
+  LeanSVM.SolanaM.require
+      (__do_lift != 5 && __do_lift_1 != 5 && __do_lift_2 != 5 && __do_lift_3 != 5 && __do_lift_4 != 5) 2040
+def Program.DefaultRecovery.publicRows : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g d m st role risk pid => do
+  LeanSVM.requireSigner g
+  Program.MarketReserves.record d pid 82 1977970369459896231
+  Program.MarketReserves.record m pid 83 11152851117305872091
+  Program.MarketReserves.record st pid 51 14025441104291921152
+  Program.MarketReserves.record role pid 88 11168357430487014190
+  Program.MarketReserves.record risk pid 243 984732861639786114
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr risk) 242
+  Program.Owner.check (decide (__do_lift ≤ 1))
+  LeanSVM.requireWritable risk 2000
+@[irreducible] def Program.DefaultRecovery.extra : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun cursor n => Program.DefaultRecovery.extra._unary ⟨cursor, n⟩
+def Program.DefaultRecovery.scope : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun role e ip now => do
+  let __do_lift ← LeanSVM.loadU64 role 79
+  LeanSVM.SolanaM.require (Program.Fund.signedLess now __do_lift) 6001
+  let __do_lift ← LeanSVM.loadU64 ip 129
+  let __do_lift_1 ← LeanSVM.loadU64 e 94
+  let __do_lift_2 ← Program.Wide.zero (e + 182)
+  let __do_lift_3 ← Program.Wide.sign (e + 182)
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && !__do_lift_2 && !__do_lift_3) 6034
+def Program.DefaultRecovery.live : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st role risk e ip => do
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let now ← LeanSVM.loadU64 clock 32
+  Program.DefaultRecovery.scope role e ip now
+  let __do_lift ← LeanSVM.loadU64 clock
+  Program.TradeSnapshot.verify st risk __do_lift now
+def Program.DefaultRecovery.eligibility : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun pid first n st role risk e ip l r delta => do
+  Program.DefaultRecovery.live st role risk e ip
+  Program.AdlPermitWitness.checkLeg ip
+  Program.DefaultPendingWitness.membership pid first n ip l r
+  Program.AdlPermitWitness.deficit delta ip risk
+  let __do_lift ← LeanSVM.loadU64 risk 214
+  let __do_lift_1 ← LeanSVM.loadU64 risk 230
+  LeanSVM.SolanaM.require (__do_lift != 18446744073709551615 && __do_lift_1 != 18446744073709551615) 6010
+def Program.DefaultRecovery.update : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk => do
+  let rev ← LeanSVM.loadU64 risk 214
+  let seq ← LeanSVM.loadU64 risk 230
+  LeanSVM.storeU8 risk 213 2
+  LeanSVM.storeU64 risk 214 (rev + 1)
+  LeanSVM.storeU64 risk 230 (seq + 1)
+def Program.DefaultRecovery.event : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g risk e delta => do
+  let buf ← LeanSVM.stackAlloc 200
+  have a : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 a
+  LeanSVM.storeU64 buf 8 181
+  LeanSVM.storeU64 a 0 16358900501202694183
+  LeanSVM.storeU8 a 8 7
+  LeanSVM.memcpy (a + 9) (LeanSVM.AccountView.dataPtr e + 10) 44
+  LeanSVM.memcpy (a + 53) (LeanSVM.AccountView.keyPtr e) 32
+  LeanSVM.memcpy (a + 85) (LeanSVM.AccountView.dataPtr e + 62) 32
+  LeanSVM.memcpy (a + 117) (LeanSVM.AccountView.keyPtr g) 32
+  LeanSVM.memcpy (a + 149) delta 16
+  LeanSVM.memcpy (a + 165) (risk + 230) 8
+  LeanSVM.memcpy (a + 173) (risk + 214) 8
+  LeanSVM.sysLogData buf 1
+def Program.DefaultRecovery.parse : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid n =>
+  have g := LeanSVM.Input.firstAccount input;
+  do
+  let d ← g.nextCursor
+  let m ← LeanSVM.AccountView.nextCursor d
+  let st ← LeanSVM.AccountView.nextCursor m
+  let role ← LeanSVM.AccountView.nextCursor st
+  let risk ← LeanSVM.AccountView.nextCursor role
+  let e ← LeanSVM.AccountView.nextCursor risk
+  let ma ← LeanSVM.AccountView.nextCursor e
+  let ip ← LeanSVM.AccountView.nextCursor ma
+  let l ← LeanSVM.AccountView.nextCursor ip
+  let r ← LeanSVM.AccountView.nextCursor l
+  let first ← LeanSVM.AccountView.nextCursor r
+  Program.DefaultRecovery.distinctRisk risk e ma ip l r
+  Program.DefaultRecovery.publicRows g d m st role risk pid
+  Program.AdlPermitAccounts.privateRows e ma ip l r pid
+  Program.AdlPermitAccounts.parents g d m st role risk e ma ip l r pid
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultRecovery.extra first n
+  let delta ← LeanSVM.stackAlloc 32
+  Program.DefaultRecovery.eligibility pid first n (LeanSVM.AccountView.dataPtr st) (LeanSVM.AccountView.dataPtr role)
+      (LeanSVM.AccountView.dataPtr risk) (LeanSVM.AccountView.dataPtr e) (LeanSVM.AccountView.dataPtr ip)
+      (LeanSVM.AccountView.dataPtr l) (LeanSVM.AccountView.dataPtr r) delta
+  Program.DefaultRecovery.update (LeanSVM.AccountView.dataPtr risk)
+  Program.DefaultRecovery.event g (LeanSVM.AccountView.dataPtr risk) e delta
+def Program.DefaultRecovery.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) count
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  LeanSVM.SolanaM.require (tag == 5833829941933535745) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (decide (count ≥ 11)) LeanSVM.Err.notEnoughAccountKeys
+  Program.DefaultRecovery.parse input (after + 8 + len) (count - 11)
+structure Program.DefaultRecoveryRule.Bundle : Type
+number of parameters: 0
+fields:
+  Program.DefaultRecoveryRule.Bundle.g : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.d : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.m : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.st : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.role : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.risk : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.e : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.ma : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.ip : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.l : Program.OrderRule.Row
+  Program.DefaultRecoveryRule.Bundle.r : Program.OrderRule.Row
+constructor:
+  Program.DefaultRecoveryRule.Bundle.mk (g d m st role risk e ma ip l r : Program.OrderRule.Row) :
+    Program.DefaultRecoveryRule.Bundle
+def Program.DefaultRecoveryRule.rows : Program.DefaultRecoveryRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => b.g :: b.d :: b.m :: b.st :: b.role :: b.risk :: b.e :: b.ma :: b.ip :: b.l :: b.r :: rest
+def Program.DefaultRecoveryRule.selector : Venue.Wire.Bytes :=
+[1, 114, 252, 88, 108, 237, 245, 80]
+@[reducible] def Program.DefaultRecoveryRule.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 8 ≤ List.length msg ∧ List.take 8 msg = Program.DefaultRecoveryRule.selector
+@[reducible] def Program.DefaultRecoveryRule.distinct : Program.DefaultRecoveryRule.Bundle → Prop :=
+fun b => (List.map (fun x => x.raw.account.key) (Program.DefaultRecoveryRule.rows b [])).Nodup
+@[reducible] def Program.DefaultRecoveryRule.publicRows : Program.StartRule.Runtime →
+  Program.DefaultRecoveryRule.Bundle → Prop :=
+fun rt b =>
+  b.g.raw.signer = true ∧
+    Program.MarketReservesRule.typed rt b.d 82 [167, 191, 231, 63, 146, 41, 115, 27] ∧
+      Program.MarketReservesRule.typed rt b.m 83 [219, 190, 213, 55, 0, 227, 198, 154] ∧
+        Program.MarketReservesRule.typed rt b.st 51 (Venue.Wire.encode 8 14025441104291921152) ∧
+          Program.MarketReservesRule.typed rt b.role 88 (Venue.Wire.encode 8 11168357430487014190) ∧
+            Program.MarketReservesRule.typed rt b.risk 243 (Venue.Wire.encode 8 984732861639786114) ∧
+              Venue.CashWire.byte b.risk.raw 242 ≤ 1 ∧ b.risk.raw.account.writable = true
+def Program.DefaultRecoveryRule.common : Program.DefaultRecoveryRule.Bundle → Program.AdlPermitRule.Bundle :=
+fun b =>
+  { g := b.g, d := b.d, m := b.m, st := b.st, role := b.role, risk := b.risk, e := b.e, ma := b.ma, ip := b.ip,
+    l := b.l, r := b.r, dst := b.g, sys := b.g }
+@[reducible] def Program.DefaultRecoveryRule.header : Program.StartRule.Runtime →
+  Program.DefaultRecoveryRule.Bundle → Prop :=
+fun rt b =>
+  Program.DefaultRecoveryRule.publicRows rt b ∧
+    Program.AdlPermitRule.privateRows rt (Program.DefaultRecoveryRule.common b)
+@[reducible] def Program.DefaultRecoveryRule.authorized : Program.StartRule.Runtime →
+  Program.DefaultRecoveryRule.Bundle → Prop :=
+fun rt b =>
+  rt.now < Venue.RiskWire.signed b.role.raw.data 79 8 ∧
+    Venue.CashWire.word b.ip.raw 129 = Venue.CashWire.word b.e.raw 94 ∧ 0 < Venue.RiskWire.signed b.e.raw.data 182 16
+@[reducible] def Program.DefaultRecoveryRule.room : Venue.CashWire.Raw → Prop :=
+fun risk => (Venue.CashWire.word risk 214).toNat + 1 < 2 ^ 64 ∧ (Venue.CashWire.word risk 230).toNat + 1 < 2 ^ 64
+@[reducible] def Program.DefaultRecoveryRule.approved : Program.StartRule.Runtime →
+  UInt64 → Program.DefaultRecoveryRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun rt slot b rest =>
+  Program.AdlPermitRule.parents rt (Program.DefaultRecoveryRule.common b) ∧
+    Program.DefaultRecoveryRule.authorized rt b ∧
+      (List.map (fun x => x.raw.account.key) (Program.DefaultRecoveryRule.rows b rest)).Nodup ∧
+        Program.DefaultPendingRule.eligible rt slot b.st.raw b.risk.raw b.ip.raw b.l.raw b.r.raw rest ∧
+          Program.DefaultRecoveryRule.room b.risk.raw
+def Program.DefaultRecoveryRule.amount : Program.DefaultRecoveryRule.Bundle → Venue.Wire.Bytes :=
+fun b => Venue.Wire.encode 16 (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat
+def Program.DefaultRecoveryRule.revision : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun risk => Venue.Wire.encode 8 ((Venue.CashWire.word risk 214).toNat + 1)
+def Program.DefaultRecoveryRule.sequence : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun risk => Venue.Wire.encode 8 ((Venue.CashWire.word risk 230).toNat + 1)
+def Program.DefaultRecoveryRule.updated : Venue.CashWire.Raw → List UInt8 :=
+fun risk =>
+  List.take 213 risk.data ++ [2] ++ Program.DefaultRecoveryRule.revision risk ++ Venue.Governance.field risk 222 8 ++
+      Program.DefaultRecoveryRule.sequence risk ++
+    List.drop 238 risk.data
+def Program.DefaultRecoveryRule.event : Program.DefaultRecoveryRule.Bundle → Venue.Wire.Bytes :=
+fun b =>
+  Venue.Wire.encode 8 16358900501202694183 ++ [7] ++ Program.AdlPermitRule.address b.d ++
+                  Program.AdlPermitRule.mid (Program.DefaultRecoveryRule.common b) ++
+                Venue.Governance.field b.risk.raw 222 8 ++
+              Program.AdlPermitRule.address b.e ++
+            Program.AdlPermitRule.address b.ip ++
+          Program.AdlPermitRule.address b.g ++
+        Program.DefaultRecoveryRule.amount b ++
+      Program.DefaultRecoveryRule.sequence b.risk.raw ++
+    Program.DefaultRecoveryRule.revision b.risk.raw
+def Program.DefaultRecoveryRule.output : Program.DefaultRecoveryRule.Bundle → Program.DefaultRecoveryRule.Bundle :=
+fun b =>
+  { g := b.g, d := b.d, m := b.m, st := b.st, role := b.role,
+    risk :=
+      have __src := b.risk;
+      {
+        raw :=
+          have __src := b.risk.raw;
+          { account := __src.account, signer := __src.signer, executable := __src.executable,
+            data := Program.DefaultRecoveryRule.updated b.risk.raw },
+        funds := __src.funds },
+    e := b.e, ma := b.ma, ip := b.ip, l := b.l, r := b.r }
+def Program.DefaultRecoveryRule.attempt : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row × Venue.Wire.Bytes) :=
+fun rt slot msg input =>
+  match input with
+  | g :: d :: m :: st :: role :: risk :: e :: ma :: ip :: l :: r :: rest =>
+    have b :=
+      { g := g, d := d, m := m, st := st, role := role, risk := risk, e := e, ma := ma, ip := ip, l := l, r := r };
+    do
+    guard
+        (Program.DefaultRecoveryRule.selected msg ∧
+          Program.DefaultRecoveryRule.distinct b ∧
+            Program.DefaultRecoveryRule.header rt b ∧ Program.DefaultRecoveryRule.approved rt slot b rest)
+    pure
+        (Program.DefaultRecoveryRule.rows (Program.DefaultRecoveryRule.output b) rest,
+          Program.DefaultRecoveryRule.event b)
+  | x => none
+@[reducible] def Program.DefaultRecoveryWire.tag : Venue.Wire.Bytes :=
+Program.DefaultRecoveryRule.selector
+@[reducible] def Program.DefaultRecoveryWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len => List.take 8 (Program.BankWire.message s p xs len) = Program.DefaultRecoveryWire.tag
+@Program.DefaultRecoveryWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.DefaultRecovery.entry p s =
+      if Program.DefaultRecoveryWire.Selector s p xs len then
+        if 11 ≤ xs.length then
+          Program.DefaultRecovery.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length - 11) s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.DefaultRecoveryWire.Slots : Type
+number of parameters: 0
+fields:
+  Program.DefaultRecoveryWire.Slots.g : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.d : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.m : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.st : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.role : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.risk : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.e : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.ma : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.ip : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.l : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.r : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.first : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.pid : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.ix : LeanSVM.Ptr
+  Program.DefaultRecoveryWire.Slots.len : LeanSVM.Ptr
+constructor:
+  Program.DefaultRecoveryWire.Slots.mk (g d m st role risk e ma ip l r first pid ix len : LeanSVM.Ptr) :
+    Program.DefaultRecoveryWire.Slots
+def Program.DefaultRecoveryWire.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.DefaultRecoveryWire.Slots :=
+fun p xs len =>
+  { g := LeanSVM.Verify.accPtr p xs 0, d := LeanSVM.Verify.accPtr p xs 1, m := LeanSVM.Verify.accPtr p xs 2,
+    st := LeanSVM.Verify.accPtr p xs 3, role := LeanSVM.Verify.accPtr p xs 4, risk := LeanSVM.Verify.accPtr p xs 5,
+    e := LeanSVM.Verify.accPtr p xs 6, ma := LeanSVM.Verify.accPtr p xs 7, ip := LeanSVM.Verify.accPtr p xs 8,
+    l := LeanSVM.Verify.accPtr p xs 9, r := LeanSVM.Verify.accPtr p xs 10, first := LeanSVM.Verify.accPtr p xs 11,
+    pid := Program.OwnerPair.program p xs len, ix := Program.OwnerPair.message p xs, len := len }
+def Program.DefaultRecoveryWire.ptrs : Program.DefaultRecoveryWire.Slots → Program.AdlPermitWire.Slots :=
+fun q =>
+  { g := q.g, d := q.d, m := q.m, st := q.st, role := q.role, risk := q.risk, e := q.e, ma := q.ma, ip := q.ip,
+    l := q.l, r := q.r, dst := q.g, sys := q.g, first := q.first, pid := q.pid, ix := q.ix, len := q.len }
+@[reducible] def Program.DefaultRecoveryWire.headers : Program.DefaultRecoveryWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.DefaultRecovery.publicRows q.g q.d q.m q.st q.role q.risk q.pid
+  Program.AdlPermitAccounts.privateRows q.e q.ma q.ip q.l q.r q.pid
+@[reducible] def Program.DefaultRecoveryWire.accounts : Program.DefaultRecoveryWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.AdlPermitWire.accounts (Program.DefaultRecoveryWire.ptrs q)
+@[reducible] def Program.DefaultRecoveryWire.verify : Program.DefaultRecoveryWire.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n delta =>
+  Program.DefaultRecovery.eligibility q.pid q.first n (LeanSVM.AccountView.dataPtr q.st)
+    (LeanSVM.AccountView.dataPtr q.role) (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.e)
+    (LeanSVM.AccountView.dataPtr q.ip) (LeanSVM.AccountView.dataPtr q.l) (LeanSVM.AccountView.dataPtr q.r) delta
+@[reducible] def Program.DefaultRecoveryWire.publish : Program.DefaultRecoveryWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q delta => do
+  Program.DefaultRecovery.update (LeanSVM.AccountView.dataPtr q.risk)
+  Program.DefaultRecovery.event q.g (LeanSVM.AccountView.dataPtr q.risk) q.e delta
+def Program.DefaultRecoveryWire.body : Program.DefaultRecoveryWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.DefaultRecoveryWire.accounts q
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultRecovery.extra q.first n
+  let delta ← LeanSVM.stackAlloc 32
+  Program.DefaultRecoveryWire.verify q n delta
+  Program.DefaultRecoveryWire.publish q delta
+def Program.DefaultRecoveryWire.route : Program.DefaultRecoveryWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  Program.DefaultRecovery.distinctRisk q.risk q.e q.ma q.ip q.l q.r
+  Program.DefaultRecoveryWire.headers q
+  Program.DefaultRecoveryWire.body q n
+@Program.DefaultRecoveryWire.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    11 ≤ xs.length →
+      Program.DefaultRecovery.parse p (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length - 11) s =
+        Program.DefaultRecoveryWire.route (Program.DefaultRecoveryWire.slots p xs len) (UInt64.ofNat xs.length - 11) s
+@[reducible] def Program.DefaultRecoveryHeader.Images : LeanSVM.SvmState →
+  Program.DefaultRecoveryWire.Slots → Program.StartRule.Runtime → Program.DefaultRecoveryRule.Bundle → Prop :=
+fun s q rt b =>
+  Program.AdlPermitHeader.Images s (Program.DefaultRecoveryWire.ptrs q) rt (Program.DefaultRecoveryRule.common b)
+@[reducible] def Program.DefaultRecoveryHeader.Original : LeanSVM.SvmState → Program.DefaultRecoveryWire.Slots → Prop :=
+fun s q =>
+  s.mem q.d = LeanSVM.ABI.nonDupMarker ∧
+    s.mem q.m = LeanSVM.ABI.nonDupMarker ∧
+      s.mem q.st = LeanSVM.ABI.nonDupMarker ∧
+        s.mem q.role = LeanSVM.ABI.nonDupMarker ∧
+          s.mem q.risk = LeanSVM.ABI.nonDupMarker ∧
+            s.mem q.e = LeanSVM.ABI.nonDupMarker ∧
+              s.mem q.ma = LeanSVM.ABI.nonDupMarker ∧
+                s.mem q.ip = LeanSVM.ABI.nonDupMarker ∧
+                  s.mem q.l = LeanSVM.ABI.nonDupMarker ∧ s.mem q.r = LeanSVM.ABI.nonDupMarker
+@Program.DefaultRecoveryHeader.publicPart : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultRecoveryHeader.Images s q rt b →
+    (Program.DefaultRecovery.publicRows q.g q.d q.m q.st q.role q.risk q.pid s = LeanSVM.SvmStep.ok () t ↔
+      Program.DefaultRecoveryRule.publicRows rt b ∧ t = s)
+@Program.DefaultRecoveryHeader.width : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultRecoveryRule.header rt b → Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b)
+@Program.DefaultRecoveryHeader.data : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime},
+  Program.DefaultRecoveryHeader.Images s q rt b →
+    Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b)
+@[reducible] def Program.DefaultRecoveryPlan.admitCase : Program.StartRule.Runtime →
+  UInt64 → Venue.Wire.Bytes → Program.DefaultRecoveryRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun rt slot msg b rest =>
+  Program.DefaultRecoveryRule.selected msg ∧
+    Program.DefaultRecoveryRule.distinct b ∧
+      Program.DefaultRecoveryRule.header rt b ∧ Program.DefaultRecoveryRule.approved rt slot b rest
+@Program.DefaultRecoveryPlan.attempted : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64} {out : List Program.OrderRule.Row}
+  {ev : Venue.Wire.Bytes},
+  Program.DefaultRecoveryRule.attempt rt slot msg (Program.DefaultRecoveryRule.rows b rest) = some (out, ev) ↔
+    Program.DefaultRecoveryPlan.admitCase rt slot msg b rest ∧
+      out = Program.DefaultRecoveryRule.rows (Program.DefaultRecoveryRule.output b) rest ∧
+        ev = Program.DefaultRecoveryRule.event b
+@Program.DefaultRecoveryPlan.size : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+    List.length (Program.DefaultRecoveryRule.event b) = 181 ∧
+      (Program.DefaultRecoveryRule.updated b.risk.raw).length = List.length b.risk.raw.data
+@Program.DefaultRecoveryUpdate.replace : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p a.data →
+    238 ≤ List.length a.data →
+      Program.FundChunk.Chunk s t p 238 ys →
+        Program.FundChunk.Chunk s t p (List.length a.data) (ys ++ List.drop 238 a.data)
+@Program.DefaultRecoveryUpdate.update : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    243 ≤ List.length a.data →
+      Program.DefaultRecoveryRule.room a →
+        ∃ t,
+          Program.DefaultRecovery.update p s = LeanSVM.SvmStep.ok () t ∧
+            Program.FundChunk.Chunk s t p (List.length a.data) (Program.DefaultRecoveryRule.updated a)
+@Program.DefaultRecoverySlices.scope : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+    List.take 44 (List.drop 10 b.e.raw.data) =
+      Program.AdlPermitRule.address b.d ++ Program.AdlPermitRule.mid (Program.DefaultRecoveryRule.common b) ++
+        Venue.Governance.field b.risk.raw 222 8
+@Program.DefaultRecoverySlices.account : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+    List.take 32 (List.drop 62 b.e.raw.data) = Program.AdlPermitRule.address b.ip
+@Program.DefaultRecoverySlices.sequencePart : ∀ {a : Venue.CashWire.Raw},
+  243 ≤ List.length a.data →
+    List.take 8 (List.drop 230 (Program.DefaultRecoveryRule.updated a)) = Program.DefaultRecoveryRule.sequence a
+@Program.DefaultRecoverySlices.revisionPart : ∀ {a : Venue.CashWire.Raw},
+  243 ≤ List.length a.data →
+    List.take 8 (List.drop 214 (Program.DefaultRecoveryRule.updated a)) = Program.DefaultRecoveryRule.revision a
+structure Program.DefaultRecoveryEvent.Sources (s : LeanSVM.SvmState) (q : Program.DefaultRecoveryWire.Slots)
+  (d : LeanSVM.Ptr) (b : Program.DefaultRecoveryRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultRecoveryEvent.Sources.evidenceData : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.e)
+      b.e.raw.data
+  Program.DefaultRecoveryEvent.Sources.caseKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.e)
+      (Program.AdlPermitRule.address b.e)
+  Program.DefaultRecoveryEvent.Sources.guardian : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.g)
+      (Program.AdlPermitRule.address b.g)
+  Program.DefaultRecoveryEvent.Sources.debt : Program.FundBuffer.Source s d (Program.DefaultRecoveryRule.amount b)
+  Program.DefaultRecoveryEvent.Sources.risk : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk)
+      (Program.DefaultRecoveryRule.updated b.risk.raw)
+constructor:
+  Program.DefaultRecoveryEvent.Sources.mk {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+    {d : LeanSVM.Ptr} {b : Program.DefaultRecoveryRule.Bundle}
+    (evidenceData : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.e) b.e.raw.data)
+    (caseKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.e) (Program.AdlPermitRule.address b.e))
+    (guardian : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr q.g) (Program.AdlPermitRule.address b.g))
+    (debt : Program.FundBuffer.Source s d (Program.DefaultRecoveryRule.amount b))
+    (risk :
+      Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr q.risk)
+        (Program.DefaultRecoveryRule.updated b.risk.raw)) :
+    Program.DefaultRecoveryEvent.Sources s q d b
+def Program.DefaultRecoveryEvent.emit : Program.DefaultRecoveryWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q d => do
+  let buf ← Program.FundBuffer.header 200 181 16358900501202694183
+  have a : LeanSVM.Ptr := buf + 16
+  LeanSVM.memcpy (a + 9) (LeanSVM.AccountView.dataPtr q.e + 10) 44
+  LeanSVM.memcpy (a + 53) (LeanSVM.AccountView.keyPtr q.e) 32
+  LeanSVM.memcpy (a + 85) (LeanSVM.AccountView.dataPtr q.e + 62) 32
+  LeanSVM.memcpy (a + 117) (LeanSVM.AccountView.keyPtr q.g) 32
+  LeanSVM.memcpy (a + 149) d 16
+  LeanSVM.memcpy (a + 165) (LeanSVM.AccountView.dataPtr q.risk + 230) 8
+  LeanSVM.memcpy (a + 173) (LeanSVM.AccountView.dataPtr q.risk + 214) 8
+  LeanSVM.sysLogData buf 1
+Program.DefaultRecoveryEvent.parts : ∀ (q : Program.DefaultRecoveryWire.Slots) (d : LeanSVM.Ptr),
+  Program.DefaultRecovery.event q.g (LeanSVM.AccountView.dataPtr q.risk) q.e d = Program.DefaultRecoveryEvent.emit q d
+@Program.DefaultRecoveryEvent.posted : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64} {d : LeanSVM.Ptr},
+  Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+    Program.DefaultRecoveryEvent.Sources s q d b →
+      200 ≤ s.stackSp.toNat →
+        ∃ t,
+          Program.DefaultRecovery.event q.g (LeanSVM.AccountView.dataPtr q.risk) q.e d s = LeanSVM.SvmStep.ok () t ∧
+            Program.GovernEmit.Emits s t (Program.DefaultRecoveryRule.event b)
+@Program.DefaultRecoveryLive.scope : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {now : LeanSVM.Ptr},
+  Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b) →
+    Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b) →
+      now.toBitVec.toInt = rt.now →
+        (Program.DefaultRecovery.scope (LeanSVM.AccountView.dataPtr q.role) (LeanSVM.AccountView.dataPtr q.e)
+              (LeanSVM.AccountView.dataPtr q.ip) now s =
+            LeanSVM.SvmStep.ok () t ↔
+          Program.DefaultRecoveryRule.authorized rt b ∧ t = s)
+@[reducible] def Program.DefaultRecoveryLive.Active : Program.StartRule.Runtime →
+  UInt64 → Program.DefaultRecoveryRule.Bundle → Prop :=
+fun rt slot b =>
+  Program.DefaultRecoveryRule.authorized rt b ∧
+    Program.TradeDecision.outcome b.st.raw b.risk.raw slot.toNat rt.now = none
+def Program.DefaultRecoveryLive.live : Program.DefaultRecoveryWire.Slots → LeanSVM.SolanaM Unit :=
+fun q =>
+  Program.DefaultRecovery.live (LeanSVM.AccountView.dataPtr q.st) (LeanSVM.AccountView.dataPtr q.role)
+    (LeanSVM.AccountView.dataPtr q.risk) (LeanSVM.AccountView.dataPtr q.e) (LeanSVM.AccountView.dataPtr q.ip)
+@Program.DefaultRecoveryLive.checked : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {slot : UInt64},
+  Program.AdlPermitLive.Clock s rt slot →
+    40 < s.stackSp.toNat →
+      Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b) →
+        Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b) →
+          (Program.DefaultRecoveryLive.live q s = LeanSVM.SvmStep.ok () t ↔
+            Program.DefaultRecoveryLive.Active rt slot b ∧ t = Program.AdlPermitLive.stamp s)
+def Program.DefaultRecoveryLive.limit : Program.DefaultRecoveryWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => do
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.risk) 214
+  let __do_lift_1 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr q.risk) 230
+  LeanSVM.SolanaM.require (__do_lift != 18446744073709551615 && __do_lift_1 != 18446744073709551615) 6010
+@Program.DefaultRecoveryLive.advances : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle},
+  Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b) →
+    Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b) →
+      (Program.DefaultRecoveryLive.limit q s = LeanSVM.SvmStep.ok () t ↔
+        Program.DefaultRecoveryRule.room b.risk.raw ∧ t = s)
+def Program.DefaultRecoveryEligibility.verify : Program.DefaultRecoveryWire.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  let d ← LeanSVM.stackAlloc 32
+  Program.DefaultRecoveryWire.verify q n d
+@[reducible] def Program.DefaultRecoveryEligibility.Service : LeanSVM.SvmState →
+  Program.DefaultRecoveryWire.Slots →
+    Program.StartRule.Runtime → Program.DefaultRecoveryRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt b rest =>
+  Program.DefaultRecoveryLive.live q (Program.AdlPermitEligibility.start s) =
+      LeanSVM.SvmStep.ok () (Program.AdlPermitLive.stamp (Program.AdlPermitEligibility.start s)) →
+    Program.DefaultPendingAudit.Service (Program.AdlPermitLive.stamp (Program.AdlPermitEligibility.start s))
+      (Program.DefaultRecoveryWire.ptrs q) rt (Program.DefaultRecoveryRule.common b) rest
+@[reducible] def Program.DefaultRecoveryEligibility.Valid : LeanSVM.SvmState →
+  Program.DefaultRecoveryWire.Slots →
+    Program.StartRule.Runtime → UInt64 → Program.DefaultRecoveryRule.Bundle → List Program.OrderRule.Row → Prop :=
+fun s q rt slot b rest =>
+  Program.DefaultRecoveryRule.authorized rt b ∧
+    Program.AdlPermitWitnessed.Exact s q.first rest ∧
+      Program.DefaultPendingRule.eligible rt slot b.st.raw b.risk.raw b.ip.raw b.l.raw b.r.raw rest ∧
+        Program.DefaultRecoveryRule.room b.risk.raw
+Program.DefaultRecoveryEligibility.parts : ∀ (q : Program.DefaultRecoveryWire.Slots) (n : LeanSVM.Ptr)
+  (s : LeanSVM.SvmState),
+  Program.DefaultRecoveryEligibility.verify q n s =
+    (Program.DefaultRecoveryLive.live q >>= fun __r => do
+        Program.DefaultPendingValue.finish (Program.DefaultRecoveryWire.ptrs q) n (Program.AdlPermitEligibility.delta s)
+        Program.DefaultRecoveryLive.limit q)
+      (Program.AdlPermitEligibility.start s)
+structure Program.DefaultRecoveryEligibility.Result (s t : LeanSVM.SvmState) (b : Program.DefaultRecoveryRule.Bundle) :
+  Prop
+number of parameters: 3
+fields:
+  Program.DefaultRecoveryEligibility.Result.frame : ∃ n, 72 ≤ n ∧ n ≤ 560 ∧ Program.GovernInput.Frame s t n
+  Program.DefaultRecoveryEligibility.Result.debt : Program.OwnerImage.BytesAt t (Program.AdlPermitEligibility.delta s)
+      (Program.DefaultRecoveryRule.amount b)
+constructor:
+  Program.DefaultRecoveryEligibility.Result.mk {s t : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+    (frame : ∃ n, 72 ≤ n ∧ n ≤ 560 ∧ Program.GovernInput.Frame s t n)
+    (debt :
+      Program.OwnerImage.BytesAt t (Program.AdlPermitEligibility.delta s) (Program.DefaultRecoveryRule.amount b)) :
+    Program.DefaultRecoveryEligibility.Result s t b
+@Program.DefaultRecoveryEligibility.checked : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {slot : UInt64},
+  Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start s) rt slot →
+    560 ≤ s.stackSp.toNat →
+      Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b) →
+        Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b) →
+          Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest →
+            rest.length < 2 ^ 64 →
+              Program.DefaultRecoveryEligibility.Service s q rt b rest →
+                have step := Program.DefaultRecoveryEligibility.verify q (UInt64.ofNat rest.length) s;
+                (Program.GovernProof.Success step ↔ Program.DefaultRecoveryEligibility.Valid s q rt slot b rest) ∧
+                  ∀ (u : LeanSVM.SvmState),
+                    step = LeanSVM.SvmStep.ok () u → Program.DefaultRecoveryEligibility.Result s u b
+@Program.DefaultRecoveryExtra.unchanged : ∀ {s t : LeanSVM.SvmState} {a n : LeanSVM.Ptr},
+  Program.DefaultRecovery.extra a n s = LeanSVM.SvmStep.ok () t → t = s
+def Program.DefaultRecoveryExtra.parse : Program.DefaultRecoveryWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q n => do
+  LeanSVM.SolanaM.require (decide (n ≤ 64)) 6011
+  Program.DefaultRecovery.extra q.first n
+@Program.DefaultRecoveryExtra.parsed : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {n : LeanSVM.Ptr}, Program.DefaultRecoveryExtra.parse q n s = LeanSVM.SvmStep.ok () t → t = s
+@Program.DefaultRecoveryExtra.exactOne : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr},
+  s.mem a = LeanSVM.ABI.nonDupMarker → Program.DefaultRecovery.extra a 1 s = LeanSVM.SvmStep.ok () s
+@Program.DefaultRecoveryExtra.complete : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {rest : List Program.OrderRule.Row},
+  rest.length ≤ 1 →
+    Program.AdlPermitWitnessed.Exact s q.first rest →
+      Program.DefaultRecoveryExtra.parse q (UInt64.ofNat rest.length) s = LeanSVM.SvmStep.ok () s
+@Program.DefaultRecoveryExtra.small : ∀ {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {ip l r : Venue.CashWire.Raw}, Program.DefaultPendingWitnessed.prior rt ip l r rest = true → rest.length ≤ 1
+structure Program.DefaultRecoveryBody.Service (s : LeanSVM.SvmState) (q : Program.DefaultRecoveryWire.Slots)
+  (rt : Program.StartRule.Runtime) (slot : UInt64) (b : Program.DefaultRecoveryRule.Bundle)
+  (rest : List Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.DefaultRecoveryBody.Service.derives : Program.AdlPermitParents.Responses s
+      (Program.DefaultRecoveryWire.ptrs q) rt (Program.DefaultRecoveryRule.common b)
+  Program.DefaultRecoveryBody.Service.clock : ∀ (t : LeanSVM.SvmState),
+      Program.DefaultRecoveryWire.accounts q s = LeanSVM.SvmStep.ok () t →
+        Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start t) rt slot
+  Program.DefaultRecoveryBody.Service.page : ∀ (t : LeanSVM.SvmState),
+      Program.DefaultRecoveryWire.accounts q s = LeanSVM.SvmStep.ok () t →
+        Program.DefaultRecoveryEligibility.Service t q rt b rest
+constructor:
+  Program.DefaultRecoveryBody.Service.mk {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+    {rt : Program.StartRule.Runtime} {slot : UInt64} {b : Program.DefaultRecoveryRule.Bundle}
+    {rest : List Program.OrderRule.Row}
+    (derives :
+      Program.AdlPermitParents.Responses s (Program.DefaultRecoveryWire.ptrs q) rt
+        (Program.DefaultRecoveryRule.common b))
+    (clock :
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultRecoveryWire.accounts q s = LeanSVM.SvmStep.ok () t →
+          Program.AdlPermitLive.Clock (Program.AdlPermitEligibility.start t) rt slot)
+    (page :
+      ∀ (t : LeanSVM.SvmState),
+        Program.DefaultRecoveryWire.accounts q s = LeanSVM.SvmStep.ok () t →
+          Program.DefaultRecoveryEligibility.Service t q rt b rest) :
+    Program.DefaultRecoveryBody.Service s q rt slot b rest
+structure Program.DefaultRecoveryBody.Input (s : LeanSVM.SvmState) (q : Program.DefaultRecoveryWire.Slots)
+  (rt : Program.StartRule.Runtime) (slot : UInt64) (b : Program.DefaultRecoveryRule.Bundle)
+  (rest : List Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.DefaultRecoveryBody.Input.service : Program.DefaultRecoveryBody.Service s q rt slot b rest
+  Program.DefaultRecoveryBody.Input.im : Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q)
+      (Program.DefaultRecoveryRule.common b)
+  Program.DefaultRecoveryBody.Input.width : Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b)
+  Program.DefaultRecoveryBody.Input.room : 1808 ≤ s.stackSp.toNat
+  Program.DefaultRecoveryBody.Input.acc : Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest
+  Program.DefaultRecoveryBody.Input.small : rest.length < 2 ^ 64
+  Program.DefaultRecoveryBody.Input.exactRows : rest.length ≤ 1 →
+      (Program.AdlPermitWitnessed.Exact s q.first rest ↔
+        (List.map (fun x => x.raw.account.key) (Program.DefaultRecoveryRule.rows b rest)).Nodup)
+constructor:
+  Program.DefaultRecoveryBody.Input.mk {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+    {rt : Program.StartRule.Runtime} {slot : UInt64} {b : Program.DefaultRecoveryRule.Bundle}
+    {rest : List Program.OrderRule.Row} (service : Program.DefaultRecoveryBody.Service s q rt slot b rest)
+    (im : Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b))
+    (width : Program.AdlPermitFields.Width (Program.DefaultRecoveryRule.common b)) (room : 1808 ≤ s.stackSp.toNat)
+    (acc : Program.AdlPermitWitnessed.Ready s q.pid q.first rt rest) (small : rest.length < 2 ^ 64)
+    (exactRows :
+      rest.length ≤ 1 →
+        (Program.AdlPermitWitnessed.Exact s q.first rest ↔
+          (List.map (fun x => x.raw.account.key) (Program.DefaultRecoveryRule.rows b rest)).Nodup)) :
+    Program.DefaultRecoveryBody.Input s q rt slot b rest
+structure Program.DefaultRecoveryBody.Verified (s t : LeanSVM.SvmState) (d : LeanSVM.Ptr)
+  (b : Program.DefaultRecoveryRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultRecoveryBody.Verified.frame : ∃ n, Program.GovernInput.Frame s t n
+  Program.DefaultRecoveryBody.Verified.room : 200 ≤ t.stackSp.toNat
+  Program.DefaultRecoveryBody.Verified.high : t.stackSp.toNat ≤ UInt64.toNat d
+  Program.DefaultRecoveryBody.Verified.low : UInt64.toNat d + 32 ≤ s.stackSp.toNat
+  Program.DefaultRecoveryBody.Verified.debt : Program.OwnerImage.BytesAt t d (Program.DefaultRecoveryRule.amount b)
+constructor:
+  Program.DefaultRecoveryBody.Verified.mk {s t : LeanSVM.SvmState} {d : LeanSVM.Ptr}
+    {b : Program.DefaultRecoveryRule.Bundle} (frame : ∃ n, Program.GovernInput.Frame s t n)
+    (room : 200 ≤ t.stackSp.toNat) (high : t.stackSp.toNat ≤ UInt64.toNat d)
+    (low : UInt64.toNat d + 32 ≤ s.stackSp.toNat)
+    (debt : Program.OwnerImage.BytesAt t d (Program.DefaultRecoveryRule.amount b)) :
+    Program.DefaultRecoveryBody.Verified s t d b
+def Program.DefaultRecoveryBody.check : Program.DefaultRecoveryWire.Slots → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun q n => do
+  Program.DefaultRecoveryWire.accounts q
+  Program.DefaultRecoveryExtra.parse q n
+  let d ← LeanSVM.stackAlloc 32
+  Program.DefaultRecoveryWire.verify q n d
+  pure d
+Program.DefaultRecoveryBody.parts : ∀ (q : Program.DefaultRecoveryWire.Slots) (n : LeanSVM.Ptr),
+  Program.DefaultRecoveryWire.body q n = do
+    let y ← Program.DefaultRecoveryBody.check q n
+    Program.DefaultRecoveryWire.publish q y
+@Program.DefaultRecoveryBody.grouped : ∀ {t : LeanSVM.SvmState} (s : LeanSVM.SvmState)
+  (q : Program.DefaultRecoveryWire.Slots) (n d : LeanSVM.Ptr),
+  Program.DefaultRecoveryBody.check q n s = LeanSVM.SvmStep.ok d t ↔
+    ∃ u,
+      Program.DefaultRecoveryWire.accounts q s = LeanSVM.SvmStep.ok () u ∧
+        Program.DefaultRecoveryExtra.parse q n u = LeanSVM.SvmStep.ok () u ∧
+          d = Program.AdlPermitEligibility.delta u ∧
+            Program.DefaultRecoveryEligibility.verify q n u = LeanSVM.SvmStep.ok () t
+@Program.DefaultRecoveryBody.checked : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {rest : List Program.OrderRule.Row}
+  {slot : UInt64},
+  Program.DefaultRecoveryBody.Input s q rt slot b rest →
+    have step := Program.DefaultRecoveryBody.check q (UInt64.ofNat rest.length) s;
+    ((∃ y t, step = LeanSVM.SvmStep.ok y t) ↔ Program.DefaultRecoveryRule.approved rt slot b rest) ∧
+      ∀ (y : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+        step = LeanSVM.SvmStep.ok y t → Program.DefaultRecoveryBody.Verified s t y b
+def Program.DefaultRecoveryInput.Originals : List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun xs => ∀ (i : Nat), i < 11 → (Program.BankTable.descriptor xs i).isDup = false
+@[reducible] def Program.DefaultRecoveryInput.Separate : List Program.OrderRule.Row → Prop :=
+fun input =>
+  Program.MarketReservesInput.Fresh input 1 ∧
+    Program.MarketReservesInput.Fresh input 2 ∧
+      Program.MarketReservesInput.Fresh input 3 ∧
+        Program.MarketReservesInput.Fresh input 4 ∧
+          Program.MarketReservesInput.Fresh input 5 ∧
+            Program.MarketReservesInput.Fresh input 6 ∧
+              Program.MarketReservesInput.Fresh input 7 ∧
+                Program.MarketReservesInput.Fresh input 8 ∧
+                  Program.MarketReservesInput.Fresh input 9 ∧ Program.MarketReservesInput.Fresh input 10
+Program.DefaultRecoveryInput.separation : ∀ (b : Program.DefaultRecoveryRule.Bundle)
+  (tail : List Program.OrderRule.Row),
+  Program.DefaultRecoveryInput.Separate (Program.DefaultRecoveryRule.rows b tail) ↔
+    Program.DefaultRecoveryRule.distinct b
+@Program.DefaultRecoveryInput.many : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) → 11 ≤ xs.length
+@Program.DefaultRecoveryInput.marked : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    ∀ {i : Nat},
+      i < 11 →
+        (s.mem (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker ↔
+          (Program.BankTable.descriptor xs i).isDup = false)
+@Program.DefaultRecoveryInput.canonical : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    (Program.DefaultRecoveryHeader.Original s (Program.DefaultRecoveryWire.slots p xs len) ↔
+      Program.DefaultRecoveryRule.distinct b)
+@Program.DefaultRecoveryInput.splitSlots : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryHeader.Original s (Program.DefaultRecoveryWire.slots p xs len) →
+      Program.DefaultRecoveryInput.Originals xs
+@Program.DefaultRecoveryInput.images : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryHeader.Original s (Program.DefaultRecoveryWire.slots p xs len) →
+      Program.DefaultRecoveryHeader.Images s (Program.DefaultRecoveryWire.slots p xs len) rt b
+@Program.DefaultRecoveryCheck.original : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots},
+  Program.DefaultRecoveryWire.headers q s = LeanSVM.SvmStep.ok () t → Program.DefaultRecoveryHeader.Original s q
+@Program.DefaultRecoveryCheck.checked : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    (Program.DefaultRecoveryWire.headers (Program.DefaultRecoveryWire.slots p xs len) s = LeanSVM.SvmStep.ok () t ↔
+      Program.DefaultRecoveryRule.distinct b ∧ Program.DefaultRecoveryRule.header rt b ∧ t = s)
+structure Program.DefaultRecoverySpace.Layout (q : Program.DefaultRecoveryWire.Slots)
+  (b : Program.DefaultRecoveryRule.Bundle) : Prop
+number of parameters: 2
+fields:
+  Program.DefaultRecoverySpace.Layout.guardian : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk)
+  Program.DefaultRecoverySpace.Layout.caseKey : UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk) +
+        List.length b.risk.raw.data ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr q.e)
+  Program.DefaultRecoverySpace.Layout.body : UInt64.toNat (LeanSVM.AccountView.keyPtr q.e) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.e)
+constructor:
+  Program.DefaultRecoverySpace.Layout.mk {q : Program.DefaultRecoveryWire.Slots}
+    {b : Program.DefaultRecoveryRule.Bundle}
+    (guardian : UInt64.toNat (LeanSVM.AccountView.keyPtr q.g) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk))
+    (caseKey :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr q.risk) + List.length b.risk.raw.data ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr q.e))
+    (body : UInt64.toNat (LeanSVM.AccountView.keyPtr q.e) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q.e)) :
+    Program.DefaultRecoverySpace.Layout q b
+@Program.DefaultRecoverySpace.layout : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.distinct b →
+      Program.DefaultRecoverySpace.Layout (Program.DefaultRecoveryWire.slots p xs len) b
+@Program.DefaultRecoverySpace.above : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.Verify.accPtr p xs 11)
+@Program.DefaultRecoverySpace.ready : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.distinct b →
+      Program.AdlPermitWitnessed.Ready s (Program.DefaultRecoveryWire.slots p xs len).pid
+        (Program.DefaultRecoveryWire.slots p xs len).first rt rest
+@Program.DefaultRecoverySpace.disjoint : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.distinct b →
+      rest.length ≤ 1 →
+        (Program.AdlPermitWitnessed.Exact s (Program.DefaultRecoveryWire.slots p xs len).first rest ↔
+          (List.map (fun x => x.raw.account.key) (Program.DefaultRecoveryRule.rows b rest)).Nodup)
+structure Program.DefaultRecoveryPublish.Written (s z : LeanSVM.SvmState) (q : Program.DefaultRecoveryWire.Slots)
+  (b : Program.DefaultRecoveryRule.Bundle) : Prop
+number of parameters: 4
+fields:
+  Program.DefaultRecoveryPublish.Written.risk : Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk)
+      (Program.DefaultRecoveryRule.updated b.risk.raw)
+  Program.DefaultRecoveryPublish.Written.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+          z.mem j = s.mem j
+  Program.DefaultRecoveryPublish.Written.trace : Program.OwnerEvents.traceOf z =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.DefaultRecoveryRule.event b])
+constructor:
+  Program.DefaultRecoveryPublish.Written.mk {s z : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+    {b : Program.DefaultRecoveryRule.Bundle}
+    (risk :
+      Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr q.risk)
+        (Program.DefaultRecoveryRule.updated b.risk.raw))
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr q.risk) (List.length b.risk.raw.data) j →
+            z.mem j = s.mem j)
+    (trace :
+      Program.OwnerEvents.traceOf z =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.DefaultRecoveryRule.event b])) :
+    Program.DefaultRecoveryPublish.Written s z q b
+@Program.DefaultRecoveryPublish.posted : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots}
+  {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes}
+  {rest : List Program.OrderRule.Row} {slot : UInt64} {d : LeanSVM.Ptr},
+  Program.AdlPermitFields.Data s (Program.DefaultRecoveryWire.ptrs q) (Program.DefaultRecoveryRule.common b) →
+    Program.DefaultRecoverySpace.Layout q b →
+      Program.DefaultRecoveryBody.Verified s t d b →
+        Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+          ∃ z,
+            Program.DefaultRecoveryWire.publish q d t = LeanSVM.SvmStep.ok () z ∧
+              Program.DefaultRecoveryPublish.Written s z q b
+structure Program.DefaultRecoveryBank.Bank (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.StartRule.Runtime) (all : List Program.OrderRule.Row) :
+  Prop
+number of parameters: 6
+fields:
+  Program.DefaultRecoveryBank.Bank.input : Program.StartInput.Input s p len xs rt all
+  Program.DefaultRecoveryBank.Bank.room : 1808 ≤ s.stackSp.toNat
+  Program.DefaultRecoveryBank.Bank.service : ∀ (b : Program.DefaultRecoveryRule.Bundle)
+      (rest : List Program.OrderRule.Row),
+      all = Program.DefaultRecoveryRule.rows b rest →
+        Program.DefaultRecoveryRule.selected (Program.BankWire.message s p xs len) →
+          Program.DefaultRecoveryRule.distinct b →
+            Program.DefaultRecoveryRule.header rt b →
+              Program.DefaultRecoveryBody.Service s (Program.DefaultRecoveryWire.slots p xs len) rt s.slot b rest
+constructor:
+  Program.DefaultRecoveryBank.Bank.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.StartRule.Runtime} {all : List Program.OrderRule.Row}
+    (input : Program.StartInput.Input s p len xs rt all) (room : 1808 ≤ s.stackSp.toNat)
+    (service :
+      ∀ (b : Program.DefaultRecoveryRule.Bundle) (rest : List Program.OrderRule.Row),
+        all = Program.DefaultRecoveryRule.rows b rest →
+          Program.DefaultRecoveryRule.selected (Program.BankWire.message s p xs len) →
+            Program.DefaultRecoveryRule.distinct b →
+              Program.DefaultRecoveryRule.header rt b →
+                Program.DefaultRecoveryBody.Service s (Program.DefaultRecoveryWire.slots p xs len) rt s.slot b rest) :
+    Program.DefaultRecoveryBank.Bank s p len xs rt all
+@Program.DefaultRecoveryBank.inputs : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.selected (Program.BankWire.message s p xs len) →
+      Program.DefaultRecoveryRule.distinct b →
+        Program.DefaultRecoveryRule.header rt b →
+          Program.DefaultRecoveryBody.Input s (Program.DefaultRecoveryWire.slots p xs len) rt s.slot b rest
+@[reducible] def Program.DefaultRecoveryBank.uniqueRisk : Program.DefaultRecoveryWire.Slots → LeanSVM.SolanaM Unit :=
+fun q => Program.DefaultRecovery.distinctRisk q.risk q.e q.ma q.ip q.l q.r
+@Program.DefaultRecoveryBank.checked : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots},
+  Program.DefaultRecoveryBank.uniqueRisk q s = LeanSVM.SvmStep.ok () t ↔
+    s.mem q.risk = LeanSVM.ABI.nonDupMarker ∧
+      (s.mem q.e != 5 && s.mem q.ma != 5 && s.mem q.ip != 5 && s.mem q.l != 5 && s.mem q.r != 5) = true ∧ t = s
+@Program.DefaultRecoveryBank.unique : ∀ {s t : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots},
+  Program.DefaultRecoveryBank.uniqueRisk q s = LeanSVM.SvmStep.ok () t → t = s
+@Program.DefaultRecoveryBank.passes : ∀ {s : LeanSVM.SvmState} {q : Program.DefaultRecoveryWire.Slots},
+  Program.DefaultRecoveryHeader.Original s q → Program.DefaultRecoveryBank.uniqueRisk q s = LeanSVM.SvmStep.ok () s
+@Program.DefaultRecoveryBank.count : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.StartInput.Input s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    UInt64.ofNat xs.length - 11 = UInt64.ofNat rest.length
+@Program.DefaultRecoveryRoute.applied : ∀ {s t : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.selected (Program.BankWire.message s p xs len) →
+      Program.DefaultRecoveryWire.route (Program.DefaultRecoveryWire.slots p xs len) (UInt64.ofNat rest.length) s =
+          LeanSVM.SvmStep.ok () t →
+        Program.DefaultRecoveryPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest ∧
+          Program.DefaultRecoveryPublish.Written s t (Program.DefaultRecoveryWire.slots p xs len) b
+@Program.DefaultRecoveryRoute.complete : ∀ {s : LeanSVM.SvmState} {b : Program.DefaultRecoveryRule.Bundle}
+  {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {rest : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt (Program.DefaultRecoveryRule.rows b rest) →
+    Program.DefaultRecoveryRule.selected (Program.BankWire.message s p xs len) →
+      Program.DefaultRecoveryRule.distinct b →
+        Program.DefaultRecoveryRule.header rt b →
+          Program.DefaultRecoveryRule.approved rt s.slot b rest →
+            Program.GovernProof.Success
+              (Program.DefaultRecoveryWire.route (Program.DefaultRecoveryWire.slots p xs len) (UInt64.ofNat rest.length)
+                s)
+@Program.DefaultRecoverySigned.shape : ∀ {rt : Program.StartRule.Runtime} {msg : Venue.Wire.Bytes} {slot : UInt64}
+  {all out : List Program.OrderRule.Row} {ev : Venue.Wire.Bytes},
+  Program.DefaultRecoveryRule.attempt rt slot msg all = some (out, ev) →
+    ∃ b rest,
+      all = Program.DefaultRecoveryRule.rows b rest ∧
+        Program.DefaultRecoveryPlan.admitCase rt slot msg b rest ∧
+          out = Program.DefaultRecoveryRule.rows (Program.DefaultRecoveryRule.output b) rest ∧
+            ev = Program.DefaultRecoveryRule.event b
+@Program.DefaultRecoverySigned.full : ∀ {all : List Program.OrderRule.Row},
+  11 ≤ all.length → ∃ b rest, all = Program.DefaultRecoveryRule.rows b rest
+@Program.DefaultRecoverySigned.applied : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt all →
+    Program.DefaultRecovery.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b rest,
+        all = Program.DefaultRecoveryRule.rows b rest ∧
+          Program.DefaultRecoveryPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest ∧
+            Program.DefaultRecoveryPublish.Written s t (Program.DefaultRecoveryWire.slots p xs len) b
+@Program.DefaultRecoverySigned.complete : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt all →
+    (Program.GovernProof.Success (Program.DefaultRecovery.entry p s) ↔
+      ∃ out, Program.DefaultRecoveryRule.attempt rt s.slot (Program.BankWire.message s p xs len) all = some out)
+@Program.DefaultRecoverySigned.refused : ∀ {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt all →
+    (Program.DefaultRecoveryRule.attempt rt s.slot (Program.BankWire.message s p xs len) all = none ↔
+      ∃ code st,
+        Program.DefaultRecovery.entry p s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerReceipt.visible s (Program.DefaultRecovery.entry p s) = s)
+structure Program.DefaultRecoveryBinding.Entered (a risk : Venue.CashWire.Raw) : Prop
+number of parameters: 2
+fields:
+  Program.DefaultRecoveryBinding.Entered.unchanged : List.take 213 a.data = List.take 213 risk.data
+  Program.DefaultRecoveryBinding.Entered.status : Venue.CashWire.byte a 213 = 2
+  Program.DefaultRecoveryBinding.Entered.revision : (Venue.CashWire.word a 214).toNat =
+      (Venue.CashWire.word risk 214).toNat + 1
+  Program.DefaultRecoveryBinding.Entered.epoch : Venue.CashWire.word a 222 = Venue.CashWire.word risk 222
+  Program.DefaultRecoveryBinding.Entered.sequence : (Venue.CashWire.word a 230).toNat =
+      (Venue.CashWire.word risk 230).toNat + 1
+  Program.DefaultRecoveryBinding.Entered.cross : Venue.Governance.field a 238 4 = Venue.Governance.field risk 238 4
+  Program.DefaultRecoveryBinding.Entered.isolated : Venue.CashWire.byte a 242 = Venue.CashWire.byte risk 242
+  Program.DefaultRecoveryBinding.Entered.suffix : List.drop 243 a.data = List.drop 243 risk.data
+constructor:
+  Program.DefaultRecoveryBinding.Entered.mk {a risk : Venue.CashWire.Raw}
+    (unchanged : List.take 213 a.data = List.take 213 risk.data) (status : Venue.CashWire.byte a 213 = 2)
+    (revision : (Venue.CashWire.word a 214).toNat = (Venue.CashWire.word risk 214).toNat + 1)
+    (epoch : Venue.CashWire.word a 222 = Venue.CashWire.word risk 222)
+    (sequence : (Venue.CashWire.word a 230).toNat = (Venue.CashWire.word risk 230).toNat + 1)
+    (cross : Venue.Governance.field a 238 4 = Venue.Governance.field risk 238 4)
+    (isolated : Venue.CashWire.byte a 242 = Venue.CashWire.byte risk 242)
+    (suffix : List.drop 243 a.data = List.drop 243 risk.data) : Program.DefaultRecoveryBinding.Entered a risk
+@Program.DefaultRecoveryBinding.advanced : ∀ {a : Venue.CashWire.Raw} {i n : Nat},
+  Venue.Governance.field a i 8 = Venue.Wire.encode 8 n → n < 2 ^ 64 → (Venue.CashWire.word a i).toNat = n
+Program.DefaultRecoveryBinding.entered : ∀ (risk : Venue.CashWire.Raw),
+  243 ≤ List.length risk.data →
+    Program.DefaultRecoveryRule.room risk →
+      Program.DefaultRecoveryBinding.Entered
+        { account := risk.account, signer := risk.signer, executable := risk.executable,
+          data := Program.DefaultRecoveryRule.updated risk }
+        risk
+def Program.DefaultRecoveryRights.protectedRows : Program.DefaultRecoveryRule.Bundle →
+  List Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun b rest => b.g :: b.d :: b.m :: b.st :: b.role :: b.e :: b.ma :: b.ip :: b.l :: b.r :: rest
+structure Program.DefaultRecoveryRights.Issued (rt : Program.StartRule.Runtime) (slot : UInt64)
+  (b : Program.DefaultRecoveryRule.Bundle) (rest : List Program.OrderRule.Row)
+  (after : Program.DefaultRecoveryRule.Bundle) : Prop
+number of parameters: 5
+fields:
+  Program.DefaultRecoveryRights.Issued.guardian : b.g.raw.signer = true ∧
+      Program.AdlPermitRule.guardian rt (Program.DefaultRecoveryRule.common b) ∧
+        rt.now < Venue.RiskWire.signed b.role.raw.data 79 8
+  Program.DefaultRecoveryRights.Issued.pending : Venue.CashWire.byte b.risk.raw 213 = 1
+  Program.DefaultRecoveryRights.Issued.incident : Venue.CashWire.word b.e.raw 46 = Venue.CashWire.word b.risk.raw 222 ∧
+      Venue.CashWire.word b.e.raw 54 = Venue.CashWire.word b.risk.raw 214
+  Program.DefaultRecoveryRights.Issued.generation : Venue.CashWire.word b.ip.raw 129 = Venue.CashWire.word b.e.raw 94
+  Program.DefaultRecoveryRights.Issued.historicalDeficit : 0 < Venue.RiskWire.signed b.e.raw.data 182 16
+  Program.DefaultRecoveryRights.Issued.observation : Program.TradeDecision.Valid b.st.raw b.risk.raw slot.toNat rt.now
+  Program.DefaultRecoveryRights.Issued.membership : Program.DefaultPendingWitnessed.prior rt b.ip.raw b.l.raw b.r.raw
+        rest =
+      true
+  Program.DefaultRecoveryRights.Issued.currentDeficit : 0 <
+        (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat ∧
+      (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat < 2 ^ 127
+  Program.DefaultRecoveryRights.Issued.recovery : Program.DefaultRecoveryBinding.Entered after.risk.raw b.risk.raw
+  Program.DefaultRecoveryRights.Issued.unchanged : Program.DefaultRecoveryRights.protectedRows after rest =
+      Program.DefaultRecoveryRights.protectedRows b rest
+  Program.DefaultRecoveryRights.Issued.balances : List.map (fun x => x.funds)
+        (Program.DefaultRecoveryRule.rows after rest) =
+      List.map (fun x => x.funds) (Program.DefaultRecoveryRule.rows b rest)
+  Program.DefaultRecoveryRights.Issued.riskFrame : after.risk.raw.account = b.risk.raw.account ∧
+      List.length after.risk.raw.data = List.length b.risk.raw.data
+constructor:
+  Program.DefaultRecoveryRights.Issued.mk {rt : Program.StartRule.Runtime} {slot : UInt64}
+    {b : Program.DefaultRecoveryRule.Bundle} {rest : List Program.OrderRule.Row}
+    {after : Program.DefaultRecoveryRule.Bundle}
+    (guardian :
+      b.g.raw.signer = true ∧
+        Program.AdlPermitRule.guardian rt (Program.DefaultRecoveryRule.common b) ∧
+          rt.now < Venue.RiskWire.signed b.role.raw.data 79 8)
+    (pending : Venue.CashWire.byte b.risk.raw 213 = 1)
+    (incident :
+      Venue.CashWire.word b.e.raw 46 = Venue.CashWire.word b.risk.raw 222 ∧
+        Venue.CashWire.word b.e.raw 54 = Venue.CashWire.word b.risk.raw 214)
+    (generation : Venue.CashWire.word b.ip.raw 129 = Venue.CashWire.word b.e.raw 94)
+    (historicalDeficit : 0 < Venue.RiskWire.signed b.e.raw.data 182 16)
+    (observation : Program.TradeDecision.Valid b.st.raw b.risk.raw slot.toNat rt.now)
+    (membership : Program.DefaultPendingWitnessed.prior rt b.ip.raw b.l.raw b.r.raw rest = true)
+    (currentDeficit :
+      0 < (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat ∧
+        (-Program.AdlPermitExposure.equity b.ip.raw b.risk.raw).toNat < 2 ^ 127)
+    (recovery : Program.DefaultRecoveryBinding.Entered after.risk.raw b.risk.raw)
+    (unchanged :
+      Program.DefaultRecoveryRights.protectedRows after rest = Program.DefaultRecoveryRights.protectedRows b rest)
+    (balances :
+      List.map (fun x => x.funds) (Program.DefaultRecoveryRule.rows after rest) =
+        List.map (fun x => x.funds) (Program.DefaultRecoveryRule.rows b rest))
+    (riskFrame :
+      after.risk.raw.account = b.risk.raw.account ∧ List.length after.risk.raw.data = List.length b.risk.raw.data) :
+    Program.DefaultRecoveryRights.Issued rt slot b rest after
+@Program.DefaultRecoveryRights.issued : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {msg : Venue.Wire.Bytes} {rest : List Program.OrderRule.Row} {slot : UInt64},
+  Program.DefaultRecoveryPlan.admitCase rt slot msg b rest →
+    Program.DefaultRecoveryRights.Issued rt slot b rest (Program.DefaultRecoveryRule.output b)
+@Program.DefaultRecoveryRights.once : ∀ {b : Program.DefaultRecoveryRule.Bundle} {rt : Program.StartRule.Runtime}
+  {rest : List Program.OrderRule.Row} {slot : UInt64} {after next : Program.DefaultRecoveryRule.Bundle},
+  Program.DefaultRecoveryRights.Issued rt slot b rest after →
+    next.risk = after.risk →
+      ∀ (rt' : Program.StartRule.Runtime) (slot' : UInt64) (msg' : Venue.Wire.Bytes)
+        (tail : List Program.OrderRule.Row),
+        Program.DefaultRecoveryRule.attempt rt' slot' msg' (Program.DefaultRecoveryRule.rows next tail) = none
+@Program.DefaultRecoveryRights.receipt : ∀ {s t : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+  {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {all : List Program.OrderRule.Row},
+  Program.DefaultRecoveryBank.Bank s p len xs rt all →
+    Program.DefaultRecovery.entry p s = LeanSVM.SvmStep.ok () t →
+      ∃ b rest,
+        all = Program.DefaultRecoveryRule.rows b rest ∧
+          Program.DefaultRecoveryRule.attempt rt s.slot (Program.BankWire.message s p xs len) all =
+              some
+                (Program.DefaultRecoveryRule.rows (Program.DefaultRecoveryRule.output b) rest,
+                  Program.DefaultRecoveryRule.event b) ∧
+            Program.DefaultRecoveryPlan.admitCase rt s.slot (Program.BankWire.message s p xs len) b rest ∧
+              Program.DefaultRecoveryPublish.Written s t (Program.DefaultRecoveryWire.slots p xs len) b ∧
+                Program.DefaultRecoveryRights.Issued rt s.slot b rest (Program.DefaultRecoveryRule.output b)

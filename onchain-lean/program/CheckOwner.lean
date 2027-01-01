@@ -1101,7 +1101,14 @@ private def reviewedModules7 : List Name :=
             `DefaultPendingSlices,`DefaultPendingEvent,`DefaultPendingPublish,
             `DefaultPendingStored,`DefaultPendingBank,`DefaultPendingRoute,
             `DefaultPendingSigned,`DefaultPendingRent,`DefaultPendingBinding,
-            `DefaultPendingRights]
+            `DefaultPendingRights,
+            `DefaultRecovery,`DefaultRecoveryRule,`DefaultRecoveryWire,
+            `DefaultRecoveryHeader,`DefaultRecoveryPlan,`DefaultRecoveryUpdate,
+            `DefaultRecoverySlices,`DefaultRecoveryEvent,`DefaultRecoveryLive,
+            `DefaultRecoveryEligibility,`DefaultRecoveryExtra,`DefaultRecoveryBody,
+            `DefaultRecoveryInput,`DefaultRecoveryCheck,`DefaultRecoverySpace,
+            `DefaultRecoveryPublish,`DefaultRecoveryBank,`DefaultRecoveryRoute,
+            `DefaultRecoverySigned,`DefaultRecoveryBinding,`DefaultRecoveryRights]
 
 run_cmd do
   let env ← getEnv
@@ -6396,4 +6403,34 @@ run_cmd do
       ``Program.DefaultPendingBinding.bound,``Program.DefaultPendingBinding.pending,
       ``Program.DefaultPendingRights.issued,``Program.DefaultPendingRights.revisions,
       ``Program.DefaultPendingRights.once,``Program.DefaultPendingRights.receipt] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.DefaultRecoveryWire.decode,``Program.DefaultRecoveryWire.parsed,
+      ``Program.DefaultRecoveryHeader.publicPart,``Program.DefaultRecoveryHeader.width,
+      ``Program.DefaultRecoveryHeader.data,``Program.DefaultRecoveryPlan.attempted,
+      ``Program.DefaultRecoveryPlan.size,``Program.DefaultRecoveryUpdate.replace,
+      ``Program.DefaultRecoveryUpdate.update,``Program.DefaultRecoverySlices.scope,
+      ``Program.DefaultRecoverySlices.account,``Program.DefaultRecoverySlices.sequencePart,
+      ``Program.DefaultRecoverySlices.revisionPart,``Program.DefaultRecoveryEvent.parts,
+      ``Program.DefaultRecoveryEvent.posted,``Program.DefaultRecoveryLive.scope,
+      ``Program.DefaultRecoveryLive.checked,``Program.DefaultRecoveryLive.advances,
+      ``Program.DefaultRecoveryEligibility.parts,``Program.DefaultRecoveryEligibility.checked,
+      ``Program.DefaultRecoveryExtra.unchanged,``Program.DefaultRecoveryExtra.parsed,
+      ``Program.DefaultRecoveryExtra.exactOne,``Program.DefaultRecoveryExtra.complete,
+      ``Program.DefaultRecoveryExtra.small,``Program.DefaultRecoveryBody.parts,
+      ``Program.DefaultRecoveryBody.grouped,``Program.DefaultRecoveryBody.checked,
+      ``Program.DefaultRecoveryInput.separation,``Program.DefaultRecoveryInput.many,
+      ``Program.DefaultRecoveryInput.marked,``Program.DefaultRecoveryInput.canonical,
+      ``Program.DefaultRecoveryInput.splitSlots,``Program.DefaultRecoveryInput.images,
+      ``Program.DefaultRecoveryCheck.original,``Program.DefaultRecoveryCheck.checked,
+      ``Program.DefaultRecoverySpace.layout,``Program.DefaultRecoverySpace.above,
+      ``Program.DefaultRecoverySpace.ready,``Program.DefaultRecoverySpace.disjoint,
+      ``Program.DefaultRecoveryPublish.posted,``Program.DefaultRecoveryBank.inputs,
+      ``Program.DefaultRecoveryBank.checked,``Program.DefaultRecoveryBank.unique,
+      ``Program.DefaultRecoveryBank.passes,``Program.DefaultRecoveryBank.count,
+      ``Program.DefaultRecoveryRoute.applied,``Program.DefaultRecoveryRoute.complete,
+      ``Program.DefaultRecoverySigned.shape,``Program.DefaultRecoverySigned.full,
+      ``Program.DefaultRecoverySigned.applied,``Program.DefaultRecoverySigned.complete,
+      ``Program.DefaultRecoverySigned.refused,``Program.DefaultRecoveryBinding.advanced,
+      ``Program.DefaultRecoveryBinding.entered,``Program.DefaultRecoveryRights.issued,
+      ``Program.DefaultRecoveryRights.once,``Program.DefaultRecoveryRights.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

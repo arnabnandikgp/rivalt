@@ -79,6 +79,8 @@ fi
   (cd "$out" && shasum -a 256 -c "$here/../audit/flat_default.sha256")
   "$bin/lean-svm" build DefaultPending Program.DefaultPending.entry --certify -o "$out/default_pending.so"
   (cd "$out" && shasum -a 256 -c "$here/../audit/default_pending.sha256")
+  "$bin/lean-svm" build DefaultRecovery Program.DefaultRecovery.entry --certify -o "$out/default_recovery.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/default_recovery.sha256")
   "$bin/lean-svm" build MarketReserves Program.MarketReserves.entry --certify -o "$out/market-reserves.so"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" \
     -o "$out/market_reserves_caller.olean" "$here/../audit/market_reserves_caller.lean"
@@ -138,7 +140,7 @@ node --import tsx tests/rpc-contract/lean-budget-open.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_open.py | tee "$out/budget-open.log"
 node --import tsx tests/rpc-contract/lean-budget-change.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_change.py | tee "$out/budget-change.log"
-for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register backstop_release top_up_insurance sweep_fees adl_permit flat_default default_pending; do
+for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register backstop_release top_up_insurance sweep_fees adl_permit flat_default default_pending default_recovery; do
   LEAN_PATH="$build_path" python3 -B "onchain-lean/audit/$suite.py" "$rust" "$out" | tee "$out/$suite.log"
 done
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
@@ -302,6 +304,7 @@ SweepFees Program.SweepFees.entry SweepFees
 AdlPermit Program.AdlPermit.entry adl_permit
 FlatDefault Program.FlatDefault.entry FlatDefault
 DefaultPending Program.DefaultPending.entry default_pending
+DefaultRecovery Program.DefaultRecovery.entry default_recovery
 MarketReserves Program.MarketReserves.entry market-reserves
 market_reserves_caller MarketReservesCaller.entry market-reserves-caller
 JournalOpen Program.JournalOpen.entry journal_open

@@ -1,0 +1,2 @@
+instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+enter_default_recovery	0172fc586cedf550	32	178	210	35843	18836	695	15
