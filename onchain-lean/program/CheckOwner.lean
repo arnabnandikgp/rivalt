@@ -971,7 +971,12 @@ private def reviewedModules6 : List Name :=
             `FillSplit,`FillCheck,`FillIntentRows,
             `FillVolume,`FillFee,`FillLimit,
             `FillCandidateRead,`FillIntentPrice,`FillSplitRead,
-            `FillCheckRule,`FillExamples]
+            `FillCheckRule,`FillExamples,
+            `RankMenu,`RankHeader,`RankVector,
+            `RankDistinct,`RankVectors,`RankLength,
+            `RankValidate,`RankOffer,`RankOrder,
+            `RankKeys,`RankChoice,`RankFold,
+            `RankPages,`RankExamples]
 
 run_cmd do
   let env ← getEnv
@@ -5577,4 +5582,26 @@ run_cmd do
       ``Program.FillSplitRead.checked,``Program.FillCheckRule.yes,
       ``Program.FillCheckRule.guard,``Program.FillCheckRule.complete,
       ``Program.FillExamples.sides,``Program.FillExamples.bounds] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.RankVector.bounded,``Program.RankVector.fields,
+      ``Program.RankVector.decrease,``Program.RankDistinct.diff,
+      ``Program.RankDistinct.extend,``Program.RankDistinct.complete,
+      ``Program.RankVectors.complete,``Program.RankLength.prefixWidth,
+      ``Program.RankLength.total,``Program.RankLength.table,
+      ``Program.RankValidate.limits,``Program.RankValidate.complete,
+      ``Program.RankOrder.self,``Program.RankOrder.trans,
+      ``Program.RankOrder.equal,``Program.RankKeys.bitValue,
+      ``Program.RankKeys.limit,``Program.RankKeys.bound,
+      ``Program.RankKeys.count,``Program.RankKeys.firstIff,
+      ``Program.RankKeys.correct,``Program.RankChoice.correct,
+      ``Program.RankChoice.injective,``Program.RankChoice.equal,
+      ``Program.RankChoice.trans,``Program.RankChoice.asymmetric,
+      ``Program.RankChoice.noBetter,``Program.RankFold.extend,
+      ``Program.RankFold.scan,``Program.RankFold.result,
+      ``Program.RankFold.unique,``Program.RankFold.chosen,
+      ``Program.RankFold.noFill,``Program.RankPages.available,
+      ``Program.RankPages.filled,``Program.RankPages.missing,
+      ``Program.RankPages.unavailable,``Program.RankPages.invariant,
+      ``Program.RankExamples.ties,``Program.RankExamples.splits,
+      ``Program.RankExamples.noSubstitute] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
