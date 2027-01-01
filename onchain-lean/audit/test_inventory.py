@@ -6,7 +6,7 @@ import json
 import shutil
 import unittest
 
-from inventory import AUDIT, ROOT, inventory, progress
+from inventory import AUDIT, ROOT, cancellation_receipts, inventory, progress
 from proofs import declarations
 
 
@@ -25,6 +25,8 @@ class InventoryTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, dest)
         inventory(self.root, self.audit)
+        for name in ("cancel-rust.tsv", "cancel-paired.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
 
     def mutate(self, path, before, after, reason):
         p = self.root / path
@@ -173,6 +175,22 @@ class InventoryTests(unittest.TestCase):
                 profiles.write_text(original.replace(sample, row))
                 with self.subTest(group=token, reason=reason), self.assertRaisesRegex(ValueError, reason):
                     progress(records, self.audit)
+
+    def test_cancellation_coverage(self):
+        table = self.audit / "cancel-paired.tsv"
+        original = table.read_text()
+        _, *rows = original.splitlines()
+        row = next(r for r in rows if r.startswith("9958e4c0\tpacked\t"))
+        fields = row.split("\t")
+        for replacement, reason in [
+            ("", "Cancellation profiles"),
+            (row + "\n" + row, "Duplicate cancellation control"),
+            ("\t".join(fields[:-1] + ["0"]), "Incomplete cancellation replay"),
+            ("\t".join(fields[:2] + ["0"] + fields[3:]), "Cancellation Rust totals"),
+        ]:
+            table.write_text(original.replace(row, replacement))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                cancellation_receipts(self.audit)
 
     def test_missing_import(self):
         root = self.root / "onchain-lean"

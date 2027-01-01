@@ -144,6 +144,31 @@ def placement_receipts(audit):
     return receipts
 
 
+def cancellation_receipts(audit):
+    """Require both mandate controls. Count the pinned handler only once."""
+    def read(name):
+        with (audit / name).open() as f:
+            return unique((((row["rust"], row["profile"]), row)
+                           for row in csv.DictReader(f, delimiter="\t")), "cancellation control")
+
+    rust, paired = read("cancel-rust.tsv"), read("cancel-paired.tsv")
+    profiles = {"cross", "legacy", "packed"}
+    expected = {(build, form) for build in ("pinned", "9958e4c0") for form in profiles}
+    equal(paired, expected, "Cancellation profiles")
+    equal(rust, expected, "Cancellation Rust profiles")
+    for key, row in paired.items():
+        require(dict(row, max_lean_cu="-") == rust[key], f"Cancellation Rust totals {key}")
+        commits, refusals, repeats = (int(row[k]) for k in ("commits", "refusals", "repeats"))
+        require(0 < commits == repeats <= refusals and 0 < int(row["max_lean_cu"]) <= 1_400_000,
+                f"Incomplete cancellation replay {key}")
+
+    # The individual form also requires the cross-mode financial proof.
+    name = "cancel_packed_order"
+    row = paired["pinned", "packed"]
+    return {("clearing", name): dict(row, selector=hashlib.sha256(f"global:{name}".encode()).hexdigest()[:16],
+                                     second_bank=int(row["commits"]) + int(row["refusals"]))}
+
+
 def progress(records, audit=AUDIT):
     """Check the evidence links. Acceptance itself requires a reviewed replay."""
     with (audit / "engine.tsv").open() as f:
@@ -168,6 +193,9 @@ def progress(records, audit=AUDIT):
     placements = placement_receipts(audit)
     require(signed.keys().isdisjoint(placements), "Duplicate placement comparison")
     signed.update(placements)
+    cancellations = cancellation_receipts(audit)
+    require(signed.keys().isdisjoint(cancellations), "Duplicate cancellation comparison")
+    signed.update(cancellations)
     with (audit / "makers.tsv").open() as f:
         makers = unique((((row["identity"], row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "maker comparison")
@@ -213,6 +241,7 @@ def progress(records, audit=AUDIT):
         require(re.fullmatch("[1-9][0-9]*", row["replay"]) or
                 (row["replay"] == "-" and state != "accepted"), f"Missing replay for {key}")
         counts[state] += 1
+    require(cancellations.keys() <= reviews.keys(), "Missing cancellation receipt review")
     require(placements.keys() <= reviews.keys(), "Missing placement receipt review")
     return dict(total=len(records), signed=len(signed), **counts)
 
