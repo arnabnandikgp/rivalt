@@ -25,7 +25,7 @@ class InventoryTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, dest)
         inventory(self.root, self.audit)
-        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv"):
+        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv", "budget_change.tsv", "backstop_exit.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
 
     def mutate(self, path, before, after, reason):
@@ -85,22 +85,22 @@ class InventoryTests(unittest.TestCase):
                 edit(**change)
                 progress(records, self.audit)
 
-    def test_initializer_coverage(self):
+    def test_recovery_coverage(self):
         for name in ("engine.tsv", "capital.tsv", "orders.tsv", "makers.tsv", "placement.tsv", "place-cases.tsv"):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
-        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv"):
+        for name in ("budget_open.tsv", "journal_open.tsv", "prefund.tsv", "budget_change.tsv", "backstop_exit.tsv"):
             path = self.audit / name
             original = path.read_text()
             header, row = original.splitlines()
             fields = row.split("\t")
             for sample, reason in [
-                ("", "Recovery initializer"),
-                (row + "\n" + row, "Recovery initializer"),
-                ("\t".join(["unknown", *fields[1:]]), "Recovery initializer"),
+                ("", "Recovery receipt"),
+                (row + "\n" + row, "Recovery receipt"),
+                ("\t".join(["unknown", *fields[1:]]), "Recovery receipt"),
                 ("\t".join([fields[0], "bad", *fields[2:]]), "Signed selector"),
                 ("\t".join([*fields[:3], "0", *fields[4:]]), "Incomplete signed comparison"),
-                ("\t".join([*fields[:5], "1400001", *fields[6:]]), "Initializer budget"),
+                ("\t".join([*fields[:5], "1400001", *fields[6:]]), "Recovery budget"),
             ]:
                 path.write_text(header + "\n" + sample + "\n")
                 with self.subTest(name=name, sample=sample), self.assertRaisesRegex(ValueError, reason):
