@@ -934,7 +934,10 @@ private def reviewedModules6 : List Name :=
             `CancelAliasMask,`CancelAliasSelect,`CancelAliasWindow,
             `CancelAliasLocate,`CancelAliasSnapshot,`CancelAliasWrites,
             `CancelAliasKeep,`CancelAliasGroups,`CancelAliasWalk,
-            `CancelAliasSetup,`CancelAliasSigned]
+            `CancelAliasSetup,`CancelAliasSigned,
+            `CancelPriorGate,`CancelPriorInput,`CancelPriorDeferred,
+            `CancelPriorReceipt,`CancelPriorSetup,`CancelPriorBank,
+            `CancelPriorStart,`CancelPriorSigned]
 
 run_cmd do
   let env ← getEnv
@@ -5407,4 +5410,19 @@ run_cmd do
       ``Program.CancelAliasSetup.ready,``Program.CancelAliasSetup.original,
       ``Program.CancelAliasSigned.original,``Program.CancelAliasSigned.complete,
       ``Program.CancelAliasSigned.refused] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+  for n in [``Program.CancelPriorGate.parts,``Program.CancelPriorGate.amount,
+      ``Program.CancelPriorGate.position,``Program.CancelPriorGate.cost,
+      ``Program.CancelPriorInput.read,``Program.CancelPriorInput.checked,
+      ``Program.CancelPriorInput.data,``Program.CancelPriorDeferred.kindOf,
+      ``Program.CancelPriorDeferred.priorIff,``Program.CancelPriorDeferred.linked,
+      ``Program.CancelPriorDeferred.tick,``Program.CancelPriorDeferred.localWrite,
+      ``Program.CancelPriorReceipt.unchanged,``Program.CancelPriorReceipt.complete,
+      ``Program.CancelPriorReceipt.receipt,``Program.CancelPriorReceipt.refused,
+      ``Program.CancelPriorSetup.run,``Program.CancelPriorSetup.frame,
+      ``Program.CancelPriorBank.started,``Program.CancelPriorBank.bank,
+      ``Program.CancelPriorBank.view,``Program.CancelPriorStart.split,
+      ``Program.CancelPriorStart.enter,``Program.CancelPriorSigned.selected,
+      ``Program.CancelPriorSigned.pending,``Program.CancelPriorSigned.denied,
+      ``Program.CancelPriorSigned.kept] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
