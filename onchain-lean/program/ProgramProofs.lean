@@ -287,6 +287,7 @@ import CancelSealFull
 import CancelChoosePacked
 import CancelDistinctFinal
 import CancelOncePacked
+import CancelTogetherFinal
 import BudgetOpenJournal
 import JournalOpenRights
 import FeeOpenReceipt
