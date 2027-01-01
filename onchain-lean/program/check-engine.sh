@@ -67,6 +67,8 @@ fi
   (cd "$out" && shasum -a 256 -c "$here/../audit/resume_isolated.sha256")
   "$bin/lean-svm" build BackstopRegister Program.BackstopRegister.entry --certify -o "$out/BackstopRegister.so"
   (cd "$out" && shasum -a 256 -c "$here/../audit/backstop_register.sha256")
+  "$bin/lean-svm" build BackstopRelease Program.BackstopRelease.entry --certify -o "$out/backstop_release.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/backstop_release.sha256")
   "$bin/lean-svm" build MarketReserves Program.MarketReserves.entry --certify -o "$out/market-reserves.so"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" \
     -o "$out/market_reserves_caller.olean" "$here/../audit/market_reserves_caller.lean"
@@ -126,7 +128,7 @@ node --import tsx tests/rpc-contract/lean-budget-open.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_open.py | tee "$out/budget-open.log"
 node --import tsx tests/rpc-contract/lean-budget-change.ts "$rust" "$out" \
   | LEAN_PATH="$build_path" python3 -B onchain-lean/audit/budget_change.py | tee "$out/budget-change.log"
-for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register; do
+for suite in journal_open fee_open prefund backstop_exit market_reserves resume_isolated backstop_register backstop_release; do
   LEAN_PATH="$build_path" python3 -B "onchain-lean/audit/$suite.py" "$rust" "$out" | tee "$out/$suite.log"
 done
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
@@ -284,6 +286,7 @@ BudgetChange Program.BudgetChange.entry BudgetChange
 BackstopExit Program.BackstopExit.entry backstop_exit
 ResumeIsolated Program.ResumeIsolated.entry resume_isolated
 BackstopRegister Program.BackstopRegister.entry BackstopRegister
+BackstopRelease Program.BackstopRelease.entry backstop_release
 MarketReserves Program.MarketReserves.entry market-reserves
 market_reserves_caller MarketReservesCaller.entry market-reserves-caller
 JournalOpen Program.JournalOpen.entry journal_open

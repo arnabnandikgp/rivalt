@@ -662,3 +662,13 @@ The stable claim is that the journal names the checked insurance record for its 
 ## F096 · Backstop registration binary
 
 **Compiler limit, open.** For the [17,208-byte image](backstop_register.sha256) at `bfc8ff5a`, lowering, all 99 optimization steps and refinement passed. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation or CPI account-info buffers. Read bounds remain uncertified. The source receipt and 273 signed comparisons do not close these obligations.
+
+## F097 · Backstop release and order counts
+
+**Prior-state condition.** The claim that release always checks for zero open orders is too strong. The [signed comparison](../../tests/rpc-contract/lean-backstop-release.ts) includes a synthetic record with empty membership, a flat position, one recorded order, no reserved cash and 45 whole atoms. With zero fraction, the `orders-only` case committed and emitted two events on both banks. A nonzero fraction requires a cleared position. The `orders-fraction` case refused with 6012. These are comparisons of supplied states. They say nothing about reachability of an inconsistent record.
+
+[BackstopRetirement](../program/BackstopRetirement.lean) proves that an accepted release has no outstanding order given the ordinary agreement between deferred membership and a positive order count. A nonzero fraction implies that conclusion independently. The budget address uses the capacity market. No conclusion about a separate market field follows just from the address check. Reconciliation of the input assignment to all live commitments remains a prior-state premise. No release rule changed.
+
+## F098 · Backstop release binary
+
+**Compiler limit, open.** At `bfc8ff5a`, the [17,736-byte image](backstop_release.sha256) passed lowering, 94 optimization steps and refinement. The exact ELF kernel proof stopped at `renderCursorCertModule` on stack separation. Data-length read bounds remain open.
