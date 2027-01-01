@@ -245,3 +245,7 @@ import PlacementOutputResult
 import PlacementSiblingResult
 import PlacementAliasMask
 import PlacementPackedSigned
+import PlacementCrossMissing
+import PlacementCrossTerms
+import PlacementIndividualOutputReadback
+import PlacementIndividualApproval

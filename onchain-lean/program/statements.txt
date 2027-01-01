@@ -112811,3 +112811,1614 @@ fun s p len height xs e => Program.BankOriginal.Unique xs ∧ Program.PlacementO
   {rt : Program.StartRule.Runtime},
   Program.PlacementPackedSigned.Context s p len height xs e rt keys →
     ¬Program.BankOriginal.Unique xs → Program.PlacementOutputEntry.Refused s p height
+def Program.PlacementCrossSetup.header : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s ctx domain pid n =>
+  have t := ((s.writeU64 ctx pid).writeU64 (ctx + 8) domain).writeU64 (ctx + 16) 0;
+  (t.writeU64 (ctx + 24) n).writeU64 (ctx + 32) 0
+structure Program.PlacementCrossSetup.Head (s : LeanSVM.SvmState) (ctx domain pid n : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementCrossSetup.Head.program : s.readU64 ctx = pid
+  Program.PlacementCrossSetup.Head.account : s.readU64 (ctx + 8) = domain
+  Program.PlacementCrossSetup.Head.flag : s.readU64 (ctx + 16) = 0
+  Program.PlacementCrossSetup.Head.number : s.readU64 (ctx + 24) = n
+  Program.PlacementCrossSetup.Head.unused : s.readU64 (ctx + 32) = 0
+constructor:
+  Program.PlacementCrossSetup.Head.mk {s : LeanSVM.SvmState} {ctx domain pid n : LeanSVM.Ptr}
+    (program : s.readU64 ctx = pid) (account : s.readU64 (ctx + 8) = domain) (flag : s.readU64 (ctx + 16) = 0)
+    (number : s.readU64 (ctx + 24) = n) (unused : s.readU64 (ctx + 32) = 0) :
+    Program.PlacementCrossSetup.Head s ctx domain pid n
+@Program.PlacementCrossSetup.before : ∀ {ctx : LeanSVM.Ptr} (s : LeanSVM.SvmState) (domain pid n : LeanSVM.Ptr),
+  UInt64.toNat ctx + 160 ≤ 17179869184 →
+    Program.PlacementCrossSetup.Head (Program.PlacementCrossSetup.header s ctx domain pid n) ctx domain pid n ∧
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx ∨ UInt64.toNat ctx + 40 ≤ UInt64.toNat j →
+          (Program.PlacementCrossSetup.header s ctx domain pid n).mem j = s.mem j
+def Program.PlacementCrossSetup.staged : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s ctx domain pid first n clock =>
+  have t := Program.PlacementCrossSetup.header s ctx domain pid n;
+  have u := t.writeU64 (ctx + 40) (t.readU64 clock);
+  (u.writeU64 (ctx + 72) (u.readU64 (clock + 32))).writeU64 (ctx + 152) first
+Program.PlacementCrossSetup.initialized : ∀ (s : LeanSVM.SvmState) (ctx domain pid first n clock : LeanSVM.Ptr),
+  Program.PlacementMarkets.setup ctx domain pid first n clock s =
+    LeanSVM.SvmStep.ok () (Program.PlacementCrossSetup.staged s ctx domain pid first n clock)
+structure Program.PlacementCrossSetup.Stored (s t : LeanSVM.SvmState) (ctx domain pid first n clock : LeanSVM.Ptr) :
+  Prop
+number of parameters: 8
+fields:
+  Program.PlacementCrossSetup.Stored.words : Program.PlacementCrossSetup.Head t ctx domain pid n
+  Program.PlacementCrossSetup.Stored.start : t.readU64 (ctx + 152) = first
+  Program.PlacementCrossSetup.Stored.height : t.readU64 (ctx + 40) = s.readU64 clock
+  Program.PlacementCrossSetup.Stored.now : t.readU64 (ctx + 72) = s.readU64 (clock + 32)
+  Program.PlacementCrossSetup.Stored.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat ctx ∨ UInt64.toNat ctx + 160 ≤ UInt64.toNat j → t.mem j = s.mem j
+constructor:
+  Program.PlacementCrossSetup.Stored.mk {s t : LeanSVM.SvmState} {ctx domain pid first n clock : LeanSVM.Ptr}
+    (words : Program.PlacementCrossSetup.Head t ctx domain pid n) (start : t.readU64 (ctx + 152) = first)
+    (height : t.readU64 (ctx + 40) = s.readU64 clock) (now : t.readU64 (ctx + 72) = s.readU64 (clock + 32))
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx ∨ UInt64.toNat ctx + 160 ≤ UInt64.toNat j → t.mem j = s.mem j) :
+    Program.PlacementCrossSetup.Stored s t ctx domain pid first n clock
+@Program.PlacementCrossSetup.stored : ∀ {ctx clock : LeanSVM.Ptr} (s : LeanSVM.SvmState)
+  (domain pid first n : LeanSVM.Ptr),
+  UInt64.toNat ctx + 160 ≤ 17179869184 →
+    UInt64.toNat ctx + 160 ≤ UInt64.toNat clock →
+      UInt64.toNat clock + 40 ≤ 2 ^ 64 →
+        Program.PlacementCrossSetup.Stored s (Program.PlacementCrossSetup.staged s ctx domain pid first n clock) ctx
+          domain pid first n clock
+structure Program.PlacementCrossSetup.Inputs (s : LeanSVM.SvmState) (b : Program.CollectRows.Book)
+  (domain pid first n clock : LeanSVM.Ptr) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementCrossSetup.Inputs.id : Program.Address.Stored (Program.CollectTable.input s) pid b.e.runtime.clearing
+  Program.PlacementCrossSetup.Inputs.domainKey : Program.Address.Stored (Program.CollectTable.input s)
+      (LeanSVM.AccountView.keyPtr domain) b.c.domain.key
+  Program.PlacementCrossSetup.Inputs.time : Program.ObserveTime.Values s clock b.e.clock
+  Program.PlacementCrossSetup.Inputs.margin : Program.OwnerImage.BytesAt s b.p b.m.data
+  Program.PlacementCrossSetup.Inputs.size : List.length b.m.data = 1698
+  Program.PlacementCrossSetup.Inputs.above : 17179869184 ≤ UInt64.toNat b.p
+  Program.PlacementCrossSetup.Inputs.table : Program.CollectTable.Table s first b.xs
+  Program.PlacementCrossSetup.Inputs.number : UInt64.toNat n = b.xs.length
+  Program.PlacementCrossSetup.Inputs.cap : b.xs.length ≤ 64
+  Program.PlacementCrossSetup.Inputs.distinct : (List.map (fun x => x.account.key) b.xs).Nodup
+  Program.PlacementCrossSetup.Inputs.low : s.stackSp.toNat ≤ UInt64.toNat b.ctx
+  Program.PlacementCrossSetup.Inputs.high : UInt64.toNat b.ctx + 256 ≤ 17179869184
+  Program.PlacementCrossSetup.Inputs.earlier : UInt64.toNat b.ctx + 256 ≤ UInt64.toNat clock
+  Program.PlacementCrossSetup.Inputs.clockFits : UInt64.toNat clock + 40 ≤ 2 ^ 64
+constructor:
+  Program.PlacementCrossSetup.Inputs.mk {s : LeanSVM.SvmState} {b : Program.CollectRows.Book}
+    {domain pid first n clock : LeanSVM.Ptr}
+    (id : Program.Address.Stored (Program.CollectTable.input s) pid b.e.runtime.clearing)
+    (domainKey :
+      Program.Address.Stored (Program.CollectTable.input s) (LeanSVM.AccountView.keyPtr domain) b.c.domain.key)
+    (time : Program.ObserveTime.Values s clock b.e.clock) (margin : Program.OwnerImage.BytesAt s b.p b.m.data)
+    (size : List.length b.m.data = 1698) (above : 17179869184 ≤ UInt64.toNat b.p)
+    (table : Program.CollectTable.Table s first b.xs) (number : UInt64.toNat n = b.xs.length) (cap : b.xs.length ≤ 64)
+    (distinct : (List.map (fun x => x.account.key) b.xs).Nodup) (low : s.stackSp.toNat ≤ UInt64.toNat b.ctx)
+    (high : UInt64.toNat b.ctx + 256 ≤ 17179869184) (earlier : UInt64.toNat b.ctx + 256 ≤ UInt64.toNat clock)
+    (clockFits : UInt64.toNat clock + 40 ≤ 2 ^ 64) : Program.PlacementCrossSetup.Inputs s b domain pid first n clock
+@Program.PlacementCrossSetup.run : ∀ {s : LeanSVM.SvmState} {first n pid domain clock : LeanSVM.Ptr}
+  {b : Program.CollectRows.Book},
+  Program.PlacementCrossSetup.Inputs s b domain pid first n clock →
+    ∃ t,
+      Program.PlacementMarkets.setup b.ctx domain pid first n clock s = LeanSVM.SvmStep.ok () t ∧
+        Program.CollectSite.Site t b.ctx b.p b.e b.c b.m b.xs [] ∧
+          t.readU64 (b.ctx + 16) = 0 ∧
+            t.stackSp = s.stackSp ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                ∀ (j : LeanSVM.Ptr),
+                  UInt64.toNat j < UInt64.toNat b.ctx ∨ UInt64.toNat b.ctx + 160 ≤ UInt64.toNat j → t.mem j = s.mem j
+structure Program.PlacementCrossFrame.State (b : Program.CollectRows.Book) (s : LeanSVM.SvmState)
+  (keys : List Venue.CashAccounts.Key) (xs : List Venue.Portfolio.Row) (flag : Bool) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementCrossFrame.State.site : Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys
+  Program.PlacementCrossFrame.State.sums : Program.PlacementAppend.Balance s (b.ctx + 160) xs
+  Program.PlacementCrossFrame.State.restricted : (s.readU64 (b.ctx + 16) != 0) = flag
+constructor:
+  Program.PlacementCrossFrame.State.mk {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+    {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool}
+    (site : Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys)
+    (sums : Program.PlacementAppend.Balance s (b.ctx + 160) xs) (restricted : (s.readU64 (b.ctx + 16) != 0) = flag) :
+    Program.PlacementCrossFrame.State b s keys xs flag
+structure Program.PlacementCrossFrame.Frame (b : Program.CollectRows.Book) (s t : LeanSVM.SvmState) (n : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementCrossFrame.Frame.level : t.stackSp.toNat + n = s.stackSp.toNat
+  Program.PlacementCrossFrame.Frame.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat b.ctx + 16 ∨ UInt64.toNat b.ctx + 24 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat b.ctx + 32 ∨ UInt64.toNat b.ctx + 40 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat b.ctx + 160 ∨ UInt64.toNat b.ctx + 256 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.PlacementCrossFrame.Frame.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.PlacementCrossFrame.Frame.mk {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {n : Nat}
+    (level : t.stackSp.toNat + n = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat b.ctx + 16 ∨ UInt64.toNat b.ctx + 24 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat b.ctx + 32 ∨ UInt64.toNat b.ctx + 40 ≤ UInt64.toNat j →
+              UInt64.toNat j < UInt64.toNat b.ctx + 160 ∨ UInt64.toNat b.ctx + 256 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.PlacementCrossFrame.Frame b s t n
+@Program.PlacementCrossFrame.Frame.follow : ∀ {b : Program.CollectRows.Book} {s t u : LeanSVM.SvmState} {n m : Nat},
+  Program.PlacementCrossFrame.Frame b s t n →
+    Program.PlacementCrossFrame.Frame b t u m → Program.PlacementCrossFrame.Frame b s u (n + m)
+@Program.PlacementCrossFrame.Frame.lookup : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {n : Nat},
+  Program.CollectView.Effect s t b.ctx n → Program.PlacementCrossFrame.Frame b s t n
+@Program.PlacementCrossFrame.Frame.stable : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {n : Nat},
+  Program.PlacementCrossFrame.Frame b s t n →
+    s.stackSp.toNat ≤ UInt64.toNat b.ctx → UInt64.toNat b.ctx + 256 ≤ 17179869184 → Program.CollectSearch.Stable s t
+@Program.PlacementCrossFrame.Frame.word : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {n : Nat},
+  Program.PlacementCrossFrame.Frame b s t n →
+    s.stackSp.toNat ≤ UInt64.toNat b.ctx →
+      UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+        ∀ (off : LeanSVM.Ptr),
+          UInt64.toNat off ≤ 8 ∨ UInt64.toNat off = 24 ∨ UInt64.toNat off = 152 →
+            t.readU64 (b.ctx + off) = s.readU64 (b.ctx + off)
+@Program.PlacementCrossFrame.move : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys next : List Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      Program.PlacementCrossFrame.Frame b s t n →
+        Program.CollectView.View t b.ctx b.xs next → Program.CollectSite.Site t b.ctx b.p b.e b.c b.m b.xs next
+@Program.PlacementCrossFrame.preserve : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      Program.PlacementCrossFrame.Frame b s t n →
+        t.readU64 (b.ctx + 32) = s.readU64 (b.ctx + 32) → Program.CollectSite.Site t b.ctx b.p b.e b.c b.m b.xs keys
+@Program.PlacementCrossFrame.pos : ∀ {b : Program.CollectRows.Book},
+  UInt64.toNat b.ctx + 256 ≤ 17179869184 → UInt64.toNat (b.ctx + 160) = UInt64.toNat b.ctx + 160
+@Program.PlacementCrossFrame.retained : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {xs : List Venue.Portfolio.Row},
+  UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+    Program.PlacementAppend.Balance s (b.ctx + 160) xs →
+      (∀ (j : LeanSVM.Ptr), UInt64.toNat b.ctx + 160 ≤ UInt64.toNat j → t.mem j = s.mem j) →
+        Program.PlacementAppend.Balance t (b.ctx + 160) xs
+@Program.PlacementCrossFrame.lookup : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys next : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {n : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      Program.CollectView.Effect s t b.ctx n →
+        Program.CollectView.View t b.ctx b.xs next → Program.PlacementCrossFrame.State b t next xs flag
+@Program.PlacementCrossFrame.update : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {ys : List Venue.Portfolio.Row} {flag : Bool},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      Program.PlacementArea.Frame s t (b.ctx + 160) →
+        (s.readU64 (b.ctx + 16) != 0) = flag →
+          Program.PlacementAppend.Balance t (b.ctx + 160) ys →
+            Program.PlacementCrossFrame.State b t keys ys flag ∧ Program.PlacementCrossFrame.Frame b s t 0
+@Program.PlacementCrossFrame.mark : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      have t := s.writeU64 (b.ctx + 16) 1;
+      Program.PlacementCrossFrame.State b t keys xs true ∧ Program.PlacementCrossFrame.Frame b s t 0
+def Program.PlacementCrossFlag.idle : Venue.CashWire.Raw → Nat → Bool :=
+fun m i =>
+  have j := 154 + 96 * i;
+  Venue.Wire.read m.data (j + 4) 8 == 0 && Venue.RiskWire.signed m.data (j + 12) 16 == 0 &&
+            Venue.RiskWire.signed m.data (j + 28) 16 == 0 &&
+          Venue.RiskWire.signed m.data (j + 44) 16 == 0 &&
+        Venue.RiskWire.signed m.data (j + 60) 16 == 0 &&
+      Venue.Wire.read m.data (j + 84) 8 == 0 &&
+    Venue.Wire.read m.data (j + 92) 4 == 0
+def Program.PlacementCrossFlag.blocked : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Bool :=
+fun m risk i => Program.PlaceShape.bit risk.data 213 != 0 && !Program.PlacementCrossFlag.idle m i
+@Program.PlacementCrossFlag.clear : ∀ {s : LeanSVM.SvmState} {m : Venue.CashWire.Raw} {p : LeanSVM.Ptr} {i : Nat},
+  Program.OwnerImage.BytesAt s p m.data →
+    List.length m.data = 1698 →
+      i < 16 →
+        Program.PlacementMarkets.clear (Program.CollectSerialized.slot p i) s =
+          LeanSVM.SvmStep.ok (Program.PlacementCrossFlag.idle m i) s
+def Program.PlacementCrossFlag.restrict : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p a => do
+  let __do_lift ← LeanSVM.loadU8 a 213
+  if (__do_lift != 0) = true then do
+      let __do_lift ← Program.PlacementMarkets.clear p
+      if (!__do_lift) = true then LeanSVM.storeU64 ctx 16 1 else pure ()
+    else pure ()
+@Program.PlacementCrossFlag.run : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {risk : Venue.CashWire.Raw}
+  {a : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      Program.OwnerImage.BytesAt s a risk.data →
+        List.length risk.data = 243 →
+          i < 16 →
+            ∃ t,
+              Program.PlacementCrossFlag.restrict b.ctx (Program.CollectSerialized.slot b.p i) a s =
+                  LeanSVM.SvmStep.ok () t ∧
+                Program.PlacementCrossFrame.State b t keys xs (flag || Program.PlacementCrossFlag.blocked b.m risk i) ∧
+                  Program.PlacementCrossFrame.Frame b s t 0
+def Program.PlacementCrossSnapshot.marks : Program.CollectRows.Book →
+  Nat → List Venue.CashAccounts.Key → List Venue.CashAccounts.Key :=
+fun b i keys => (b.keys i).risk :: (b.keys i).state :: keys
+def Program.PlacementCrossSnapshot.Mapped : Program.CollectRows.Book → LeanSVM.SvmState → Nat → Prop :=
+fun b s i => Program.CollectSlot.Mapping s b.ctx b.p b.c b.m b.xs b.dir i (b.keys i)
+structure Program.PlacementCrossSnapshot.Quote (b : Program.CollectRows.Book) (i : Nat) (risk : Venue.CashWire.Raw) :
+  Prop
+number of parameters: 3
+fields:
+  Program.PlacementCrossSnapshot.Quote.hit : Venue.RiskWire.lookup b.xs (b.keys i).risk = some risk
+  Program.PlacementCrossSnapshot.Quote.selected : Program.CollectRows.load b i =
+      some (Program.CollectRates.row b.m risk i)
+  Program.PlacementCrossSnapshot.Quote.valid : Program.ActivateBounds.Valid risk
+constructor:
+  Program.PlacementCrossSnapshot.Quote.mk {b : Program.CollectRows.Book} {i : Nat} {risk : Venue.CashWire.Raw}
+    (hit : Venue.RiskWire.lookup b.xs (b.keys i).risk = some risk)
+    (selected : Program.CollectRows.load b i = some (Program.CollectRates.row b.m risk i))
+    (valid : Program.ActivateBounds.Valid risk) : Program.PlacementCrossSnapshot.Quote b i risk
+structure Program.PlacementCrossSnapshot.Located (b : Program.CollectRows.Book) (s t : LeanSVM.SvmState) (i : Nat)
+  (keys : List Venue.CashAccounts.Key) (a : LeanSVM.Ptr) (risk : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementCrossSnapshot.Located.effect : Program.CollectView.Effect s t b.ctx 192
+  Program.PlacementCrossSnapshot.Located.view : Program.CollectView.View t b.ctx b.xs
+      (Program.PlacementCrossSnapshot.marks b i keys)
+  Program.PlacementCrossSnapshot.Located.image : Program.OwnerImage.BytesAt t a risk.data
+  Program.PlacementCrossSnapshot.Located.width : List.length risk.data = 243
+  Program.PlacementCrossSnapshot.Located.low : 17179869184 ≤ UInt64.toNat a
+constructor:
+  Program.PlacementCrossSnapshot.Located.mk {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {i : Nat}
+    {keys : List Venue.CashAccounts.Key} {a : LeanSVM.Ptr} {risk : Venue.CashWire.Raw}
+    (effect : Program.CollectView.Effect s t b.ctx 192)
+    (view : Program.CollectView.View t b.ctx b.xs (Program.PlacementCrossSnapshot.marks b i keys))
+    (image : Program.OwnerImage.BytesAt t a risk.data) (width : List.length risk.data = 243)
+    (low : 17179869184 ≤ UInt64.toNat a) : Program.PlacementCrossSnapshot.Located b s t i keys a risk
+@Program.PlacementCrossSnapshot.complete : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {risk : Venue.CashWire.Raw} {i : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    192 ≤ s.stackSp.toNat →
+      Program.PlacementCrossSnapshot.Mapped b s i →
+        i < 16 →
+          Program.PlacementCrossSnapshot.Quote b i risk →
+            ∃ a t, Program.Collect.snapshot b.ctx (Program.CollectSerialized.slot b.p i) s = LeanSVM.SvmStep.ok a t
+@Program.PlacementCrossSnapshot.committed : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {a : LeanSVM.Ptr} {i : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    192 ≤ s.stackSp.toNat →
+      Program.PlacementCrossSnapshot.Mapped b s i →
+        i < 16 →
+          Program.Collect.snapshot b.ctx (Program.CollectSerialized.slot b.p i) s = LeanSVM.SvmStep.ok a t →
+            ∃ risk,
+              Program.PlacementCrossSnapshot.Quote b i risk ∧ Program.PlacementCrossSnapshot.Located b s t i keys a risk
+@Program.PlacementCrossSnapshot.missing : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {i : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    192 ≤ s.stackSp.toNat →
+      Program.PlacementCrossSnapshot.Mapped b s i →
+        Venue.RiskWire.lookup b.xs (b.keys i).state = none →
+          ∃ t,
+            Program.Collect.snapshot b.ctx (Program.CollectSerialized.slot b.p i) s = LeanSVM.SvmStep.err 6027 t ∧
+              Program.GovernInput.Frame s t 152
+def Program.PlacementCrossPosition.position : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let q ← LeanSVM.loadU64 p 4
+  Program.Collect.position p (Program.PlacementPortfolio.size q) (Program.PlacementDraft.short q)
+def Program.PlacementCrossPosition.valid : Program.CollectRows.Book → Nat → Prop :=
+fun b i => Venue.Portfolio.validLeg (Venue.RiskWire.readLeg b.m i) = true
+def Program.PlacementCrossPosition.cost : Program.CollectRows.Book → Nat → Nat :=
+fun b i => if (Venue.RiskWire.readLeg b.m i).q = 0 then 0 else 48
+@Program.PlacementCrossPosition.checked : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      48 ≤ s.stackSp.toNat →
+        i < 16 →
+          Program.FundSpec.Spec s (Program.PlacementCrossPosition.position (Program.CollectSerialized.slot b.p i))
+            (Program.PlacementCrossPosition.valid b i) fun t =>
+            Program.PlacementCrossFrame.State b t keys xs flag ∧
+              Program.PlacementCrossFrame.Frame b s t (Program.PlacementCrossPosition.cost b i)
+Program.PlacementCrossPosition.price : ∀ (lo hi : LeanSVM.Ptr),
+  hi = 0 → UInt64.toNat lo = (Program.ActivateProof.pair lo hi * Venue.Portfolio.quantum).toNat / 1000000
+@Program.PlacementCrossPosition.fields : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {risk : Venue.CashWire.Raw}
+  {a : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      i < 16 →
+        Program.PlacementCrossSnapshot.Quote b i risk →
+          Program.OwnerImage.BytesAt s a risk.data →
+            List.length risk.data = 243 →
+              17179869184 ≤ UInt64.toNat a →
+                Program.PlacementExposure.Reads s (b.ctx + 160) (Program.CollectSerialized.slot b.p i) a
+                  (Program.CollectRates.row b.m risk i)
+@Program.PlacementCrossPosition.sound : ∀ {b : Program.CollectRows.Book} {risk : Venue.CashWire.Raw} {i : Nat},
+  Program.PlacementCrossSnapshot.Quote b i risk →
+    Program.PlacementCrossPosition.valid b i →
+      Program.PlacementPreview.sound (Program.CollectRates.row b.m risk i) = true
+@Program.PlacementCrossSibling.append : ∀ {s : LeanSVM.SvmState} {xs : List Venue.Portfolio.Row} {a : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row},
+  Program.PlacementAppend.Balance s a (x :: xs) → Program.PlacementAppend.Balance s a (xs ++ [x])
+def Program.PlacementCrossSibling.record : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p a => do
+  Program.PlacementPortfolio.sibling (ctx + 160) p a
+  Program.PlacementCrossFlag.restrict ctx p a
+def Program.PlacementCrossSibling.after : Program.CollectRows.Book →
+  Nat → List Venue.CashAccounts.Key → List Venue.Portfolio.Row → Bool → Venue.CashWire.Raw → LeanSVM.SvmState → Prop :=
+fun b i keys xs flag risk t =>
+  Program.PlacementCrossFrame.State b t (Program.PlacementCrossSnapshot.marks b i keys)
+    (xs ++ [Program.CollectRates.row b.m risk i]) (flag || Program.PlacementCrossFlag.blocked b.m risk i)
+@Program.PlacementCrossSibling.add : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {risk : Venue.CashWire.Raw}
+  {a : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossFrame.State b s (Program.PlacementCrossSnapshot.marks b i keys) xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+        xs.length < 16 →
+          i < 16 →
+            Program.PlacementCrossSnapshot.Quote b i risk →
+              Program.PlacementCrossPosition.valid b i →
+                Program.OwnerImage.BytesAt s a risk.data →
+                  List.length risk.data = 243 →
+                    17179869184 ≤ UInt64.toNat a →
+                      ∃ t,
+                        Program.PlacementCrossSibling.record b.ctx (Program.CollectSerialized.slot b.p i) a s =
+                            LeanSVM.SvmStep.ok () t ∧
+                          Program.PlacementCrossSibling.after b i keys xs flag risk t ∧
+                            Program.PlacementCrossFrame.Frame b s t 0
+def Program.PlacementCrossSibling.handle : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p => do
+  let a ← Program.Collect.snapshot ctx p
+  Program.PlacementCrossPosition.position p
+  Program.PlacementCrossSibling.record ctx p a
+@Program.PlacementCrossSibling.finish : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {risk : Venue.CashWire.Raw}
+  {a : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      240 ≤ s.stackSp.toNat →
+        (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+          xs.length < 16 →
+            i < 16 →
+              Program.PlacementCrossSnapshot.Quote b i risk →
+                Program.PlacementCrossSnapshot.Located b s t i keys a risk →
+                  Program.FundSpec.Spec t
+                    (do
+                      Program.PlacementCrossPosition.position (Program.CollectSerialized.slot b.p i)
+                      Program.PlacementCrossSibling.record b.ctx (Program.CollectSerialized.slot b.p i) a)
+                    (Program.PlacementCrossPosition.valid b i) fun y =>
+                    Program.PlacementCrossSibling.after b i keys xs flag risk y ∧
+                      Program.PlacementCrossFrame.Frame b s y (192 + Program.PlacementCrossPosition.cost b i)
+@Program.PlacementCrossSibling.checked : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      240 ≤ s.stackSp.toNat →
+        (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+          xs.length < 16 →
+            i < 16 →
+              Program.PlacementCrossSnapshot.Mapped b s i →
+                Program.FundSpec.Spec s
+                  (Program.PlacementCrossSibling.handle b.ctx (Program.CollectSerialized.slot b.p i))
+                  ((∃ risk, Program.PlacementCrossSnapshot.Quote b i risk) ∧ Program.PlacementCrossPosition.valid b i)
+                  fun y =>
+                  ∃ risk,
+                    Program.PlacementCrossSnapshot.Quote b i risk ∧
+                      Program.PlacementCrossSibling.after b i keys xs flag risk y ∧
+                        Program.PlacementCrossFrame.Frame b s y (192 + Program.PlacementCrossPosition.cost b i)
+def Program.PlacementCrossVisit.ordinal : Nat → UInt64 :=
+fun i => UInt64.ofNat i
+@Program.PlacementCrossVisit.address : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {i : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    i < 16 →
+      LeanSVM.inputAddr (Program.PlacementInsert.ptr b.p (Program.PlacementCrossVisit.ordinal i)) 96 s =
+        LeanSVM.SvmStep.ok (Program.CollectSerialized.slot b.p i) s
+def Program.PlacementCrossVisit.step : Program.CollectRows.Book → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun b target i => do
+  Program.CollectGroup.ordered (Program.CollectSerialized.slot b.p i) i
+  if target = Program.PlacementCrossVisit.ordinal i then
+      Program.PlacementCrossPosition.position (Program.CollectSerialized.slot b.p i)
+    else Program.PlacementCrossSibling.handle b.ctx (Program.CollectSerialized.slot b.p i)
+def Program.PlacementCrossVisit.route : Bool →
+  LeanSVM.SolanaM LeanSVM.Ptr →
+    LeanSVM.SolanaM LeanSVM.Ptr →
+      (LeanSVM.Ptr → LeanSVM.SolanaM Unit) → (LeanSVM.Ptr → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun hit snap read check keep =>
+  have tail := fun a => do
+    let q ← read
+    check q
+    if hit = true then keep a else pure ();
+  if hit = true then snap >>= tail else pure 0 >>= tail
+Program.PlacementCrossVisit.routed : ∀ (hit : Bool) (snap read : LeanSVM.SolanaM LeanSVM.Ptr)
+  (check keep : LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  Program.PlacementCrossVisit.route hit snap read check keep =
+    if hit = true then do
+      let a ← snap
+      read >>= check
+      keep a
+    else read >>= check
+def Program.PlacementCrossVisit.branch : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p target j =>
+  Program.PlacementCrossVisit.route (target != j) (Program.Collect.snapshot ctx p) (LeanSVM.loadU64 p 4)
+    (fun q => Program.Collect.position p (Program.PlacementPortfolio.size q) (Program.PlacementDraft.short q))
+    (Program.PlacementCrossSibling.record ctx p)
+Program.PlacementCrossVisit.select : ∀ (ctx p target j : LeanSVM.Ptr),
+  Program.PlacementCrossVisit.branch ctx p target j =
+    if target = j then Program.PlacementCrossPosition.position p else Program.PlacementCrossSibling.handle ctx p
+@Program.PlacementCrossVisit.split : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {keys : List Venue.CashAccounts.Key} {i : Nat},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs keys →
+    ∀ (target : LeanSVM.Ptr),
+      i < 16 →
+        Program.PlacementMarkets.visit b.ctx b.p target (Program.PlacementCrossVisit.ordinal i) s =
+          Program.PlacementCrossVisit.step b target i s
+def Program.PlacementCrossVisit.Allowed : Program.CollectRows.Book → LeanSVM.Ptr → Nat → Prop :=
+fun b target i =>
+  Program.CollectRows.Ordered b i ∧
+    Program.PlacementCrossPosition.valid b i ∧
+      (target ≠ Program.PlacementCrossVisit.ordinal i → ∃ risk, Program.PlacementCrossSnapshot.Quote b i risk)
+def Program.PlacementCrossVisit.Result : Program.CollectRows.Book →
+  LeanSVM.Ptr →
+    Nat → LeanSVM.SvmState → List Venue.CashAccounts.Key → List Venue.Portfolio.Row → Bool → LeanSVM.SvmState → Prop :=
+fun b target i s keys xs flag t =>
+  if target = Program.PlacementCrossVisit.ordinal i then
+    Program.PlacementCrossFrame.State b t keys xs flag ∧
+      Program.PlacementCrossFrame.Frame b s t (Program.PlacementCrossPosition.cost b i)
+  else
+    ∃ risk,
+      Program.PlacementCrossSnapshot.Quote b i risk ∧
+        Program.PlacementCrossSibling.after b i keys xs flag risk t ∧
+          Program.PlacementCrossFrame.Frame b s t (192 + Program.PlacementCrossPosition.cost b i)
+@Program.PlacementCrossVisit.checked : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {target : LeanSVM.Ptr}
+  {keys : List Venue.CashAccounts.Key} {xs : List Venue.Portfolio.Row} {flag : Bool} {i : Nat},
+  Program.PlacementCrossFrame.State b s keys xs flag →
+    UInt64.toNat b.ctx + 256 ≤ 17179869184 →
+      240 ≤ s.stackSp.toNat →
+        (∀ (x : Venue.Portfolio.Row), x ∈ xs → Program.PlacementPreview.sound x = true) →
+          xs.length < 16 →
+            i < 16 →
+              (target ≠ Program.PlacementCrossVisit.ordinal i → Program.PlacementCrossSnapshot.Mapped b s i) →
+                Program.FundSpec.Spec s
+                  (Program.PlacementMarkets.visit b.ctx b.p target (Program.PlacementCrossVisit.ordinal i))
+                  (Program.PlacementCrossVisit.Allowed b target i)
+                  (Program.PlacementCrossVisit.Result b target i s keys xs flag)
+def Program.PlacementCrossPrefix.rows : Program.CollectRows.Book → LeanSVM.Ptr → Nat → List Venue.Portfolio.Row :=
+fun b target n =>
+  List.filterMap
+    (fun i => if target = Program.PlacementCrossVisit.ordinal i then none else Program.CollectRows.load b i)
+    (List.range n)
+def Program.PlacementCrossPrefix.used : Program.CollectRows.Book → LeanSVM.Ptr → Nat → List Venue.CashAccounts.Key :=
+fun b target x => Nat.brecOn x (Program.PlacementCrossPrefix.used._f b target)
+def Program.PlacementCrossPrefix.flag : Program.CollectRows.Book → LeanSVM.Ptr → Nat → Bool :=
+fun b target x => Nat.brecOn x (Program.PlacementCrossPrefix.flag._f b target)
+def Program.PlacementCrossPrefix.spent : Program.CollectRows.Book → LeanSVM.Ptr → Nat → Nat :=
+fun b target x => Nat.brecOn x (Program.PlacementCrossPrefix.spent._f b target)
+def Program.PlacementCrossPrefix.Ready : Program.CollectRows.Book → LeanSVM.Ptr → Nat → Prop :=
+fun b target n => ∀ (i : Nat), i < n → Program.PlacementCrossVisit.Allowed b target i
+structure Program.PlacementCrossPrefix.Built (b : Program.CollectRows.Book) (target : LeanSVM.Ptr)
+  (base : LeanSVM.SvmState) (n : Nat) (s : LeanSVM.SvmState) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementCrossPrefix.Built.ready : Program.PlacementCrossPrefix.Ready b target n
+  Program.PlacementCrossPrefix.Built.current : Program.PlacementCrossFrame.State b s
+      (Program.PlacementCrossPrefix.used b target n) (Program.PlacementCrossPrefix.rows b target n)
+      (Program.PlacementCrossPrefix.flag b target n)
+  Program.PlacementCrossPrefix.Built.frame : Program.PlacementCrossFrame.Frame b base s
+      (Program.PlacementCrossPrefix.spent b target n)
+  Program.PlacementCrossPrefix.Built.valid : ∀ (x : Venue.Portfolio.Row),
+      x ∈ Program.PlacementCrossPrefix.rows b target n → Program.PlacementPreview.sound x = true
+constructor:
+  Program.PlacementCrossPrefix.Built.mk {b : Program.CollectRows.Book} {target : LeanSVM.Ptr} {base : LeanSVM.SvmState}
+    {n : Nat} {s : LeanSVM.SvmState} (ready : Program.PlacementCrossPrefix.Ready b target n)
+    (current :
+      Program.PlacementCrossFrame.State b s (Program.PlacementCrossPrefix.used b target n)
+        (Program.PlacementCrossPrefix.rows b target n) (Program.PlacementCrossPrefix.flag b target n))
+    (frame : Program.PlacementCrossFrame.Frame b base s (Program.PlacementCrossPrefix.spent b target n))
+    (valid :
+      ∀ (x : Venue.Portfolio.Row),
+        x ∈ Program.PlacementCrossPrefix.rows b target n → Program.PlacementPreview.sound x = true) :
+    Program.PlacementCrossPrefix.Built b target base n s
+Program.PlacementCrossPrefix.bound : ∀ (b : Program.CollectRows.Book) (target : LeanSVM.Ptr) (i : Nat),
+  Program.PlacementCrossPrefix.spent b target i ≤ 240 * i
+@Program.PlacementCrossPrefix.shorter : ∀ {b : Program.CollectRows.Book} {target : LeanSVM.Ptr} {i j : Nat},
+  i ≤ j → Program.PlacementCrossPrefix.Ready b target j → Program.PlacementCrossPrefix.Ready b target i
+@Program.PlacementCrossPrefix.extend : ∀ {b : Program.CollectRows.Book} {target : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossPrefix.Ready b target i →
+    Program.PlacementCrossVisit.Allowed b target i → Program.PlacementCrossPrefix.Ready b target (i + 1)
+Program.PlacementCrossPrefix.length : ∀ (b : Program.CollectRows.Book) (target : LeanSVM.Ptr) (i : Nat),
+  (Program.PlacementCrossPrefix.rows b target i).length ≤ i
+@Program.PlacementCrossPrefix.append : ∀ {b : Program.CollectRows.Book} {base s t : LeanSVM.SvmState}
+  {target : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossPrefix.Built b target base i s →
+    Program.PlacementCrossVisit.Allowed b target i →
+      Program.PlacementCrossVisit.Result b target i s (Program.PlacementCrossPrefix.used b target i)
+          (Program.PlacementCrossPrefix.rows b target i) (Program.PlacementCrossPrefix.flag b target i) t →
+        Program.PlacementCrossPrefix.Built b target base (i + 1) t
+structure Program.PlacementCrossPrefix.Initial (b : Program.CollectRows.Book) (target : LeanSVM.Ptr)
+  (base : LeanSVM.SvmState) (n : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementCrossPrefix.Initial.site : Program.CollectSite.Site base b.ctx b.p b.e b.c b.m b.xs []
+  Program.PlacementCrossPrefix.Initial.zero : base.readU64 (b.ctx + 16) = 0
+  Program.PlacementCrossPrefix.Initial.cap : n ≤ 16
+  Program.PlacementCrossPrefix.Initial.high : UInt64.toNat b.ctx + 256 ≤ 17179869184
+  Program.PlacementCrossPrefix.Initial.space : 240 * n ≤ base.stackSp.toNat
+  Program.PlacementCrossPrefix.Initial.mapping : ∀ (i : Nat),
+      i < n →
+        target ≠ Program.PlacementCrossVisit.ordinal i →
+          ∀ (s : LeanSVM.SvmState),
+            Program.PlacementCrossPrefix.Built b target base i s → Program.PlacementCrossSnapshot.Mapped b s i
+constructor:
+  Program.PlacementCrossPrefix.Initial.mk {b : Program.CollectRows.Book} {target : LeanSVM.Ptr}
+    {base : LeanSVM.SvmState} {n : Nat} (site : Program.CollectSite.Site base b.ctx b.p b.e b.c b.m b.xs [])
+    (zero : base.readU64 (b.ctx + 16) = 0) (cap : n ≤ 16) (high : UInt64.toNat b.ctx + 256 ≤ 17179869184)
+    (space : 240 * n ≤ base.stackSp.toNat)
+    (mapping :
+      ∀ (i : Nat),
+        i < n →
+          target ≠ Program.PlacementCrossVisit.ordinal i →
+            ∀ (s : LeanSVM.SvmState),
+              Program.PlacementCrossPrefix.Built b target base i s → Program.PlacementCrossSnapshot.Mapped b s i) :
+    Program.PlacementCrossPrefix.Initial b target base n
+@Program.PlacementCrossPrefix.start : ∀ {b : Program.CollectRows.Book} {base : LeanSVM.SvmState} {target : LeanSVM.Ptr}
+  {n : Nat},
+  Program.PlacementCrossPrefix.Initial b target base n →
+    ∃ s,
+      Program.PlacementTotals.start (b.ctx + 160) base = LeanSVM.SvmStep.ok () s ∧
+        Program.PlacementCrossPrefix.Built b target base 0 s
+@Program.PlacementCrossPrefix.step : ∀ {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState} {target : LeanSVM.Ptr}
+  {n i : Nat},
+  Program.PlacementCrossPrefix.Initial b target base n →
+    i < n →
+      Program.PlacementCrossPrefix.Built b target base i s →
+        Program.FundSpec.Spec s
+          (Program.PlacementMarkets.visit b.ctx b.p target (Program.PlacementCrossVisit.ordinal i))
+          (Program.PlacementCrossPrefix.Ready b target (i + 1))
+          (Program.PlacementCrossPrefix.Built b target base (i + 1))
+def Program.PlacementCrossWalk.block : Program.CollectRows.Book →
+  LeanSVM.Ptr → LeanSVM.Ptr → Nat → Nat → LeanSVM.SolanaM Unit :=
+fun b target count i x =>
+  Nat.brecOn (motive := fun x => Nat → LeanSVM.SolanaM Unit) x (Program.PlacementCrossWalk.block._f b target count) i
+Program.PlacementCrossWalk.four : ∀ (b : Program.CollectRows.Book) (target count : LeanSVM.Ptr) (i : Nat),
+  Program.PlacementMarkets.group b.ctx b.p target count (Program.PlacementCrossVisit.ordinal i) =
+    Program.PlacementCrossWalk.block b target count i 4
+@Program.PlacementCrossWalk.idle : ∀ {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState} {target : LeanSVM.Ptr}
+  {i : Nat},
+  Program.PlacementCrossPrefix.Built b target base i s →
+    Program.FundSpec.Spec s (pure ()) (Program.PlacementCrossPrefix.Ready b target i)
+      (Program.PlacementCrossPrefix.Built b target base i)
+@Program.PlacementCrossWalk.segment : ∀ {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState}
+  {target count : LeanSVM.Ptr} {i k : Nat},
+  Program.PlacementCrossPrefix.Initial b target base (UInt64.toNat count) →
+    i + k ≤ 16 →
+      Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) i) s →
+        Program.FundSpec.Spec s (Program.PlacementCrossWalk.block b target count i k)
+          (Program.PlacementCrossPrefix.Ready b target (min (UInt64.toNat count) (i + k)))
+          (Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) (i + k)))
+@Program.PlacementCrossWalk.batch : ∀ {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState}
+  {target count : LeanSVM.Ptr} {i : Nat},
+  Program.PlacementCrossPrefix.Initial b target base (UInt64.toNat count) →
+    i + 4 ≤ 16 →
+      Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) i) s →
+        Program.FundSpec.Spec s
+          (Program.PlacementMarkets.group b.ctx b.p target count (Program.PlacementCrossVisit.ordinal i))
+          (Program.PlacementCrossPrefix.Ready b target (min (UInt64.toNat count) (i + 4)))
+          (Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) (i + 4)))
+@Program.PlacementCrossWalk.extend : ∀ {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState}
+  {target count : LeanSVM.Ptr} {i : Nat} {next : LeanSVM.SolanaM Unit},
+  Program.PlacementCrossPrefix.Initial b target base (UInt64.toNat count) →
+    i + 4 ≤ 16 →
+      Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) i) s →
+        (∀ (u : LeanSVM.SvmState),
+            Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) (i + 4)) u →
+              Program.FundSpec.Spec u next (Program.PlacementCrossPrefix.Ready b target (min (UInt64.toNat count) 16))
+                (Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) 16))) →
+          Program.FundSpec.Spec s
+            (do
+              Program.PlacementMarkets.group b.ctx b.p target count (Program.PlacementCrossVisit.ordinal i)
+              next)
+            (Program.PlacementCrossPrefix.Ready b target (min (UInt64.toNat count) 16))
+            (Program.PlacementCrossPrefix.Built b target base (min (UInt64.toNat count) 16))
+def Program.PlacementCrossWalk.walk : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx ma target count => do
+  Program.PlacementTotals.start (ctx + 160)
+  Program.PlacementMarkets.group ctx ma target count 0
+  Program.PlacementMarkets.group ctx ma target count 4
+  Program.PlacementMarkets.group ctx ma target count 8
+  Program.PlacementMarkets.group ctx ma target count 12
+@Program.PlacementCrossWalk.checked : ∀ {b : Program.CollectRows.Book} {base : LeanSVM.SvmState}
+  {target count : LeanSVM.Ptr},
+  Program.PlacementCrossPrefix.Initial b target base (UInt64.toNat count) →
+    Program.FundSpec.Spec base (Program.PlacementCrossWalk.walk b.ctx b.p target count)
+      (Program.PlacementCrossPrefix.Ready b target (UInt64.toNat count))
+      (Program.PlacementCrossPrefix.Built b target base (UInt64.toNat count))
+def Program.PlacementCrossPrepare.search : Venue.CashWire.Raw → Nat → Nat → LeanSVM.Ptr :=
+fun m wanted x => Nat.brecOn x (Program.PlacementCrossPrepare.search._f m wanted)
+@Program.PlacementCrossPrepare.last : ∀ {n : Nat} (m : Venue.CashWire.Raw) (wanted : Nat),
+  n ≤ 16 → Program.PlaceIndex.Last m wanted n (UInt64.toNat (Program.PlacementCrossPrepare.search m wanted n))
+structure Program.PlacementCrossPrepare.Input (b : Program.CollectRows.Book) (s : LeanSVM.SvmState)
+  (margin record listing target : LeanSVM.Ptr) (mid : UInt32) : Prop
+number of parameters: 7
+fields:
+  Program.PlacementCrossPrepare.Input.key : LeanSVM.Verify.readPubkey s (record + 10) =
+      LeanSVM.Verify.readPubkey s margin
+  Program.PlacementCrossPrepare.Input.cross : s.mem (record + 81) = 0
+  Program.PlacementCrossPrepare.Input.enabled : s.mem (listing + 46) = 1
+  Program.PlacementCrossPrepare.Input.marketId : s.readU32 (listing + 42) = mid
+  Program.PlacementCrossPrepare.Input.selected : Program.PlaceIndex.Last b.m mid.toNat (Program.PlaceIndex.count b.m)
+      (UInt64.toNat target)
+  Program.PlacementCrossPrepare.Input.room : Program.PlacementMarketMove.Room b.p
+  Program.PlacementCrossPrepare.Input.init : Program.PlacementCrossPrefix.Initial b target s
+      (Program.PlaceIndex.count b.m)
+constructor:
+  Program.PlacementCrossPrepare.Input.mk {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+    {margin record listing target : LeanSVM.Ptr} {mid : UInt32}
+    (key : LeanSVM.Verify.readPubkey s (record + 10) = LeanSVM.Verify.readPubkey s margin)
+    (cross : s.mem (record + 81) = 0) (enabled : s.mem (listing + 46) = 1) (marketId : s.readU32 (listing + 42) = mid)
+    (selected : Program.PlaceIndex.Last b.m mid.toNat (Program.PlaceIndex.count b.m) (UInt64.toNat target))
+    (room : Program.PlacementMarketMove.Room b.p)
+    (init : Program.PlacementCrossPrefix.Initial b target s (Program.PlaceIndex.count b.m)) :
+    Program.PlacementCrossPrepare.Input b s margin record listing target mid
+def Program.PlacementCrossPrepare.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx ma target mid =>
+  have __do_jp := fun i => do
+    LeanSVM.storeU64 ctx 80 i
+    LeanSVM.loadU64 (Program.PlacementInsert.ptr ma i) 76;
+  if (target == 16) = true then do
+    let i ← Program.PlacementInsert.insert ma mid
+    __do_jp i
+  else do
+    let i ← pure target
+    __do_jp i
+def Program.PlacementCrossPrepare.width : LeanSVM.SvmState → Program.CollectRows.Book → UInt64 :=
+fun s b => (s.readU32 (b.p + 150)).toUInt64
+@Program.PlacementCrossPrepare.size : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    (Program.PlacementCrossPrepare.width s b).toNat = Program.PlaceIndex.count b.m
+@Program.PlacementCrossPrepare.split : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementMarkets.prepare b.ctx b.p margin record listing s =
+      (Program.PlacementCrossWalk.walk b.ctx b.p target (Program.PlacementCrossPrepare.width s b) >>= fun x =>
+          Program.PlacementCrossPrepare.finish b.ctx b.p target mid)
+        s
+@Program.PlacementCrossPrepare.sorted : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {target : LeanSVM.Ptr},
+  Program.PlacementCrossPrefix.Ready b target (Program.PlaceIndex.count b.m) →
+    Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs [] →
+      Program.PlaceIndex.count b.m ≤ 16 →
+        ∀ (j k : Nat),
+          j < k → k < Program.PlaceIndex.count b.m → Program.PlaceIndex.market b.m j < Program.PlaceIndex.market b.m k
+def Program.PlacementCrossFinish.generation : Program.CollectRows.Book → LeanSVM.Ptr → Nat :=
+fun b target =>
+  if target = 16 then 1 else Venue.Wire.read b.m.data (Program.PlaceIndex.start (UInt64.toNat target) + 76) 8
+structure Program.PlacementCrossFinish.Index (b : Program.CollectRows.Book) (target : LeanSVM.Ptr) (mid : UInt32)
+  (t u : LeanSVM.SvmState) (i : Nat) : Prop
+number of parameters: 6
+fields:
+  Program.PlacementCrossFinish.Index.small : i < 16
+  Program.PlacementCrossFinish.Index.selected : if target = 16 then
+      Program.PlacementMarketOrder.Between b.m mid.toNat (Program.PlaceIndex.count b.m) i ∧
+        Program.PlacementMarketInsert.Writes t u b.p i (Program.PlaceIndex.count b.m) mid
+    else UInt64.toNat target = i ∧ t = u
+  Program.PlacementCrossFinish.Index.generationAt : (u.readU64 (Program.PlacementMarketMove.slot b.p i + 76)).toNat =
+      Program.PlacementCrossFinish.generation b target
+  Program.PlacementCrossFinish.Index.level : u.stackSp = t.stackSp
+  Program.PlacementCrossFinish.Index.trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t
+  Program.PlacementCrossFinish.Index.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat b.p ∨ UInt64.toNat b.p + 1698 ≤ UInt64.toNat j → u.mem j = t.mem j
+constructor:
+  Program.PlacementCrossFinish.Index.mk {b : Program.CollectRows.Book} {target : LeanSVM.Ptr} {mid : UInt32}
+    {t u : LeanSVM.SvmState} {i : Nat} (small : i < 16)
+    (selected :
+      if target = 16 then
+        Program.PlacementMarketOrder.Between b.m mid.toNat (Program.PlaceIndex.count b.m) i ∧
+          Program.PlacementMarketInsert.Writes t u b.p i (Program.PlaceIndex.count b.m) mid
+      else UInt64.toNat target = i ∧ t = u)
+    (generationAt :
+      (u.readU64 (Program.PlacementMarketMove.slot b.p i + 76)).toNat =
+        Program.PlacementCrossFinish.generation b target)
+    (level : u.stackSp = t.stackSp) (trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat b.p ∨ UInt64.toNat b.p + 1698 ≤ UInt64.toNat j → u.mem j = t.mem j) :
+    Program.PlacementCrossFinish.Index b target mid t u i
+@Program.PlacementCrossFinish.inserted : ∀ {b : Program.CollectRows.Book} {t u : LeanSVM.SvmState} {i : Nat}
+  {mid : UInt32},
+  Program.PlacementMarketMove.Room b.p →
+    Program.PlaceIndex.count b.m < 16 →
+      Program.PlacementMarketOrder.Between b.m mid.toNat (Program.PlaceIndex.count b.m) i →
+        Program.PlacementMarketInsert.Writes t u b.p i (Program.PlaceIndex.count b.m) mid →
+          Program.PlacementCrossFinish.Index b 16 mid t u i
+@Program.PlacementCrossFinish.existing : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t →
+      target ≠ 16 → Program.PlacementCrossFinish.Index b target mid t t (UInt64.toNat target)
+@Program.PlacementCrossFinish.absent : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing 16 mid →
+    ∀ (j : Nat), j < Program.PlaceIndex.count b.m → Program.PlaceIndex.market b.m j ≠ mid.toNat
+@Program.PlacementCrossFinish.full : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing 16 mid →
+    Program.PlacementCrossPrefix.Built b 16 s (Program.PlaceIndex.count b.m) t →
+      Program.PlaceIndex.count b.m = 16 →
+        Program.PlacementCrossPrepare.finish b.ctx b.p 16 mid t = LeanSVM.SvmStep.err 6011 t
+def Program.PlacementCrossFinish.choose : LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ma target mid => if (target == 16) = true then Program.PlacementInsert.insert ma mid else pure target
+@Program.PlacementCrossFinish.select : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t →
+      target ≠ 16 ∨ Program.PlaceIndex.count b.m < 16 →
+        ∃ i u,
+          Program.PlacementCrossFinish.choose b.p target mid t = LeanSVM.SvmStep.ok (UInt64.ofNat i) u ∧
+            Program.PlacementCrossFinish.Index b target mid t u i
+def Program.PlacementCrossFinish.posted : Program.CollectRows.Book → LeanSVM.SvmState → Nat → LeanSVM.SvmState :=
+fun b u i => u.writeU64 (b.ctx + 80) (UInt64.ofNat i)
+@Program.PlacementCrossFinish.post : ∀ {b : Program.CollectRows.Book} {s t u : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {i : Nat} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossFinish.Index b target mid t u i →
+      Program.PlacementCrossFinish.choose b.p target mid t = LeanSVM.SvmStep.ok (UInt64.ofNat i) u →
+        Program.PlacementCrossPrepare.finish b.ctx b.p target mid t =
+          LeanSVM.SvmStep.ok (UInt64.ofNat (Program.PlacementCrossFinish.generation b target))
+            (Program.PlacementCrossFinish.posted b u i)
+structure Program.PlacementCrossResult.Output (b : Program.CollectRows.Book) (s v : LeanSVM.SvmState)
+  (target : LeanSVM.Ptr) (mid : UInt32) (i : Nat) : Prop
+number of parameters: 6
+fields:
+  Program.PlacementCrossResult.Output.history : ∃ t u,
+      Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t ∧
+        Program.PlacementCrossFinish.Index b target mid t u i ∧ v = Program.PlacementCrossFinish.posted b u i
+  Program.PlacementCrossResult.Output.selected : v.readU64 (b.ctx + 80) = UInt64.ofNat i
+  Program.PlacementCrossResult.Output.small : i < 16
+  Program.PlacementCrossResult.Output.tracked : Program.CollectMask.Tracked (v.readU64 (b.ctx + 32)) b.xs
+      (Program.PlacementCrossPrefix.used b target (Program.PlaceIndex.count b.m))
+  Program.PlacementCrossResult.Output.totals : Program.PlacementAppend.Balance v (b.ctx + 160)
+      (Program.PlacementCrossPrefix.rows b target (Program.PlaceIndex.count b.m))
+  Program.PlacementCrossResult.Output.restricted : (v.readU64 (b.ctx + 16) != 0) =
+      Program.PlacementCrossPrefix.flag b target (Program.PlaceIndex.count b.m)
+  Program.PlacementCrossResult.Output.level : v.stackSp.toNat +
+        Program.PlacementCrossPrefix.spent b target (Program.PlaceIndex.count b.m) =
+      s.stackSp.toNat
+  Program.PlacementCrossResult.Output.trace : Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s
+  Program.PlacementCrossResult.Output.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat b.ctx + 256 ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat b.p ∨ UInt64.toNat b.p + 1698 ≤ UInt64.toNat j → v.mem j = s.mem j
+constructor:
+  Program.PlacementCrossResult.Output.mk {b : Program.CollectRows.Book} {s v : LeanSVM.SvmState} {target : LeanSVM.Ptr}
+    {mid : UInt32} {i : Nat}
+    (history :
+      ∃ t u,
+        Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t ∧
+          Program.PlacementCrossFinish.Index b target mid t u i ∧ v = Program.PlacementCrossFinish.posted b u i)
+    (selected : v.readU64 (b.ctx + 80) = UInt64.ofNat i) (small : i < 16)
+    (tracked :
+      Program.CollectMask.Tracked (v.readU64 (b.ctx + 32)) b.xs
+        (Program.PlacementCrossPrefix.used b target (Program.PlaceIndex.count b.m)))
+    (totals :
+      Program.PlacementAppend.Balance v (b.ctx + 160)
+        (Program.PlacementCrossPrefix.rows b target (Program.PlaceIndex.count b.m)))
+    (restricted :
+      (v.readU64 (b.ctx + 16) != 0) = Program.PlacementCrossPrefix.flag b target (Program.PlaceIndex.count b.m))
+    (level :
+      v.stackSp.toNat + Program.PlacementCrossPrefix.spent b target (Program.PlaceIndex.count b.m) = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat b.ctx + 256 ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat b.p ∨ UInt64.toNat b.p + 1698 ≤ UInt64.toNat j → v.mem j = s.mem j) :
+    Program.PlacementCrossResult.Output b s v target mid i
+@Program.PlacementCrossResult.result : ∀ {b : Program.CollectRows.Book} {s t u : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {i : Nat} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t →
+      Program.PlacementCrossFinish.Index b target mid t u i →
+        Program.PlacementCrossResult.Output b s (Program.PlacementCrossFinish.posted b u i) target mid i
+def Program.PlacementCrossResult.Allowed : Program.CollectRows.Book → LeanSVM.Ptr → Prop :=
+fun b target =>
+  Program.PlacementCrossPrefix.Ready b target (Program.PlaceIndex.count b.m) ∧
+    (target ≠ 16 ∨ Program.PlaceIndex.count b.m < 16)
+@Program.PlacementCrossResult.checked : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.FundSpec.Spec s (Program.PlacementCrossWalk.walk b.ctx b.p target (Program.PlacementCrossPrepare.width s b))
+      (Program.PlacementCrossPrefix.Ready b target (Program.PlaceIndex.count b.m))
+      (Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m))
+@Program.PlacementCrossResult.complete : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossResult.Allowed b target →
+      ∃ v,
+        Program.PlacementMarkets.prepare b.ctx b.p margin record listing s =
+            LeanSVM.SvmStep.ok (UInt64.ofNat (Program.PlacementCrossFinish.generation b target)) v ∧
+          ∃ i, Program.PlacementCrossResult.Output b s v target mid i
+@Program.PlacementCrossResult.capacity : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing 16 mid →
+    Program.PlacementCrossPrefix.Ready b 16 (Program.PlaceIndex.count b.m) →
+      Program.PlaceIndex.count b.m = 16 →
+        ∃ t,
+          Program.PlacementMarkets.prepare b.ctx b.p margin record listing s = LeanSVM.SvmStep.err 6011 t ∧
+            Program.PlacementCrossPrefix.Built b 16 s (Program.PlaceIndex.count b.m) t
+@Program.PlacementCrossResult.committed : ∀ {b : Program.CollectRows.Book} {s v : LeanSVM.SvmState}
+  {target margin record listing gen : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementMarkets.prepare b.ctx b.p margin record listing s = LeanSVM.SvmStep.ok gen v →
+      Program.PlacementCrossResult.Allowed b target ∧
+        UInt64.toNat gen = Program.PlacementCrossFinish.generation b target ∧
+          ∃ i, Program.PlacementCrossResult.Output b s v target mid i
+def Program.PlacementCrossMissing.Missing : Program.CollectRows.Book → Prop :=
+fun b =>
+  Venue.RiskWire.lookup b.xs (b.keys 0).state = none ∨
+    ∃ st,
+      Venue.RiskWire.lookup b.xs (b.keys 0).state = some st ∧
+        Program.CollectPath.Valid b.e st (b.keys 0).market ∧ Venue.RiskWire.lookup b.xs (b.keys 0).risk = none
+@Program.PlacementCrossMissing.failed : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    target ≠ 0 →
+      0 < Program.PlaceIndex.count b.m →
+        Program.PlacementCrossPrefix.Built b target s 0 t →
+          Program.PlacementCrossMissing.Missing b →
+            ∃ u n,
+              Program.Collect.snapshot b.ctx (Program.CollectSerialized.slot b.p 0) t = LeanSVM.SvmStep.err 6027 u ∧
+                (n = 152 ∨ n = 192) ∧ Program.PlacementCrossFrame.Frame b t u n
+@Program.PlacementCrossMissing.visit : ∀ {b : Program.CollectRows.Book} {s t u : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    target ≠ 0 →
+      Program.PlacementCrossPrefix.Built b target s 0 t →
+        Program.Collect.snapshot b.ctx (Program.CollectSerialized.slot b.p 0) t = LeanSVM.SvmStep.err 6027 u →
+          Program.PlacementMarkets.visit b.ctx b.p target 0 t = LeanSVM.SvmStep.err 6027 u
+@Program.PlacementCrossMissing.prepare : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    target ≠ 0 →
+      0 < Program.PlaceIndex.count b.m →
+        Program.PlacementCrossMissing.Missing b →
+          ∃ u n,
+            Program.PlacementMarkets.prepare b.ctx b.p margin record listing s = LeanSVM.SvmStep.err 6027 u ∧
+              (n = 152 ∨ n = 192) ∧ Program.PlacementCrossFrame.Frame b s u n
+def Program.PlacementCrossSelected.raw : Program.CollectRows.Book → LeanSVM.Ptr → UInt32 → Venue.Wire.Bytes :=
+fun b target mid =>
+  if target = 16 then Program.PlacementMarketInit.blank mid
+  else List.take 96 (List.drop (Program.PlaceIndex.start (UInt64.toNat target)) b.m.data)
+@Program.PlacementCrossSelected.key : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Venue.Wire.read (Program.PlacementCrossSelected.raw b target mid) 0 4 = mid.toNat
+@Program.PlacementCrossSelected.original : ∀ {b : Program.CollectRows.Book} {t : LeanSVM.SvmState} {i : Nat},
+  Program.PlacementMarketMove.Room b.p →
+    Program.OwnerImage.BytesAt t b.p b.m.data →
+      List.length b.m.data = 1698 →
+        i < 16 →
+          have bytes := List.take 96 (List.drop (Program.PlaceIndex.start i) b.m.data);
+          Program.OwnerImage.BytesAt t (Program.PlacementMarketMove.slot b.p i) bytes ∧ bytes.length = 96
+@Program.PlacementCrossSelected.before : ∀ {b : Program.CollectRows.Book} {s t u : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {i : Nat} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossPrefix.Built b target s (Program.PlaceIndex.count b.m) t →
+      Program.PlacementCrossFinish.Index b target mid t u i →
+        target ≠ 16 ∨ Program.PlaceIndex.count b.m < 16 →
+          Program.OwnerImage.BytesAt u (Program.PlacementMarketMove.slot b.p i)
+              (Program.PlacementCrossSelected.raw b target mid) ∧
+            List.length (Program.PlacementCrossSelected.raw b target mid) = 96
+@Program.PlacementCrossSelected.selected : ∀ {b : Program.CollectRows.Book} {s v : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {i : Nat} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossResult.Output b s v target mid i →
+      target ≠ 16 ∨ Program.PlaceIndex.count b.m < 16 →
+        Program.OwnerImage.BytesAt v (Program.PlacementMarketMove.slot b.p i)
+            (Program.PlacementCrossSelected.raw b target mid) ∧
+          List.length (Program.PlacementCrossSelected.raw b target mid) = 96
+def Program.PlacementCrossTerms.pre : UInt32 → List Venue.Portfolio.Row → List Venue.Portfolio.Row :=
+fun mid xs => List.filter (fun x => decide (x.market < mid)) xs
+def Program.PlacementCrossTerms.post : UInt32 → List Venue.Portfolio.Row → List Venue.Portfolio.Row :=
+fun mid xs => List.filter (fun x => decide (mid < x.market)) xs
+@Program.PlacementCrossTerms.partition : ∀ {mid : UInt32} {xs : List Venue.Portfolio.Row},
+  List.Pairwise (fun x y => x.market < y.market) xs →
+    (∀ (x : Venue.Portfolio.Row), x ∈ xs → x.market ≠ mid) →
+      Program.PlacementCrossTerms.pre mid xs ++ Program.PlacementCrossTerms.post mid xs = xs
+@Program.PlacementCrossTerms.marketAt : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {j : Nat} {mid : UInt32} {x : Venue.Portfolio.Row},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    j < Program.PlaceIndex.count b.m →
+      Program.CollectRows.load b j = some x → x.market.toNat = Program.PlaceIndex.market b.m j
+structure Program.PlacementCrossTerms.Siblings (b : Program.CollectRows.Book) (target : LeanSVM.Ptr) (n : Nat) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementCrossTerms.Siblings.order : List.Pairwise (fun x y => x.market < y.market)
+      (Program.PlacementCrossPrefix.rows b target n)
+  Program.PlacementCrossTerms.Siblings.source : ∀ (x : Venue.Portfolio.Row),
+      x ∈ Program.PlacementCrossPrefix.rows b target n →
+        ∃ j, j < n ∧ j ≠ UInt64.toNat target ∧ x.market.toNat = Program.PlaceIndex.market b.m j
+  Program.PlacementCrossTerms.Siblings.length : ((Program.PlacementCrossPrefix.rows b target n).length +
+        if UInt64.toNat target < n then 1 else 0) ≤
+      n
+constructor:
+  Program.PlacementCrossTerms.Siblings.mk {b : Program.CollectRows.Book} {target : LeanSVM.Ptr} {n : Nat}
+    (order : List.Pairwise (fun x y => x.market < y.market) (Program.PlacementCrossPrefix.rows b target n))
+    (source :
+      ∀ (x : Venue.Portfolio.Row),
+        x ∈ Program.PlacementCrossPrefix.rows b target n →
+          ∃ j, j < n ∧ j ≠ UInt64.toNat target ∧ x.market.toNat = Program.PlaceIndex.market b.m j)
+    (length : ((Program.PlacementCrossPrefix.rows b target n).length + if UInt64.toNat target < n then 1 else 0) ≤ n) :
+    Program.PlacementCrossTerms.Siblings b target n
+@Program.PlacementCrossTerms.siblings : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {n : Nat} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossResult.Allowed b target →
+      n ≤ Program.PlaceIndex.count b.m → Program.PlacementCrossTerms.Siblings b target n
+@Program.PlacementCrossTerms.absent : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {target margin record listing : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input b s margin record listing target mid →
+    Program.PlacementCrossResult.Allowed b target →
+      ∀ (x : Venue.Portfolio.Row),
+        x ∈ Program.PlacementCrossPrefix.rows b target (Program.PlaceIndex.count b.m) → x.market ≠ mid
+def Program.PlacementIndividualOutput.image : Venue.Wire.Bytes →
+  Venue.Wire.Bytes →
+    Venue.CashAccounts.Key →
+      Venue.CashAccounts.Key →
+        Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Venue.Wire.Bytes :=
+fun data msg margin financial signer id gen rev risk bump =>
+  Program.PlaceSaved.stored false data (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump)
+@Program.PlacementIndividualOutput.persist : ∀ {s : LeanSVM.SvmState} {p ix m r x : LeanSVM.Ptr}
+  {msg data : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key},
+  Program.PlaceWritten.Sources s p m (r + 10) x ix margin financial signer msg →
+    Program.FundBuffer.Source s p data →
+      List.length data = 390 →
+        17179869184 ≤ UInt64.toNat p →
+          Program.PlaceShape.Format msg false →
+            Program.PlaceTerms.Policy msg →
+              232 ≤ s.stackSp.toNat →
+                ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+                  ∃ t,
+                    Program.PlacementOutput.write p ix m r x id gen rev risk total bump false s =
+                        LeanSVM.SvmStep.ok () t ∧
+                      Program.PlaceReceipt.Result s t p
+                        (Program.PlacementIndividualOutput.image data msg margin financial signer id gen rev risk bump)
+                        (201 + Program.PlaceShape.rows msg * 44) total
+@Program.PlacementIndividualOutput.length : ∀ {msg data : Venue.Wire.Bytes},
+  List.length data = 390 →
+    Program.PlaceShape.Format msg false →
+      Program.PlaceTerms.Policy msg →
+        ∀ (margin financial signer : Venue.CashAccounts.Key) (id gen rev risk : LeanSVM.Ptr) (bump : UInt8),
+          List.length (Program.PlacementIndividualOutput.image data msg margin financial signer id gen rev risk bump) =
+            390
+def Program.PlacementIndividualOutputHeader.row : Venue.CashWire.Raw →
+  Venue.Wire.Bytes →
+    Venue.CashAccounts.Key → Venue.CashAccounts.Key → Venue.CashAccounts.Key → LeanSVM.Ptr → Venue.CashWire.Raw :=
+fun old msg margin financial signer risk =>
+  have data :=
+    Program.PlacementIndividualOutput.image old.data msg margin financial signer (Venue.CashWire.word old 42)
+      (Program.PlaceBinding.generation msg) (Program.CrossApproval.revision msg + 1) risk (Venue.CashWire.byte old 9);
+  { account := old.account, signer := old.signer, executable := old.executable, data := data }
+@Program.PlacementIndividualOutputHeader.readKey : ∀ {a : Venue.Wire.Bytes} {k : Nat},
+  List.length a = k →
+    ∀ (address : Venue.CashAccounts.Key) (b : Venue.Wire.Bytes),
+      BitVec.ofNat 256 (Venue.Wire.read (a ++ Venue.Governance.asBytes address ++ b) k 32) = address
+Program.PlacementIndividualOutputHeader.keys : ∀ (margin financial signer : Venue.CashAccounts.Key) (id : LeanSVM.Ptr)
+  (bump : UInt8) (b : Venue.Wire.Bytes),
+  have data := Program.PlaceLayout.header margin financial signer id bump ++ b;
+  BitVec.ofNat 256 (Venue.Wire.read data 10 32) = margin ∧
+    BitVec.ofNat 256 (Venue.Wire.read data 50 32) = financial ∧ BitVec.ofNat 256 (Venue.Wire.read data 82 32) = signer
+structure Program.PlacementIndividualOutputHeader.Identity (after before : Venue.CashWire.Raw)
+  (margin financial signer : Venue.CashAccounts.Key) : Prop
+number of parameters: 5
+fields:
+  Program.PlacementIndividualOutputHeader.Identity.tag : Venue.Governance.field after 0 8 =
+      [125, 151, 65, 43, 90, 207, 190, 104]
+  Program.PlacementIndividualOutputHeader.Identity.ver : Venue.CashWire.byte after 8 = 7
+  Program.PlacementIndividualOutputHeader.Identity.bump : Venue.CashWire.byte after 9 = Venue.CashWire.byte before 9
+  Program.PlacementIndividualOutputHeader.Identity.owner : Venue.CashWire.key after 10 = margin
+  Program.PlacementIndividualOutputHeader.Identity.id : Venue.CashWire.word after 42 = Venue.CashWire.word before 42
+  Program.PlacementIndividualOutputHeader.Identity.market : Venue.CashWire.key after 50 = financial
+  Program.PlacementIndividualOutputHeader.Identity.actor : Venue.CashWire.key after 82 = signer
+constructor:
+  Program.PlacementIndividualOutputHeader.Identity.mk {after before : Venue.CashWire.Raw}
+    {margin financial signer : Venue.CashAccounts.Key}
+    (tag : Venue.Governance.field after 0 8 = [125, 151, 65, 43, 90, 207, 190, 104])
+    (ver : Venue.CashWire.byte after 8 = 7) (bump : Venue.CashWire.byte after 9 = Venue.CashWire.byte before 9)
+    (owner : Venue.CashWire.key after 10 = margin) (id : Venue.CashWire.word after 42 = Venue.CashWire.word before 42)
+    (market : Venue.CashWire.key after 50 = financial) (actor : Venue.CashWire.key after 82 = signer) :
+    Program.PlacementIndividualOutputHeader.Identity after before margin financial signer
+Program.PlacementIndividualOutputHeader.identity : ∀ (old : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes)
+  (margin financial signer : Venue.CashAccounts.Key) (risk : LeanSVM.Ptr),
+  Program.PlacementIndividualOutputHeader.Identity
+    (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) old margin financial signer
+@Program.PlacementIndividualOutputIntent.bitAt : ∀ {msg : Venue.Wire.Bytes} {j : Nat},
+  j < List.length msg → UInt8.ofNat (Venue.Wire.read msg j 1) = Program.PlaceShape.bit msg j
+@Program.PlacementIndividualOutputIntent.size : ∀ {msg : Venue.Wire.Bytes},
+  Program.PlaceShape.Format msg false →
+    List.length (Program.PlaceLayout.intent msg) = 87 + Program.PlaceShape.rows msg * 44
+@Program.PlacementIndividualOutputIntent.read : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw} {j n : Nat},
+  Program.PlaceShape.Format msg false →
+    j + n ≤ 87 + Program.PlaceShape.rows msg * 44 →
+      Venue.Wire.read (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk).data (114 + j)
+          n =
+        Venue.Wire.read (Program.PlaceLayout.intent msg) j n
+@Program.PlacementIndividualOutputIntent.candidates : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Program.IndividualRead.count (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) =
+      Program.PlaceShape.rows msg
+@Program.PlacementIndividualOutputIntent.offset : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Program.IndividualRead.terms (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) =
+      201 + Program.PlaceShape.rows msg * 44
+@Program.PlacementIndividualOutputIntent.market : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Venue.Wire.read (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk).data 148 4 =
+      Venue.Wire.read msg 63 4
+@Program.PlacementIndividualOutputIntent.side : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Venue.CashWire.byte (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) 152 =
+      Program.PlaceShape.bit msg 67
+@Program.PlacementIndividualOutputIntent.flag : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw} {j : Nat},
+  Program.PlaceShape.Format msg false →
+    j < 3 →
+      Venue.CashWire.byte (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) (153 + j) =
+        Program.PlaceShape.bit msg (8 + j)
+@Program.PlacementIndividualOutputIntent.codec : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Program.PlaceTerms.Policy msg →
+      Program.IndividualRead.Codec (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk)
+@Program.PlacementIndividualOutputIntent.identified : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    ∀ {rt : Program.StartRule.Runtime},
+      Program.PlaceTerms.Policy msg →
+        List.length old.data = 390 →
+          Program.IndividualIdentity.Identified rt margin old →
+            Program.IndividualIdentity.Identified rt margin
+              (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk)
+structure Program.PlacementIndividualOutputBalance.Values (page : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes)
+  (risk : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementIndividualOutputBalance.Values.gen : Venue.CashWire.word page (Program.IndividualRead.terms page) =
+      Program.PlaceBinding.generation msg
+  Program.PlacementIndividualOutputBalance.Values.rev : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 8) =
+      Program.CrossApproval.revision msg + 1
+  Program.PlacementIndividualOutputBalance.Values.initialQty : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 16) =
+      Program.PlaceTerms.word msg 68
+  Program.PlacementIndividualOutputBalance.Values.initialRisk : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 24) =
+      risk
+  Program.PlacementIndividualOutputBalance.Values.qty : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 32) =
+      Program.PlaceTerms.word msg 68
+  Program.PlacementIndividualOutputBalance.Values.cost : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 40) =
+      risk
+  Program.PlacementIndividualOutputBalance.Values.fee : Venue.CashWire.word page
+        (Program.IndividualRead.terms page + 48) =
+      Program.PlaceTerms.word msg 84
+  Program.PlacementIndividualOutputBalance.Values.live : Venue.CashWire.byte page
+        (Program.IndividualRead.terms page + 56) =
+      1
+constructor:
+  Program.PlacementIndividualOutputBalance.Values.mk {page : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes}
+    {risk : LeanSVM.Ptr}
+    (gen : Venue.CashWire.word page (Program.IndividualRead.terms page) = Program.PlaceBinding.generation msg)
+    (rev : Venue.CashWire.word page (Program.IndividualRead.terms page + 8) = Program.CrossApproval.revision msg + 1)
+    (initialQty : Venue.CashWire.word page (Program.IndividualRead.terms page + 16) = Program.PlaceTerms.word msg 68)
+    (initialRisk : Venue.CashWire.word page (Program.IndividualRead.terms page + 24) = risk)
+    (qty : Venue.CashWire.word page (Program.IndividualRead.terms page + 32) = Program.PlaceTerms.word msg 68)
+    (cost : Venue.CashWire.word page (Program.IndividualRead.terms page + 40) = risk)
+    (fee : Venue.CashWire.word page (Program.IndividualRead.terms page + 48) = Program.PlaceTerms.word msg 84)
+    (live : Venue.CashWire.byte page (Program.IndividualRead.terms page + 56) = 1) :
+    Program.PlacementIndividualOutputBalance.Values page msg risk
+Program.PlacementIndividualOutputBalance.initial : ∀ (gen rev qty risk limit : LeanSVM.Ptr),
+  have b := Program.PlaceLayout.balances gen rev qty risk limit;
+  UInt64.ofNat (Venue.Wire.read b 0 8) = gen ∧
+    UInt64.ofNat (Venue.Wire.read b 8 8) = rev ∧
+      UInt64.ofNat (Venue.Wire.read b 16 8) = qty ∧
+        UInt64.ofNat (Venue.Wire.read b 24 8) = risk ∧
+          UInt64.ofNat (Venue.Wire.read b 32 8) = qty ∧ UInt8.ofNat (Venue.Wire.read b 56 1) = 1
+@Program.PlacementIndividualOutputBalance.read : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw} {j n : Nat},
+  Program.PlaceShape.Format msg false →
+    j + n ≤ 57 →
+      have dst := Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk;
+      Venue.Wire.read dst.data (Program.IndividualRead.terms dst + j) n =
+        Venue.Wire.read
+          (Program.PlaceLayout.balances (Program.PlaceBinding.generation msg) (Program.CrossApproval.revision msg + 1)
+            (Program.PlaceTerms.word msg 68) risk (Program.PlaceTerms.word msg 84))
+          j n
+@Program.PlacementIndividualOutputBalance.ofBytes : ∀ {msg : Venue.Wire.Bytes} {risk : LeanSVM.Ptr}
+  {dst : Venue.CashWire.Raw},
+  (∀ (j n : Nat),
+      j + n ≤ 57 →
+        Venue.Wire.read dst.data (Program.IndividualRead.terms dst + j) n =
+          Venue.Wire.read
+            (Program.PlaceLayout.balances (Program.PlaceBinding.generation msg) (Program.CrossApproval.revision msg + 1)
+              (Program.PlaceTerms.word msg 68) risk (Program.PlaceTerms.word msg 84))
+            j n) →
+    Program.PlacementIndividualOutputBalance.Values dst msg risk
+@Program.PlacementIndividualOutputBalance.values : ∀ {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {risk : LeanSVM.Ptr} {old : Venue.CashWire.Raw},
+  Program.PlaceShape.Format msg false →
+    Program.PlacementIndividualOutputBalance.Values
+      (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) msg risk
+structure Program.PlacementIndividualOutputFunds.Funded (msg : Venue.Wire.Bytes) (prior risk total : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.PlacementIndividualOutputFunds.Funded.qty : 0 < Program.PlaceTerms.word msg 68
+  Program.PlacementIndividualOutputFunds.Funded.gen : Program.PlaceBinding.generation msg ≠ 0
+  Program.PlacementIndividualOutputFunds.Funded.positive : 0 < Program.PlacementPostingPrice.fee msg
+  Program.PlacementIndividualOutputFunds.Funded.sum : UInt64.toNat prior + UInt64.toNat risk +
+        (Program.PlacementPostingPrice.fee msg).toNat =
+      UInt64.toNat total
+constructor:
+  Program.PlacementIndividualOutputFunds.Funded.mk {msg : Venue.Wire.Bytes} {prior risk total : LeanSVM.Ptr}
+    (qty : 0 < Program.PlaceTerms.word msg 68) (gen : Program.PlaceBinding.generation msg ≠ 0)
+    (positive : 0 < Program.PlacementPostingPrice.fee msg)
+    (sum :
+      UInt64.toNat prior + UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat = UInt64.toNat total) :
+    Program.PlacementIndividualOutputFunds.Funded msg prior risk total
+@Program.PlacementIndividualOutputFunds.funded : ∀ {s : LeanSVM.SvmState} {p cash prior total : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {pre post : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row} {restricted : Bool}
+  {cost : Int},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg false →
+      Program.PlacementCharge.Accepted msg (↑(UInt64.toNat cash)) (↑(UInt64.toNat prior)) pre post x restricted cost
+          ↑(UInt64.toNat total) →
+        cost = ↑(UInt64.toNat (total - prior - Program.PlacementPostingPrice.fee msg)) ∧
+          Program.PlacementIndividualOutputFunds.Funded msg prior
+            (total - prior - Program.PlacementPostingPrice.fee msg) total
+@Program.PlacementIndividualOutputFunds.claim : ∀ {prior total risk : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {dst : Venue.CashWire.Raw},
+  Program.PlacementIndividualOutputBalance.Values dst msg risk →
+    Program.PlacementIndividualOutputFunds.Funded msg prior risk total →
+      Program.RestingBalance.opened dst (Program.IndividualRead.terms dst) ∧
+        Program.RestingBalance.held dst (Program.IndividualRead.terms dst) =
+            UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat ∧
+          UInt64.toNat prior + Program.RestingBalance.held dst (Program.IndividualRead.terms dst) = UInt64.toNat total ∧
+            Program.PlacementSiblingRow.decoded dst.data =
+              { id := Venue.CashWire.word dst 42,
+                held := UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat }
+@Program.PlacementIndividualOutputFunds.available : ∀ {s : LeanSVM.SvmState} {p prior total risk : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {dst : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p dst.data →
+    List.length dst.data = 390 →
+      Program.IndividualRead.Codec dst →
+        Program.PlacementIndividualOutputBalance.Values dst msg risk →
+          Program.PlacementIndividualOutputFunds.Funded msg prior risk total →
+            (Program.Individual.available (Program.PackedBytes.atOffset p (Program.IndividualRead.terms dst))
+                  (Program.CrossApproval.revision msg + 1) (Program.PlaceBinding.generation msg) total s =
+                LeanSVM.SvmStep.ok prior s ↔
+              (Program.CrossApproval.revision msg + 1).toNat + 1 < 2 ^ 64)
+structure Program.PlacementIndividualOutputReadback.Result (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (rt : Program.StartRule.Runtime) (old dst : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes)
+  (margin financial signer : Venue.CashAccounts.Key) (prior risk total : LeanSVM.Ptr) : Prop
+number of parameters: 13
+fields:
+  Program.PlacementIndividualOutputReadback.Result.receipt : Program.PlaceReceipt.Result s t p dst.data
+      (Program.IndividualRead.terms dst) total
+  Program.PlacementIndividualOutputReadback.Result.size : List.length dst.data = 390
+  Program.PlacementIndividualOutputReadback.Result.market : Venue.Wire.read dst.data 148 4 = Venue.Wire.read msg 63 4
+  Program.PlacementIndividualOutputReadback.Result.identity : Program.PlacementIndividualOutputHeader.Identity dst old
+      margin financial signer
+  Program.PlacementIndividualOutputReadback.Result.address : Program.IndividualIdentity.Identified rt margin dst
+  Program.PlacementIndividualOutputReadback.Result.values : Program.PlacementIndividualOutputBalance.Values dst msg risk
+  Program.PlacementIndividualOutputReadback.Result.funds : Program.PlacementIndividualOutputFunds.Funded msg prior risk
+      total
+  Program.PlacementIndividualOutputReadback.Result.live : Program.RestingBalance.opened dst
+      (Program.IndividualRead.terms dst)
+  Program.PlacementIndividualOutputReadback.Result.heldExact : Program.RestingBalance.held dst
+        (Program.IndividualRead.terms dst) =
+      UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat
+  Program.PlacementIndividualOutputReadback.Result.totalExact : UInt64.toNat prior +
+        Program.RestingBalance.held dst (Program.IndividualRead.terms dst) =
+      UInt64.toNat total
+  Program.PlacementIndividualOutputReadback.Result.claim : Program.PlacementSiblingRow.decoded dst.data =
+      { id := Venue.CashWire.word old 42, held := UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat }
+  Program.PlacementIndividualOutputReadback.Result.next : Program.Individual.available
+          (Program.PackedBytes.atOffset p (Program.IndividualRead.terms dst)) (Program.CrossApproval.revision msg + 1)
+          (Program.PlaceBinding.generation msg) total t =
+        LeanSVM.SvmStep.ok prior t ↔
+      (Program.CrossApproval.revision msg + 1).toNat + 1 < 2 ^ 64
+constructor:
+  Program.PlacementIndividualOutputReadback.Result.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {rt : Program.StartRule.Runtime} {old dst : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes}
+    {margin financial signer : Venue.CashAccounts.Key} {prior risk total : LeanSVM.Ptr}
+    (receipt : Program.PlaceReceipt.Result s t p dst.data (Program.IndividualRead.terms dst) total)
+    (size : List.length dst.data = 390) (market : Venue.Wire.read dst.data 148 4 = Venue.Wire.read msg 63 4)
+    (identity : Program.PlacementIndividualOutputHeader.Identity dst old margin financial signer)
+    (address : Program.IndividualIdentity.Identified rt margin dst)
+    (values : Program.PlacementIndividualOutputBalance.Values dst msg risk)
+    (funds : Program.PlacementIndividualOutputFunds.Funded msg prior risk total)
+    (live : Program.RestingBalance.opened dst (Program.IndividualRead.terms dst))
+    (heldExact :
+      Program.RestingBalance.held dst (Program.IndividualRead.terms dst) =
+        UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat)
+    (totalExact :
+      UInt64.toNat prior + Program.RestingBalance.held dst (Program.IndividualRead.terms dst) = UInt64.toNat total)
+    (claim :
+      Program.PlacementSiblingRow.decoded dst.data =
+        { id := Venue.CashWire.word old 42, held := UInt64.toNat risk + (Program.PlacementPostingPrice.fee msg).toNat })
+    (next :
+      Program.Individual.available (Program.PackedBytes.atOffset p (Program.IndividualRead.terms dst))
+            (Program.CrossApproval.revision msg + 1) (Program.PlaceBinding.generation msg) total t =
+          LeanSVM.SvmStep.ok prior t ↔
+        (Program.CrossApproval.revision msg + 1).toNat + 1 < 2 ^ 64) :
+    Program.PlacementIndividualOutputReadback.Result s t p rt old dst msg margin financial signer prior risk total
+@Program.PlacementIndividualOutputReadback.readback : ∀ {s t : LeanSVM.SvmState} {p prior risk total : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key} {old : Venue.CashWire.Raw}
+  {rt : Program.StartRule.Runtime},
+  Program.PlaceShape.Format msg false →
+    Program.PlaceTerms.Policy msg →
+      List.length old.data = 390 →
+        Program.IndividualIdentity.Identified rt margin old →
+          Program.PlacementIndividualOutputFunds.Funded msg prior risk total →
+            Program.PlaceReceipt.Result s t p
+                (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk).data
+                (201 + Program.PlaceShape.rows msg * 44) total →
+              Program.PlacementIndividualOutputReadback.Result s t p rt old
+                (Program.PlacementIndividualOutputHeader.row old msg margin financial signer risk) msg margin financial
+                signer prior risk total
+@Program.PlacementIndividualOutputReadback.committed : ∀ {s : LeanSVM.SvmState}
+  {p ix m r x cash prior total : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {old : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime}
+  {pre post : List Venue.Portfolio.Row} {leg : Venue.Portfolio.Row} {restricted : Bool} {cost : Int},
+  Program.PlaceWritten.Sources s p m (r + 10) x ix margin financial signer msg →
+    Program.FundBuffer.Source s p old.data →
+      List.length old.data = 390 →
+        17179869184 ≤ UInt64.toNat p →
+          Program.PlaceShape.Format msg false →
+            Program.PlaceTerms.Policy msg →
+              232 ≤ s.stackSp.toNat →
+                Program.IndividualIdentity.Identified rt margin old →
+                  Program.PlacementCharge.Accepted msg (↑(UInt64.toNat cash)) (↑(UInt64.toNat prior)) pre post leg
+                      restricted cost ↑(UInt64.toNat total) →
+                    have charge := total - prior - Program.PlacementPostingPrice.fee msg;
+                    cost = ↑(UInt64.toNat charge) ∧
+                      ∃ t,
+                        Program.PlacementOutput.write p ix m r x (Venue.CashWire.word old 42)
+                              (Program.PlaceBinding.generation msg) (Program.CrossApproval.revision msg + 1) charge
+                              total (Venue.CashWire.byte old 9) false s =
+                            LeanSVM.SvmStep.ok () t ∧
+                          Program.PlacementIndividualOutputReadback.Result s t p rt old
+                            (Program.PlacementIndividualOutputHeader.row old msg margin financial signer charge) msg
+                            margin financial signer prior charge total
+@Program.PlacementIndividualOutputReadback.Result.amount : ∀ {s t : LeanSVM.SvmState} {p prior risk total : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key} {old : Venue.CashWire.Raw}
+  {rt : Program.StartRule.Runtime} {dst : Venue.CashWire.Raw},
+  Program.PlacementIndividualOutputReadback.Result s t p rt old dst msg margin financial signer prior risk total →
+    (Program.Individual.fields p >>= Program.PackedRead.amount) t = LeanSVM.SvmStep.ok (total - prior) t
+@Program.PlacementIndividualOutputReadback.Result.matchesOrder : ∀ {s t : LeanSVM.SvmState}
+  {p prior risk total : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {margin financial signer : Venue.CashAccounts.Key}
+  {old : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {dst : Venue.CashWire.Raw},
+  Program.PlacementIndividualOutputReadback.Result s t p rt old dst msg margin financial signer prior risk total →
+    ∀ {rec market signing : Venue.CashWire.Raw},
+      financial = Venue.CashWire.key rec 10 →
+        Program.RouteRule.Domain (List.drop 28 msg) signing market →
+          Program.IndividualPrior.Matches dst rec market (Program.CrossApproval.revision msg + 1)
+def Program.PlacementIndividualPrefix.header : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun ma => { account := ma.account, signer := ma.signer, executable := ma.executable, data := List.take 150 ma.data }
+@Program.PlacementIndividualPrefix.same : ∀ {slot now gen : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma rec risk : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.RouteRule.Valid msg signing market (Program.PlacementIndividualPrefix.header ma) rec risk actor gen
+      (UInt64.toNat slot) now.toBitVec.toInt ↔
+    Program.RouteRule.Valid msg signing market ma rec risk actor gen (UInt64.toNat slot) now.toBitVec.toInt
+structure Program.PlacementIndividualPrefix.Kept (s : LeanSVM.SvmState) (p a b x m r d q : LeanSVM.Ptr)
+  (msg : Venue.Wire.Bytes) (signing market ma rec risk row : Venue.CashWire.Raw) (actor : Venue.CashAccounts.Key) : Prop
+number of parameters: 17
+fields:
+  Program.PlacementIndividualPrefix.Kept.im : Program.OwnerImage.BytesAt s p msg
+  Program.PlacementIndividualPrefix.Kept.h : Program.RouteAccepted.Images s a b x m r d signing market
+      (Program.PlacementIndividualPrefix.header ma) rec risk actor
+  Program.PlacementIndividualPrefix.Kept.order : Program.OwnerImage.BytesAt s q row.data
+constructor:
+  Program.PlacementIndividualPrefix.Kept.mk {s : LeanSVM.SvmState} {p a b x m r d q : LeanSVM.Ptr}
+    {msg : Venue.Wire.Bytes} {signing market ma rec risk row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+    (im : Program.OwnerImage.BytesAt s p msg)
+    (h :
+      Program.RouteAccepted.Images s a b x m r d signing market (Program.PlacementIndividualPrefix.header ma) rec risk
+        actor)
+    (order : Program.OwnerImage.BytesAt s q row.data) :
+    Program.PlacementIndividualPrefix.Kept s p a b x m r d q msg signing market ma rec risk row actor
+@Program.PlacementIndividualPrefix.route : ∀ {s t : LeanSVM.SvmState} {p a b x m r d q slot now gen : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma rec risk row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.PlacementIndividualPrefix.Kept s p a b x m r d q msg signing market ma rec risk row actor →
+    Program.PlaceShape.Format msg false →
+      (Program.RouteCheck.verify (p + 28) a b x m r d gen slot now s = LeanSVM.SvmStep.ok () t ↔
+        Program.RouteRule.Valid (List.drop 28 msg) signing market ma rec risk actor gen (UInt64.toNat slot)
+            now.toBitVec.toInt ∧
+          t = s)
+@Program.PlacementIndividualPrefix.aggregate : ∀ {s : LeanSVM.SvmState} {p a b x m r d q : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma rec risk row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key},
+  Program.PlacementIndividualPrefix.Kept s p a b x m r d q msg signing market ma rec risk row actor →
+    LeanSVM.loadU64 m 91 s = LeanSVM.SvmStep.ok (Venue.CashWire.word ma 91) s
+structure Program.PlacementIndividualCallback.Input (s : LeanSVM.SvmState) (rt : Program.StartRule.Runtime)
+  (p len a b x m r d u k q dest aux : LeanSVM.Ptr) (bump : UInt8) (msg : Venue.Wire.Bytes)
+  (signing market ma rec risk st row : Venue.CashWire.Raw) (actor : Venue.CashAccounts.Key) : Prop
+number of parameters: 25
+fields:
+  Program.PlacementIndividualCallback.Input.im : Program.OwnerImage.BytesAt s p msg
+  Program.PlacementIndividualCallback.Input.size : UInt64.toNat len = List.length msg
+  Program.PlacementIndividualCallback.Input.h : Program.RouteAccepted.Images s a b x m r d signing market ma rec risk
+      actor
+  Program.PlacementIndividualCallback.Input.ml : List.length ma.data = 1698
+  Program.PlacementIndividualCallback.Input.rl : List.length rec.data = 124
+  Program.PlacementIndividualCallback.Input.ll : List.length market.data = 83
+  Program.PlacementIndividualCallback.Input.si : Program.OwnerImage.BytesAt s u st.data
+  Program.PlacementIndividualCallback.Input.sl : List.length st.data = 51
+  Program.PlacementIndividualCallback.Input.wide : List.length risk.data = 243
+  Program.PlacementIndividualCallback.Input.order : Program.OwnerImage.BytesAt s q row.data
+  Program.PlacementIndividualCallback.Input.ol : List.length row.data = 390
+  Program.PlacementIndividualCallback.Input.name : Program.AccountImage.KeyAt s k ma.account.key
+  Program.PlacementIndividualCallback.Input.account : Program.AccountImage.KeyAt s dest row.account.key
+  Program.PlacementIndividualCallback.Input.service : ∃ addr,
+      rt.find (Program.IndividualIdentity.seeds ma.account.key row) = some (addr, bump) ∧
+        Program.AccountImage.KeyAt s aux addr
+constructor:
+  Program.PlacementIndividualCallback.Input.mk {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+    {p len a b x m r d u k q dest aux : LeanSVM.Ptr} {bump : UInt8} {msg : Venue.Wire.Bytes}
+    {signing market ma rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+    (im : Program.OwnerImage.BytesAt s p msg) (size : UInt64.toNat len = List.length msg)
+    (h : Program.RouteAccepted.Images s a b x m r d signing market ma rec risk actor) (ml : List.length ma.data = 1698)
+    (rl : List.length rec.data = 124) (ll : List.length market.data = 83) (si : Program.OwnerImage.BytesAt s u st.data)
+    (sl : List.length st.data = 51) (wide : List.length risk.data = 243)
+    (order : Program.OwnerImage.BytesAt s q row.data) (ol : List.length row.data = 390)
+    (name : Program.AccountImage.KeyAt s k ma.account.key) (account : Program.AccountImage.KeyAt s dest row.account.key)
+    (service :
+      ∃ addr,
+        rt.find (Program.IndividualIdentity.seeds ma.account.key row) = some (addr, bump) ∧
+          Program.AccountImage.KeyAt s aux addr) :
+    Program.PlacementIndividualCallback.Input s rt p len a b x m r d u k q dest aux bump msg signing market ma rec risk
+      st row actor
+def Program.PlacementIndividualCallback.read : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun u d slot now prepare => do
+  Program.TradeSnapshot.verify u d slot now
+  prepare
+@Program.PlacementIndividualCallback.checked : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x m r d u k q dest aux slot now : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {prepare : LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.PlacementIndividualCallback.Input s rt p len a b x m r d u k q dest aux bump msg signing market ma rec risk st
+      row actor →
+    (∀ (g : LeanSVM.Ptr) (v : LeanSVM.SvmState),
+        prepare s = LeanSVM.SvmStep.ok g v →
+          Program.PlacementIndividualPrefix.Kept v p a b x m r d q msg signing market ma rec risk row actor) →
+      Program.PlaceShape.Format msg false →
+        (Program.PlacePosition.check p a b x m r d slot now false
+              (Program.PlacementIndividualCallback.read u d slot now prepare) s =
+            LeanSVM.SvmStep.ok () t ↔
+          Program.PlaceVector.Ready ma false ∧
+            Program.PlaceTerms.Policy msg ∧
+              Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
+                Program.PlaceBinding.Route msg signing market ma rec risk actor slot now ∧
+                  prepare s = LeanSVM.SvmStep.ok (Program.PlaceBinding.generation msg) t)
+def Program.PlacementIndividualRequest.Terms : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun rt msg signing market ma rec risk st row actor slot now out =>
+  Program.PlaceShape.Format msg false ∧
+    Program.IndividualIdentity.Identified rt ma.account.key row ∧
+      Program.IndividualPrior.Matches row rec market (Program.CrossApproval.revision msg) ∧
+        Program.PlaceVector.Ready ma false ∧
+          Program.PlaceTerms.Policy msg ∧
+            Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
+              Program.PlaceBinding.Route msg signing market ma rec risk actor slot now ∧
+                Program.IndividualPrior.Prior row (Program.CrossApproval.revision msg)
+                  (Program.PlaceBinding.generation msg) (Venue.CashWire.word ma 91) (UInt64.toNat out)
+@Program.PlacementIndividualRequest.check : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x m r d u k q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {prepare : LeanSVM.SolanaM LeanSVM.Ptr},
+  Program.PlacementIndividualCallback.Input s rt p len a b x m r d u k q dest aux bump msg signing market ma rec risk st
+      row actor →
+    (∀ (g : LeanSVM.Ptr) (v : LeanSVM.SvmState),
+        prepare s = LeanSVM.SvmStep.ok g v →
+          Program.PlacementIndividualPrefix.Kept v p a b x m r d q msg signing market ma rec risk row actor) →
+      (Program.CrossRequest.checkWith p len q k dest aux a b x m r d slot now bump
+            (Program.PlacementIndividualCallback.read u d slot now prepare) s =
+          LeanSVM.SvmStep.ok out t ↔
+        Program.PlacementIndividualRequest.Terms rt msg signing market ma rec risk st row actor slot now out ∧
+          prepare s = LeanSVM.SvmStep.ok (Program.PlaceBinding.generation msg) t)
+@Program.PlacementIndividualHeader.beforeCount : ∀ {s t : LeanSVM.SvmState} {book : Program.CollectRows.Book} {i : Nat}
+  {target : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementMarketMove.Room book.p →
+    Program.PlacementCrossResult.Allowed book target →
+      Program.PlacementCrossFinish.Index book target mid s t i →
+        ∀ (j : LeanSVM.Ptr), UInt64.toNat j < UInt64.toNat book.p + 150 → t.mem j = s.mem j
+@Program.PlacementIndividualHeader.preserved : ∀ {s : LeanSVM.SvmState} {b r k : LeanSVM.Ptr}
+  {book : Program.CollectRows.Book} {v : LeanSVM.SvmState} {i : Nat} {target : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementCrossPrepare.Input book s k r b target mid →
+    Program.PlacementCrossResult.Allowed book target →
+      Program.PlacementCrossResult.Output book s v target mid i →
+        Program.OwnerImage.BytesAt v book.p (Program.PlacementIndividualPrefix.header book.m).data
+structure Program.PlacementIndividualFrame.Layout (book : Program.CollectRows.Book) (p a b x r d q : LeanSVM.Ptr)
+  (signing market risk : Venue.CashWire.Raw) : Prop
+number of parameters: 11
+fields:
+  Program.PlacementIndividualFrame.Layout.signer : 17179869184 ≤ UInt64.toNat x ∧
+      UInt64.toNat x + 32 ≤ UInt64.toNat book.p
+  Program.PlacementIndividualFrame.Layout.sig : 17179869184 ≤ UInt64.toNat a ∧
+      UInt64.toNat a + List.length signing.data ≤ UInt64.toNat book.p
+  Program.PlacementIndividualFrame.Layout.listing : 17179869184 ≤ UInt64.toNat b ∧
+      UInt64.toNat b + List.length market.data ≤ UInt64.toNat book.p
+  Program.PlacementIndividualFrame.Layout.snapshot : 17179869184 ≤ UInt64.toNat d ∧
+      UInt64.toNat d + List.length risk.data ≤ UInt64.toNat book.p
+  Program.PlacementIndividualFrame.Layout.record : UInt64.toNat book.p + 1698 ≤ UInt64.toNat r
+  Program.PlacementIndividualFrame.Layout.order : UInt64.toNat book.p + 1698 ≤ UInt64.toNat q
+  Program.PlacementIndividualFrame.Layout.message : UInt64.toNat book.p + 1698 ≤ UInt64.toNat p
+constructor:
+  Program.PlacementIndividualFrame.Layout.mk {book : Program.CollectRows.Book} {p a b x r d q : LeanSVM.Ptr}
+    {signing market risk : Venue.CashWire.Raw}
+    (signer : 17179869184 ≤ UInt64.toNat x ∧ UInt64.toNat x + 32 ≤ UInt64.toNat book.p)
+    (sig : 17179869184 ≤ UInt64.toNat a ∧ UInt64.toNat a + List.length signing.data ≤ UInt64.toNat book.p)
+    (listing : 17179869184 ≤ UInt64.toNat b ∧ UInt64.toNat b + List.length market.data ≤ UInt64.toNat book.p)
+    (snapshot : 17179869184 ≤ UInt64.toNat d ∧ UInt64.toNat d + List.length risk.data ≤ UInt64.toNat book.p)
+    (record : UInt64.toNat book.p + 1698 ≤ UInt64.toNat r) (order : UInt64.toNat book.p + 1698 ≤ UInt64.toNat q)
+    (message : UInt64.toNat book.p + 1698 ≤ UInt64.toNat p) :
+    Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk
+@Program.PlacementIndividualFrame.kept : ∀ {s t : LeanSVM.SvmState} {p len a b x r d u k q dest aux : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {bump : UInt8} {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book} {i : Nat} {target : LeanSVM.Ptr}
+  {mid : UInt32},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementCrossPrepare.Input book s k r b target mid →
+      Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk →
+        Program.PlacementCrossResult.Allowed book target →
+          Program.PlacementCrossResult.Output book s t target mid i →
+            Program.PlacementIndividualPrefix.Kept t p a b x book.p r d q msg signing market book.m rec risk row actor
+@Program.PlacementIndividualFrame.prepared : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x r d u k q dest aux gen : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book} {target : LeanSVM.Ptr} {mid : UInt32},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementCrossPrepare.Input book s k r b target mid →
+      Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk →
+        Program.PlacementMarkets.prepare book.ctx book.p k r b s = LeanSVM.SvmStep.ok gen t →
+          Program.PlacementIndividualPrefix.Kept t p a b x book.p r d q msg signing market book.m rec risk row actor
+def Program.PlacementIndividualLink.marketId : Venue.CashWire.Raw → UInt32 :=
+fun market => UInt32.ofNat (Venue.Wire.read market.data 42 4)
+def Program.PlacementIndividualLink.selected : Program.CollectRows.Book → Venue.CashWire.Raw → LeanSVM.Ptr :=
+fun book market =>
+  Program.PlacementCrossPrepare.search book.m (Program.PlacementIndividualLink.marketId market).toNat
+    (Program.PlaceIndex.count book.m)
+def Program.PlacementIndividualLink.Linked : Program.CollectRows.Book →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun book rec market =>
+  Venue.CashWire.key rec 10 = book.m.account.key ∧
+    Venue.CashWire.byte rec 81 = 0 ∧ Venue.CashWire.byte market 46 = 1 ∧ Program.PlaceIndex.count book.m ≤ 16
+structure Program.PlacementIndividualLink.Environment (s : LeanSVM.SvmState) (book : Program.CollectRows.Book)
+  (market : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.PlacementIndividualLink.Environment.site : Program.CollectSite.Site s book.ctx book.p book.e book.c book.m
+      book.xs []
+  Program.PlacementIndividualLink.Environment.zero : s.readU64 (book.ctx + 16) = 0
+  Program.PlacementIndividualLink.Environment.high : UInt64.toNat book.ctx + 256 ≤ 17179869184
+  Program.PlacementIndividualLink.Environment.room : Program.PlacementMarketMove.Room book.p
+  Program.PlacementIndividualLink.Environment.space : 3840 ≤ s.stackSp.toNat
+  Program.PlacementIndividualLink.Environment.map : ∀ (i : Nat),
+      i < Program.PlaceIndex.count book.m →
+        i < 16 →
+          Program.PlacementIndividualLink.selected book market ≠ Program.PlacementCrossVisit.ordinal i →
+            ∀ (v : LeanSVM.SvmState),
+              Program.PlacementCrossPrefix.Built book (Program.PlacementIndividualLink.selected book market) s i v →
+                Program.PlacementCrossSnapshot.Mapped book v i
+constructor:
+  Program.PlacementIndividualLink.Environment.mk {s : LeanSVM.SvmState} {book : Program.CollectRows.Book}
+    {market : Venue.CashWire.Raw} (site : Program.CollectSite.Site s book.ctx book.p book.e book.c book.m book.xs [])
+    (zero : s.readU64 (book.ctx + 16) = 0) (high : UInt64.toNat book.ctx + 256 ≤ 17179869184)
+    (room : Program.PlacementMarketMove.Room book.p) (space : 3840 ≤ s.stackSp.toNat)
+    (map :
+      ∀ (i : Nat),
+        i < Program.PlaceIndex.count book.m →
+          i < 16 →
+            Program.PlacementIndividualLink.selected book market ≠ Program.PlacementCrossVisit.ordinal i →
+              ∀ (v : LeanSVM.SvmState),
+                Program.PlacementCrossPrefix.Built book (Program.PlacementIndividualLink.selected book market) s i v →
+                  Program.PlacementCrossSnapshot.Mapped book v i) :
+    Program.PlacementIndividualLink.Environment s book market
+@Program.PlacementIndividualLink.necessary : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x r d u k q dest aux gen : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementMarkets.prepare book.ctx book.p k r b s = LeanSVM.SvmStep.ok gen t →
+      Program.PlacementIndividualLink.Linked book rec market
+@Program.PlacementIndividualLink.input : ∀ {s : LeanSVM.SvmState} {p len a b x r d u k q dest aux : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {bump : UInt8} {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementIndividualLink.Environment s book market →
+      Program.PlacementIndividualLink.Linked book rec market →
+        Program.PlacementCrossPrepare.Input book s k r b (Program.PlacementIndividualLink.selected book market)
+          (Program.PlacementIndividualLink.marketId market)
+def Program.PlacementIndividualApproval.request : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p len q k dest aux a b x m r d u slot now ctx bump =>
+  Program.CrossRequest.checkWith p len q k dest aux a b x m r d slot now bump
+    (Program.PlacementIndividualCallback.read u d slot now (Program.PlacementMarkets.prepare ctx m k r b))
+def Program.PlacementIndividualApproval.Accept : Program.CollectRows.Book →
+  Program.StartRule.Runtime →
+    Venue.Wire.Bytes →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun book rt msg signing market rec risk st row actor slot now out =>
+  Program.PlacementIndividualRequest.Terms rt msg signing market book.m rec risk st row actor slot now out ∧
+    Program.PlacementIndividualLink.Linked book rec market ∧
+      Program.PlacementCrossResult.Allowed book (Program.PlacementIndividualLink.selected book market) ∧
+        (Program.PlaceBinding.generation msg).toNat =
+          Program.PlacementCrossFinish.generation book (Program.PlacementIndividualLink.selected book market)
+@Program.PlacementIndividualApproval.check : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x r d u k q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementIndividualLink.Environment s book market →
+      Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk →
+        (Program.PlacementIndividualApproval.request p len q k dest aux a b x book.p r d u slot now book.ctx bump s =
+            LeanSVM.SvmStep.ok out t ↔
+          Program.PlacementIndividualRequest.Terms rt msg signing market book.m rec risk st row actor slot now out ∧
+            Program.PlacementMarkets.prepare book.ctx book.p k r b s =
+              LeanSVM.SvmStep.ok (Program.PlaceBinding.generation msg) t)
+@Program.PlacementIndividualApproval.committed : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x r d u k q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementIndividualLink.Environment s book market →
+      Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk →
+        Program.PlacementIndividualApproval.request p len q k dest aux a b x book.p r d u slot now book.ctx bump s =
+            LeanSVM.SvmStep.ok out t →
+          Program.PlacementIndividualApproval.Accept book rt msg signing market rec risk st row actor slot now out ∧
+            ∃ i,
+              Program.PlacementCrossResult.Output book s t (Program.PlacementIndividualLink.selected book market)
+                (Program.PlacementIndividualLink.marketId market) i
+@Program.PlacementIndividualApproval.decision : ∀ {s : LeanSVM.SvmState}
+  {p len a b x r d u k q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market rec risk st row : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime} {book : Program.CollectRows.Book},
+  Program.PlacementIndividualCallback.Input s rt p len a b x book.p r d u k q dest aux bump msg signing market book.m
+      rec risk st row actor →
+    Program.PlacementIndividualLink.Environment s book market →
+      Program.PlacementIndividualFrame.Layout book p a b x r d q signing market risk →
+        ((∃ t,
+            Program.PlacementIndividualApproval.request p len q k dest aux a b x book.p r d u slot now book.ctx bump s =
+              LeanSVM.SvmStep.ok out t) ↔
+          Program.PlacementIndividualApproval.Accept book rt msg signing market rec risk st row actor slot now out)
